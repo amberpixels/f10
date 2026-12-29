@@ -1,0 +1,131 @@
+/* f10 design system — generated from tokens.json */
+:root, [data-theme="light"] {
+  --frame: #2b6869; /* The band of tabs and the key bar. */
+  --frame-text: #ffffff; /* Text and focus ring on frame. */
+  --bg: #f5f7f3; /* The page. */
+  --surface: #ffffff; /* Panels, keys, inputs, menus. */
+  --stripe: #eaeee8; /* Every second row. */
+  --raised: #dde3dc; /* List heads, the picked row. */
+  --text: #182424; /* Titles and body, on every ground but frame. Outline of an accent fill in light. */
+  --muted: #4c5a57; /* Ids, times, second lines, on every ground but frame. Mark of a task that waits. */
+  --line: #cbd3cb; /* Hairlines. Decoration only. */
+  --line-strong: #74827d; /* Edges of keys, inputs and checkboxes. */
+  --accent: #ffd54a; /* You. A fill, never words. */
+  --accent-text: #182424; /* Text on accent. */
+  --agent: #2f4fb8; /* An agent has the move. */
+  --ok: #1c6b3c; /* Passed, ready, fixed. */
+  --warn: #8a4500; /* Old or careful. */
+  --bad: #a82a22; /* Failed or refused. */
+  --merged: #6a3d9c; /* The word merged. */
+  --focus: #2f4fb8; /* The focus ring. */
+  --shadow-key: inset 0 -3px 0 #dde3dc; /* The lower edge of a key. A pressed key loses it. */
+  --shadow-menu: 3px 3px 0 rgba(10,30,31,0.25); /* An open menu. The only thing that floats. */
+}
+[data-theme="dark"] {
+  --frame: #1e1f29;
+  --frame-text: #f8f8f2;
+  --bg: #282a36;
+  --surface: #323544;
+  --stripe: #2e303e;
+  --raised: #44475a;
+  --text: #f8f8f2;
+  --muted: #bcc1d8;
+  --line: #44475a;
+  --line-strong: #878eb0;
+  --accent: #e6db74;
+  --accent-text: #21222c;
+  --agent: #8be9fd;
+  --ok: #50fa7b;
+  --warn: #ffb86c;
+  --bad: #ff8080;
+  --merged: #caa9fa;
+  --focus: #8be9fd;
+  --shadow-key: inset 0 -3px 0 #44475a;
+  --shadow-menu: 3px 3px 0 rgba(0,0,0,0.5);
+}
+:root {
+  --space-1: 4px; /* Between an icon and its word. */
+  --space-2: 8px; /* Between buttons, between links. */
+  --space-3: 12px; /* Row padding. */
+  --space-4: 16px; /* Between the columns of a row, the phone gutter. */
+  --space-5: 24px; /* Panel padding, between blocks of a page. */
+  --space-6: 32px; /* Between sections. */
+  --space-7: 48px; /* The foot of a page. */
+  --radius-s: 2px; /* Progress blocks, move marks, checkboxes. */
+  --radius-m: 4px; /* Keys, inputs, menus. */
+  --radius-l: 6px; /* Page tabs, panels and the sheet, on their outer corners. */
+  --font-body: "Atkinson Hyperlegible Next", Verdana, system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
+  --text-title-page: 700 28px/32px var(--font-body); /* The one h1 of a page. */
+  --text-title-focus: 700 21px/28px var(--font-body); /* The task in NextTask, AskCard and AgentPanel. */
+  --text-title-section: 700 17px/24px var(--font-body); /* Sections inside a page. */
+  --text-row-title: 600 15px/20px var(--font-body); /* A task title in a list. */
+  --text-body: 400 15px/24px var(--font-body); /* Sentences and paragraphs. */
+  --text-small: 400 14px/20px var(--font-body); /* The second line of a row, times, hints, links. */
+  --text-caption: 400 13px/16px var(--font-body); /* Column heads, tabs of panels, the key bar. The smallest size there is. */
+  --text-id: 400 14px/20px var(--font-mono); /* Task ids. Always the same width, so ids and titles line up. */
+  --text-log: 400 13px/20px var(--font-mono); /* Logs, commands and file paths. */
+}
+.title-page {
+  font-family: var(--font-body);
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.title-focus {
+  font-family: var(--font-body);
+  font-size: 21px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.title-section {
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.row-title {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.id {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.log {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}

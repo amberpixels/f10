@@ -1,0 +1,49 @@
+# How screens behave
+
+Screens: https://claude.ai/artifact/BQv4RY4iLApn4jeaXrjF8c
+
+## Project
+
+- Every page shows one project. A browser tab keeps its own, so two tabs can hold two.
+- Switching keeps the page. From a task, a file or a past day it goes to Today, and from Servers too when the new project has none.
+- The old project's rows go at once. An unsent answer asks before it is lost.
+- Of other projects, only the number of waiting agents shows.
+
+## Today
+
+- NextTask is the first task on your move. Its tab says "Next: your move" when it is also next in the order, else "Your move".
+- View offers Line or Blocks, and By whose move or Merge order. Line and By whose move come first. The choice is remembered.
+- Size is how big a task is, not how long it takes: no hours, no sums. Bundles are very large.
+- "Can go together" means that no task in the step waits for another.
+- Candidates are one line that links to their page.
+
+## Candidates
+
+- The rest of the board is in a Fold at the foot of the page, as a TaskList.
+
+## Shortcuts
+
+N new task, S start tasks, P project, V view, / find, ? all keys.
+
+## States
+
+- **Loading:** the page's frame and title, "Loading" in the list's place.
+- **Empty:** EmptyState.
+- **A source failed:** Notice on top, the rows as last read.
+- **An action was refused:** Notice under its button.
+- **Read-only:** no buttons and no edit, and nothing in their place.
+- **A past day:** no edit, and a link back to today.
+- **No known move:** a last group, "No move known".
+
+## Phone
+
+- TabBar in place of PageTabs, no KeyBar, neither timeline.
+- New task is at the top. Start is under More.
+- Panels take the whole screen.
+
+## Screens with no mockup
+
+- **Sign-in on the same machine:** the sign-in panel with a command to run, and no field.
+- **A file or a demo:** a TaskLink back, then the document, 68 characters a line.
+- **Standup:** StandupPick, then the text beside its preview.
+- **Task page, further down:** its servers, what it depends on, and a box to message its agent.

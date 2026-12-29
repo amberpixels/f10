@@ -1,0 +1,18 @@
+<!-- @dsCard group="Links" height=92 -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PrLink</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;700&amp;display=swap">
+<style>body{margin:0;padding:16px;background:var(--bg)}</style></head>
+<body><div id="root" class="f"></div>
+<script>
+var R=React,h=R.createElement,D=window.F10;
+var flow=function(){return h.apply(null,['div',{className:'f-flow'}].concat([].slice.call(arguments)))};
+var cols=function(){return h.apply(null,['div',{className:'f-cols',style:{gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))'}}].concat([].slice.call(arguments)))};
+var N='https://notion.example/', G='https://github.example/pull/';
+var T={a:{id:'HB-214',title:'Short sign-in links in boarding texts',url:N},b:{id:'HB-221',title:'Timetable tab that shows the delays of each sailing',url:N},c:{id:'HB-175',title:'Replace fare sections with rules per route type',url:N},d:{id:'HB-219',title:'Reopened tickets keep their first finish date',url:N},e:{id:'HB-198',title:'Fare editor: one control kit for every field',url:N},f:{id:'HB-207',title:'Mask customer data in the dev database',url:N}};
+var pr=function(n,c,s){return{number:n,checks:c,state:s||'open',url:G+n}};
+var you=function(s,m){return{step:s,mover:'person',viewer:true,move:m}},ag=function(s,m,r){return{step:s,mover:'agent',move:m,round:r}},wt=function(s,m){return{step:s,mover:'blocked',move:m}};
+var TK=[{task:T.b,pr:pr(386,'green'),progress:you('built','review it again: 1 commit came after the review'),label:'Delays tab'},{task:T.c,pr:pr(352,'red'),progress:you('built','it conflicts with main, and an agent can settle that'),label:'Fare rules'},{task:T.d,pr:pr(384,'pending'),progress:ag('built','fixing 2 review findings'),label:'Finish dates'},{task:T.f,pr:pr(379,'green'),progress:{step:'reviewed',mover:'person',who:'Mara',move:'approve it'},label:'Mask customers'}];
+ReactDOM.createRoot(document.getElementById('root')).render(flow(h(D.PrLink,{pr:pr(386,'green')}),h(D.PrLink,{pr:pr(352,'red')}),h(D.PrLink,{pr:pr(384,'pending')}),h(D.PrLink,{pr:pr(377,'','merged')}),h(D.PrLink,{pr:{number:390,draft:true,url:G}}),h(D.PrLink,{pr:{number:92,checks:'green',url:'https://gitlab.example/merge_requests/92'}})));
+document.addEventListener('click',function(e){if(e.target.closest('a'))e.preventDefault()});
+</script></body></html>

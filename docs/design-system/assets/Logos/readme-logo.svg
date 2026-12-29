@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 204 110" width="204" height="110" xml:space="preserve">
+  
+  <rect width="204" height="110" fill="transparent"></rect>
+  
+  <text x="8" y="26" fill="#F59E0B" style="font-family:'Menlo','Consolas','DejaVu Sans Mono',monospace;font-size:26px;font-weight:700;white-space:pre">░█▀▀</text>
+  <text x="8" y="48" fill="#F59E0B" style="font-family:'Menlo','Consolas','DejaVu Sans Mono',monospace;font-size:26px;font-weight:700;white-space:pre">░█▀▀</text>
+  <text x="8" y="70" fill="#F59E0B" style="font-family:'Menlo','Consolas','DejaVu Sans Mono',monospace;font-size:26px;font-weight:700;white-space:pre">░▀░░</text>
+  
+  <text x="74" y="40" fill="#8B5CF6" style="font-family:'Menlo','Consolas','DejaVu Sans Mono',monospace;font-size:26px;font-weight:700;white-space:pre">░▄█░</text>
+  <text x="74" y="62" fill="#8B5CF6" style="font-family:'Menlo','Consolas','DejaVu Sans Mono',monospace;font-size:26px;font-weight:700;white-space:pre">░░█░</text>
+  <text x="74" y="84" fill="#8B5CF6" style="font-family:'Menlo','Consolas','DejaVu Sans Mono',monospace;font-size:26px;font-weight:700;white-space:pre">░▀▀▀</text>
+  
+  <text x="138" y="54" fill="#10B981" style="font-family:'Menlo','Consolas','DejaVu Sans Mono',monospace;font-size:26px;font-weight:700;white-space:pre">░█▀█</text>
+  <text x="138" y="76" fill="#10B981" style="font-family:'Menlo','Consolas','DejaVu Sans Mono',monospace;font-size:26px;font-weight:700;white-space:pre">░█░█</text>
+  <text x="138" y="98" fill="#10B981" style="font-family:'Menlo','Consolas','DejaVu Sans Mono',monospace;font-size:26px;font-weight:700;white-space:pre">░▀▀▀</text>
+  
+  <text x="10" y="99" style="font-family:'Menlo','Consolas','DejaVu Sans Mono',monospace;font-size:26px;font-weight:700;white-space:pre;font-size:12px">
+    <tspan fill="#F59E0B">▄▄▄</tspan><tspan fill="#8B5CF6"> ▄▄▄</tspan><tspan fill="#10B981"> ▄▄▄</tspan>
+  </text>
+</svg>

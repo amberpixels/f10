@@ -1,0 +1,69 @@
+Every f10 screen answers one question first: whose move is it?
+
+## Principles
+
+- **Your move first**, then what agents do, then what waits on others.
+- **One project at a time.** No view spans projects.
+- **One action per row.** The rest is in a menu or on the task's page.
+- **Say a fact once.** No PR title that repeats the task's, no tracker status beside f10's step.
+- **Colour only where something needs a person or an agent.**
+
+## Look
+
+A calm 90s desktop. Buttons are keys, pages are folder tabs, progress is blocks, lists are striped.
+No pills, no gradients, no cards in cards, no pixel fonts.
+
+## Colour
+
+- `accent`, yellow, is **you**: your move's mark, the tab of the panel that needs you, the one primary key, the inbox count. Always a fill under `accent-text`, never the colour of words.
+- `agent`, blue in light and cyan in dark, is **an agent**.
+- An empty, dashed block in `muted` is **anyone or anything else**.
+- `ok`, `warn` and `bad` are states, always with a word or an icon.
+- `frame` is the band of tabs and the key bar. `bg` is the page. `surface` is panels, keys and inputs.
+- Titles and links are `text`. Ids and second lines are `muted`.
+
+## Links
+
+| looks like | opens |
+|---|---|
+| id, then title | the task, in this tab |
+| tracker's mark, name, arrow | the task in its tracker, in a new tab |
+| host's mark, PR # or MR !, checks, arrow | the request, in a new tab |
+| window, address, arrow | a running app, in a new tab |
+| underlined words | another page or file of f10, in this tab |
+
+An arrow means the link leaves f10.
+
+## Type
+
+- Atkinson Hyperlegible Next, and Mono for what a machine wrote: ids, commands, paths, logs.
+- 400 to read, 600 for names, 700 for titles. Nothing under 13px. Inputs are 16px, so a phone does not zoom.
+- One `title-page` per page.
+
+## Shape and space
+
+- `space-2` pads a row, `space-5` a panel, `space-6` separates sections.
+- `radius-m` on keys and inputs, `radius-l` on tabs and panels, `radius-s` on blocks.
+- Rows alternate with `stripe` under a head in `raised`, with no lines between them.
+- `shadow-key` is a key's lower edge, gone while pressed. Only what floats has `shadow-menu`.
+- Keys are 36px tall, 44px on a phone.
+- Only the mark of something running moves, and it stops with reduced motion.
+
+## Accessibility
+
+- Text holds 4.5:1 on the grounds its token names; control edges and the focus ring hold 3:1. In both themes.
+- Colour never stands alone.
+- Everything works with the keyboard. Focus is a 2px `focus` ring, 2px off the control.
+
+## Words
+
+- Sentence case, "you", plain hyphens, no emoji.
+- A button is a verb: "Merge and finish".
+- A move says what and why: "Review it again: 1 commit came after the review".
+- An error says what happened, then the fix.
+- "6 min ago" within a day, a date after.
+
+## Mark
+
+A white F10 key, at the start of PageTabs and on the app icon.
+The marks of GitHub, GitLab, Notion and Linear are simplified, in one colour, and only show where a link goes.

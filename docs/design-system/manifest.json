@@ -1,0 +1,369 @@
+{
+  "manifestVersion": 3,
+  "name": "f10 design system",
+  "namespace": "F10",
+  "files": [
+    "assets/Logos/README.md",
+    "behaviour.md",
+    "components/AgentList/README.md",
+    "components/AgentPanel/README.md",
+    "components/AskCard/README.md",
+    "components/Bundle/README.md",
+    "components/Button/README.md",
+    "components/CandidateRow/README.md",
+    "components/ChangeList/README.md",
+    "components/Checkbox/README.md",
+    "components/Count/README.md",
+    "components/DayBlocks/README.md",
+    "components/EmptyState/README.md",
+    "components/ExternalLink/README.md",
+    "components/Facts/README.md",
+    "components/Field/README.md",
+    "components/FileList/README.md",
+    "components/Findings/README.md",
+    "components/FinishPanel/README.md",
+    "components/Fold/README.md",
+    "components/Icon/README.md",
+    "components/IconButton/README.md",
+    "components/KeyBar/README.md",
+    "components/Log/README.md",
+    "components/Menu/README.md",
+    "components/MergeRail/README.md",
+    "components/Mover/README.md",
+    "components/NextTask/README.md",
+    "components/Notice/README.md",
+    "components/OptionGroup/README.md",
+    "components/PageTabs/README.md",
+    "components/PrLink/README.md",
+    "components/ProjectSwitcher/README.md",
+    "components/SearchField/README.md",
+    "components/Segmented/README.md",
+    "components/Select/README.md",
+    "components/ServerList/README.md",
+    "components/SignOff/README.md",
+    "components/StandupPick/README.md",
+    "components/StartForm/README.md",
+    "components/Steps/README.md",
+    "components/TabBar/README.md",
+    "components/Table/README.md",
+    "components/Tag/README.md",
+    "components/TaskEdit/README.md",
+    "components/TaskHeader/README.md",
+    "components/TaskLink/README.md",
+    "components/TaskList/README.md",
+    "components/TaskRow/README.md",
+    "components/Verdict/README.md",
+    "components/ViewOptions/README.md",
+    "components/bundle.css",
+    "components/bundle.js",
+    "concepts.md",
+    "tokens.css"
+  ],
+  "libraries": [
+    {
+      "name": "react",
+      "version": "18",
+      "global": "React"
+    },
+    {
+      "name": "react-dom",
+      "version": "18",
+      "global": "ReactDOM"
+    }
+  ],
+  "components": [
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "Does one thing now."
+    },
+    {
+      "name": "IconButton",
+      "group": "Actions",
+      "summary": "An icon alone, for copy, close, edit and more. label is required."
+    },
+    {
+      "name": "Segmented",
+      "group": "Actions",
+      "summary": "Switches between two to four filters of one list."
+    },
+    {
+      "name": "Menu",
+      "group": "Actions",
+      "summary": "A row's rarer actions."
+    },
+    {
+      "name": "Field",
+      "group": "Forms",
+      "summary": "A text input, or a text area with multiline."
+    },
+    {
+      "name": "Select",
+      "group": "Forms",
+      "summary": "One value out of a known set."
+    },
+    {
+      "name": "SearchField",
+      "group": "Forms",
+      "summary": "Filters a list, or with suggestions finds a task to add, by id or by any word of its title."
+    },
+    {
+      "name": "Checkbox",
+      "group": "Forms",
+      "summary": "Turns one fact on, or selects a row."
+    },
+    {
+      "name": "OptionGroup",
+      "group": "Forms",
+      "summary": "One choice out of a few that need a line each."
+    },
+    {
+      "name": "TaskLink",
+      "group": "Links",
+      "summary": "A task, opening in this tab."
+    },
+    {
+      "name": "ExternalLink",
+      "group": "Links",
+      "summary": "A link that leaves f10: the site's mark, its name, an arrow."
+    },
+    {
+      "name": "PrLink",
+      "group": "Links",
+      "summary": "A pull or merge request."
+    },
+    {
+      "name": "Icon",
+      "group": "Status",
+      "summary": "Stroke icons on a 16px grid, in the colour of the text."
+    },
+    {
+      "name": "Tag",
+      "group": "Status",
+      "summary": "One short fact as coloured words, with no pill."
+    },
+    {
+      "name": "Count",
+      "group": "Status",
+      "summary": "How many things a page holds. you is for the inbox alone."
+    },
+    {
+      "name": "Mover",
+      "group": "Status",
+      "summary": "Whose move it is."
+    },
+    {
+      "name": "Steps",
+      "group": "Status",
+      "summary": "How far a task is."
+    },
+    {
+      "name": "Table",
+      "group": "Data",
+      "summary": "Facts compared by column: batches, checks. num right-aligns."
+    },
+    {
+      "name": "Facts",
+      "group": "Data",
+      "summary": "Names and values on the task page."
+    },
+    {
+      "name": "Fold",
+      "group": "Data",
+      "summary": "Hides what is finished or rarely needed, behind a line that says what and how many."
+    },
+    {
+      "name": "Log",
+      "group": "Data",
+      "summary": "Output of a server or a check."
+    },
+    {
+      "name": "Notice",
+      "group": "Feedback",
+      "summary": "What a call answered, or a source that failed."
+    },
+    {
+      "name": "EmptyState",
+      "group": "Feedback",
+      "summary": "Nothing here: what is true, what would fill it, and one next step if there is one."
+    },
+    {
+      "name": "ProjectSwitcher",
+      "group": "Navigation",
+      "summary": "The project the whole page is about, before the page tabs."
+    },
+    {
+      "name": "PageTabs",
+      "group": "Navigation",
+      "summary": "The pages of one project as folder tabs, most used first."
+    },
+    {
+      "name": "KeyBar",
+      "group": "Navigation",
+      "summary": "The foot of every page: its shortcuts, and when each source last answered."
+    },
+    {
+      "name": "TabBar",
+      "group": "Navigation",
+      "summary": "PageTabs on a phone: three pages and More."
+    },
+    {
+      "name": "TaskRow",
+      "group": "Tasks",
+      "summary": "One task in a list, in four parts: what it is, how far, where else it lives, what you can do."
+    },
+    {
+      "name": "TaskEdit",
+      "group": "Tasks",
+      "summary": "A task's place in the Day."
+    },
+    {
+      "name": "TaskList",
+      "group": "Tasks",
+      "summary": "Tasks by whose move it is: yours, agents', others'."
+    },
+    {
+      "name": "NextTask",
+      "group": "Tasks",
+      "summary": "The first task of the Day on your move, with its reason, note and action."
+    },
+    {
+      "name": "MergeRail",
+      "group": "Tasks",
+      "summary": "The Day as a line, in merge order."
+    },
+    {
+      "name": "DayBlocks",
+      "group": "Tasks",
+      "summary": "The Day as steps."
+    },
+    {
+      "name": "ViewOptions",
+      "group": "Navigation",
+      "summary": "How a page is drawn."
+    },
+    {
+      "name": "CandidateRow",
+      "group": "Tasks",
+      "summary": "A task that could join today."
+    },
+    {
+      "name": "TaskHeader",
+      "group": "Tasks",
+      "summary": "The top of a task's page: id, title, its places outside f10, and wide Steps."
+    },
+    {
+      "name": "Bundle",
+      "group": "Tasks",
+      "summary": "Tasks that one request delivers."
+    },
+    {
+      "name": "SignOff",
+      "group": "Tasks",
+      "summary": "Who has to accept a task, and whether they did."
+    },
+    {
+      "name": "FinishPanel",
+      "group": "Requests and review",
+      "summary": "Confirms a merge, in place of the button that asked."
+    },
+    {
+      "name": "Findings",
+      "group": "Requests and review",
+      "summary": "What a review found and how each was settled."
+    },
+    {
+      "name": "Verdict",
+      "group": "Requests and review",
+      "summary": "The judge's word, what was judged, and why."
+    },
+    {
+      "name": "FileList",
+      "group": "Requests and review",
+      "summary": "The files f10 wrote for a task, named by kind."
+    },
+    {
+      "name": "AgentList",
+      "group": "Agents",
+      "summary": "Every agent of the project, those that need you first."
+    },
+    {
+      "name": "AgentPanel",
+      "group": "Agents",
+      "summary": "One agent: its task, the steps of the project's flow, and a message box."
+    },
+    {
+      "name": "AskCard",
+      "group": "Agents",
+      "summary": "A question an agent stopped on."
+    },
+    {
+      "name": "ServerList",
+      "group": "Servers",
+      "summary": "Servers with their state, address and actions."
+    },
+    {
+      "name": "StartForm",
+      "group": "Flows",
+      "summary": "Starts agents: which tasks, and how far."
+    },
+    {
+      "name": "StandupPick",
+      "group": "Flows",
+      "summary": "What comes next this morning."
+    },
+    {
+      "name": "ChangeList",
+      "group": "Flows",
+      "summary": "What changed over a window, newest first, one row per task."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "app-icon.svg",
+        "key.svg",
+        "readme-logo.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/app-icon.svg",
+          "id": "2f639cf1a56cd2379ffcb92d804cd917"
+        },
+        {
+          "path": "assets/Logos/key.svg",
+          "id": "bba8e02dee793233224c45a058a4bde3"
+        },
+        {
+          "path": "assets/Logos/readme-logo.svg",
+          "id": "04adb524cb1ab5b95eacadff414806dc"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Logos/app-icon.svg": {
+        "store": "blob",
+        "id": "2f639cf1a56cd2379ffcb92d804cd917",
+        "bytes": 505,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/key.svg": {
+        "store": "blob",
+        "id": "bba8e02dee793233224c45a058a4bde3",
+        "bytes": 444,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/readme-logo.svg": {
+        "store": "blob",
+        "id": "04adb524cb1ab5b95eacadff414806dc",
+        "bytes": 2025,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 2974
+  }
+}
