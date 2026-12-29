@@ -51,7 +51,7 @@ export function Leaving() {
   return leaving.value && !panel.value ? <LeavingQuestion escape /> : null;
 }
 
-/** PanelQuestion is a panel's: about leaving the page under it, or about closing the panel alone. */
+/** PanelQuestion asks inside a panel, about leaving the page under it or about closing the panel alone. */
 export function PanelQuestion() {
   if (leaving.value) return <LeavingQuestion key="leaving" />;
   if (!closing.value) return null;

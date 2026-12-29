@@ -58,7 +58,7 @@ export function pageHref(path: string): string {
 
 /** switchHref is where another project opens: on the page that is up, or on Today from a task, a file or a past day. */
 export function switchHref(to: string, from = route.value.path): string {
-  // still up only while no project is known, and the panel waits for one
+  // such an address stays up only while no project is known, and its panel opens once one is
   if (PANEL_AT[from]) return href(from, { p: to });
   const place = placeOf(from);
   return href(KEPT.includes(place) ? place : landing(), { p: to });

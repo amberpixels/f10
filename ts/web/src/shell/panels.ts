@@ -13,12 +13,12 @@ export type Panel = "new" | "start";
 /** The panel that is open over the page. It has no address, so the page under it stays as it is. */
 export const panel = signal<Panel | "">("");
 
-/** closing is whether the person is asked if the panel may close and lose what it holds. */
+/** closing says the person is being asked whether to close the panel and lose what it holds. */
 export const closing = signal(false);
 
 const panelHeld = signal<Held>("");
 
-/** usePanelHeld says what the panel's form would lose, for closing the panel and for leaving the page. */
+/** usePanelHeld says what the panel's form would lose. A form in a panel needs it in place of useUnsent, or closing the panel asks nothing. */
 export function usePanelHeld(what: Held) {
   useHeld(what, true);
   useLayoutEffect(() => {
@@ -58,7 +58,7 @@ export function askClose() {
   else closePanel();
 }
 
-// on a phone a panel looks like a page, so Back closes it and leaves the page under it
+// on a phone a panel looks like a page, so Back closes it and keeps the page under it
 onBack(() => {
   if (!panel.value) return false;
   askClose();

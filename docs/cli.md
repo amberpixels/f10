@@ -1910,7 +1910,7 @@ Then it prints each watched project: the pass running now and since when, else i
     It shows your own tasks and the requests you took over, by the rule Today uses. "Everyone" shows the rest, with each one's person, and the browser keeps the choice. With no host login and no git email to know you by, it shows everyone's and says so.
     A request's title is shown only where it says something the task's name does not. `f10 board` in a terminal always shows everyone's.
   - **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The addresses `/capture` and `/start` open them over Today.
-    New task creates a task (`CreateTask`), and on demand adds it to Today (`EditDay`) and starts it (`Start`). A step that is refused can be tried again alone, so the task is created once.
+    New task creates a task (`CreateTask`). On demand it also adds the task to Today (`EditDay`) and starts it (`Start`). If one of these two is refused, it can be tried again alone, so the task is created only once.
     Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes.
     Each panel shows what the daemon answered, its warnings included. Closing one with text not sent, or while a call runs, asks first. The browser's Back closes the panel and keeps the page.
 

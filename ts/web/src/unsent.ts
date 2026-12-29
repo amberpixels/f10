@@ -7,13 +7,13 @@ import { guardMoves, navigate, route } from "./router";
 export type Held = "" | "text" | "answer";
 
 const held = signal<ReadonlyMap<string, Held>>(new Map());
-/** The parts that lie over the page, which any move closes, one within the page too. */
+/** The parts that lie over the page. Any move closes them, even one that stays on the page. */
 const over = new Set<string>();
 
 /** useHeld says what the part would lose. isOver is set for a part over the page. */
 export function useHeld(what: Held, isOver = false) {
   const id = useId();
-  // before the next key is read: Escape right after typing must find the text held
+  // in a layout effect, because Escape right after typing must find the text held
   useLayoutEffect(() => {
     set(id, what);
   }, [what]);

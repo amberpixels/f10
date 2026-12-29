@@ -50,8 +50,8 @@ export function TabBar() {
               <button
                 type="button"
                 onClick={() => {
-                  // More closes first and takes the focus to its key, where it also comes back to.
-                  // A panel opened before that is over closes with it on a touch screen.
+                  // The focus goes to More's key first, so that closing the panel gives it back there.
+                  // The panel waits until More has closed, or a touch screen closes both.
                   key.current?.focus();
                   requestAnimationFrame(() => requestAnimationFrame(() => openPanel("start")));
                 }}

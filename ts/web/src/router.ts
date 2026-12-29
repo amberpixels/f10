@@ -20,7 +20,7 @@ export function guardMoves(guard: Guard) {
   mayGo = guard;
 }
 
-/** Takes the browser's Back for itself when something over the page closes by it. */
+/** Closes what lies over the page on the browser's Back, and says whether there was anything. The page then stays. */
 let backCloses: () => boolean = () => false;
 
 export function onBack(f: () => boolean) {
