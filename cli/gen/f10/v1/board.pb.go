@@ -1287,7 +1287,13 @@ type Progress struct {
 	// left is what a declared part leaves of the task, where it said.
 	Left string `protobuf:"bytes,10,opt,name=left,proto3" json:"left,omitempty"`
 	// declared says the task's open request is declared a part of it.
-	Declared      bool `protobuf:"varint,11,opt,name=declared,proto3" json:"declared,omitempty"`
+	Declared bool `protobuf:"varint,11,opt,name=declared,proto3" json:"declared,omitempty"`
+	// holds are the facts that keep the current part from merging, in the
+	// order a move names them: findings, changes-requested, conflict, behind,
+	// checks-red and description, which an agent settles; checks-running,
+	// which passes by itself; review, base, merge-rules and verdict, which
+	// wait for another person or a date.
+	Holds         []string `protobuf:"bytes,12,rep,name=holds,proto3" json:"holds,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1397,6 +1403,13 @@ func (x *Progress) GetDeclared() bool {
 		return x.Declared
 	}
 	return false
+}
+
+func (x *Progress) GetHolds() []string {
+	if x != nil {
+		return x.Holds
+	}
+	return nil
 }
 
 // A Row is one task on a state board.
@@ -1937,7 +1950,7 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x04Part\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x127\n" +
-	"\tmerged_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmergedAt\"\x8a\x02\n" +
+	"\tmerged_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmergedAt\"\xa0\x02\n" +
 	"\bProgress\x12\x12\n" +
 	"\x04step\x18\x01 \x01(\tR\x04step\x12\x18\n" +
 	"\aguessed\x18\x02 \x01(\bR\aguessed\x12\x14\n" +
@@ -1950,7 +1963,8 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x05parts\x18\t \x03(\v2\f.f10.v1.PartR\x05parts\x12\x12\n" +
 	"\x04left\x18\n" +
 	" \x01(\tR\x04left\x12\x1a\n" +
-	"\bdeclared\x18\v \x01(\bR\bdeclared\"\xa8\x03\n" +
+	"\bdeclared\x18\v \x01(\bR\bdeclared\x12\x14\n" +
+	"\x05holds\x18\f \x03(\tR\x05holds\"\xa8\x03\n" +
 	"\x03Row\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12%\n" +
 	"\x04task\x18\x02 \x01(\v2\x11.f10.v1.BoardTaskR\x04task\x12\x14\n" +

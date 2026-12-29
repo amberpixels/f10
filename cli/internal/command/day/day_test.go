@@ -48,13 +48,23 @@ func TestRender(t *testing.T) {
 				Window:  &f10v1.DayWindow{End: berlin(t, 7), Zone: "Europe/Berlin"},
 				Carried: &f10v1.DayCarried{From: "2026-12-28", Reason: "users are on", Stage: "ready", Next: "merge"},
 			},
-			{Task: &f10v1.TaskRef{Id: "FT-3"}, Group: "waiting", State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED},
+			{
+				Task: &f10v1.TaskRef{Id: "FT-3"}, Group: "waiting", State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED,
+				Must: true, Alone: true, Note: "conflicts with main", NoteOutdated: true,
+			},
 		},
 		Moved: []*f10v1.DayMoved{{
 			Task: &f10v1.TaskRef{Id: "FT-4", Title: "Fourth"}, To: "2026-12-30", Reason: "deploy alone",
 			Window: &f10v1.DayWindow{Start: berlin(t, 6), End: berlin(t, 7), Zone: "Europe/Berlin"},
 		}},
-		LeftOut: []*f10v1.DayOut{{Task: &f10v1.TaskRef{Id: "FT-5", Title: "Fifth"}, Reason: "not reviewed yet"}},
+		Candidates: []*f10v1.DayCandidate{
+			{
+				Task:     &f10v1.TaskRef{Id: "FT-5", Title: "Fifth"},
+				Progress: &f10v1.Progress{Step: "built", Mover: "agent", Move: "at review"},
+			},
+			{Task: &f10v1.TaskRef{Id: "FT-6", Title: "Sixth"}, Removed: true, Reason: "not today"},
+		},
+		CandidatesMore: 4,
 	}
 
 	var buf bytes.Buffer
@@ -62,18 +72,20 @@ func TestRender(t *testing.T) {
 	Render(&buf, d)
 
 	want := `the Day · 2026-12-29 · Europe/Berlin
- 1. First (FT-1, PR #11)  [finished · merge now]
- 2. Second (FT-2, PR #12)  [next · merge now]
+finished (1): FT-1
+ 1. Second (FT-2, PR #12)  [next · merge now]
     moved from 2026-12-28: users are on
     then: ready, merge
     window: before 07:00 Europe/Berlin
     note: touches billing
     after: First (FT-1)
- 3. FT-3  [waiting]
+ 2. FT-3  [must today · deploys alone · waiting]
 moved
     Fourth (FT-4) to 2026-12-30: deploy alone, 06:00-07:00 Europe/Berlin
-left out
-    Fifth (FT-5): not reviewed yet
+candidates
+    Fifth (FT-5)  [■■■□□□] Built · agent: at review
+    Sixth (FT-6): removed by you, not today
+    and 4 more
 merge now: green and reviewed
 `
 	if got := buf.String(); got != want {
@@ -178,13 +190,32 @@ func TestRows(t *testing.T) {
 			Review: &f10v1.ReviewFacts{Approvals: 1},
 			Next:   &f10v1.Next{Command: "f10 finish FT-1"},
 		},
-		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-2"}}, Stage: "next"},
+		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-2"}}, Stage: "next", Mine: true},
+		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-7"}}, Stage: "in review"},
+		{
+			Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-8"}}, Stage: "in review",
+			Where:    &f10v1.Where{Worktree: "/code/widgets.FT-8"},
+			Progress: &f10v1.Progress{Step: "reviewed", Holds: []string{"conflict"}},
+		},
 		{Key: "#9"},
 		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-3", Title: "Shipped"}}, Stage: "done"},
 	}}, root)
 
-	if len(rows) != 2 {
-		t.Fatalf("rows = %+v, want the two open ones with a task", rows)
+	// a teammate's row is in only when it was started on this machine
+	if len(rows) != 3 {
+		t.Fatalf("rows = %+v, want the reader's two open ones and the one taken over", rows)
+	}
+
+	if three := rows[2]; three.Task != "FT-8" || !three.TakenOver || len(three.Holds) != 1 || rows[0].TakenOver {
+		t.Errorf("FT-8 = %+v", three)
+	}
+
+	// a board that marks no row as the reader's gives every row
+	all := Rows(&f10v1.Board{Rows: []*f10v1.Row{
+		{Task: &f10v1.BoardTask{Ref: &f10v1.TaskRef{Id: "FT-1"}}, Stage: "in review"},
+	}}, root)
+	if len(all) != 1 || all[0].TakenOver {
+		t.Errorf("an unknown reader's rows = %+v", all)
 	}
 
 	if one := rows[0]; one.Handoff != handoff || one.PR.Number != 11 || one.PR.Approvals != 1 || !one.Mine ||

@@ -6,7 +6,7 @@ import type { KnownProject } from "../../../gen/f10/v1/projects_pb";
 import { PhaseStatus, type RunStatus } from "../../../gen/f10/v1/runs_pb";
 import { ago, clockTime, phaseWord } from "../format";
 import { href } from "../router";
-import { failing, following, prTitle, project as current, projects, sourceOf, sources, taskTitle } from "../store";
+import { bound, failing, following, prTitle, project as current, projects, sourceOf, sources, taskTitle } from "../store";
 
 /** What TaskLink needs of a task: the proto's TaskRef, or an id alone. */
 export type TaskLike = { id: string; title?: string; url?: string };
@@ -145,6 +145,8 @@ export function ProjectPicker(props: {
   value: string;
   onChange: (v: string) => void;
 }) {
+  // a tab opened for one project offers no other
+  if (bound.value) return null;
   return (
     <label>
       Project
@@ -185,7 +187,7 @@ export function Section(props: { title: string; children: ComponentChildren; asi
  * works on a page opened by a link that carries a project.
  */
 export function usePickedProject(fromAddress: string): [string, (v: string) => void] {
-  const [picked, setPicked] = useState(fromAddress || current.value || projects.value[0]?.id || "");
+  const [picked, setPicked] = useState(fromAddress || bound.value || current.value || projects.value[0]?.id || "");
   // only a later address moves it: the first one seeded it, and running
   // for it too would undo a pick made before the effect ran
   const seen = useRef(fromAddress);

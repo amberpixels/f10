@@ -57,6 +57,7 @@ func (r *row) progress() *Progress {
 	p.Declared = r.open() && r.declared()
 
 	r.setParts(p)
+	p.Holds = r.holds(p.Step)
 	r.move(p, behind)
 
 	// the reader's own row is their move too, where the people map or the
@@ -207,4 +208,49 @@ func (r *row) viewerReviews() bool {
 	return login != "" && r.open() && slices.ContainsFunc(r.PR.Reviewers, func(x string) bool {
 		return forge.SameLogin(x, login)
 	})
+}
+
+// holds is what keeps the row's current part from merging, read from its
+// facts alone, so a row an agent runs on and one not yet reviewed get
+// theirs too. The order is the one a move names them in.
+func (r *row) holds(step string) []string {
+	if step == StepDone {
+		return nil
+	}
+
+	var out []string
+
+	add := func(on bool, hold string) {
+		if on {
+			out = append(out, hold)
+		}
+	}
+
+	add(len(r.BlockedBy) > 0, HoldBase)
+	add(r.Stage == StageBlocked && len(r.BlockedBy) == 0 && !r.stopped() && r.Verdict != "rethink", HoldVerdict)
+
+	if rv := r.Review; rv != nil {
+		add(rv.RemoteOpen || rv.Open > 0, HoldFindings)
+		add(rv.ChangesRequested > 0, HoldChangesRequested)
+	}
+
+	if !r.open() {
+		return out
+	}
+
+	// a local round stands in for the requested review, as the move reads it
+	asked := !r.PR.Draft && len(r.PR.Reviewers) > 0 && !r.viewerReviews()
+	review := asked && (step == StepBuilt || step == StepReviewed && r.round() == 0)
+	add(review, HoldReview)
+
+	add(r.PR.Mergeable == forge.Conflicts, HoldConflict)
+	add(r.PR.Mergeable == forge.Behind, HoldBehind)
+	add(r.PR.Checks == forge.Red, HoldChecksRed)
+	add(r.PR.Checks == forge.Pending, HoldChecksRunning)
+	// the host's rules are the reason only where nothing above explains the block
+	explained := review || r.PR.Checks == forge.Red || r.PR.Checks == forge.Pending
+	add(r.PR.Mergeable == forge.Blocked && !explained, HoldMergeRules)
+	add(r.PR.Behind > 0, HoldDescription)
+
+	return out
 }

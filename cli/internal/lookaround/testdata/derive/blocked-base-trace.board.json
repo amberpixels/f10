@@ -68,7 +68,10 @@
       "progress": {
         "step": "built",
         "mover": "blocked",
-        "move": "waiting on FT-1"
+        "move": "waiting on FT-1",
+        "holds": [
+          "base"
+        ]
       }
     },
     {

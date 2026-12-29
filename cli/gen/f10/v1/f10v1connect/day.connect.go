@@ -76,8 +76,11 @@ type DayServiceClient interface {
 	AnswerPick(context.Context, *connect.Request[v1.AnswerPickRequest]) (*connect.Response[v1.AnswerPickResponse], error)
 	// CancelPick closes an open pick with no answer.
 	CancelPick(context.Context, *connect.Request[v1.CancelPickRequest]) (*connect.Response[v1.CancelPickResponse], error)
-	// ListDays reads today's Day of every project that has one or has an
-	// agent waiting for an answer, from saved data alone: no host is asked.
+	// ListDays read today's Day of every project. Deprecated: the page across
+	// projects is gone, and the call answers unimplemented. It stays because
+	// nothing leaves v1.
+	//
+	// Deprecated: do not use.
 	ListDays(context.Context, *connect.Request[v1.ListDaysRequest]) (*connect.Response[v1.ListDaysResponse], error)
 }
 
@@ -203,6 +206,8 @@ func (c *dayServiceClient) CancelPick(ctx context.Context, req *connect.Request[
 }
 
 // ListDays calls f10.v1.DayService.ListDays.
+//
+// Deprecated: do not use.
 func (c *dayServiceClient) ListDays(ctx context.Context, req *connect.Request[v1.ListDaysRequest]) (*connect.Response[v1.ListDaysResponse], error) {
 	return c.listDays.CallUnary(ctx, req)
 }
@@ -230,8 +235,11 @@ type DayServiceHandler interface {
 	AnswerPick(context.Context, *connect.Request[v1.AnswerPickRequest]) (*connect.Response[v1.AnswerPickResponse], error)
 	// CancelPick closes an open pick with no answer.
 	CancelPick(context.Context, *connect.Request[v1.CancelPickRequest]) (*connect.Response[v1.CancelPickResponse], error)
-	// ListDays reads today's Day of every project that has one or has an
-	// agent waiting for an answer, from saved data alone: no host is asked.
+	// ListDays read today's Day of every project. Deprecated: the page across
+	// projects is gone, and the call answers unimplemented. It stays because
+	// nothing leaves v1.
+	//
+	// Deprecated: do not use.
 	ListDays(context.Context, *connect.Request[v1.ListDaysRequest]) (*connect.Response[v1.ListDaysResponse], error)
 }
 

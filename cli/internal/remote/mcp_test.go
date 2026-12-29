@@ -102,7 +102,7 @@ func TestListenerServesMCPByTokenScope(t *testing.T) {
 		"find_tasks", "follow", "get_agent_status", "get_artifact", "get_board", "get_daemon_status", "get_dashboard",
 		"get_dashboard_file", "get_day",
 		"get_pick", "get_run_status", "get_task", "get_task_card", "list_agents", "list_artifacts", "list_asks",
-		"list_batches", "list_days", "list_projects", "list_workspaces",
+		"list_batches", "list_projects", "list_workspaces",
 	}
 	if !slices.Equal(names, want) {
 		t.Errorf("a read token's tools = %v, want %v", names, want)

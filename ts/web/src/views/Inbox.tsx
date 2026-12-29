@@ -4,7 +4,7 @@ import { AnswerSource, type Ask } from "../../../gen/agents/v1/asks_pb";
 import { message, P } from "../api";
 import { ago } from "../format";
 import { caller, can } from "../session";
-import { answeredAsks, api, asksError, openAsks, refreshAsks, refreshRuns } from "../store";
+import { answeredAsks, api, asksError, bound, inBound, openAsks, refreshAsks, refreshRuns } from "../store";
 import { Section, TaskLink } from "./common";
 
 /** initialAnswers preselects each question's default, its first option. */
@@ -112,8 +112,14 @@ export async function sendAnswer(id: string, answers: { n: number; value: string
   return res.delivered;
 }
 
+/** boundAsks is the asks of the tab's project, and every ask in a tab bound to none. */
+export function boundAsks(asks: Ask[] | null): Ask[] | null {
+  return asks && bound.value ? asks.filter((a) => inBound(askProject(a))) : asks;
+}
+
 export function Inbox() {
-  const open = openAsks.value;
+  const open = boundAsks(openAsks.value);
+  const answered = boundAsks(answeredAsks.value) ?? [];
   const canAnswer = can(caller.value, P.answerAsk);
   return (
     <>
@@ -125,9 +131,9 @@ export function Inbox() {
           <AskForm key={a.id} ask={a} canAnswer={canAnswer} send={sendAnswer} />
         ))}
       </Section>
-      {answeredAsks.value.length > 0 && (
+      {answered.length > 0 && (
         <Section title="Answered today">
-          {answeredAsks.value.map((a) => (
+          {answered.map((a) => (
             <div key={a.id} class="card answered">
               <div class="run-head">
                 <AskTask ask={a} />

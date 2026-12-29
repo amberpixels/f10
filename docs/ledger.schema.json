@@ -235,6 +235,9 @@
         "group": {
           "type": "string"
         },
+        "must": {
+          "type": "boolean"
+        },
         "note": {
           "type": "string"
         },
@@ -438,6 +441,9 @@
             "null"
           ]
         },
+        "alone": {
+          "type": "boolean"
+        },
         "deletions": {
           "type": "integer"
         },
@@ -447,8 +453,20 @@
         "label": {
           "type": "string"
         },
+        "must": {
+          "type": "boolean"
+        },
         "note": {
           "type": "string"
+        },
+        "note_while": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "pr": {
           "type": "integer"

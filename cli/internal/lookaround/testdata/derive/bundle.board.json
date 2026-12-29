@@ -70,7 +70,10 @@
       "progress": {
         "step": "reviewed",
         "mover": "agent",
-        "move": "at resolve"
+        "move": "at resolve",
+        "holds": [
+          "findings"
+        ]
       }
     },
     {
@@ -113,7 +116,10 @@
       "progress": {
         "step": "reviewed",
         "mover": "agent",
-        "move": "at resolve"
+        "move": "at resolve",
+        "holds": [
+          "findings"
+        ]
       }
     }
   ]

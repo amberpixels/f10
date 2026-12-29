@@ -70,7 +70,10 @@
         "step": "ready",
         "mover": "person",
         "who": "ann",
-        "move": "refresh the description, then merge"
+        "move": "refresh the description, then merge",
+        "holds": [
+          "description"
+        ]
       }
     }
   ]

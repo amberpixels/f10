@@ -43,7 +43,6 @@ export const P = {
   findTasks: proc(TaskService, "findTasks"),
   board: proc(BoardService, "getBoard"),
   day: proc(DayService, "getDay"),
-  days: proc(DayService, "listDays"),
   editDay: proc(DayService, "editDay"),
   moveTask: proc(DayService, "moveTask"),
   pick: proc(DayService, "getPick"),

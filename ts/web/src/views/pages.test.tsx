@@ -710,9 +710,9 @@ describe("pages that write a task themselves", () => {
 });
 
 describe("landing", () => {
-  it("is the home of the project last opened, else the reader's day, else the inbox", () => {
+  it("is the home of the project last opened, else the inbox", () => {
     caller.value = create(CallerSchema, { local: true });
-    expect(landing()).toBe("/me");
+    expect(landing()).toBe("/inbox");
     setProject(P);
     expect(landing()).toBe("/project");
     caller.value = create(CallerSchema, { procedures: [] });
@@ -723,6 +723,8 @@ describe("landing", () => {
     caller.value = create(CallerSchema, { local: true });
     setProject(P);
     expect(placeOf("/runs")).toBe("/project");
+    // the page of every project's Day is gone too
+    expect(placeOf("/me")).toBe("/project");
     expect(placeOf("/nowhere")).toBe("/project");
     expect(placeOf("/day")).toBe("/day");
   });

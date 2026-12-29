@@ -51,8 +51,10 @@ func WindowText(w *f10v1.DayWindow) string {
 	return text + " " + w.GetZone()
 }
 
-// Render prints the Day: its tasks in order, then what was put off and
-// what was left out.
+// Render prints the Day: the count of its finished tasks, the open ones
+// in order, then what was put off and the candidates to add.
+//
+//nolint:gocognit,funlen,cyclop // one print, a block per part of the Day
 func Render(w io.Writer, d *f10v1.Day) {
 	fmt.Fprintf(w, "the Day · %s · %s\n", d.GetDate(), d.GetZone())
 
@@ -60,18 +62,33 @@ func Render(w io.Writer, d *f10v1.Day) {
 		fmt.Fprintf(w, "host  failed  %s\n", d.GetCheckError())
 	}
 
-	if len(d.GetTasks())+len(d.GetMoved())+len(d.GetLeftOut()) == 0 {
+	if len(d.GetTasks())+len(d.GetMoved())+len(d.GetCandidates()) == 0 {
 		fmt.Fprintln(w, "no Day saved for this date")
 
 		return
 	}
 
-	reasons := map[string]string{}
-	for _, g := range d.GetGroups() {
-		reasons[g.GetName()] = g.GetReason()
+	var finished []string
+
+	for _, t := range d.GetTasks() {
+		if t.GetState() == f10v1.DayTaskState_DAY_TASK_STATE_FINISHED {
+			finished = append(finished, t.GetTask().GetId())
+		}
 	}
 
-	for i, t := range d.GetTasks() {
+	if len(finished) > 0 {
+		fmt.Fprintf(w, "finished (%d): %s\n", len(finished), strings.Join(finished, ", "))
+	}
+
+	at := 0
+
+	for _, t := range d.GetTasks() {
+		if t.GetState() == f10v1.DayTaskState_DAY_TASK_STATE_FINISHED {
+			continue
+		}
+
+		at++
+
 		head := Named(t.GetTask())
 		if n := t.GetPr().GetNumber(); n > 0 {
 			head = strings.TrimSuffix(head, ")")
@@ -84,22 +101,25 @@ func Render(w io.Writer, d *f10v1.Day) {
 
 		var marks []string
 
-		switch t.GetState() {
-		case f10v1.DayTaskState_DAY_TASK_STATE_FINISHED:
-			marks = append(marks, "finished")
-		case f10v1.DayTaskState_DAY_TASK_STATE_CLOSED:
+		if t.GetState() == f10v1.DayTaskState_DAY_TASK_STATE_CLOSED {
 			marks = append(marks, "closed unmerged")
-		case f10v1.DayTaskState_DAY_TASK_STATE_PLANNED, f10v1.DayTaskState_DAY_TASK_STATE_UNSPECIFIED:
-			if t.GetTask().GetId() == d.GetNext() {
-				marks = append(marks, "next")
-			}
+		} else if t.GetTask().GetId() == d.GetNext() {
+			marks = append(marks, "next")
+		}
+
+		if t.GetMust() {
+			marks = append(marks, "must today")
+		}
+
+		if t.GetAlone() {
+			marks = append(marks, "deploys alone")
 		}
 
 		if g := t.GetGroup(); g != "" {
 			marks = append(marks, g)
 		}
 
-		fmt.Fprintf(w, "%2d. %s  [%s]\n", i+1, head, strings.Join(marks, " · "))
+		fmt.Fprintf(w, "%2d. %s  [%s]\n", at, head, strings.Join(marks, " · "))
 
 		detail := func(label, text string) {
 			if text != "" {
@@ -118,7 +138,11 @@ func Render(w io.Writer, d *f10v1.Day) {
 
 		detail("merged parts", partsText(t.GetProgress()))
 		detail("window", WindowText(t.GetWindow()))
-		detail("note", t.GetNote())
+
+		// a note about a fact that no longer holds is not printed as true
+		if !t.GetNoteOutdated() {
+			detail("note", t.GetNote())
+		}
 
 		var after []string
 		for _, a := range t.GetAfter() {
@@ -126,6 +150,10 @@ func Render(w io.Writer, d *f10v1.Day) {
 		}
 
 		detail("after", strings.Join(after, ", "))
+	}
+
+	if d.GetHandOrder() {
+		fmt.Fprintln(w, "the order is yours: no fact moves a task until you give the order back on the page")
 	}
 
 	if len(d.GetMoved()) > 0 {
@@ -141,11 +169,24 @@ func Render(w io.Writer, d *f10v1.Day) {
 		}
 	}
 
-	if len(d.GetLeftOut()) > 0 {
-		fmt.Fprintln(w, "left out")
+	if len(d.GetCandidates()) > 0 {
+		fmt.Fprintln(w, "candidates")
 
-		for _, o := range d.GetLeftOut() {
-			fmt.Fprintf(w, "    %s: %s\n", Named(o.GetTask()), firstOf(o.GetReason(), "no reason given"))
+		for _, c := range d.GetCandidates() {
+			line := "    " + Named(c.GetTask())
+
+			switch bar := BarText(c.GetProgress()); {
+			case c.GetRemoved():
+				line += ": " + strings.Join(nonEmpty("removed by you", c.GetReason()), ", ")
+			case bar != "":
+				line += "  " + bar
+			}
+
+			fmt.Fprintln(w, line)
+		}
+
+		if more := d.GetCandidatesMore(); more > 0 {
+			fmt.Fprintf(w, "    and %d more\n", more)
 		}
 	}
 

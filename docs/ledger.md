@@ -80,11 +80,13 @@ Four kinds are a project's **Day**, its plan for one date ([cli.md](cli.md#day))
 No row holds a Day whole: `f10 day` and the API fold these rows on every read, so a past date reads as it stood.
 Each payload names its date in `day`, as `YYYY-MM-DD` in the Day's zone.
 - `day_proposed` has the source `claimed`.
-  It is a whole proposal: its groups in order, its tasks in order and the tasks left out.
+  It is a whole proposal: its groups and its tasks. A task can carry `must`, `alone` and the holds its note is about (`note_while`).
+  An older row also lists the tasks left out, which no reader shows any more.
   A task's `pr`, `additions` and `deletions` are its request and the size of its change when the proposal was saved.
 - `day_edited` has the source `observed`.
   It is one change a person made, held in one of its keys.
-  The keys are `order`, `group`, `note`, `after`, `window`, `added` and `removed`.
+  The keys are `order`, `group`, `note`, `after`, `window`, `added`, `removed` and `must`.
+  An `order` that names no task gives the order back to the facts.
   Its row's task is the task changed, empty for an order.
   A person's change wins over every proposal, earlier or later.
 - `day_task_moved` has the source `observed`.

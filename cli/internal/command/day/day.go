@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -45,7 +46,7 @@ func Command() *cli.Command {
 		Commands: []*cli.Command{
 			{
 				Name:  "inputs",
-				Usage: "what a proposal is made from: the board's rows with their requests and handoffs, and the standing Day",
+				Usage: "what a proposal is made from: your rows of the board with their requests and handoffs, and the standing Day",
 				Flags: []cli.Flag{
 					&cli.BoolFlag{Name: "json", Usage: "print JSON, the only form"},
 				},
@@ -73,6 +74,12 @@ func Command() *cli.Command {
 				},
 				Action: moveCmd,
 			},
+			{
+				Name:      "add",
+				Usage:     "put a task in today's Day as the person's own choice, which no proposal takes out",
+				ArgsUsage: "<task>",
+				Action:    addCmd,
+			},
 			pickCommand(),
 		},
 	}
@@ -98,7 +105,7 @@ func dial(ctx context.Context, cmd *cli.Command) (*apiclient.Clients, *f10v1.Cal
 func show(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() > 0 {
 		return fmt.Errorf(
-			"day takes no argument: %q is not a subcommand (inputs, propose, move, pick)",
+			"day takes no argument: %q is not a subcommand (inputs, propose, move, add, pick)",
 			cmd.Args().First(),
 		)
 	}
@@ -155,6 +162,11 @@ type InputRow struct {
 	Mover string `json:"mover,omitempty"`
 	Move  string `json:"move,omitempty"`
 	Part  int32  `json:"part,omitempty"`
+	// Holds are the facts that keep the task from merging, in the words a
+	// proposal's note_while takes
+	Holds []string `json:"holds,omitempty"`
+	// TakenOver marks a teammate's task started on this machine
+	TakenOver bool `json:"taken_over,omitempty"`
 }
 
 // An InputPR is a row's request.
@@ -175,14 +187,23 @@ type InputPR struct {
 }
 
 // Rows is the board's task rows as a proposal reads them, each with its
-// handoff's path where root holds one.
+// handoff's path where root holds one. Only the reader's own rows and the
+// teammates' ones started on this machine are in it. A board that marks no
+// row as the reader's does not know them, and gives every row.
 func Rows(b *f10v1.Board, root storage.Root) []InputRow {
 	out := []InputRow{}
+
+	known := slices.ContainsFunc(b.GetRows(), func(r *f10v1.Row) bool { return r.GetMine() })
 
 	for _, r := range b.GetRows() {
 		ref := r.GetTask().GetRef()
 		// a finished row is named for the home, and is no task to place
 		if ref.GetId() == "" || r.GetStage() == lookaround.StageDone {
+			continue
+		}
+
+		taken := known && !r.GetMine() && r.GetWhere().GetWorktree() != ""
+		if known && !r.GetMine() && !taken {
 			continue
 		}
 
@@ -193,6 +214,7 @@ func Rows(b *f10v1.Board, root storage.Root) []InputRow {
 			After: r.GetTask().GetAfter(),
 			Step:  r.GetProgress().GetStep(), Mover: r.GetProgress().GetMover(),
 			Move: r.GetProgress().GetMove(), Part: r.GetProgress().GetPart(),
+			Holds: r.GetProgress().GetHolds(), TakenOver: taken,
 		}
 
 		if pr := r.GetWhere().GetPr(); pr != nil {
@@ -326,6 +348,31 @@ func proposeCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	res, err := c.Day.ProposeDay(ctx, connect.NewRequest(&f10v1.ProposeDayRequest{Proposal: p, Caller: caller}))
+	if err != nil {
+		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
+	}
+
+	Render(cmd.Writer, res.Msg.GetDay())
+
+	return nil
+}
+
+func addCmd(ctx context.Context, cmd *cli.Command) error {
+	if cmd.Args().Len() != 1 {
+		return fmt.Errorf("day add takes one task\nusage: %s day add <task>", edition.CLI())
+	}
+
+	c, caller, err := dial(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
+	task := cmd.Args().First()
+
+	res, err := c.Day.EditDay(ctx, connect.NewRequest(&f10v1.EditDayRequest{
+		Edit:   &f10v1.DayEdited{Task: task, Change: &f10v1.DayEdited_Added{Added: &f10v1.DayItem{Task: task}}},
+		Caller: caller,
+	}))
 	if err != nil {
 		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
 	}

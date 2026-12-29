@@ -71,7 +71,10 @@
         "round": 2,
         "mover": "person",
         "who": "ann",
-        "move": "settle 1 open finding"
+        "move": "settle 1 open finding",
+        "holds": [
+          "findings"
+        ]
       }
     }
   ]

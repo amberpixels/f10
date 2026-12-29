@@ -2,11 +2,11 @@ import { useState } from "preact/hooks";
 
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message } from "../api";
-import { api, projects } from "../store";
+import { api, bound, projects } from "../store";
 import { ProjectPicker, Section, TaskLink } from "./common";
 
 export function Capture() {
-  const [project, setProject] = useState(projects.value[0]?.id ?? "");
+  const [project, setProject] = useState(bound.value || (projects.value[0]?.id ?? ""));
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);

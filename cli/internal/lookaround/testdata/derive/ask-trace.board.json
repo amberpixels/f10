@@ -69,7 +69,10 @@
         "step": "reviewed",
         "mover": "person",
         "who": "ann",
-        "move": "answer the question"
+        "move": "answer the question",
+        "holds": [
+          "findings"
+        ]
       }
     }
   ]

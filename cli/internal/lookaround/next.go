@@ -7,7 +7,6 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/edition"
-	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 )
@@ -305,19 +304,39 @@ func (r *row) reviewedMove(p *Progress) {
 		person("open the request")
 	case r.PR.Draft:
 		person("take it out of draft")
-	case r.PR.Mergeable == forge.Conflicts:
-		person("settle the conflicts with the base")
-	case r.PR.Mergeable == forge.Behind:
-		person("bring the base in")
-	case r.PR.Checks == forge.Red:
-		person("fix the red checks")
-	case r.PR.Checks == forge.Pending:
-		p.Mover, p.Move = MoverBlocked, "waiting on the checks"
-	case r.PR.Mergeable == forge.Blocked:
-		p.Mover, p.Move = MoverBlocked, "waiting on the host's merge rules"
+	case r.holdMove(p):
 	case r.round() == 0:
 		r.reviewMove(p, "read the review")
 	default:
 		person("check why it cannot merge")
 	}
+}
+
+// holdMoves is the move a request's own hold asks for, by its word.
+var holdMoves = map[string]struct{ mover, text string }{
+	HoldConflict:      {MoverPerson, "settle the conflicts with the base"},
+	HoldBehind:        {MoverPerson, "bring the base in"},
+	HoldChecksRed:     {MoverPerson, "fix the red checks"},
+	HoldChecksRunning: {MoverBlocked, "waiting on the checks"},
+	HoldMergeRules:    {MoverBlocked, "waiting on the host's merge rules"},
+}
+
+// holdMove writes the move of the first hold that has one, so the words a
+// reader ranks by and the sentence a person reads never part.
+func (r *row) holdMove(p *Progress) bool {
+	for _, h := range p.Holds {
+		m, ok := holdMoves[h]
+		if !ok {
+			continue
+		}
+
+		p.Mover, p.Move = m.mover, m.text
+		if m.mover == MoverPerson {
+			p.Who = r.Who.Person
+		}
+
+		return true
+	}
+
+	return false
 }

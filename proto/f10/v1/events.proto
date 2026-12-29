@@ -482,6 +482,15 @@ message DayItem {
   // label is a short name for the timeline, which a proposal writes; empty
   // with none, where the title is cut instead.
   string label = 9;
+  // must says the person asked for the task to be done on this date.
+  bool must = 10;
+  // alone marks a change that must not share a deploy with another, which
+  // keeps the place the proposal gave it.
+  bool alone = 11;
+  // note_while are the holds the note is about, in Progress.holds' words.
+  // A note with none is timeless. One whose every hold has cleared is
+  // outdated.
+  repeated string note_while = 12;
 }
 
 // A DayLeftOut is a task kept out of the Day, and why.
@@ -501,7 +510,8 @@ message DayProposed {
   repeated DayLeftOut left_out = 5;
 }
 
-// A DayOrder is the Day's tasks in the order a person put them.
+// A DayOrder is the Day's tasks in the order a person put them. One that
+// names no task gives the order back to the facts.
 message DayOrder {
   repeated string tasks = 1;
 }
@@ -528,6 +538,8 @@ message DayEdited {
     DayItem added = 8;
     // removed takes the task out, with the person's reason.
     string removed = 9;
+    // must sets or clears the person's word that the task is for this date.
+    bool must = 10;
   }
 }
 

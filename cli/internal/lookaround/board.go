@@ -231,7 +231,61 @@ type Progress struct {
 	Left string `json:"left,omitempty"`
 	// Declared says the open request is declared a part of its task
 	Declared bool `json:"declared,omitempty"`
+	// Holds are the facts that keep the current part from merging, each a
+	// Hold word, the one its move names first
+	Holds []string `json:"holds,omitempty"`
 }
+
+// What can hold a part back. An agent settles the first group, the checks
+// pass by themselves, and the last group waits for another person or a date.
+const (
+	HoldFindings         = "findings"
+	HoldChangesRequested = "changes-requested"
+	HoldConflict         = "conflict"
+	HoldBehind           = "behind"
+	HoldChecksRed        = "checks-red"
+	HoldDescription      = "description"
+
+	HoldChecksRunning = "checks-running"
+
+	HoldReview     = "review"
+	HoldBase       = "base"
+	HoldMergeRules = "merge-rules"
+	HoldVerdict    = "verdict"
+)
+
+// Holds is every hold word, in the order a move names them.
+var Holds = []string{
+	HoldBase, HoldVerdict, HoldFindings, HoldChangesRequested, HoldReview, HoldConflict, HoldBehind,
+	HoldChecksRed, HoldChecksRunning, HoldMergeRules, HoldDescription,
+}
+
+// WaitingOn reports a hold that waits for another person or a date.
+func WaitingOn(hold string) bool {
+	switch hold {
+	case HoldReview, HoldBase, HoldMergeRules, HoldVerdict:
+		return true
+	}
+
+	return false
+}
+
+// SettleableHold reports a hold an agent settles.
+func SettleableHold(hold string) bool {
+	switch hold {
+	case HoldFindings, HoldChangesRequested, HoldConflict, HoldBehind, HoldChecksRed, HoldDescription:
+		return true
+	}
+
+	return false
+}
+
+// Waiting reports a part that waits for another person or a date.
+func Waiting(holds []string) bool { return slices.ContainsFunc(holds, WaitingOn) }
+
+// Settleable reports a part an agent can move on: something it settles
+// holds it.
+func Settleable(holds []string) bool { return slices.ContainsFunc(holds, SettleableHold) }
 
 // A Part is one merged request of a task with a later part.
 type Part struct {

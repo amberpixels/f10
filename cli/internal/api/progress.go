@@ -67,6 +67,7 @@ func progressOf(r lookaround.Row, runs []*state.Run, project, checkout string) *
 		Step: p.Step, Guessed: p.Guessed, Round: int32(p.Round), //nolint:gosec // a review round
 		Mover: p.Mover, Who: p.Who, Viewer: p.Viewer, Move: p.Move,
 		Part: int32(p.Part), Left: p.Left, Declared: p.Declared, //nolint:gosec // a count of requests
+		Holds: p.Holds,
 	}
 
 	for _, part := range p.Parts {

@@ -70,7 +70,11 @@
       "progress": {
         "step": "reviewed",
         "mover": "blocked",
-        "move": "waiting on FT-1"
+        "move": "waiting on FT-1",
+        "holds": [
+          "base",
+          "checks-red"
+        ]
       }
     },
     {

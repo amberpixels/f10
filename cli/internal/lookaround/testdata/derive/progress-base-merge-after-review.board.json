@@ -71,7 +71,10 @@
         "step": "ready",
         "mover": "person",
         "who": "ann",
-        "move": "sanity check and merge"
+        "move": "sanity check and merge",
+        "holds": [
+          "checks-running"
+        ]
       }
     }
   ]
