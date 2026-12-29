@@ -9,8 +9,10 @@ import (
 	stdlog "log"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -45,6 +47,7 @@ func serve(t *testing.T, s *Server) <-chan error {
 	done, stopped := make(chan error, 1), make(chan struct{})
 
 	register(s)
+	recordPasses(s)
 
 	go func() {
 		done <- s.Serve(t.Context())
@@ -102,7 +105,131 @@ func endDrives(t *testing.T, s *Server, stopped <-chan struct{}) {
 		case <-time.After(30 * time.Second): // far past a drain on a busy machine
 			t.Error("the daemon was still serving 30s after the test ended and its drives were killed")
 		}
+
+		for _, pgid := range survivingGroups(passGroupsPath(s.Dir), 5*time.Second) {
+			t.Errorf("a process of watch pass group %d outlived the test", pgid)
+
+			_ = syscall.Kill(-pgid, syscall.SIGKILL)
+		}
 	})
+}
+
+func passGroupsPath(dir string) string { return filepath.Join(dir, "pass-groups") }
+
+// recordPasses makes every pass s starts append its pid to a file first. A
+// pass leads its own group, so the pid names every process the pass leaves,
+// one that ended or began outside the cleanup's own kill included.
+func recordPasses(s *Server) {
+	pass := s.Pass
+	if pass == nil {
+		return
+	}
+
+	file := passGroupsPath(s.Dir)
+
+	s.Pass = func(dir string) (string, []string) {
+		name, args := pass(dir)
+
+		// exec keeps the pid, so the recorded one is the real pass's
+		return "/bin/sh", append([]string{"-c", `echo $$ >> "$0"; exec "$@"`, file, name}, args...)
+	}
+}
+
+// survivingGroups returns the recorded groups that still hold a process once
+// wait has passed: a killed process takes a moment to be reaped.
+func survivingGroups(file string, wait time.Duration) []int {
+	raw, _ := os.ReadFile(file)
+
+	var left []int
+
+	for f := range strings.FieldsSeq(string(raw)) {
+		// kill(-1) and kill(0) reach far past one group
+		if pgid, err := strconv.Atoi(f); err == nil && pgid > 1 {
+			left = append(left, pgid)
+		}
+	}
+
+	for deadline := time.Now().Add(wait); ; time.Sleep(10 * time.Millisecond) {
+		left = slices.DeleteFunc(left, func(pgid int) bool {
+			return errors.Is(syscall.Kill(-pgid, 0), syscall.ESRCH)
+		})
+
+		if len(left) == 0 || time.Now().After(deadline) {
+			return left
+		}
+	}
+}
+
+// The check that fails a test for a leaked pass sees a group with a live
+// process, and stops seeing it once the group is gone.
+func TestSurvivingGroupsSeesALivePassGroup(t *testing.T) {
+	t.Parallel()
+
+	cmd := exec.Command("/bin/sh", "-c", `sh -c 'trap "" TERM; while :; do sleep 1; done' & wait`)
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+
+	pgid := cmd.Process.Pid
+
+	t.Cleanup(func() { _ = syscall.Kill(-pgid, syscall.SIGKILL) })
+
+	file := filepath.Join(t.TempDir(), "pass-groups")
+	if err := os.WriteFile(file, []byte(strconv.Itoa(pgid)+"\n0\n-1\n1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := survivingGroups(file, 50*time.Millisecond); !slices.Equal(got, []int{pgid}) {
+		t.Fatalf("surviving groups = %v, want the live one, %d", got, pgid)
+	}
+
+	// the leader alone: its child, which ignores SIGTERM, keeps the group
+	_ = cmd.Process.Kill()
+	_ = cmd.Wait()
+
+	if got := survivingGroups(file, 50*time.Millisecond); !slices.Equal(got, []int{pgid}) {
+		t.Fatalf("surviving groups = %v, want %d, whose child still runs", got, pgid)
+	}
+
+	_ = syscall.Kill(-pgid, syscall.SIGKILL)
+
+	if got := survivingGroups(file, 5*time.Second); len(got) != 0 {
+		t.Errorf("surviving groups = %v after the group was killed", got)
+	}
+
+	if got := survivingGroups(filepath.Join(t.TempDir(), "none"), 0); len(got) != 0 {
+		t.Errorf("surviving groups = %v with no pass recorded", got)
+	}
+}
+
+// A recorded pass is still the pass: same script, same directory, and the
+// pid it records is the one the daemon made a group leader.
+func TestRecordedPassKeepsItsPid(t *testing.T) {
+	t.Parallel()
+
+	project := t.TempDir()
+	s := &Server{Dir: runDir(t), Pass: passScript}
+	recordPasses(s)
+
+	name, args := s.Pass(project)
+	cmd := exec.Command(name, args...)
+	cmd.Dir, cmd.Env = project, []string{"PATH=" + os.Getenv("PATH"), "MARK=a"}
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+
+	if err := cmd.Run(); err != nil {
+		t.Fatal(err)
+	}
+
+	raw, _ := os.ReadFile(passGroupsPath(s.Dir))
+	if got := strings.TrimSpace(string(raw)); got != strconv.Itoa(cmd.Process.Pid) {
+		t.Errorf("recorded %q, want the pass's pid %d", got, cmd.Process.Pid)
+	}
+
+	if got := passes(t, project); !slices.Equal(got, []string{"pass_a"}) {
+		t.Errorf("passes = %v, want the original script's line", got)
+	}
 }
 
 func waitExit(t *testing.T, log string) Exit {
