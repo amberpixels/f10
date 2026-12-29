@@ -52,9 +52,18 @@ func Declared(p forge.PR) (bool, string) {
 
 // Redraft is a body drafted again for p, whose closing keyword for issue
 // is turned when p is declared a part. A fresh draft closes the task by
-// default, and the declaration lives in the block the draft does not carry.
+// default, and the declaration lives in the held body, not in the draft.
 func Redraft(p forge.PR, body, issue string) string {
-	if declared, _ := Declared(p); !declared || body == "" || issue == "" {
+	if body == "" || issue == "" {
+		return body
+	}
+
+	// with traces off there is no block, and the held body's own
+	// `Part of #n` with no closing keyword is the declaration
+	declared, _ := Declared(p)
+	byBody := forge.KeepOpen(p.Body, issue) == p.Body && forge.CloseAgain(p.Body, issue) != p.Body
+
+	if !declared && !byBody {
 		return body
 	}
 

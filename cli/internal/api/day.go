@@ -1016,7 +1016,8 @@ func dayTask(
 	case later:
 	case t.State == day.Finished:
 		out.State = f10v1.DayTaskState_DAY_TASK_STATE_FINISHED
-		out.Progress = landedProgress(out.GetProgress())
+		// a row whose request is still open is older than the merge
+		out.Progress = landedProgress(out.GetProgress(), row.Where.PR == nil || row.Where.PR.State != forge.Open)
 	case t.State == day.Closed:
 		out.State = f10v1.DayTaskState_DAY_TASK_STATE_CLOSED
 	}
@@ -1067,10 +1068,13 @@ func laterPart(t day.Task, row lookaround.Row) bool {
 }
 
 // landedProgress is the bar of a task the Day knows merged. The saved board
-// can be older than that, so its step is done whatever the row said. A row
-// held open by a declared part keeps its own bar, which says what is left.
-func landedProgress(p *f10v1.Progress) *f10v1.Progress {
-	if p.GetStep() == lookaround.StepIdea && p.GetPart() > 1 {
+// can be older than that, so its step is done whatever such a row said. A
+// row that has gone on to a later part keeps its own bar. current says the
+// row is not behind the merge.
+func landedProgress(p *f10v1.Progress, current bool) *f10v1.Progress {
+	// a later part with no request yet, started or not, is where the task
+	// stands, and the home and the card say the same
+	if current && p.GetPart() > 1 && p.GetStep() != lookaround.StepDone {
 		return p
 	}
 

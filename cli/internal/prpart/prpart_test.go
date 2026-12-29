@@ -102,6 +102,15 @@ func TestRedraftKeepsADeclaredPartOpen(t *testing.T) {
 		t.Errorf("a declared part's new draft still closes:\n%s", got)
 	}
 
+	// traces off: no block, and the held body's `Part of` is the declaration
+	if got := prpart.Redraft(forge.PR{Body: "Old.\n\nPart of #12\n"}, fresh, "12"); forge.Closes(got, "12") {
+		t.Errorf("a part declared by its body alone closes again:\n%s", got)
+	}
+
+	if got := prpart.Redraft(forge.PR{Body: "Old.\n\nPart of #7\nCloses #12\n"}, fresh, "12"); got != fresh {
+		t.Errorf("another task's Part of line turned this one's keyword:\n%s", got)
+	}
+
 	if got := prpart.Redraft(forge.PR{Body: "Old.\n\n" + block(t)}, fresh, "12"); got != fresh {
 		t.Errorf("an undeclared request's draft changed:\n%s", got)
 	}

@@ -632,9 +632,7 @@ func (r *row) placed(withLocal bool, since time.Time) (string, string) {
 	case r.landed(withLocal, since) && !r.heldOpen(withLocal):
 		// only a worktree left on disk still holds work; a branch left
 		// behind is a note on a done row
-		// a finish older than the merge was an earlier part's, and says
-		// nothing of this request's worktree
-		finished := r.Finished && (r.FinishedAt.IsZero() || !r.FinishedAt.Before(r.PR.MergedAt))
+		finished := r.finishedMerge()
 
 		r.Where.BranchLeft = !finished && r.Worktree == nil &&
 			((withLocal && r.Branch != nil) || (r.PR.HeadExists != nil && *r.PR.HeadExists))
@@ -742,7 +740,13 @@ func (r *row) reopened(withLocal bool) bool {
 // heldOpen is a merged request that declared a part of a task the tracker
 // still lists, once its worktree is cleaned up: the task goes on.
 func (r *row) heldOpen(withLocal bool) bool {
-	return r.declared() && r.tracked() && (!withLocal || r.Worktree == nil || r.Finished)
+	return r.declared() && r.tracked() && (!withLocal || r.Worktree == nil || r.finishedMerge())
+}
+
+// finishedMerge reports the ledger's finish standing for the row's merged
+// request: one older than the merge was an earlier part's.
+func (r *row) finishedMerge() bool {
+	return r.Finished && (r.FinishedAt.IsZero() || r.PR == nil || !r.FinishedAt.Before(r.PR.MergedAt))
 }
 
 // declared reports the row's request saying it delivers part of its task:
