@@ -7,7 +7,7 @@ import { failing, sources } from "../store";
 import { allKeysOpen, keysNow } from "./keys";
 import "./keybar.css";
 
-/** readLine says when each source of the project last answered, such as "Host read 1m ago, tracker just now". */
+/** readLine says when each source of the project last answered, such as "Host read 1 min ago, tracker just now". */
 export function readLine(list: FollowedSource[], now = Date.now()): string {
   const said = list.map((s) => {
     if (failing(s)) return `${s.name} not read`;

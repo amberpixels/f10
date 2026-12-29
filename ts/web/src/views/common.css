@@ -1,0 +1,10 @@
+.f-notices {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+/* a framed page spaces its parts itself */
+.f-page > .f-notices {
+  margin-bottom: 0;
+}

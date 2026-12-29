@@ -12,6 +12,9 @@ const GROUPS: [Side, string][] = [
   ["none", "No move known"],
 ];
 
+/** SIDES is the order of the groups, for a page that cuts its rows before it draws them. */
+export const SIDES: Side[] = GROUPS.map(([side]) => side);
+
 /**
  * TaskList is tasks by whose move it is, the given order kept inside each
  * group, and no empty group. It is for open tasks: a done one owes no move,
@@ -39,7 +42,7 @@ export function TaskList<T extends TaskItem>(props: {
             </h3>
             <ul class="f-tasks">
               {rows.map((t) => (
-                <TaskRow key={t.task?.id} item={t} project={project} under={side} lines={lines?.(t)} action={action?.(t)} onEdit={onEdit?.(t)}>
+                <TaskRow key={t.task?.id ?? t.pr?.number ?? t.title} item={t} project={project} under={side} lines={lines?.(t)} action={action?.(t)} onEdit={onEdit?.(t)}>
                   {children?.(t)}
                 </TaskRow>
               ))}

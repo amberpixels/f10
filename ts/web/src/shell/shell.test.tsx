@@ -456,7 +456,7 @@ describe("the keys", () => {
     expect(await press_({ key: "/", code: "Slash" })).toBe(true);
     await settled();
     expect(at()).toBe(to("/candidates", A));
-    expect((document.activeElement as HTMLInputElement).type).toBe("search");
+    expect(document.activeElement?.getAttribute("role")).toBe("searchbox");
 
     navigate(to("/day", A));
     await settled(120);
@@ -496,7 +496,7 @@ describe("the keys", () => {
     const now = Date.now();
     const ago = (s: number) => timestampFromDate(new Date(now - s * 1000));
     const src = (name: string, o: object) => create(FollowedSourceSchema, { name, ...o });
-    expect(readLine([src("host", { answeredAt: ago(70) }), src("tracker", { answeredAt: ago(2) })], now)).toBe("Host read 1m ago, tracker read just now");
+    expect(readLine([src("host", { answeredAt: ago(70) }), src("tracker", { answeredAt: ago(2) })], now)).toBe("Host read 1 min ago, tracker read just now");
     expect(readLine([src("host", { answeredAt: ago(70), error: "offline" }), src("tracker", {})], now)).toBe("Host not read");
     expect(readLine([], now)).toBe("");
   });

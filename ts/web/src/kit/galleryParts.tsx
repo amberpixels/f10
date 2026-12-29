@@ -29,6 +29,7 @@ const tasks: TaskItem[] = [
   { task: ref("HB-219", "Reopened tickets keep their first finish date"), pr: { number: 384, url: hub(384), state: "open", checks: "pending" }, progress: p({ step: "reviewed", round: 2, mover: "agent", move: "fixing 2 review findings" }) },
   { task: ref("HB-207", "Mask customer data in the dev database"), pr: { number: 379, url: hub(379), state: "open", checks: "green" }, progress: p({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }) },
   { task: ref("HB-198", "Fare editor: one control kit for every field", ""), progress: p({ step: "planned", mover: "blocked", move: "waiting on HB-207" }) },
+  { title: "A request that names no task", pr: { number: 351, url: hub(351), state: "open" } },
   { task: ref("HB-175", "Replace fare sections with rules per route type"), pr: { number: 350, url: hub(350), state: "merged" }, progress: p({ step: "done" }) },
 ];
 
