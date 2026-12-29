@@ -295,9 +295,9 @@ func ReleasePane(ctx context.Context, w io.Writer, a asks.Ask) {
 	}
 }
 
-// restoreName names a released ask's agent again before an answer is sent
-// to it by name: the host may drop the name with the release. Only Answer
-// waits for it; the prompt hook and a drive leave it to their next prompt.
+// restoreName names a released ask's agent again, because the answer is
+// sent by name. Only Answer waits for it: the prompt hook has seconds to
+// run, and a drive's next prompt finds the agent by its workspace.
 func restoreName(ctx context.Context, w io.Writer, a asks.Ask) {
 	if a.Pane == "" || a.Worktree == "" {
 		return

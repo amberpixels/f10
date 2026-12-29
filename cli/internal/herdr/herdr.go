@@ -603,8 +603,8 @@ func call(ctx context.Context, dir string, args ...string) (map[string]any, erro
 	return env.Result, nil
 }
 
-// quiet runs a herdr command that answers success with no output at all
-// (pane run, report-agent, release-agent), which call's JSON read would fail.
+// quiet runs a herdr command that answers success with no output at all,
+// such as pane run or release-agent. call's JSON read would fail it.
 func quiet(ctx context.Context, dir string, args ...string) error {
 	res, err := shell.Capture(ctx, dir, "herdr", args...)
 	if err != nil {

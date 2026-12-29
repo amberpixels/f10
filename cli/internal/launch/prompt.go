@@ -30,9 +30,8 @@ func PromptAgentAs(ctx context.Context, path, id, suffix, text string) (string, 
 }
 
 // named runs try under each name the task's agent may answer to, and
-// returns the last one tried: the hashed name, the bare one, then whatever
-// adopt found for an agent the host left unnamed. send says try sends to
-// the agent, which is when adopt may wait for it and rename it.
+// returns the last one tried. The order is the hashed name, the bare one,
+// then what adopt finds. send says try sends to the agent.
 func named(
 	ctx context.Context, b agentctl.Backend, path, id, suffix string, send bool, try func(name string) error,
 ) (string, error) {
@@ -56,12 +55,10 @@ func named(
 	return target, try(target)
 }
 
-// adopt finds the one unnamed agent in the workspace on path, and returns
-// what it answers to: a host can drop an agent's name when its blocked
-// state is released. For a send it gives the agent name back, after sitting
-// out the moment a release leaves the workspace listing no agent at all. A
-// read gets the agent's slot and renames nothing. Anything else returns
-// notFound, saying what it saw.
+// adopt finds the one unnamed agent in the workspace on path, which is how
+// a release can leave the task's agent (agents.NameWait). A send waits for
+// it and names it. A read gets its slot and renames nothing, because the
+// drive polls with reads. Anything else is notFound, saying what it saw.
 func adopt(ctx context.Context, b agentctl.Backend, path, name string, send bool, notFound error) (string, error) {
 	l, lists := b.(agentctl.Lister)
 	r, renames := b.(agentctl.Renamer)

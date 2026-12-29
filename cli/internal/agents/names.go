@@ -8,8 +8,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 )
 
-// A release that drops an agent's name leaves its slot hosting no agent
-// until the host detects the process again; these bound the wait for that.
+// A host can drop an agent's name when its blocked state is released. Its
+// slot then hosts no agent until the host detects the process again, and
+// these bound the wait for that.
 var (
 	NameWait = 5 * time.Second
 	NamePoll = 200 * time.Millisecond
@@ -53,7 +54,7 @@ func Unnamed(a agentctl.AgentInfo) bool { return a.Slot != "" && a.Name == a.Slo
 
 // RestoreName names the agent in slot again when the host lists it with no
 // name, waiting for the slot to host an agent first. A backend that cannot
-// list or rename its agents keeps their names, so there it does nothing.
+// list or rename its agents is left alone.
 func RestoreName(ctx context.Context, b agentctl.Backend, slot, name string) error {
 	l, lists := b.(agentctl.Lister)
 	r, renames := b.(agentctl.Renamer)
