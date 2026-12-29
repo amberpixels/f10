@@ -64,7 +64,7 @@ The batches that ended and the tasks that halted add one count per outcome, over
 
 A bundle counts as each of its tasks.
 A batch that ends with a halt shows its halted tasks alone, so its finished ones are not in the count.
-Nothing is typed into a conversation for either, unless the project sets `reports: pane`.
+Nothing is typed into a conversation for a batch's end or a halt, unless the project sets `reports: pane`.
 `f10 status` or `/f10:status` in the main checkout gives the details and clears the `✓` notices, and a halt stays until its batch runs that task again or the task is finished.
 The daemon writes one small file per notice under `notices` in the inbox directory, and the renderer adds those files up, so it never calls the daemon.
 

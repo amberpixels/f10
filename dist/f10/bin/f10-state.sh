@@ -110,10 +110,9 @@ asks_segment() {
 }
 
 # This project's batch notices as ` ✗ FT-12 stopped ✓ 3 tasks done, 2 tasks planned`, or nothing.
-# The daemon writes one file per halt and per batch end under the inbox's `notices`, named
-# `<project hash>.<batch>.<halt|done>[.<task>]`. Its one line is the task ids joined with +, then a
-# word. An older daemon named one task and counted the rest as a trailing `+N`. Halts show first,
-# because they need the user.
+# Halts show first, because they need the user. The daemon's files, `asks.NoticeEnd`, are named
+# `<project hash>.<batch>.<halt|done>[.<task>]`. Their one line is the task ids joined with +, then
+# a word. An older daemon named one task and counted the rest as a trailing `+N`.
 notices_segment() {
   _notices=""
   local hash="" glob="*" f base line name word id key i more seen=""
@@ -131,7 +130,7 @@ notices_segment() {
     [ -e "$f" ] || continue
     line=""
     { read -r line <"$f"; } 2>/dev/null
-    line="${line//[^A-Za-z0-9 ._+#:-]/}" # one line of ids and words; nothing a terminal would act on
+    line="${line//[^A-Za-z0-9 ._+#:-]/}" # nothing a terminal would act on
 
     more=0
     case "${line##* }" in

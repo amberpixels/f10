@@ -379,11 +379,10 @@ func recordOf(d Delivery) drivestore.Record {
 // notification's text and the notice's line.
 type ending struct{ task, text, line string }
 
-// endOf tells how the batch's tasks ended: the halted ones of a halted
-// batch, else all. A batch the user stopped tells of the tasks still open,
-// which the stop ended with the halt code or left waiting on an ask. The
-// text names the first task and counts the rest. The line names every task,
-// so the status line counts one that two batches name once.
+// endOf tells of a halted batch's halted tasks, of the tasks a stop by the
+// user left open, else of all. A stop ends a running task with the halt code
+// and leaves an asking one as it is. The line names every task, so the
+// status line counts a task that two batches name once.
 func endOf(d Delivery, rec drivestore.Record, halted bool) ending {
 	word := "done"
 
