@@ -85,10 +85,11 @@ export const selected = signal<string[]>([]);
 
 /** useSelected says which tasks are selected on the page, for Start tasks to fill in. */
 export function useSelected(ids: string[]) {
-  useEffect(() => {
+  // in a layout effect, because S right after a tick must find the task
+  useLayoutEffect(() => {
     selected.value = ids;
   }, [ids.join(" ")]);
-  useEffect(
+  useLayoutEffect(
     () => () => {
       selected.value = [];
     },

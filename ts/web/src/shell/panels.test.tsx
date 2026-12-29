@@ -623,10 +623,13 @@ describe("Start tasks", () => {
     } as never);
     await open(to("/candidates"));
     const box = (id: string) => q<HTMLInputElement>(`[data-task="${id}"] input[type=checkbox]`);
-    for (const id of ["FT-3", "FT-2", "FT-1"]) {
+    for (const id of ["FT-3", "FT-2"]) {
       box(id).click();
       await settled();
     }
+    box("FT-1").click();
+    // a render, and no time for a paint
+    await Promise.resolve();
     // the focus is still on the box, as after a click
     await key("s", box("FT-1"));
     expect(field("Tasks").value).toBe("FT-1 FT-2 FT-3");
