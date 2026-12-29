@@ -57,7 +57,7 @@ export function AskCards({ of }: { of: (a: Ask) => boolean }) {
         held.current = keys[[...(box.current?.querySelectorAll("form") ?? [])].indexOf(form as HTMLFormElement)] ?? "";
       }}
       onBlurCapture={(e) => {
-        // the focus went elsewhere by a person's hand, which names where it went; a removed field names nothing
+        // a person moved the focus elsewhere. A field that was removed names no place it went to
         if (e.relatedTarget && !box.current?.contains(e.relatedTarget as Node)) held.current = "";
       }}
     >

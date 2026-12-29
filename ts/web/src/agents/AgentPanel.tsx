@@ -17,9 +17,9 @@ import { type AgentRow, STATES } from "./rows";
 import { agentName, flowOf, nowOf, titleOf } from "./words";
 
 /**
- * AgentPanel is one agent: its task, what it does now, the steps of its flow,
- * and a box to message it. An agent that asks shows its question in the box's
- * place, unless this device may only message it. The page holds the text.
+ * AgentPanel is one agent, with the steps of its flow and a box to message it.
+ * An agent that asks shows its question in the box's place, unless this device
+ * may only message it. The page holds the text.
  */
 export function AgentPanel(props: { row: AgentRow; text: string; onText: (text: string) => void; onSent: (text: string) => void }) {
   const { row, text, onText, onSent } = props;

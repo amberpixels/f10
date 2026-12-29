@@ -12,8 +12,8 @@ export type Draft = { ask: Ask; values: Record<number, string>; busy: boolean; e
 
 /**
  * The answers being written, by askKey. They live above the cards, because the
- * daemon closes an ask before it delivers the answer: the card can go while its
- * own send runs, and come back when the delivery fails.
+ * daemon closes an ask before it delivers the answer. So a card can go while
+ * its own send runs, and come back when the delivery fails.
  */
 export const drafts = signal<Map<string, Draft>>(new Map());
 

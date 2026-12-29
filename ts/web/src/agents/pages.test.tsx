@@ -34,7 +34,7 @@ const ask = (task: string, minute: number, ...qs: Q[]) =>
 const REUSE: Q = ["Reuse the plan?", "reuse - keeps it as it is", "re-plan"];
 const SAW: Q = ["What did you see?"];
 
-/** What the daemon holds; a test moves it and has the page read again. */
+/** What the daemon holds. A test moves it and has the page read again. */
 let open: Ask[];
 let answered: Ask[];
 let list: ReturnType<typeof agent>[];

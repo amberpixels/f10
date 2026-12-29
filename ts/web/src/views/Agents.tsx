@@ -23,10 +23,9 @@ const pollMs = 10_000;
 
 /**
  * useChosen is the agent the panel shows: the one the address names, else the
- * one it showed last, else the first. A poll that reorders the list never
- * swaps it, and it is gone only once two reads in a row lack it, because the
- * host loses sight of an agent for a moment after an answer. Until ready, the
- * first is not held yet: the asks may still move the one that needs you there.
+ * one it showed last, else the first. It is gone only once two reads in a row
+ * lack it, because the host loses sight of an agent for a moment after an answer.
+ * Until ready the first is not held, since the asks may put another one there.
  */
 function useChosen(rows: AgentRow[], addressed: string, ready: boolean): AgentRow | undefined {
   const last = useRef<AgentRow | undefined>(undefined);
