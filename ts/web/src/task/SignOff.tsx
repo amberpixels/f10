@@ -18,7 +18,7 @@ export type SignOffActions = {
 };
 
 /** signOffText is a sign-off in a few words, "" for a task nobody has to accept. */
-export function signOffText(s?: SignOffMsg): string {
+function signOffText(s?: SignOffMsg): string {
   if (!s?.who) return "";
   if (s.given) return `Accepted by ${s.viewer ? "you" : s.who}`;
   return s.viewer ? "You have to accept it" : `${s.who} has to accept it`;
@@ -65,8 +65,8 @@ export function SignOff({ task, signOff, actions }: { task: string; signOff?: Si
   const a = useAction();
   const [naming, setNaming] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
-  // Whatever this draw takes away, the form, a menu or a key the next read
-  // replaces, a focus that stood on it stays in the part.
+  // A draw can take away what holds the focus: the form, or a key the page's
+  // next read replaces. The focus then goes to a key that is left.
   const inside = !!box.current?.contains(document.activeElement);
   useLayoutEffect(() => {
     if (!inside || naming || box.current?.contains(document.activeElement)) return;

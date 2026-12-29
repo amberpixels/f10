@@ -1,4 +1,4 @@
-/* the id's column is as wide as the longest id, and the link and its second lines share both columns */
+/* the id's column holds an ordinary id and grows for a long one, and the second lines stand under the title either way */
 .f-task {
   display: grid;
   grid-template-columns: minmax(62px, max-content) minmax(0, 1fr);
