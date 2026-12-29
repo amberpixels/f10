@@ -633,6 +633,21 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "declare_part",
+		Procedure:   "/f10.v1.RunService/DeclarePart",
+		Description: "DeclarePart says a task's open PR delivers part of the task, so the merge leaves the task open, or takes that back, as f10 pr part does.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"left\":{\"description\":\"left is one line on what the task still owes after this part.\",\"type\":\"string\"},\"project\":{\"type\":\"string\"},\"task\":{\"type\":\"string\"},\"undo\":{\"description\":\"undo takes the declaration back.\",\"type\":\"boolean\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.DeclarePartRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewRunServiceClient(hc, baseURL, opts...).DeclarePart(ctx, connect.NewRequest(req.(*v11.DeclarePartRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "list_batches",
 		Procedure:   "/f10.v1.RunService/ListBatches",
 		Description: "ListBatches lists a project's batches, each the tasks one f10 start started, as f10 status --batches does.",

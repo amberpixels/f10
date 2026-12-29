@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "generated_at": "2026-10-23T12:00:00Z",
   "view": "state",
   "project": {
@@ -52,6 +52,12 @@
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {
         "text": "open, no review yet"
+      },
+      "progress": {
+        "step": "built",
+        "mover": "person",
+        "who": "ann",
+        "move": "review it"
       }
     }
   ]

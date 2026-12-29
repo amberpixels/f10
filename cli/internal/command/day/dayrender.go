@@ -3,12 +3,14 @@ package day
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	dayfold "github.com/amberpixels/f10/cli/internal/day"
+	"github.com/amberpixels/f10/cli/internal/lookaround"
 )
 
 // Named is a task as text names it: its title first and its id after, the
@@ -110,6 +112,11 @@ func Render(w io.Writer, d *f10v1.Day) {
 			detail("then", strings.Join(nonEmpty(c.GetStage(), c.GetNext()), ", "))
 		}
 
+		if bar := BarText(t.GetProgress()); bar != "" {
+			fmt.Fprintf(w, "    %s\n", bar)
+		}
+
+		detail("merged parts", partsText(t.GetProgress()))
 		detail("window", WindowText(t.GetWindow()))
 		detail("note", t.GetNote())
 
@@ -159,4 +166,96 @@ func nonEmpty(ss ...string) []string {
 	}
 
 	return out
+}
+
+// The marks of a bar: a step passed or stood in, the step a blocked task
+// stands in, and a step ahead.
+const (
+	markPassed  = "■"
+	markBlocked = "▣"
+	markAhead   = "□"
+)
+
+// BarText is a task's bar as one line of words. It holds six marks and the
+// step with its round and part, then whose move it is. A blocked
+// bar says so and marks its step apart, so it reads with no colour. It is ""
+// for a task with no progress.
+func BarText(p *f10v1.Progress) string {
+	at := slices.Index(lookaround.Steps, p.GetStep())
+	if at < 0 {
+		return ""
+	}
+
+	var marks strings.Builder
+
+	for i := range lookaround.Steps {
+		switch {
+		case i == at && p.GetMover() == lookaround.MoverBlocked:
+			marks.WriteString(markBlocked)
+		case i <= at:
+			marks.WriteString(markPassed)
+		default:
+			marks.WriteString(markAhead)
+		}
+	}
+
+	step := strings.ToUpper(p.GetStep()[:1]) + p.GetStep()[1:]
+	if p.GetGuessed() {
+		step += "?"
+	}
+
+	parts := []string{step}
+
+	if p.GetRound() > 1 {
+		parts = append(parts, "review "+strconv.Itoa(int(p.GetRound())))
+	}
+
+	if p.GetPart() > 1 {
+		parts = append(parts, "part "+strconv.Itoa(int(p.GetPart())))
+	}
+
+	out := "[" + marks.String() + "] " + strings.Join(parts, " · ")
+
+	if mover := MoverText(p); mover != "" {
+		out += " · " + mover
+	}
+
+	return out
+}
+
+// MoverText is whose move it is and what it is, such as "agent: at review
+// (5 of 9)" or "blocked: waiting on FT-12". The reader's own move says you.
+// It is "" where nothing is owed.
+func MoverText(p *f10v1.Progress) string {
+	var who string
+
+	switch p.GetMover() {
+	case lookaround.MoverPerson:
+		who = firstOf(p.GetWho(), "person")
+		if p.GetViewer() {
+			who = "you"
+		}
+	case lookaround.MoverAgent:
+		who = "agent"
+	case lookaround.MoverBlocked:
+		who = "blocked"
+	default:
+		return ""
+	}
+
+	if p.GetMove() == "" {
+		return who
+	}
+
+	return who + ": " + p.GetMove()
+}
+
+func partsText(p *f10v1.Progress) string {
+	var out []string
+
+	for _, part := range p.GetParts() {
+		out = append(out, "#"+strconv.Itoa(int(part.GetNumber())))
+	}
+
+	return strings.Join(out, ", ")
 }

@@ -356,7 +356,10 @@ type DayTask struct {
 	Stage string `protobuf:"bytes,13,opt,name=stage,proto3" json:"stage,omitempty"`
 	Next  *Next  `protobuf:"bytes,14,opt,name=next,proto3" json:"next,omitempty"`
 	// label is the short name the proposal gave the task, empty with none.
-	Label         string `protobuf:"bytes,15,opt,name=label,proto3" json:"label,omitempty"`
+	Label string `protobuf:"bytes,15,opt,name=label,proto3" json:"label,omitempty"`
+	// progress is the task's bar as the board's row holds it, unset for a
+	// task the saved board does not hold. A finished task's says done.
+	Progress      *Progress `protobuf:"bytes,16,opt,name=progress,proto3" json:"progress,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -496,7 +499,16 @@ func (x *DayTask) GetLabel() string {
 	return ""
 }
 
+func (x *DayTask) GetProgress() *Progress {
+	if x != nil {
+		return x.Progress
+	}
+	return nil
+}
+
 // DayCarried is where a carried task came from and how ready it was then.
+// stage is the step it stood in, or the board's stage word in a row saved
+// before the steps.
 type DayCarried struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	From          string                 `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
@@ -2482,7 +2494,7 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\vcheck_error\x18\v \x01(\tR\n" +
 	"checkError\x12\x18\n" +
 	"\aearlier\x18\f \x01(\tR\aearlier\x12\x14\n" +
-	"\x05later\x18\r \x01(\tR\x05later\"\xfc\x03\n" +
+	"\x05later\x18\r \x01(\tR\x05later\"\xaa\x04\n" +
 	"\aDayTask\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x1d\n" +
 	"\x02pr\x18\x02 \x01(\v2\r.f10.v1.PrRefR\x02pr\x12\x14\n" +
@@ -2499,7 +2511,8 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\x05yours\x18\f \x03(\tR\x05yours\x12\x14\n" +
 	"\x05stage\x18\r \x01(\tR\x05stage\x12 \n" +
 	"\x04next\x18\x0e \x01(\v2\f.f10.v1.NextR\x04next\x12\x14\n" +
-	"\x05label\x18\x0f \x01(\tR\x05label\"b\n" +
+	"\x05label\x18\x0f \x01(\tR\x05label\x12,\n" +
+	"\bprogress\x18\x10 \x01(\v2\x10.f10.v1.ProgressR\bprogress\"b\n" +
 	"\n" +
 	"DayCarried\x12\x12\n" +
 	"\x04from\x18\x01 \x01(\tR\x04from\x12\x16\n" +
@@ -2727,9 +2740,10 @@ var file_f10_v1_day_proto_goTypes = []any{
 	(*PrRef)(nil),                 // 37: f10.v1.PrRef
 	(*DayWindow)(nil),             // 38: f10.v1.DayWindow
 	(*Next)(nil),                  // 39: f10.v1.Next
-	(*CallerContext)(nil),         // 40: f10.v1.CallerContext
-	(*DayProposed)(nil),           // 41: f10.v1.DayProposed
-	(*DayEdited)(nil),             // 42: f10.v1.DayEdited
+	(*Progress)(nil),              // 40: f10.v1.Progress
+	(*CallerContext)(nil),         // 41: f10.v1.CallerContext
+	(*DayProposed)(nil),           // 42: f10.v1.DayProposed
+	(*DayEdited)(nil),             // 43: f10.v1.DayEdited
 }
 var file_f10_v1_day_proto_depIdxs = []int32{
 	34, // 0: f10.v1.Day.groups:type_name -> f10.v1.DayGroup
@@ -2745,71 +2759,72 @@ var file_f10_v1_day_proto_depIdxs = []int32{
 	35, // 10: f10.v1.DayTask.landed_at:type_name -> google.protobuf.Timestamp
 	5,  // 11: f10.v1.DayTask.carried:type_name -> f10.v1.DayCarried
 	39, // 12: f10.v1.DayTask.next:type_name -> f10.v1.Next
-	36, // 13: f10.v1.DayOut.task:type_name -> f10.v1.TaskRef
-	36, // 14: f10.v1.DayMoved.task:type_name -> f10.v1.TaskRef
-	38, // 15: f10.v1.DayMoved.window:type_name -> f10.v1.DayWindow
-	40, // 16: f10.v1.GetDayRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 17: f10.v1.GetDayResponse.day:type_name -> f10.v1.Day
-	41, // 18: f10.v1.ProposeDayRequest.proposal:type_name -> f10.v1.DayProposed
-	40, // 19: f10.v1.ProposeDayRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 20: f10.v1.ProposeDayResponse.day:type_name -> f10.v1.Day
-	42, // 21: f10.v1.EditDayRequest.edit:type_name -> f10.v1.DayEdited
-	40, // 22: f10.v1.EditDayRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 23: f10.v1.EditDayResponse.day:type_name -> f10.v1.Day
-	38, // 24: f10.v1.MoveTaskRequest.window:type_name -> f10.v1.DayWindow
-	40, // 25: f10.v1.MoveTaskRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 26: f10.v1.MoveTaskResponse.day:type_name -> f10.v1.Day
-	1,  // 27: f10.v1.Pick.state:type_name -> f10.v1.PickState
-	35, // 28: f10.v1.Pick.opened_at:type_name -> google.protobuf.Timestamp
-	17, // 29: f10.v1.Pick.projects:type_name -> f10.v1.PickProject
-	19, // 30: f10.v1.Pick.answer:type_name -> f10.v1.PickAnswer
-	35, // 31: f10.v1.Pick.waited_at:type_name -> google.protobuf.Timestamp
-	18, // 32: f10.v1.PickProject.tasks:type_name -> f10.v1.PickTask
-	36, // 33: f10.v1.PickTask.task:type_name -> f10.v1.TaskRef
-	37, // 34: f10.v1.PickTask.pr:type_name -> f10.v1.PrRef
-	20, // 35: f10.v1.PickAnswer.picked:type_name -> f10.v1.PickChoice
-	2,  // 36: f10.v1.PickAnswer.way:type_name -> f10.v1.PickWay
-	35, // 37: f10.v1.PickAnswer.at:type_name -> google.protobuf.Timestamp
-	16, // 38: f10.v1.OpenPickRequest.pick:type_name -> f10.v1.Pick
-	40, // 39: f10.v1.OpenPickRequest.caller:type_name -> f10.v1.CallerContext
-	16, // 40: f10.v1.OpenPickResponse.pick:type_name -> f10.v1.Pick
-	16, // 41: f10.v1.OpenPickResponse.answered:type_name -> f10.v1.Pick
-	40, // 42: f10.v1.GetPickRequest.caller:type_name -> f10.v1.CallerContext
-	16, // 43: f10.v1.GetPickResponse.pick:type_name -> f10.v1.Pick
-	20, // 44: f10.v1.AnswerPickRequest.picked:type_name -> f10.v1.PickChoice
-	2,  // 45: f10.v1.AnswerPickRequest.way:type_name -> f10.v1.PickWay
-	40, // 46: f10.v1.AnswerPickRequest.caller:type_name -> f10.v1.CallerContext
-	16, // 47: f10.v1.AnswerPickResponse.pick:type_name -> f10.v1.Pick
-	40, // 48: f10.v1.CancelPickRequest.caller:type_name -> f10.v1.CallerContext
-	16, // 49: f10.v1.CancelPickResponse.pick:type_name -> f10.v1.Pick
-	40, // 50: f10.v1.ListDaysRequest.caller:type_name -> f10.v1.CallerContext
-	31, // 51: f10.v1.ListDaysResponse.projects:type_name -> f10.v1.ProjectDay
-	33, // 52: f10.v1.ListDaysResponse.links:type_name -> f10.v1.ProjectLink
-	3,  // 53: f10.v1.ProjectDay.day:type_name -> f10.v1.Day
-	32, // 54: f10.v1.ProjectDay.asks:type_name -> f10.v1.DayAsk
-	8,  // 55: f10.v1.DayService.GetDay:input_type -> f10.v1.GetDayRequest
-	10, // 56: f10.v1.DayService.ProposeDay:input_type -> f10.v1.ProposeDayRequest
-	12, // 57: f10.v1.DayService.EditDay:input_type -> f10.v1.EditDayRequest
-	14, // 58: f10.v1.DayService.MoveTask:input_type -> f10.v1.MoveTaskRequest
-	21, // 59: f10.v1.DayService.OpenPick:input_type -> f10.v1.OpenPickRequest
-	23, // 60: f10.v1.DayService.GetPick:input_type -> f10.v1.GetPickRequest
-	25, // 61: f10.v1.DayService.AnswerPick:input_type -> f10.v1.AnswerPickRequest
-	27, // 62: f10.v1.DayService.CancelPick:input_type -> f10.v1.CancelPickRequest
-	29, // 63: f10.v1.DayService.ListDays:input_type -> f10.v1.ListDaysRequest
-	9,  // 64: f10.v1.DayService.GetDay:output_type -> f10.v1.GetDayResponse
-	11, // 65: f10.v1.DayService.ProposeDay:output_type -> f10.v1.ProposeDayResponse
-	13, // 66: f10.v1.DayService.EditDay:output_type -> f10.v1.EditDayResponse
-	15, // 67: f10.v1.DayService.MoveTask:output_type -> f10.v1.MoveTaskResponse
-	22, // 68: f10.v1.DayService.OpenPick:output_type -> f10.v1.OpenPickResponse
-	24, // 69: f10.v1.DayService.GetPick:output_type -> f10.v1.GetPickResponse
-	26, // 70: f10.v1.DayService.AnswerPick:output_type -> f10.v1.AnswerPickResponse
-	28, // 71: f10.v1.DayService.CancelPick:output_type -> f10.v1.CancelPickResponse
-	30, // 72: f10.v1.DayService.ListDays:output_type -> f10.v1.ListDaysResponse
-	64, // [64:73] is the sub-list for method output_type
-	55, // [55:64] is the sub-list for method input_type
-	55, // [55:55] is the sub-list for extension type_name
-	55, // [55:55] is the sub-list for extension extendee
-	0,  // [0:55] is the sub-list for field type_name
+	40, // 13: f10.v1.DayTask.progress:type_name -> f10.v1.Progress
+	36, // 14: f10.v1.DayOut.task:type_name -> f10.v1.TaskRef
+	36, // 15: f10.v1.DayMoved.task:type_name -> f10.v1.TaskRef
+	38, // 16: f10.v1.DayMoved.window:type_name -> f10.v1.DayWindow
+	41, // 17: f10.v1.GetDayRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 18: f10.v1.GetDayResponse.day:type_name -> f10.v1.Day
+	42, // 19: f10.v1.ProposeDayRequest.proposal:type_name -> f10.v1.DayProposed
+	41, // 20: f10.v1.ProposeDayRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 21: f10.v1.ProposeDayResponse.day:type_name -> f10.v1.Day
+	43, // 22: f10.v1.EditDayRequest.edit:type_name -> f10.v1.DayEdited
+	41, // 23: f10.v1.EditDayRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 24: f10.v1.EditDayResponse.day:type_name -> f10.v1.Day
+	38, // 25: f10.v1.MoveTaskRequest.window:type_name -> f10.v1.DayWindow
+	41, // 26: f10.v1.MoveTaskRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 27: f10.v1.MoveTaskResponse.day:type_name -> f10.v1.Day
+	1,  // 28: f10.v1.Pick.state:type_name -> f10.v1.PickState
+	35, // 29: f10.v1.Pick.opened_at:type_name -> google.protobuf.Timestamp
+	17, // 30: f10.v1.Pick.projects:type_name -> f10.v1.PickProject
+	19, // 31: f10.v1.Pick.answer:type_name -> f10.v1.PickAnswer
+	35, // 32: f10.v1.Pick.waited_at:type_name -> google.protobuf.Timestamp
+	18, // 33: f10.v1.PickProject.tasks:type_name -> f10.v1.PickTask
+	36, // 34: f10.v1.PickTask.task:type_name -> f10.v1.TaskRef
+	37, // 35: f10.v1.PickTask.pr:type_name -> f10.v1.PrRef
+	20, // 36: f10.v1.PickAnswer.picked:type_name -> f10.v1.PickChoice
+	2,  // 37: f10.v1.PickAnswer.way:type_name -> f10.v1.PickWay
+	35, // 38: f10.v1.PickAnswer.at:type_name -> google.protobuf.Timestamp
+	16, // 39: f10.v1.OpenPickRequest.pick:type_name -> f10.v1.Pick
+	41, // 40: f10.v1.OpenPickRequest.caller:type_name -> f10.v1.CallerContext
+	16, // 41: f10.v1.OpenPickResponse.pick:type_name -> f10.v1.Pick
+	16, // 42: f10.v1.OpenPickResponse.answered:type_name -> f10.v1.Pick
+	41, // 43: f10.v1.GetPickRequest.caller:type_name -> f10.v1.CallerContext
+	16, // 44: f10.v1.GetPickResponse.pick:type_name -> f10.v1.Pick
+	20, // 45: f10.v1.AnswerPickRequest.picked:type_name -> f10.v1.PickChoice
+	2,  // 46: f10.v1.AnswerPickRequest.way:type_name -> f10.v1.PickWay
+	41, // 47: f10.v1.AnswerPickRequest.caller:type_name -> f10.v1.CallerContext
+	16, // 48: f10.v1.AnswerPickResponse.pick:type_name -> f10.v1.Pick
+	41, // 49: f10.v1.CancelPickRequest.caller:type_name -> f10.v1.CallerContext
+	16, // 50: f10.v1.CancelPickResponse.pick:type_name -> f10.v1.Pick
+	41, // 51: f10.v1.ListDaysRequest.caller:type_name -> f10.v1.CallerContext
+	31, // 52: f10.v1.ListDaysResponse.projects:type_name -> f10.v1.ProjectDay
+	33, // 53: f10.v1.ListDaysResponse.links:type_name -> f10.v1.ProjectLink
+	3,  // 54: f10.v1.ProjectDay.day:type_name -> f10.v1.Day
+	32, // 55: f10.v1.ProjectDay.asks:type_name -> f10.v1.DayAsk
+	8,  // 56: f10.v1.DayService.GetDay:input_type -> f10.v1.GetDayRequest
+	10, // 57: f10.v1.DayService.ProposeDay:input_type -> f10.v1.ProposeDayRequest
+	12, // 58: f10.v1.DayService.EditDay:input_type -> f10.v1.EditDayRequest
+	14, // 59: f10.v1.DayService.MoveTask:input_type -> f10.v1.MoveTaskRequest
+	21, // 60: f10.v1.DayService.OpenPick:input_type -> f10.v1.OpenPickRequest
+	23, // 61: f10.v1.DayService.GetPick:input_type -> f10.v1.GetPickRequest
+	25, // 62: f10.v1.DayService.AnswerPick:input_type -> f10.v1.AnswerPickRequest
+	27, // 63: f10.v1.DayService.CancelPick:input_type -> f10.v1.CancelPickRequest
+	29, // 64: f10.v1.DayService.ListDays:input_type -> f10.v1.ListDaysRequest
+	9,  // 65: f10.v1.DayService.GetDay:output_type -> f10.v1.GetDayResponse
+	11, // 66: f10.v1.DayService.ProposeDay:output_type -> f10.v1.ProposeDayResponse
+	13, // 67: f10.v1.DayService.EditDay:output_type -> f10.v1.EditDayResponse
+	15, // 68: f10.v1.DayService.MoveTask:output_type -> f10.v1.MoveTaskResponse
+	22, // 69: f10.v1.DayService.OpenPick:output_type -> f10.v1.OpenPickResponse
+	24, // 70: f10.v1.DayService.GetPick:output_type -> f10.v1.GetPickResponse
+	26, // 71: f10.v1.DayService.AnswerPick:output_type -> f10.v1.AnswerPickResponse
+	28, // 72: f10.v1.DayService.CancelPick:output_type -> f10.v1.CancelPickResponse
+	30, // 73: f10.v1.DayService.ListDays:output_type -> f10.v1.ListDaysResponse
+	65, // [65:74] is the sub-list for method output_type
+	56, // [56:65] is the sub-list for method input_type
+	56, // [56:56] is the sub-list for extension type_name
+	56, // [56:56] is the sub-list for extension extendee
+	0,  // [0:56] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_day_proto_init() }

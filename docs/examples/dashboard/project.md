@@ -10,7 +10,7 @@ dashboard:
     logo: logo.svg
   pages:
     home:
-      blocks: [mine, runs, others]
+      blocks: [others, mine]
     day:
       template: day.html
 ---

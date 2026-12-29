@@ -13,9 +13,11 @@ import (
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/findings"
+	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/seriesend"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/verdict"
@@ -45,6 +47,8 @@ func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.T
 		Findings:   map[string]Findings{},
 		Verdicts:   map[string]string{},
 		Finished:   map[string]bool{},
+		FinishedAt: map[string]time.Time{},
+		Series:     map[string][]SeriesPart{},
 		Delivered:  map[string]bool{},
 		Workspaces: map[string]Workspace{},
 	}
@@ -64,12 +68,25 @@ func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.T
 	for _, wt := range wts {
 		w := Worktree{Path: wt.Path, Branch: wt.Branch}
 		if wt.Branch != "" && def != "" && wt.Branch != strings.TrimPrefix(def, "origin/") {
-			log, err := gitx.Exec(ctx, in.Main, "log", "--no-show-signature", "--format=%H %ae", def+".."+wt.Branch)
+			// the commit time comes last, so a line with no email still reads
+			log, err := gitx.Exec(ctx, in.Main, "log", "--no-show-signature", "--format=%H %ae %ct", def+".."+wt.Branch)
 			if err == nil && log != "" {
 				for line := range strings.SplitSeq(log, "\n") {
 					w.Ahead++
 
 					fields := strings.Fields(line)
+					if len(fields) < 2 {
+						continue
+					}
+
+					if sec, err := strconv.ParseInt(fields[len(fields)-1], 10, 64); err == nil {
+						if at := time.Unix(sec, 0).UTC(); at.After(w.Tip) {
+							w.Tip = at
+						}
+
+						fields = fields[:len(fields)-1]
+					}
+
 					if len(fields) < 2 {
 						continue
 					}
@@ -134,6 +151,7 @@ func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.T
 	}
 
 	notes = append(notes, readRoot(in.SharedRoot, l)...)
+	compareReviews(ctx, in.Main, prefix, l)
 
 	if in.LedgerPath != "" {
 		notes = append(notes, readLedger(ctx, in.LedgerPath, in.ProjectID, in.Resolve, l)...)
@@ -181,6 +199,16 @@ func readRoot(root storage.Root, l *Local) []string {
 		l.Archived[name] = true
 	}
 
+	// a finished task has no live rounds, so its series come from the
+	// archive, listed once. A PR closed unmerged was replaced, and is no part
+	for id, ends := range seriesend.All(root.Reviews("")) {
+		for _, end := range ends {
+			if end.PR > 0 && end.Outcome != seriesend.Closed {
+				l.Series[id] = append(l.Series[id], SeriesPart{PR: end.PR, At: end.At, Part: end.Part, Left: end.Left})
+			}
+		}
+	}
+
 	for _, e := range dirEntries(root.Reviews("")) {
 		// archive/ holds the series of finished PRs, no task's live rounds
 		if !e.IsDir() || e.Name() == storage.ArchiveDir {
@@ -212,6 +240,11 @@ func readRoot(root storage.Root, l *Local) []string {
 		}
 
 		fd.Open = f.Tally().Open
+		// a dirty round read the uncommitted tree, which its snapshot keeps
+		var mark string
+
+		fd.Reviewed, mark, _ = strings.Cut(strings.TrimSpace(f.Reviewed), " ")
+		fd.Dirty, fd.Snapshot = strings.Contains(mark, "dirty"), strings.TrimSpace(f.Snapshot)
 
 		if info, err := os.Stat(path); err == nil {
 			fd.At = info.ModTime()
@@ -303,7 +336,100 @@ func finishedFrom(events []ledger.Event, resolve func(string) string, l *Local) 
 
 		if id != "" {
 			l.Finished[id] = true
+
+			if e.At.After(l.FinishedAt[id]) {
+				l.FinishedAt[id] = e.At
+			}
 		}
+	}
+}
+
+// reviewKeeps are the steps whose commits after a review are the review's
+// own work, and catchup only brings the base in.
+var reviewKeeps = []string{"review", "resolve", "judge", "cleanup", "catchup"}
+
+// compareReviews counts, for each task with a branch here, the commits its
+// branch holds past the commit its latest round reviewed. A sha this clone
+// lacks leaves the round uncompared.
+func compareReviews(ctx context.Context, main, prefix string, l *Local) {
+	for name, b := range l.Branches {
+		id := b.Task
+		if id != "" {
+			id = ref.TypedLead(id)
+		} else if members := ref.Members(prefix, name); members != nil {
+			id = members[0]
+		} else {
+			id = ref.Match(prefix, name)
+		}
+
+		fd, ok := l.Findings[id]
+		if !ok || fd.Reviewed == "" || fd.Compared {
+			continue
+		}
+
+		// a branch rebased since the review no longer holds the reviewed
+		// commit, and counting from it would count the whole branch
+		if in, err := gitx.IsAncestor(ctx, main, fd.Reviewed, name); err != nil || !in {
+			continue
+		}
+
+		// the commit that carries a dirty round's tree is the reviewed work
+		// itself: new work starts after it, and with no snapshot to find it
+		// by the round stays uncompared
+		reviewedTree := ""
+
+		if fd.Dirty {
+			if fd.Snapshot == "" {
+				continue
+			}
+
+			tree, err := gitx.Exec(ctx, main, "rev-parse", "--verify", "--quiet", fd.Snapshot+"^{tree}")
+			if err != nil || strings.TrimSpace(tree) == "" {
+				continue
+			}
+
+			reviewedTree = strings.TrimSpace(tree)
+		}
+
+		// first parents only: a merge of the base brings the base's own commits
+		log, err := gitx.Exec(ctx, main, "log", "--no-show-signature", "--first-parent",
+			"--format=%H%x09%P%x09%T%x09%(trailers:key=Step,valueonly,separator=%x2C)", fd.Reviewed+".."+name)
+		if err != nil {
+			continue
+		}
+
+		behind, found := 0, reviewedTree == ""
+
+		// newest first, so the count stops at the commit holding the reviewed tree
+		for line := range strings.SplitSeq(log, "\n") {
+			fields := strings.Split(line, "\t")
+			if len(fields) < 4 || fields[0] == "" {
+				continue
+			}
+
+			if reviewedTree != "" && fields[2] == reviewedTree {
+				found = true
+
+				break
+			}
+
+			if len(strings.Fields(fields[1])) > 1 {
+				continue
+			}
+
+			step := flow.Parse(strings.TrimSpace(strings.Split(fields[3], ",")[0])).Step
+			if !slices.Contains(reviewKeeps, step) {
+				behind++
+			}
+		}
+
+		// the reviewed tree is in no commit yet, or was changed before it was committed
+		if !found {
+			continue
+		}
+
+		fd.Compared, fd.Behind = true, behind
+		l.Findings[id] = fd
 	}
 }
 

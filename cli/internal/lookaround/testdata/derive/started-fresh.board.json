@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "generated_at": "2026-10-23T12:00:00Z",
   "view": "state",
   "project": {
@@ -52,6 +52,11 @@
       "last_activity": "2026-10-23T11:59:00Z",
       "next": {
         "command": "/f10:status FT-1"
+      },
+      "progress": {
+        "step": "planned",
+        "mover": "agent",
+        "move": "at plan"
       }
     },
     {
@@ -73,6 +78,11 @@
       },
       "next": {
         "command": "/f10:ship FT-2"
+      },
+      "progress": {
+        "step": "planned",
+        "mover": "person",
+        "move": "start the build"
       }
     },
     {
@@ -89,6 +99,11 @@
       "where": {},
       "next": {
         "command": "f10 start FT-3"
+      },
+      "progress": {
+        "step": "idea",
+        "mover": "person",
+        "move": "start it"
       }
     }
   ]

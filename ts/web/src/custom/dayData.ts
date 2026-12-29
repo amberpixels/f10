@@ -33,6 +33,27 @@ export type DayTaskV1 = TaskRefV1 & {
   yours: string[];
   stage: string;
   next: string;
+  /** progress is the task's bar, null for a task the board does not hold. It was added to version 1: a template that ignores it reads as before. */
+  progress: ProgressV1 | null;
+};
+
+/** How far a task is and whose move it is, as the built-in Day's bar draws it. */
+export type ProgressV1 = {
+  /** step is idea, planned, built, reviewed, ready or done. */
+  step: string;
+  /** round is the review round, 0 before the second. */
+  round: number;
+  /** mover is person, agent or blocked, "" where nothing is owed. */
+  mover: string;
+  /** who names a person's move, and you says the reader is that person. */
+  who: string;
+  you: boolean;
+  move: string;
+  /** part is the current part's number, 0 for a task with one request. */
+  part: number;
+  parts: { number: number; url: string }[];
+  /** left is what a declared part leaves of the task. */
+  left: string;
 };
 
 export type DayDataV1 = {
@@ -91,6 +112,19 @@ export function dayData(project: string, day: Day, actions: string[]): DayDataV1
       yours: [...t.yours],
       stage: t.stage,
       next: t.next?.text ?? "",
+      progress: t.progress
+        ? {
+            step: t.progress.step,
+            round: t.progress.round,
+            mover: t.progress.mover,
+            who: t.progress.who,
+            you: t.progress.viewer,
+            move: t.progress.move,
+            part: t.progress.part,
+            parts: t.progress.parts.map((p) => ({ number: p.number, url: p.url })),
+            left: t.progress.left,
+          }
+        : null,
     })),
     leftOut: day.leftOut.map((o) => ({ id: o.task?.id ?? "", title: o.task?.title ?? "", reason: o.reason, yours: o.yours })),
     moved: day.moved.map((m) => ({

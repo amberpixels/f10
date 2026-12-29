@@ -170,6 +170,43 @@ message Next {
   string text = 2;
 }
 
+// A Part is one merged request of a task that has a later part.
+message Part {
+  int32 number = 1;
+  string url = 2;
+  google.protobuf.Timestamp merged_at = 3;
+}
+
+// Progress is how far a task is and whose move it is. It reads the
+// current part alone: a task whose earlier requests merged is as far as
+// its newest one.
+message Progress {
+  // step is idea, planned, built, reviewed, ready or done: the step the
+  // task is in. Every step before it counts as passed, skipped or not.
+  string step = 1;
+  // guessed marks a reviewed step this machine could not compare with the
+  // request's head, so commits after the review may be unseen.
+  bool guessed = 2;
+  // round is the review round, set from the second on.
+  int32 round = 3;
+  // mover is person, agent or blocked, empty for a task with nothing owed.
+  string mover = 4;
+  // who names a person's move, and viewer says that person is the board's
+  // reader, whoever's row it is.
+  string who = 5;
+  bool viewer = 6;
+  // move is a short line on what the move is. It names no command.
+  string move = 7;
+  // part is the current part's number where the task has earlier parts,
+  // and parts are those, oldest first.
+  int32 part = 8;
+  repeated Part parts = 9;
+  // left is what a declared part leaves of the task, where it said.
+  string left = 10;
+  // declared says the task's open request is declared a part of it.
+  bool declared = 11;
+}
+
 // A Row is one task on a state board.
 message Row {
   string key = 1;
@@ -185,6 +222,8 @@ message Row {
   // mine marks a row of the machine's user: the person the row groups
   // under is the one their git email and host login resolve to.
   bool mine = 11;
+  // progress is the task's bar. Every page reads it here, so they agree.
+  Progress progress = 12;
 }
 
 message RelatedPr {

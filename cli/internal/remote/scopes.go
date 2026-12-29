@@ -67,13 +67,15 @@ var procedures = map[string]Scope{
 	f10v1connect.RunServiceStopBatchProcedure:            ScopeStart,
 	f10v1connect.TaskServiceCreateTaskProcedure:          ScopeStart,
 	f10v1connect.RunServiceFinishProcedure:               ScopeFinish,
-	agentsv1connect.AgentServiceCloseWorkspaceProcedure:  ScopeFinish,
-	f10v1connect.DayServiceProposeDayProcedure:           ScopeDay,
-	f10v1connect.DayServiceEditDayProcedure:              ScopeDay,
-	f10v1connect.DayServiceMoveTaskProcedure:             ScopeDay,
-	f10v1connect.DayServiceOpenPickProcedure:             ScopeDay,
-	f10v1connect.DayServiceAnswerPickProcedure:           ScopeDay,
-	f10v1connect.DayServiceCancelPickProcedure:           ScopeDay,
+	// it decides whether the merge closes the task, which is finish's call
+	f10v1connect.RunServiceDeclarePartProcedure:         ScopeFinish,
+	agentsv1connect.AgentServiceCloseWorkspaceProcedure: ScopeFinish,
+	f10v1connect.DayServiceProposeDayProcedure:          ScopeDay,
+	f10v1connect.DayServiceEditDayProcedure:             ScopeDay,
+	f10v1connect.DayServiceMoveTaskProcedure:            ScopeDay,
+	f10v1connect.DayServiceOpenPickProcedure:            ScopeDay,
+	f10v1connect.DayServiceAnswerPickProcedure:          ScopeDay,
+	f10v1connect.DayServiceCancelPickProcedure:          ScopeDay,
 }
 
 // socketOnly are the procedures no token reaches. Stopping the daemon ends

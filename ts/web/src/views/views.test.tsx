@@ -1,22 +1,20 @@
 import { create } from "@bufbuild/protobuf";
 import { render } from "preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
 import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v1/agents_pb";
 import { AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
-import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { BoardFreshness, BoardSchema, BoardView, NextSchema, SourceSchema } from "../../../gen/f10/v1/board_pb";
 import { PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
 import { startOfToday } from "../format";
-import { caller } from "../session";
-import { api, openAsks } from "../store";
+import { api } from "../store";
 import { AgentCard, agentRows } from "./Agents";
 import { loadBoard, NextLine, staleLine } from "./Board";
 import { AskForm, initialAnswers } from "./Inbox";
 import { startReply, taskList } from "./Start";
-import { groups, RunCard, runState } from "./Status";
+import { runState } from "./runs";
 
 const ask = create(AskSchema, {
   id: "k1",
@@ -93,39 +91,6 @@ describe("runState", () => {
     expect(runState(run({ task: "A", root: "/c/p", note: "waiting on review" }))).toBe("stopped");
     expect(runState(run({ task: "A", root: "/c/p" }))).toBe("running");
     expect(runState(run({ task: "A", root: "/c/p", ship: PhaseStatus.DONE }))).toBe("done");
-  });
-});
-
-describe("groups", () => {
-  const shape = (list: ReturnType<typeof groups>) =>
-    list.map((g) => [g.project, g.live.map((s) => s.run?.task || s.run?.skill), g.done.map((s) => s.run?.task)]);
-
-  it("drops a run with no task unless it asks", () => {
-    const out = groups([
-      run({ skill: "capture", root: "/c/f10", ship: PhaseStatus.DONE }),
-      run({ skill: "plan", root: "/c/f10", ask: "1. which task? [FT-1]" }),
-    ]);
-    expect(shape(out)).toEqual([["f10", ["plan"], []]]);
-  });
-
-  it("orders live runs by state and folds done runs newest first", () => {
-    const out = groups([
-      run({ task: "FT-1", root: "/c/f10.FT-1-x", ship: PhaseStatus.DONE, at: 1 }),
-      run({ task: "FT-2", root: "/c/f10.FT-2-x", ship: PhaseStatus.BLOCKED, at: 2 }),
-      run({ task: "FT-3", root: "/c/f10.FT-3-x", at: 3 }),
-      run({ task: "FT-4", root: "/c/f10.FT-4-x", ask: "1. go? [yes]", at: 4 }),
-      run({ task: "FT-5", root: "/c/f10.FT-5-x", ship: PhaseStatus.DONE, at: 5 }),
-    ]);
-    expect(shape(out)).toEqual([["f10", ["FT-4", "FT-3", "FT-2"], ["FT-5", "FT-1"]]]);
-  });
-
-  it("puts projects with live runs first, the latest first", () => {
-    const out = groups([
-      run({ task: "A-1", root: "/c/alpha.A-1-x", ship: PhaseStatus.DONE, at: 9 }),
-      run({ task: "W-1", root: "/c/westside.W-1-x", at: 2 }),
-      run({ task: "F-1", root: "/c/f10.F-1-x", at: 3 }),
-    ]);
-    expect(out.map((g) => g.project)).toEqual(["f10", "westside", "alpha"]);
   });
 });
 
@@ -273,44 +238,6 @@ describe("AgentCard", () => {
     root.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await new Promise((r) => setTimeout(r));
     expect(send).toHaveBeenCalledWith({ name: "claude-f10", text: "/f10:status", submit: true });
-  });
-});
-
-describe("RunCard", () => {
-  const asking = create(RunStatusSchema, {
-    run: create(RunSchema, { task: "FT-1+FT-2", root: "/c/f10.FT-1-x", ask: "1. Reuse the plan? [reuse | re-plan]" }),
-  });
-  const inboxAsk = create(AskSchema, {
-    ...ask,
-    labels: { task: "FT-1", worktree: "/c/f10.FT-1-x", root: "/c/f10/.f10" },
-  });
-
-  afterEach(() => {
-    caller.value = null;
-    openAsks.value = null;
-  });
-
-  it("answers the run's open ask in place", () => {
-    caller.value = create(CallerSchema, { local: true });
-    openAsks.value = [inboxAsk];
-    const root = mount(<RunCard status={asking} />);
-    expect(root.querySelector("form.ask input[value=re-plan]")).not.toBeNull();
-    expect(root.querySelector("button[type=submit]")).not.toBeNull();
-    expect(root.querySelector('a[href="/inbox"]')).toBeNull();
-  });
-
-  it("links to the Inbox with no matching ask or no answer scope", () => {
-    caller.value = create(CallerSchema, { local: true });
-    openAsks.value = [create(AskSchema, { ...inboxAsk, labels: { task: "FT-9", worktree: "/c/f10.FT-9-y" } })];
-    let root = mount(<RunCard status={asking} />);
-    expect(root.querySelector("form")).toBeNull();
-    expect(root.querySelector('a[href="/inbox"]')).not.toBeNull();
-
-    caller.value = create(CallerSchema, { procedures: [] });
-    openAsks.value = [inboxAsk];
-    root = mount(<RunCard status={asking} />);
-    expect(root.querySelector("form")).toBeNull();
-    expect(root.querySelector('a[href="/inbox"]')).not.toBeNull();
   });
 });
 

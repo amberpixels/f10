@@ -34,7 +34,7 @@
     "git config --get-regexp ^branch\\..*\\.f10-": {
       "stdout": "branch.FT-7/rate.f10-agent opus"
     },
-    "git log --no-show-signature --format=%H %ae origin/main..FT-7/rate": {
+    "git log --no-show-signature --format=%H %ae %ct origin/main..FT-7/rate": {
       "stdout": "00000000000000000000000000000000000000a1 ann@acme.example\n00000000000000000000000000000000000000a2 ann@acme.example\n00000000000000000000000000000000000000a3"
     },
     "gh api --paginate repos/{owner}/{repo}/branches?per_page=100": {

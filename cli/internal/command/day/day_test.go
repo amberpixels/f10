@@ -196,3 +196,65 @@ func TestRows(t *testing.T) {
 		t.Errorf("FT-2 = %+v", two)
 	}
 }
+
+// A bar reads in words: the step with its round and part, then whose move
+// it is. A blocked one says blocked and marks its step apart.
+func TestBarText(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		p    *f10v1.Progress
+		want string
+	}{
+		"a person's": {
+			&f10v1.Progress{Step: "ready", Mover: "person", Who: "ann", Move: "sanity check and merge"},
+			"[■■■■■□] Ready · ann: sanity check and merge",
+		},
+		"the reader's own": {
+			&f10v1.Progress{Step: "reviewed", Mover: "person", Who: "Dan Poe", Viewer: true, Move: "review it"},
+			"[■■■■□□] Reviewed · you: review it",
+		},
+		"an agent's, second round": {
+			&f10v1.Progress{Step: "reviewed", Round: 2, Mover: "agent", Move: "at resolve (6 of 9)"},
+			"[■■■■□□] Reviewed · review 2 · agent: at resolve (6 of 9)",
+		},
+		"blocked": {
+			&f10v1.Progress{Step: "built", Mover: "blocked", Move: "waiting on FT-12"},
+			"[■■▣□□□] Built · blocked: waiting on FT-12",
+		},
+		"part 2, not compared": {
+			&f10v1.Progress{Step: "reviewed", Guessed: true, Part: 2, Mover: "person", Move: "fix the red checks"},
+			"[■■■■□□] Reviewed? · part 2 · person: fix the red checks",
+		},
+		"done":        {&f10v1.Progress{Step: "done"}, "[■■■■■■] Done"},
+		"no progress": {nil, ""},
+	} {
+		if got := BarText(tc.p); got != tc.want {
+			t.Errorf("%s: %q, want %q", name, got, tc.want)
+		}
+	}
+}
+
+// The printed Day draws each task's bar and lists its merged parts.
+func TestRenderDrawsTheBar(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+
+	Render(&buf, &f10v1.Day{
+		Date: "2026-12-29", Zone: "Europe/Berlin",
+		Tasks: []*f10v1.DayTask{{
+			Task: &f10v1.TaskRef{Id: "FT-1", Title: "First"}, Pr: &f10v1.PrRef{Number: 14},
+			Progress: &f10v1.Progress{
+				Step: "built", Mover: "person", Who: "ann", Move: "review it", Part: 2,
+				Parts: []*f10v1.Part{{Number: 11}},
+			},
+		}},
+	})
+
+	for _, want := range []string{"    [■■■□□□] Built · part 2 · ann: review it\n", "    merged parts: #11\n"} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("the Day lacks %q:\n%s", want, buf.String())
+		}
+	}
+}

@@ -116,7 +116,23 @@ func Resolve(d Decl, dirs []string) *Resolved {
 		page := Page{Name: spec.Name, Blocks: spec.Default, Catalog: spec.Blocks}
 
 		if decl.Blocks != nil {
-			page.Blocks = decl.Blocks
+			page.Blocks = nil
+
+			for _, b := range decl.Blocks {
+				if slices.Contains(spec.Gone, b) {
+					r.problem("dashboard.pages.%s.blocks: the %q block is gone and draws nothing: "+
+						"what an agent does now shows on each task", spec.Name, b)
+
+					continue
+				}
+
+				page.Blocks = append(page.Blocks, b)
+			}
+
+			// a list that named only gone blocks would draw an empty page
+			if len(page.Blocks) == 0 {
+				page.Blocks = spec.Default
+			}
 		}
 
 		if decl.Template != "" && spec.Template {

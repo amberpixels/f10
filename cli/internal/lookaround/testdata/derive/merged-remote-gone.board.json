@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "generated_at": "2026-10-23T12:00:00Z",
   "view": "state",
   "project": {
@@ -50,7 +50,10 @@
         "branch": "FT-1/slug"
       },
       "last_activity": "2026-10-20T10:00:00Z",
-      "next": {}
+      "next": {},
+      "progress": {
+        "step": "done"
+      }
     }
   ]
 }

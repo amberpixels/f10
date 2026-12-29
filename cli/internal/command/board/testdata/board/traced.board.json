@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "generated_at": "2026-10-23T12:00:00Z",
   "view": "state",
   "project": {
@@ -67,6 +67,11 @@
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {
         "text": "waiting on FT-7"
+      },
+      "progress": {
+        "step": "ready",
+        "mover": "blocked",
+        "move": "waiting on FT-7"
       }
     },
     {
@@ -102,6 +107,12 @@
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {
         "command": "f10 finish FT-9"
+      },
+      "progress": {
+        "step": "ready",
+        "mover": "person",
+        "who": "ann",
+        "move": "sanity check and merge"
       }
     },
     {
@@ -143,6 +154,12 @@
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {
         "command": "/f10:resolve FT-7"
+      },
+      "progress": {
+        "step": "reviewed",
+        "mover": "person",
+        "who": "ann",
+        "move": "settle 2 open findings"
       }
     }
   ]

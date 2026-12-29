@@ -11,7 +11,7 @@ import { caller, can } from "../session";
 import { api, boardChanged, homeOrder, projects, rememberTitles, setProject } from "../store";
 import { loadBoard, NextLine, staleLine } from "./Board";
 import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskList, type TaskLike, useFollow, usePickedProject } from "./common";
-import { ProjectRuns } from "./Status";
+import { Bar } from "./Bar";
 
 /** How many of the other people's rows show before the rest fold away. */
 export const OTHERS_SHOWN = 12;
@@ -20,11 +20,12 @@ export const OTHERS_SHOWN = 12;
 const FIND_MIN = 2;
 const FIND_PAUSE_MS = 300;
 
-/** matches says whether a row answers a search over its title, id, stage, person and request. */
+/** matches says whether a row answers a search over its title, id, step, mover, person and request. */
 export function matches(r: Row, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  const hay = [r.key, r.task?.ref?.id, r.task?.ref?.title, r.stage, r.who?.person, r.where?.pr?.title];
+  const p = r.progress;
+  const hay = [r.key, r.task?.ref?.id, r.task?.ref?.title, r.stage, p?.step, p?.mover, p?.move, r.who?.person, r.where?.pr?.title];
   return hay.some((s) => s?.toLowerCase().includes(q));
 }
 
@@ -115,7 +116,8 @@ export function RowCard({ row, riders, project }: { row: Row; riders?: Row[]; pr
       <div class="run-head">
         {/* each name is its own item of the row, so a long bundle wraps between names */}
         {named ? tasks.map((t) => <TaskLink key={t.id} task={t} project={project} />) : pr ? <PrLink pr={pr} project={project} /> : <strong>{row.key}</strong>}
-        <span class="tag">{row.stage}</span>
+        {/* a row an older daemon sent has no bar, and keeps its stage word */}
+        {!row.progress && <span class="tag">{row.stage}</span>}
         {/* a finished row's name is the ledger's, so the tracker's age says nothing of it */}
         {named && open && <StaleTag source="tracker" />}
         {!named && pr && <StaleTag source="host" />}
@@ -128,12 +130,15 @@ export function RowCard({ row, riders, project }: { row: Row; riders?: Row[]; pr
           <StaleTag source="host" />
         </div>
       )}
-      {row.blockedBy.length > 0 && (
+      {/* a blocked bar names what it waits on itself */}
+      {row.blockedBy.length > 0 && row.progress?.mover !== "blocked" && (
         <p class="muted small">
           blocked by <TaskList tasks={row.blockedBy.map((id) => ({ id }))} project={project} />
         </p>
       )}
-      <NextLine next={row.next} />
+      <Bar progress={row.progress} mine={row.mine} project={project} parts />
+      {/* the bar says the move, so only a command to run is left to show */}
+      {row.progress ? row.next?.command && <NextLine next={{ ...row.next, text: "" }} /> : <NextLine next={row.next} />}
     </div>
   );
 }
@@ -155,7 +160,7 @@ export function Rows({ rows, project }: { rows: Entry[]; project: string }) {
  */
 /** The home's blocks as built in, and every block it can draw. */
 export const HOME_BLOCKS = ["mine", "others"];
-export const HOME_KNOWN = ["mine", "others", "runs"];
+export const HOME_KNOWN = ["mine", "others"];
 
 export function HomeList(props: { board: BoardMsg; project: string; query: string; found: TaskRef[]; blocks?: string[] }) {
   const { board, project, query, found } = props;
@@ -188,7 +193,6 @@ export function HomeList(props: { board: BoardMsg; project: string; query: strin
         )}
       </div>
     ),
-    runs: <ProjectRuns key="runs" project={project} />,
   };
   return (
     <>
@@ -329,7 +333,7 @@ export function Home(props: { project: string }) {
             type="search"
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-            placeholder="a title, an id, a stage or a person"
+            placeholder="a title, an id, a step or a person"
           />
         </label>
       </div>

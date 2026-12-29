@@ -33,6 +33,9 @@ service RunService {
   rpc Finish(FinishRequest) returns (FinishResponse);
   // Forward hands text to the agent working on a task, as f10 forward does.
   rpc Forward(ForwardRequest) returns (ForwardResponse);
+  // DeclarePart says a task's open PR delivers part of the task, so the
+  // merge leaves the task open, or takes that back, as f10 pr part does.
+  rpc DeclarePart(DeclarePartRequest) returns (DeclarePartResponse);
   // ListDrives is the old name of ListBatches. It answers Unimplemented.
   rpc ListDrives(ListDrivesRequest) returns (ListDrivesResponse) {
     option deprecated = true;
@@ -229,6 +232,22 @@ message Subtask {
   // pr is the address of the task's PR or MR, empty with none.
   string pr = 6;
   string pr_state = 7;
+}
+
+message DeclarePartRequest {
+  string project = 1;
+  string task = 2;
+  // undo takes the declaration back.
+  bool undo = 3;
+  // left is one line on what the task still owes after this part.
+  string left = 4;
+  CallerContext caller = 5;
+}
+
+message DeclarePartResponse {
+  // url is the PR's address.
+  string url = 1;
+  bool declared = 2;
 }
 
 // StartMode is what the started agent is prompted to do.

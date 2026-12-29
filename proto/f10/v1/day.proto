@@ -98,9 +98,14 @@ message DayTask {
   Next next = 14;
   // label is the short name the proposal gave the task, empty with none.
   string label = 15;
+  // progress is the task's bar as the board's row holds it, unset for a
+  // task the saved board does not hold. A finished task's says done.
+  Progress progress = 16;
 }
 
 // DayCarried is where a carried task came from and how ready it was then.
+// stage is the step it stood in, or the board's stage word in a row saved
+// before the steps.
 message DayCarried {
   string from = 1;
   string reason = 2;

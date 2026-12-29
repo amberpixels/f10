@@ -30,7 +30,7 @@ dashboard:
     logo: logo.svg
   pages:
     home:
-      blocks: [mine, runs, others]
+      blocks: [others, mine]
     day:
       blocks: [timeline, cards]
       template: day.html
@@ -99,14 +99,14 @@ A font is one file per role.
 A variable font covers every weight, and a single-weight file gets a bold the browser draws.
 
 The theme applies to the pages of one project: its home, its Day, its changes and its task cards.
-Runs, Agents and Inbox span projects and keep the built-in look.
+Agents and Inbox span projects and keep the built-in look.
 
 ## Layout
 
 | page | blocks | shown when nothing is declared |
 |---|---|---|
-| `home` | `mine`, `others`, `runs` | `mine`, `others` |
-| `day` | `timeline`, `cards`, `moved`, `left_out`, `runs` | `timeline`, `cards`, `moved`, `left_out` |
+| `home` | `mine`, `others` | `mine`, `others` |
+| `day` | `timeline`, `cards`, `moved`, `left_out` | `timeline`, `cards`, `moved`, `left_out` |
 
 - `mine` and `others` are the board's open rows, yours and everyone else's.
   Rows that share a request are one row that names its tasks.
@@ -115,7 +115,9 @@ Runs, Agents and Inbox span projects and keep the built-in look.
   The short name is the label the proposal gave the task, else its title cut to two lines.
   `cards` is its tasks in order with the form that adds one, and each card's editing is folded until it is opened.
 - `moved` and `left_out` are the tasks put off and the tasks left out.
-- `runs` is the project's runs, as the Runs page lists them.
+- `runs` is gone with the Runs page: each row and card now draws the task's bar, which says what an agent is doing on it.
+  A layout that still names `runs` loads, draws its other blocks, and is told so in one line on the home.
+  A page whose list named only `runs` shows its default blocks.
 
 A block that is not listed is not drawn.
 
@@ -237,7 +239,25 @@ carried    { from, reason, stage, next } or null, for a task put off from an ear
 yours      what a person set, which no proposal overwrites: group, note, after, window, added
 stage      the board's word for where the task stands, or ""
 next       the board's next move for it, or ""
+progress   the task's bar, or null for a task the board does not hold
 ```
+
+`progress` is what the built-in Day draws as the bar:
+
+```
+step       "idea", "planned", "built", "reviewed", "ready" or "done"
+round      the review round, 0 before the second
+mover      "person", "agent" or "blocked", or "" where nothing is owed
+who        the person a person's move waits on, or ""
+you        true where that person is the reader
+move       a short line on what the move is
+part       the current part's number, 0 for a task with one request
+parts      [{ number, url }], the task's merged requests before it
+left       what a declared part leaves of the task, or ""
+```
+
+`progress` was added to version 1, since a template that does not read it draws as before.
+A carried or moved task's `stage` is the step it stood in then, or the board's stage word in a record made before the steps.
 
 The shape is versioned apart from the API.
 A field is added only in a new version, and a template keeps getting the version it declared for as long as the dashboard can produce it.

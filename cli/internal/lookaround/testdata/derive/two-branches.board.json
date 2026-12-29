@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "generated_at": "2026-10-23T12:00:00Z",
   "view": "state",
   "project": {
@@ -50,6 +50,11 @@
       },
       "next": {
         "command": "/f10:ship FT-7"
+      },
+      "progress": {
+        "step": "built",
+        "mover": "person",
+        "move": "go on with the build"
       }
     }
   ]

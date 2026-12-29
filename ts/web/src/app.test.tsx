@@ -10,7 +10,7 @@ import { caller } from "./session";
 import { openAsks } from "./store";
 
 const tab = (path: string): Tab => ({ path, label: path, show: true });
-const nine = ["/me", "/project", "/day", "/runs", "/agents", "/inbox", "/board", "/start", "/capture"];
+const eight = ["/me", "/project", "/day", "/agents", "/inbox", "/board", "/start", "/capture"];
 const paths = (tabs: Tab[]) => tabs.map((t) => t.path);
 const tick = () => new Promise((r) => setTimeout(r));
 
@@ -30,20 +30,20 @@ afterEach(() => {
 
 describe("the phone's bar", () => {
   it("keeps four pages and puts the rest behind More", () => {
-    const { bar, more } = barOf(nine.map(tab));
-    expect(paths(bar)).toEqual(["/me", "/day", "/runs", "/inbox"]);
-    expect(paths(more)).toEqual(["/project", "/agents", "/board", "/start", "/capture"]);
+    const { bar, more } = barOf(eight.map(tab));
+    expect(paths(bar)).toEqual(["/me", "/day", "/project", "/inbox"]);
+    expect(paths(more)).toEqual(["/agents", "/board", "/start", "/capture"]);
   });
 
   it("shows every page when five or fewer are allowed", () => {
-    const five = nine.slice(0, 5).map(tab);
+    const five = eight.slice(0, 5).map(tab);
     expect(barOf(five)).toEqual({ bar: five, more: [] });
   });
 
   it("gives a missing page's place to the next one", () => {
-    const { bar, more } = barOf(nine.filter((p) => p !== "/me").map(tab));
-    expect(paths(bar)).toEqual(["/day", "/runs", "/inbox", "/project"]);
-    expect(paths(more)).toEqual(["/agents", "/board", "/start", "/capture"]);
+    const { bar, more } = barOf(eight.filter((p) => p !== "/me").map(tab));
+    expect(paths(bar)).toEqual(["/day", "/project", "/inbox", "/agents"]);
+    expect(paths(more)).toEqual(["/board", "/start", "/capture"]);
   });
 
   it("shows the inbox badge with More closed, and reaches every page", async () => {
@@ -62,7 +62,7 @@ describe("the phone's bar", () => {
     more.click();
     await tick();
     const links = [...root.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    expect(links.sort()).toEqual([...nine].sort());
+    expect(links.sort()).toEqual([...eight].sort());
     expect(more.getAttribute("aria-expanded")).toBe("true");
 
     route.value = { path: "/start", q: new URLSearchParams() };

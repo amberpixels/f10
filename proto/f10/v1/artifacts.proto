@@ -124,6 +124,12 @@ message TaskCard {
   // actions are what the task's stage offers, in the order a card draws
   // them. A client hides the ones its token cannot call.
   repeated CardAction actions = 17;
+  // progress is the task's bar, from the same row as stage. Its parts are
+  // the task's merged requests before the current one.
+  Progress progress = 18;
+  // part_open says the task has an open request that can be declared a
+  // part with RunService.DeclarePart. progress.declared says it is.
+  bool part_open = 19;
 }
 
 // CardActionKind is what a card's action does.

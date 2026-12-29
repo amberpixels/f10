@@ -18,10 +18,12 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/findings"
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/scope"
+	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 )
@@ -68,6 +70,8 @@ func (s *artifactService) GetTaskCard(
 			return taskOf(r, doc)
 		},
 		ed:          edition.From(ctx),
+		live:        func() []*state.Run { return liveRuns(ctx) },
+		checkout:    main,
 		clickMerges: t.Effective.ClickMerges(),
 		stopped: func(id string) bool {
 			return slices.ContainsFunc(drivestore.Stopped(t.Layout.StorageRoot.Path()), func(l drivestore.Live) bool {
@@ -88,6 +92,10 @@ type cardSources struct {
 	refs    func(ids []string) map[string]ledger.TaskRef
 	tracker func(id string) *f10v1.Task // nil for a task the tracker does not give
 	ed      edition.Edition             // names the commands a row's next move is matched against
+	// live is the machine's live runs, laid over the row's progress.
+	// checkout is the main checkout, which matches a run with no worktree
+	live     func() []*state.Run
+	checkout string
 	// clickMerges is the project letting a person's Finish in the dashboard merge
 	clickMerges bool
 	// stopped reports a stopped batch that holds the task, nil for none
@@ -107,17 +115,19 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 	var blocked []string
 
 	for _, r := range saved.Rows {
-		if r.Task == nil {
+		if r.Task != nil {
+			titles[strings.ToLower(r.Task.ID)] = boardTaskOf(r.Task).GetRef()
+		}
+
+		// a follow-up on a finished task has a row and no tracker task
+		if !strings.EqualFold(r.Key, task) {
 			continue
 		}
 
-		titles[strings.ToLower(r.Task.ID)] = boardTaskOf(r.Task).GetRef()
-
-		if !strings.EqualFold(r.Task.ID, task) {
-			continue
+		card.Stage, blocked = r.Stage, r.BlockedBy
+		if r.Task != nil {
+			after = r.Task.After
 		}
-
-		card.Stage, after, blocked = r.Stage, r.Task.After, r.BlockedBy
 
 		if !saved.GeneratedAt.IsZero() {
 			card.BoardAt = timestamppb.New(saved.GeneratedAt)
@@ -125,6 +135,14 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 
 		card.Pr = prRefOf(r.Where.PR)
 		card.Review = reviewOf(r.Review)
+		card.PartOpen = r.Where.PR != nil && r.Where.PR.State == forge.Open
+
+		var runs []*state.Run
+		if src.live != nil {
+			runs = src.live()
+		}
+
+		card.Progress = progressOf(r, runs, src.project, src.checkout)
 
 		if r.Next.Command != "" || r.Next.Text != "" {
 			card.Next = &f10v1.Next{Command: r.Next.Command, Text: r.Next.Text}
@@ -194,7 +212,7 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 // card, the board and a command's next line share the one table. An ask and
 // a stopped batch come first, because they are what the task waits on.
 func cardActions(r lookaround.Row, src cardSources) []*f10v1.CardAction {
-	if r.Task == nil {
+	if !taskKey(r.Key) {
 		return nil
 	}
 
@@ -208,7 +226,7 @@ func cardActions(r lookaround.Row, src cardSources) []*f10v1.CardAction {
 		add(f10v1.CardActionKind_CARD_ACTION_KIND_ANSWER, "")
 	}
 
-	if src.stopped != nil && src.stopped(r.Task.ID) {
+	if src.stopped != nil && src.stopped(r.Key) {
 		add(f10v1.CardActionKind_CARD_ACTION_KIND_RESUME, "")
 	}
 

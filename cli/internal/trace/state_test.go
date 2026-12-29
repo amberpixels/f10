@@ -466,3 +466,41 @@ func TestStampAndRestamp(t *testing.T) {
 		t.Errorf("a body with no block: %q, %v", out, err)
 	}
 }
+
+// A declaration lives in the block and outlives a step's rewrite, and its
+// line cannot end the block early.
+func TestDeclareKeepsThePartAcrossARewrite(t *testing.T) {
+	t.Parallel()
+
+	block, err := RenderState(State{Task: "FT-1", Step: "pr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	body, ok, err := Declare("Text.\n\n"+block+"\n", true, "the CLI {half} -->\nand docs")
+	if err != nil || !ok {
+		t.Fatalf("declare: ok %v, err %v", ok, err)
+	}
+
+	s, read := ParseState(body)
+	if !read || !s.Part || s.Left != "the CLI half -- and docs" {
+		t.Fatalf("declared state = %+v (read %v)", s, read)
+	}
+
+	if next := Merge(s, Update{Step: "review", Task: "FT-1"}); !next.Part || next.Left != s.Left {
+		t.Errorf("a rewrite dropped the declaration: %+v", next)
+	}
+
+	body, _, err = Declare(body, false, "kept?")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if s, _ := ParseState(body); s.Part || s.Left != "" {
+		t.Errorf("an undone declaration reads %+v", s)
+	}
+
+	if out, ok, _ := Declare("no block here", true, ""); ok || out != "no block here" {
+		t.Errorf("a body with no block came back %q, ok %v", out, ok)
+	}
+}

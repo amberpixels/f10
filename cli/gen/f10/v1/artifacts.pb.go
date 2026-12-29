@@ -616,7 +616,13 @@ type TaskCard struct {
 	BoardAt *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=board_at,json=boardAt,proto3" json:"board_at,omitempty"`
 	// actions are what the task's stage offers, in the order a card draws
 	// them. A client hides the ones its token cannot call.
-	Actions       []*CardAction `protobuf:"bytes,17,rep,name=actions,proto3" json:"actions,omitempty"`
+	Actions []*CardAction `protobuf:"bytes,17,rep,name=actions,proto3" json:"actions,omitempty"`
+	// progress is the task's bar, from the same row as stage. Its parts are
+	// the task's merged requests before the current one.
+	Progress *Progress `protobuf:"bytes,18,opt,name=progress,proto3" json:"progress,omitempty"`
+	// part_open says the task has an open request that can be declared a
+	// part with RunService.DeclarePart. progress.declared says it is.
+	PartOpen      bool `protobuf:"varint,19,opt,name=part_open,json=partOpen,proto3" json:"part_open,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -768,6 +774,20 @@ func (x *TaskCard) GetActions() []*CardAction {
 		return x.Actions
 	}
 	return nil
+}
+
+func (x *TaskCard) GetProgress() *Progress {
+	if x != nil {
+		return x.Progress
+	}
+	return nil
+}
+
+func (x *TaskCard) GetPartOpen() bool {
+	if x != nil {
+		return x.PartOpen
+	}
+	return false
 }
 
 // A CardAction is one thing a card offers to do with its task.
@@ -1163,7 +1183,7 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\";\n" +
 	"\x13GetTaskCardResponse\x12$\n" +
-	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\xd2\x05\n" +
+	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\x9d\x06\n" +
 	"\bTaskCard\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x14\n" +
 	"\x05stage\x18\x02 \x01(\tR\x05stage\x12\x1d\n" +
@@ -1184,7 +1204,9 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"blocked_by\x18\x0e \x03(\v2\x0f.f10.v1.TaskRefR\tblockedBy\x12 \n" +
 	"\x04next\x18\x0f \x01(\v2\f.f10.v1.NextR\x04next\x125\n" +
 	"\bboard_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\aboardAt\x12,\n" +
-	"\aactions\x18\x11 \x03(\v2\x12.f10.v1.CardActionR\aactions\"R\n" +
+	"\aactions\x18\x11 \x03(\v2\x12.f10.v1.CardActionR\aactions\x12,\n" +
+	"\bprogress\x18\x12 \x01(\v2\x10.f10.v1.ProgressR\bprogress\x12\x1b\n" +
+	"\tpart_open\x18\x13 \x01(\bR\bpartOpen\"R\n" +
 	"\n" +
 	"CardAction\x12*\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x16.f10.v1.CardActionKindR\x04kind\x12\x18\n" +
@@ -1270,6 +1292,7 @@ var file_f10_v1_artifacts_proto_goTypes = []any{
 	(*PrRef)(nil),                 // 17: f10.v1.PrRef
 	(*ReviewFacts)(nil),           // 18: f10.v1.ReviewFacts
 	(*Next)(nil),                  // 19: f10.v1.Next
+	(*Progress)(nil),              // 20: f10.v1.Progress
 }
 var file_f10_v1_artifacts_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.Artifact.kind:type_name -> f10.v1.ArtifactKind
@@ -1294,22 +1317,23 @@ var file_f10_v1_artifacts_proto_depIdxs = []int32{
 	19, // 19: f10.v1.TaskCard.next:type_name -> f10.v1.Next
 	15, // 20: f10.v1.TaskCard.board_at:type_name -> google.protobuf.Timestamp
 	10, // 21: f10.v1.TaskCard.actions:type_name -> f10.v1.CardAction
-	1,  // 22: f10.v1.CardAction.kind:type_name -> f10.v1.CardActionKind
-	2,  // 23: f10.v1.Demo.report:type_name -> f10.v1.Artifact
-	2,  // 24: f10.v1.CardVerdict.file:type_name -> f10.v1.Artifact
-	2,  // 25: f10.v1.FindingsRound.file:type_name -> f10.v1.Artifact
-	14, // 26: f10.v1.FindingsRound.findings:type_name -> f10.v1.CardFinding
-	3,  // 27: f10.v1.ArtifactService.ListArtifacts:input_type -> f10.v1.ListArtifactsRequest
-	5,  // 28: f10.v1.ArtifactService.GetArtifact:input_type -> f10.v1.GetArtifactRequest
-	7,  // 29: f10.v1.ArtifactService.GetTaskCard:input_type -> f10.v1.GetTaskCardRequest
-	4,  // 30: f10.v1.ArtifactService.ListArtifacts:output_type -> f10.v1.ListArtifactsResponse
-	6,  // 31: f10.v1.ArtifactService.GetArtifact:output_type -> f10.v1.GetArtifactResponse
-	8,  // 32: f10.v1.ArtifactService.GetTaskCard:output_type -> f10.v1.GetTaskCardResponse
-	30, // [30:33] is the sub-list for method output_type
-	27, // [27:30] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	20, // 22: f10.v1.TaskCard.progress:type_name -> f10.v1.Progress
+	1,  // 23: f10.v1.CardAction.kind:type_name -> f10.v1.CardActionKind
+	2,  // 24: f10.v1.Demo.report:type_name -> f10.v1.Artifact
+	2,  // 25: f10.v1.CardVerdict.file:type_name -> f10.v1.Artifact
+	2,  // 26: f10.v1.FindingsRound.file:type_name -> f10.v1.Artifact
+	14, // 27: f10.v1.FindingsRound.findings:type_name -> f10.v1.CardFinding
+	3,  // 28: f10.v1.ArtifactService.ListArtifacts:input_type -> f10.v1.ListArtifactsRequest
+	5,  // 29: f10.v1.ArtifactService.GetArtifact:input_type -> f10.v1.GetArtifactRequest
+	7,  // 30: f10.v1.ArtifactService.GetTaskCard:input_type -> f10.v1.GetTaskCardRequest
+	4,  // 31: f10.v1.ArtifactService.ListArtifacts:output_type -> f10.v1.ListArtifactsResponse
+	6,  // 32: f10.v1.ArtifactService.GetArtifact:output_type -> f10.v1.GetArtifactResponse
+	8,  // 33: f10.v1.ArtifactService.GetTaskCard:output_type -> f10.v1.GetTaskCardResponse
+	31, // [31:34] is the sub-list for method output_type
+	28, // [28:31] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_artifacts_proto_init() }

@@ -47,6 +47,8 @@ const (
 	RunServiceFinishProcedure = "/f10.v1.RunService/Finish"
 	// RunServiceForwardProcedure is the fully-qualified name of the RunService's Forward RPC.
 	RunServiceForwardProcedure = "/f10.v1.RunService/Forward"
+	// RunServiceDeclarePartProcedure is the fully-qualified name of the RunService's DeclarePart RPC.
+	RunServiceDeclarePartProcedure = "/f10.v1.RunService/DeclarePart"
 	// RunServiceListDrivesProcedure is the fully-qualified name of the RunService's ListDrives RPC.
 	RunServiceListDrivesProcedure = "/f10.v1.RunService/ListDrives"
 	// RunServiceCancelDriveProcedure is the fully-qualified name of the RunService's CancelDrive RPC.
@@ -84,6 +86,9 @@ type RunServiceClient interface {
 	Finish(context.Context, *connect.Request[v1.FinishRequest]) (*connect.Response[v1.FinishResponse], error)
 	// Forward hands text to the agent working on a task, as f10 forward does.
 	Forward(context.Context, *connect.Request[v1.ForwardRequest]) (*connect.Response[v1.ForwardResponse], error)
+	// DeclarePart says a task's open PR delivers part of the task, so the
+	// merge leaves the task open, or takes that back, as f10 pr part does.
+	DeclarePart(context.Context, *connect.Request[v1.DeclarePartRequest]) (*connect.Response[v1.DeclarePartResponse], error)
 	// ListDrives is the old name of ListBatches. It answers Unimplemented.
 	//
 	// Deprecated: do not use.
@@ -153,6 +158,12 @@ func NewRunServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(runServiceMethods.ByName("Forward")),
 			connect.WithClientOptions(opts...),
 		),
+		declarePart: connect.NewClient[v1.DeclarePartRequest, v1.DeclarePartResponse](
+			httpClient,
+			baseURL+RunServiceDeclarePartProcedure,
+			connect.WithSchema(runServiceMethods.ByName("DeclarePart")),
+			connect.WithClientOptions(opts...),
+		),
 		listDrives: connect.NewClient[v1.ListDrivesRequest, v1.ListDrivesResponse](
 			httpClient,
 			baseURL+RunServiceListDrivesProcedure,
@@ -189,6 +200,7 @@ type runServiceClient struct {
 	resume       *connect.Client[v1.ResumeRequest, v1.ResumeResponse]
 	finish       *connect.Client[v1.FinishRequest, v1.FinishResponse]
 	forward      *connect.Client[v1.ForwardRequest, v1.ForwardResponse]
+	declarePart  *connect.Client[v1.DeclarePartRequest, v1.DeclarePartResponse]
 	listDrives   *connect.Client[v1.ListDrivesRequest, v1.ListDrivesResponse]
 	cancelDrive  *connect.Client[v1.CancelDriveRequest, v1.CancelDriveResponse]
 	listBatches  *connect.Client[v1.ListBatchesRequest, v1.ListBatchesResponse]
@@ -230,6 +242,11 @@ func (c *runServiceClient) Finish(ctx context.Context, req *connect.Request[v1.F
 // Forward calls f10.v1.RunService.Forward.
 func (c *runServiceClient) Forward(ctx context.Context, req *connect.Request[v1.ForwardRequest]) (*connect.Response[v1.ForwardResponse], error) {
 	return c.forward.CallUnary(ctx, req)
+}
+
+// DeclarePart calls f10.v1.RunService.DeclarePart.
+func (c *runServiceClient) DeclarePart(ctx context.Context, req *connect.Request[v1.DeclarePartRequest]) (*connect.Response[v1.DeclarePartResponse], error) {
+	return c.declarePart.CallUnary(ctx, req)
 }
 
 // ListDrives calls f10.v1.RunService.ListDrives.
@@ -283,6 +300,9 @@ type RunServiceHandler interface {
 	Finish(context.Context, *connect.Request[v1.FinishRequest]) (*connect.Response[v1.FinishResponse], error)
 	// Forward hands text to the agent working on a task, as f10 forward does.
 	Forward(context.Context, *connect.Request[v1.ForwardRequest]) (*connect.Response[v1.ForwardResponse], error)
+	// DeclarePart says a task's open PR delivers part of the task, so the
+	// merge leaves the task open, or takes that back, as f10 pr part does.
+	DeclarePart(context.Context, *connect.Request[v1.DeclarePartRequest]) (*connect.Response[v1.DeclarePartResponse], error)
 	// ListDrives is the old name of ListBatches. It answers Unimplemented.
 	//
 	// Deprecated: do not use.
@@ -348,6 +368,12 @@ func NewRunServiceHandler(svc RunServiceHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(runServiceMethods.ByName("Forward")),
 		connect.WithHandlerOptions(opts...),
 	)
+	runServiceDeclarePartHandler := connect.NewUnaryHandler(
+		RunServiceDeclarePartProcedure,
+		svc.DeclarePart,
+		connect.WithSchema(runServiceMethods.ByName("DeclarePart")),
+		connect.WithHandlerOptions(opts...),
+	)
 	runServiceListDrivesHandler := connect.NewUnaryHandler(
 		RunServiceListDrivesProcedure,
 		svc.ListDrives,
@@ -388,6 +414,8 @@ func NewRunServiceHandler(svc RunServiceHandler, opts ...connect.HandlerOption) 
 			runServiceFinishHandler.ServeHTTP(w, r)
 		case RunServiceForwardProcedure:
 			runServiceForwardHandler.ServeHTTP(w, r)
+		case RunServiceDeclarePartProcedure:
+			runServiceDeclarePartHandler.ServeHTTP(w, r)
 		case RunServiceListDrivesProcedure:
 			runServiceListDrivesHandler.ServeHTTP(w, r)
 		case RunServiceCancelDriveProcedure:
@@ -431,6 +459,10 @@ func (UnimplementedRunServiceHandler) Finish(context.Context, *connect.Request[v
 
 func (UnimplementedRunServiceHandler) Forward(context.Context, *connect.Request[v1.ForwardRequest]) (*connect.Response[v1.ForwardResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.RunService.Forward is not implemented"))
+}
+
+func (UnimplementedRunServiceHandler) DeclarePart(context.Context, *connect.Request[v1.DeclarePartRequest]) (*connect.Response[v1.DeclarePartResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.RunService.DeclarePart is not implemented"))
 }
 
 func (UnimplementedRunServiceHandler) ListDrives(context.Context, *connect.Request[v1.ListDrivesRequest]) (*connect.Response[v1.ListDrivesResponse], error) {

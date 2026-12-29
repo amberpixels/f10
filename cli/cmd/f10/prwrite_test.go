@@ -26,6 +26,16 @@ func TestPRWritesNeedAnOpenPR(t *testing.T) {
 		t.Errorf("edit with nothing: err = %v", err)
 	}
 
+	_, _, err = runApp(t, "-C", dir, "pr", "part", "--left", "the CLI half").streams()
+	if err == nil || err.Error() != "no open PR for main" {
+		t.Errorf("part: err = %v", err)
+	}
+
+	_, _, err = runApp(t, "-C", dir, "pr", "part", "--undo", "--left", "x").streams()
+	if err == nil || !strings.Contains(err.Error(), "--undo") {
+		t.Errorf("part with --undo and --left: err = %v", err)
+	}
+
 	err = runApp(t, "-C", dir, "pr", "status", "--name", "judge", "--state", "green", "-m", "x").err
 	if err == nil || !strings.Contains(err.Error(), "success or failure") {
 		t.Errorf("status with a bad state: err = %v", err)

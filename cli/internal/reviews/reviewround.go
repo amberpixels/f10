@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/seriesend"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -108,14 +109,15 @@ func seriesOf(ctx context.Context, t *target.Target, s prSubject, dir string, wa
 		return series, nil //nolint:nilerr // findings.Rounds names the malformed file
 	}
 
-	if !seriesClosed(ctx, s.Path, f, h, hostErr, warn) {
+	closed, outcome := seriesClosed(ctx, s.Path, f, h, hostErr, warn)
+	if !closed {
 		return series, nil
 	}
 
 	head, _, _ := strings.Cut(f.Reviewed, " ")
 	series.Archived, err = archive.ArchiveReviews(
 		dir,
-		archive.SeriesEnd{PR: f.PR, Head: head, Restart: f.PR == 0},
+		archive.SeriesEnd{PR: f.PR, Head: head, Restart: f.PR == 0, Outcome: outcome},
 	)
 
 	return series, err
@@ -149,9 +151,9 @@ func alreadyMerged(ctx context.Context, dir, base string) bool {
 	return err == nil && own == tree
 }
 
-// seriesClosed reads the round's PR on the host; a lookup that fails keeps
-// the series, since a wrongly closed one archives findings resolve still
-// needs. A round naming no PR ends when HEAD cannot reach its reviewed sha,
+// seriesClosed reads the round's PR on the host, and says how it ended. A
+// lookup that fails keeps the series, since a wrongly closed one archives
+// findings resolve still needs. A round naming no PR ends when HEAD cannot reach its reviewed sha,
 // and one recording neither stays.
 func seriesClosed(
 	ctx context.Context,
@@ -160,30 +162,37 @@ func seriesClosed(
 	h hostops.Host,
 	hostErr error,
 	warn io.Writer,
-) bool {
+) (bool, string) {
 	if f.PR > 0 {
 		if hostErr != nil {
 			ui.Warnf(warn, "cannot read PR %d (%v), so its series of rounds goes on", f.PR, hostErr)
 
-			return false
+			return false, ""
 		}
 
 		p, err := h.PR(ctx, strconv.Itoa(f.PR))
 		if err != nil {
 			ui.Warnf(warn, "cannot read %s (%v), so its series of rounds goes on", h.Ref(f.PR), err)
 
-			return false
+			return false, ""
 		}
 
-		return p.Status == forge.Merged || p.Status == forge.Closed
+		switch p.Status {
+		case forge.Merged:
+			return true, seriesend.Merged
+		case forge.Closed:
+			return true, seriesend.Closed
+		}
+
+		return false, ""
 	}
 
 	sha, _, _ := strings.Cut(f.Reviewed, " ")
 	if sha == "" {
-		return false
+		return false, ""
 	}
 
 	reachable, err := gitx.IsAncestor(ctx, dir, sha, "HEAD")
 
-	return err == nil && !reachable
+	return err == nil && !reachable, ""
 }

@@ -21,6 +21,13 @@ type TaskFacts struct {
 	Halt         *Halt
 	Finished     bool
 	FinishedFrom string // FinishedByLedger or FinishedByTracker
+	// FinishedAt is the ledger's last finish of the task, standing or not:
+	// work on a worktree newer than it is a later part
+	FinishedAt time.Time
+	// Series is the task's archived review series, oldest first
+	Series []SeriesPart
+	// Replaced are the task's requests the host lists as closed unmerged
+	Replaced []int
 	// Delivered: a batch or the watcher left this parent open with every subtask done
 	Delivered   bool
 	PR          *PR    // the request the stage reads: open, else the newest merged

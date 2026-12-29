@@ -9,7 +9,7 @@
       "type": "object",
       "properties": {
         "version": {
-          "const": 4
+          "const": 5
         },
         "generated_at": {
           "type": "string",
@@ -209,6 +209,9 @@
         },
         "next": {
           "$ref": "#/$defs/Next"
+        },
+        "progress": {
+          "$ref": "#/$defs/Progress"
         }
       },
       "additionalProperties": false,
@@ -551,6 +554,83 @@
         "from",
         "who",
         "at"
+      ]
+    },
+    "Progress": {
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "string",
+          "enum": [
+            "idea",
+            "planned",
+            "built",
+            "reviewed",
+            "ready",
+            "done"
+          ]
+        },
+        "guessed": {
+          "type": "boolean"
+        },
+        "round": {
+          "type": "integer"
+        },
+        "mover": {
+          "type": "string",
+          "enum": [
+            "person",
+            "agent",
+            "blocked"
+          ]
+        },
+        "who": {
+          "type": "string"
+        },
+        "viewer": {
+          "type": "boolean"
+        },
+        "move": {
+          "type": "string"
+        },
+        "part": {
+          "type": "integer"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Part"
+          }
+        },
+        "left": {
+          "type": "string"
+        },
+        "declared": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "step"
+      ]
+    },
+    "Part": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer"
+        },
+        "url": {
+          "type": "string"
+        },
+        "merged_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "number"
       ]
     }
   }

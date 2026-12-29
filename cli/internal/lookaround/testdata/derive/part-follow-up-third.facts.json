@@ -1,0 +1,80 @@
+{
+  "Project": {
+    "ID": "github.com/acme/widgets",
+    "Name": "widgets",
+    "Host": "gh",
+    "Checkout": "/code/widgets"
+  },
+  "Prefix": "FT",
+  "Tasks": [],
+  "PRs": [
+    {
+      "Number": 10,
+      "Title": "FT-1: thing",
+      "URL": "https://github.com/acme/widgets/pull/10",
+      "Status": "merged",
+      "Head": "FT-1/slug",
+      "Base": "main",
+      "Author": "ann",
+      "UpdatedAt": "2026-10-20T10:00:00Z",
+      "MergedAt": "2026-10-20T10:00:00Z"
+    },
+    {
+      "Number": 12,
+      "Title": "FT-1: thing",
+      "URL": "https://github.com/acme/widgets/pull/12",
+      "Status": "open",
+      "Head": "FT-1/fix",
+      "Base": "main",
+      "Author": "ann",
+      "UpdatedAt": "2026-10-20T10:00:00Z",
+      "CreatedAt": "2026-10-21T10:00:00Z"
+    }
+  ],
+  "Sources": [
+    {
+      "Name": "host",
+      "OK": true,
+      "TookMS": 5
+    },
+    {
+      "Name": "tracker",
+      "OK": true,
+      "TookMS": 3
+    },
+    {
+      "Name": "local",
+      "OK": true,
+      "Skipped": false,
+      "TookMS": 1
+    }
+  ],
+  "Local": {
+    "Runs": [],
+    "Worktrees": [],
+    "Branches": {},
+    "Plans": {},
+    "Archived": {},
+    "Findings": {},
+    "Verdicts": {},
+    "Finished": {
+      "FT-1": true
+    },
+    "Workspaces": {},
+    "Series": {
+      "FT-1": [
+        {
+          "PR": 8,
+          "At": "2026-09-01T10:00:00Z"
+        },
+        {
+          "PR": 10,
+          "At": "2026-10-20T10:00:00Z"
+        }
+      ]
+    },
+    "FinishedAt": {
+      "FT-1": "2026-10-20T11:00:00Z"
+    }
+  }
+}

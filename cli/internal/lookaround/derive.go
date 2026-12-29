@@ -3,6 +3,7 @@ package lookaround
 import (
 	"cmp"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -50,6 +51,8 @@ func Derive(f Facts, now, since time.Time) Board {
 		}
 
 		r.next(f.Edition)
+		r.viewer, r.viewerLogin = viewerName(f), f.Viewer
+		r.Progress = r.progress()
 		b.Rows = append(b.Rows, r.Row)
 	}
 
@@ -74,6 +77,12 @@ type row struct {
 	TaskFacts
 
 	dropped bool
+	// place is the stage the row's own work reached, under any ask or block
+	// laid over it: the step is read from it. viewer is the board's reader
+	// as the people map names them
+	place       string
+	viewer      string
+	viewerLogin string
 }
 
 func gather(f Facts, since time.Time) []*row {
@@ -101,7 +110,18 @@ func gather(f Facts, since time.Time) []*row {
 	}
 
 	for _, p := range f.PRs {
-		if p.Status == forge.Merged && p.MergedAt.Before(since) || p.Status == forge.Closed {
+		// a request closed unmerged is no request, and its number is kept
+		// so an archived series of it is never counted as a merged part
+		if p.Status == forge.Closed {
+			for _, key := range membersOf(f.Prefix, p) {
+				r := find(key)
+				r.Replaced = append(r.Replaced, p.Number)
+			}
+
+			continue
+		}
+
+		if p.Status == forge.Merged && p.MergedAt.Before(since) {
 			continue
 		}
 
@@ -268,6 +288,22 @@ func local(f Facts, find func(string) *row, all func() []*row) {
 		for id := range l.Delivered {
 			if strings.EqualFold(r.Key, id) {
 				r.Delivered = true
+			}
+		}
+	}
+
+	for _, r := range all() {
+		for id, at := range l.FinishedAt {
+			if strings.EqualFold(r.Key, id) {
+				r.FinishedAt = at
+			}
+		}
+
+		for id, series := range l.Series {
+			if strings.EqualFold(r.Key, id) {
+				r.Series = slices.DeleteFunc(slices.Clone(series), func(s SeriesPart) bool {
+					return slices.Contains(r.Replaced, s.PR)
+				})
 			}
 		}
 	}
@@ -557,26 +593,18 @@ func planJudge(run *state.Run) bool {
 	return at >= 0 && implement > at
 }
 
-// stage applies the rules in order; withLocal says the local collector
-// ran, so an absence there is evidence.
+// stage applies the rules in order. withLocal says the local collector
+// ran, so an absence there is evidence. An ask and a block lie over the
+// place the row's own work reached, and only a landed part comes before them.
 func (r *row) stage(withLocal bool, since time.Time) {
 	set := func(stage, from string) { r.Stage, r.StageFrom = stage, from }
 
-	switch {
-	case r.PR != nil && r.PR.Status == forge.Merged && !r.PR.MergedAt.Before(since):
-		// only a worktree left on disk still holds work; a branch left
-		// behind is a note on a done row
-		r.Where.BranchLeft = !r.Finished && r.Worktree == nil &&
-			((withLocal && r.Branch != nil) || (r.PR.HeadExists != nil && *r.PR.HeadExists))
+	place, from := r.placed(withLocal, since)
+	r.place = place
 
-		switch {
-		case withLocal && r.Worktree != nil && !r.Finished:
-			set(StageMergedUnfinished, FromLocal)
-		case withLocal:
-			set(StageDone, FromLocal)
-		default:
-			set(StageDone, FromGuessed)
-		}
+	switch {
+	case place == StageDone || place == StageMergedUnfinished:
+		set(place, from)
 
 	case r.live() && r.Run.Ask != "":
 		set(StageAsksWaiting, FromLocal)
@@ -590,55 +618,182 @@ func (r *row) stage(withLocal bool, since time.Time) {
 	case (r.Verdict == "rethink" || r.Verdict == "stop") && !r.live() && (r.tracked() || r.PR != nil):
 		set(StageBlocked, FromLocal)
 
-	case r.open() && !r.PR.Draft && mergeReady(r.PR.Mergeable) &&
-		r.PR.Checks != forge.Red && blockClean(r):
-		set(StageReady, FromTrace)
-	case r.open() && !r.PR.Draft && mergeReady(r.PR.Mergeable) &&
-		r.PR.Checks != forge.Red && r.PR.Decision == forge.Approved && r.PR.Block == nil:
-		set(StageReady, FromGuessed)
+	case place == "":
+		r.dropped = true
+	default:
+		set(place, from)
+	}
+}
+
+// placed is where the row's own work stands and its evidence, "" for a
+// row with nothing to list.
+func (r *row) placed(withLocal bool, since time.Time) (string, string) {
+	switch {
+	case r.landed(withLocal, since) && !r.heldOpen(withLocal):
+		// only a worktree left on disk still holds work; a branch left
+		// behind is a note on a done row
+		finished := r.finishedMerge()
+
+		r.Where.BranchLeft = !finished && r.Worktree == nil &&
+			((withLocal && r.Branch != nil) || (r.PR.HeadExists != nil && *r.PR.HeadExists))
+
+		switch {
+		case withLocal && r.Worktree != nil && !finished:
+			return StageMergedUnfinished, FromLocal
+		case withLocal:
+			return StageDone, FromLocal
+		default:
+			return StageDone, FromGuessed
+		}
+
+	case r.readyTrace():
+		return StageReady, FromTrace
+	case r.readyGuessed():
+		return StageReady, FromGuessed
 
 	case r.running() && planJudge(r.Run):
-		set(StagePlanned, FromLocal)
+		return StagePlanned, FromLocal
 	case r.running() && r.Run.Ship == "running" && reviewStep(r.Run.Leaf):
-		set(StageInReview, FromLocal)
+		return StageInReview, FromLocal
 	case withLocal && r.Findings != nil && r.Findings.Open > 0 && r.open():
-		set(StageInReview, FromLocal)
+		return StageInReview, FromLocal
 	case blockInReview(r):
-		set(StageInReview, FromTrace)
+		return StageInReview, FromTrace
 	case r.open() && (len(r.PR.Reviews) > 0 || len(r.PR.Reviewers) > 0 ||
 		r.PR.Decision == forge.ChangesRequested || r.PR.RemoteOpen):
-		set(StageInReview, FromGuessed)
+		return StageInReview, FromGuessed
 
 	case r.open() && !r.PR.Draft && r.PR.Block != nil:
-		set(StagePROpen, FromTrace)
+		return StagePROpen, FromTrace
 	case r.open() && !r.PR.Draft:
-		set(StagePROpen, FromGuessed)
+		return StagePROpen, FromGuessed
 
 	case r.running() && r.Run.Ship == "running":
-		set(StageImplementing, FromLocal)
+		return StageImplementing, FromLocal
 	case r.open() && r.PR.Draft:
-		set(StageImplementing, FromGuessed)
+		return StageImplementing, FromGuessed
 
 	// local facts with no request behind them count for a task the
 	// tracker still lists: a worktree or a plan left behind by a task
-	// closed long ago is not work in flight
+	// closed long ago is not work in flight. A worktree with work newer
+	// than the task's finish is a later part, whatever the tracker says
 	case r.tracked() && r.Worktree != nil && r.Worktree.Ahead > 0:
-		set(StageImplementing, FromLocal)
+		return StageImplementing, FromLocal
+	case r.reopened(withLocal) && r.Worktree.Tip.After(r.FinishedAt):
+		return StageImplementing, FromLocal
 	case r.live() && r.Run.Plan == "running":
-		set(StagePlanning, FromLocal)
+		return StagePlanning, FromLocal
 	// a worktree with nothing ahead is a started task with no code yet
 	case r.tracked() && (r.Plan || r.Worktree != nil):
-		set(StagePlanned, FromLocal)
+		return StagePlanned, FromLocal
+	case r.reopened(withLocal):
+		return StagePlanned, FromLocal
 
 	// a parent whose subtasks all finished, which a batch or the watcher left open
 	case r.Task != nil && !closed(r.Task.Status) && r.Delivered && !r.Finished:
-		set(StageReady, FromLocal)
+		return StageReady, FromLocal
 	case r.Task != nil && !closed(r.Task.Status):
-		set(StageNext, FromTracker)
+		return StageNext, FromTracker
 
 	default:
-		r.dropped = true
+		return "", ""
 	}
+}
+
+// readyTrace and readyGuessed are a request nothing holds back from a
+// merge: its review clean by the state block, else approved on the host.
+func (r *row) readyTrace() bool {
+	return r.open() && !r.PR.Draft && mergeReady(r.PR.Mergeable) && r.PR.Checks != forge.Red && blockClean(r)
+}
+
+func (r *row) readyGuessed() bool {
+	return r.open() && !r.PR.Draft && mergeReady(r.PR.Mergeable) &&
+		r.PR.Checks != forge.Red && r.PR.Decision == forge.Approved && r.PR.Block == nil
+}
+
+// landed is the row's request merged in the window with no later part in
+// flight after it.
+func (r *row) landed(withLocal bool, since time.Time) bool {
+	if r.PR == nil || r.PR.Status != forge.Merged || r.PR.MergedAt.Before(since) {
+		return false
+	}
+
+	if r.running() && r.Run.Updated.After(r.PR.MergedAt) {
+		return false
+	}
+
+	// a finish older than this merge was an earlier part's, and the
+	// worktree is then this request's own leftover
+	return !r.reopened(withLocal) || r.FinishedAt.Before(r.PR.MergedAt)
+}
+
+// reopened is a task with a worktree holding work newer than its last
+// finish: finish removes the worktree, so this one belongs to a later part.
+func (r *row) reopened(withLocal bool) bool {
+	if !withLocal || r.Worktree == nil || r.FinishedAt.IsZero() {
+		return false
+	}
+
+	return r.Worktree.Tip.After(r.FinishedAt) || r.Plan || r.running()
+}
+
+// heldOpen is a merged request that declared a part of a task the tracker
+// still lists, once its worktree is cleaned up: the task goes on.
+func (r *row) heldOpen(withLocal bool) bool {
+	return r.declared() && r.tracked() && (!withLocal || r.Worktree == nil || r.finishedMerge())
+}
+
+// finishedMerge reports the ledger's finish standing for the row's merged
+// request: one older than the merge was an earlier part's.
+func (r *row) finishedMerge() bool {
+	return r.Finished && (r.FinishedAt.IsZero() || r.PR == nil || !r.FinishedAt.Before(r.PR.MergedAt))
+}
+
+// declared reports the row's request saying it delivers part of its task:
+// in its state block, else by a `Part of #n` body with no closing keyword.
+func (r *row) declared() bool {
+	if r.PR == nil {
+		return false
+	}
+
+	if r.PR.Block != nil && r.PR.Block.Part {
+		return true
+	}
+
+	n := issueNumber(r.Key)
+
+	return n != "" && partOf(r.PR.Body, n) && !forge.Closes(r.PR.Body, n)
+}
+
+// issueNumber is the digits a task id ends in, which on a host's own
+// issues is the issue a body names.
+func issueNumber(key string) string {
+	at := len(key)
+	for at > 0 && key[at-1] >= '0' && key[at-1] <= '9' {
+		at--
+	}
+
+	if requestKey(key) {
+		return ""
+	}
+
+	return key[at:]
+}
+
+func partOf(body, number string) bool {
+	return regexp.MustCompile(`(?i)\bPart of #` + regexp.QuoteMeta(number) + `\b`).MatchString(body)
+}
+
+// partLanded reports a base whose part merged with nothing after it in
+// flight, which is what releases a task built on it.
+func (r *row) partLanded() bool {
+	if r.Stage == StageDone || r.Stage == StageMergedUnfinished {
+		return true
+	}
+
+	merged := len(r.Series) > 0 || (r.PR != nil && r.PR.Status == forge.Merged)
+
+	return merged && !r.open() && !r.running() && r.Worktree == nil
 }
 
 func blockAsks(r *row) bool {
@@ -694,7 +849,7 @@ func settleBases(rows []*row) {
 
 		// merging releases a dependent; the base's leftover worktree or
 		// branch is its own chore
-		holds := !base.dropped && base.Stage != StageDone && base.Stage != StageMergedUnfinished
+		holds := !base.dropped && !base.partLanded()
 
 		if holds && !r.running() && !r.dropped && !earlyStage(r.Stage) {
 			r.Stage, r.StageFrom = StageBlocked, r.BaseFrom

@@ -148,6 +148,13 @@ type InputRow struct {
 	PR        *InputPR `json:"pr,omitempty"`
 	// Handoff is the path of the task's handoff file, where one exists
 	Handoff string `json:"handoff,omitempty"`
+	// Step, Mover and Move are the task's bar. Mover is person, agent or
+	// blocked. Part is its current part's number where earlier requests of
+	// it merged
+	Step  string `json:"step,omitempty"`
+	Mover string `json:"mover,omitempty"`
+	Move  string `json:"move,omitempty"`
+	Part  int32  `json:"part,omitempty"`
 }
 
 // An InputPR is a row's request.
@@ -184,6 +191,8 @@ func Rows(b *f10v1.Board, root storage.Root) []InputRow {
 			Who:  r.GetWho().GetPerson(),
 			Next: firstOf(r.GetNext().GetText(), r.GetNext().GetCommand()), BlockedBy: r.GetBlockedBy(),
 			After: r.GetTask().GetAfter(),
+			Step:  r.GetProgress().GetStep(), Mover: r.GetProgress().GetMover(),
+			Move: r.GetProgress().GetMove(), Part: r.GetProgress().GetPart(),
 		}
 
 		if pr := r.GetWhere().GetPr(); pr != nil {
