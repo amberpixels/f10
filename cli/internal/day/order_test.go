@@ -30,7 +30,7 @@ func with(it *f10v1.DayItem, set func(*f10v1.DayItem)) *f10v1.DayItem {
 
 func arranged(date string, facts map[string]Fact, events ...ledger.Event) Day {
 	d := Read(events).Day(date)
-	Arrange(&d, facts, noon, d.HandOrder)
+	Arrange(&d, facts, noon)
 
 	return d
 }

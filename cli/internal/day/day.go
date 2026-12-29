@@ -468,8 +468,8 @@ func (l Log) Day(date string) Day {
 
 	d.Next = next(d.Tasks)
 
-	// left out is what the person removed: a proposal's own list is no
-	// longer shown, since candidates stand in its place
+	// left out is what the person removed. A proposal's own list is not
+	// read, because the candidates stand in its place
 	var removed []string
 
 	for k, p := range people {

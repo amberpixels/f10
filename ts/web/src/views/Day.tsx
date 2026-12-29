@@ -47,7 +47,7 @@ export type DayActions = {
   must: (task: string, on: boolean) => void;
   /** resetOrder gives a hand order back to the facts. */
   resetOrder: () => void;
-  /** settle sends the task's agent the command that settles what holds it; unset where the caller may not. */
+  /** settle sends the task's agent the command that settles what holds it. It is unset where the caller may not. */
   settle?: (task: string, command: string) => Promise<string>;
 };
 
@@ -428,10 +428,10 @@ function Candidates({ day, project, actions }: { day: Day; project: string; acti
 }
 
 /**
- * DayBody is the Day below its controls: the timeline, the cards in the
- * same order with the finished ones folded away, then what was put off and
- * the candidates to add. With no actions
- * it is read-only, as a past Day is.
+ * DayBody is the Day below its controls. The timeline comes first, then
+ * the cards in the same order with the finished ones folded away. What was
+ * put off and the candidates to add follow. With no actions it is
+ * read-only, as a past Day is.
  */
 export function DayBody(props: {
   day: Day;

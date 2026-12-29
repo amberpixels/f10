@@ -65,9 +65,9 @@ func (a rank) compare(b rank) int {
 
 const never = int64(1<<63 - 1)
 
-// mustBy is when a task that must be done on date has to land: the end of
-// a window with no start that closes on the date, else no time for one the
-// person asked for.
+// mustBy is when a task that must be done on date has to land. A window
+// with no start that closes on the date gives its end. A task the person
+// asked for has no time.
 func mustBy(t Task, date string) (int64, bool) {
 	if w := t.Window; w != nil && w.GetStart() == nil && w.GetEnd() != nil {
 		end := w.GetEnd().AsTime()
@@ -126,9 +126,9 @@ func pinned(t Task) bool {
 
 // Arrange puts a Day's tasks in order by the facts and gives each its
 // group, for the date at now. Finished tasks come first as they landed,
-// then the planned ones, then the ones closed unmerged. With hand, a
-// person's order stands and only the groups and the notes are read again.
-func Arrange(d *Day, facts map[string]Fact, now time.Time, hand bool) {
+// then the planned ones, then the ones closed unmerged. Under a person's
+// own order only the groups and the notes are read again.
+func Arrange(d *Day, facts map[string]Fact, now time.Time) {
 	for i := range d.Tasks {
 		t := &d.Tasks[i]
 		f := facts[key(t.ID)]
@@ -143,7 +143,7 @@ func Arrange(d *Day, facts map[string]Fact, now time.Time, hand bool) {
 			!slices.ContainsFunc(t.NoteWhile, func(h string) bool { return slices.Contains(f.Holds, h) })
 	}
 
-	if hand {
+	if d.HandOrder {
 		// the person's order is among the open tasks: the settled ones still stand apart
 		rank := map[string]int{Finished: 0, Planned: 1, Closed: 2}
 		slices.SortStableFunc(d.Tasks, func(a, b Task) int { return rank[a.State] - rank[b.State] })
@@ -155,8 +155,8 @@ func Arrange(d *Day, facts map[string]Fact, now time.Time, hand bool) {
 	d.Next = nextBy(d.Tasks, facts, now)
 }
 
-// groupOf is the task's group: the person's, else waiting by the facts,
-// else the proposal's own, else what the facts say.
+// groupOf is the task's group. The person's comes first, then waiting by
+// the facts, then the proposal's own, then what the facts say.
 func groupOf(t Task, f Fact, now time.Time) string {
 	if slices.Contains(t.Yours, YoursGroup) || t.State != Planned {
 		return t.Group

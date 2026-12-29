@@ -978,7 +978,7 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 
 	// a past Day reads as its rows left it: its tasks are settled
 	if date >= src.today() {
-		day.Arrange(&d, facts, src.now, d.HandOrder)
+		day.Arrange(&d, facts, src.now)
 	}
 
 	// every id the Day names, its title asked of the ledger where the board has none
@@ -1258,9 +1258,9 @@ func (src daySources) factsOf(
 }
 
 // candidates is the reader's tasks that could join the Day and are not in
-// it: past the idea, not done, and not put off from it, closest to done
-// first and at most candidatesMax, with the count of the rest. A task the
-// person removed follows them, whatever its step.
+// it. Each is past the idea, not done and not put off from the Day. They
+// come closest to done first, at most candidatesMax, with the count of the
+// rest. A task the person removed follows them, whatever its step.
 func (src daySources) candidates(
 	d day.Day, rows map[string]lookaround.Row, facts map[string]day.Fact,
 	ref func(string) *f10v1.TaskRef, runs []*state.Run,

@@ -2421,21 +2421,21 @@ It also holds what was put off, and lists the candidates to add.
   A task nobody is named on, with no assignee, no request and no commit, is nobody else's and counts as the reader's.
   A board that cannot tell who its reader is, with no host login and no git email, counts every row as theirs.
 - **The order comes from the facts.** For today and later dates the daemon orders the open tasks on every read, from the board as it stands:
-  1. what must be done today, because the person said so or a window with no start closes on the date, the earlier end first;
-  2. a task that does not wait before one that waits for another person or for a date;
-  3. the least work left, by the task's step, and inside a step a task nothing holds before one whose checks still run, before one an agent can settle;
-  4. the smaller change;
-  5. the proposal's own order.
+  1. What must be done today comes first. A task must be done today because the person said so, or because its window has no start and closes on the date. Among such windows, the one that closes earlier leads.
+  2. A task that does not wait comes before one that waits for another person or for a date.
+  3. Then the least work left, by the task's step. Inside a step, a task nothing holds comes before one whose checks still run, and that one before a task an agent can settle.
+  4. Then the smaller change.
+  5. Then the proposal's own order.
 
-  A conflict, a red check, an open finding and changes a reviewer asked for are things an agent settles, so they move a task behind the clean ones of its own step and never further. The card offers to send the task's agent the command that settles it.
-  Waiting is a requested review, a base, the host's merge rules or a judge's verdict (`holds`, [board.md](board.md)).
+  A conflict, a red check, an open finding and changes a reviewer asked for are things an agent settles. So each of them moves a task behind the clean ones of its own step and never further. The card offers to send the task's agent the command that settles it.
+  Waiting is a requested review, a base, the host's merge rules or a judge's verdict. [board.md](board.md) lists them under `holds`.
   Three things hold over that order. A task never comes before one it must land after, a pinned one included, and a task that must land first is as urgent as what waits on it. The task marked next is never one that another unfinished task of the Day must land before. A task with a window that has a start time, and one marked as deploying alone, keep the place the proposal gave them. A person's own order holds against every fact, until they give it back with "Order by what is closest to done".
   So a task whose branch was caught up and turned green moves up on an open page with no new proposal.
 - **The groups.** `merge now`, `settle first` and `waiting` are read from the same facts on every read, and a proposal that names one of them is read as having given no group.
-  A task's group is the one the person chose, else `waiting` where the facts say so, else the proposal's own, else `merge now`, `settle first` or `in progress`.
+  A task's group is the one the person chose. With none, it is `waiting` where the facts say so, and otherwise the proposal's own. With none of those, it is `merge now`, `settle first` or `in progress`.
   A task the board does not hold keeps its group as written.
 - **A note that is no longer true.** A proposal can say which holds a note is about (`note_while`). Once none of them holds, the page folds the note away as no longer true and `f10 day` leaves it out. A note with no `note_while`, and one the person wrote, always shows.
-- **Candidates.** Under the Day are the person's tasks that could join it: past the idea, not done and not put off from it, closest to done first, eight at most with the count of the rest. A task the person removed follows them. A proposal's own list of what it left out is no longer shown.
+- **Candidates.** Under the Day are the person's tasks that could join it. Each is past the idea, not done and not put off from the Day. They come closest to done first, eight at most, with the count of the rest. A task the person removed follows them. A proposal's own list of what it left out is no longer shown.
 
 - **Where it is kept.** Nothing stores a Day whole. It is folded from the ledger's `day_*` rows ([ledger.md](ledger.md)), so every change stays on record.
   A past date then reads as it stood, and every browser reads the same Day.
@@ -2450,7 +2450,8 @@ It also holds what was put off, and lists the candidates to add.
   The finished tasks are one line with their count, and the open ones are numbered from 1.
 - **`f10 day add <task>`** puts a task in today's Day as the person's own choice, as the page's "Add a task" does. No proposal takes it out.
 - **`f10 day inputs --json`** prints what a proposal is made from, in one call.
-  `rows` are the person's own tasks on the state board and the ones they took over (`taken_over`), with their requests, checks and review counts, and the `holds` that keep each from merging.
+  `rows` are the person's own tasks on the state board and the ones they took over, marked `taken_over`.
+  Each has its request, checks and review counts, and the `holds` that keep it from merging.
   A row also has the path of its handoff file where one exists.
   `day` is the standing Day, where `yours` on a task names what the person set.
   It reads the board fresh.
@@ -2490,7 +2491,8 @@ It also holds what was put off, and lists the candidates to add.
   A finished task is filled and the next one is ringed.
   Three groups have a colour of their own and any further group shares a neutral one. Every group is named in the legend and on its cards.
   Cards follow in the same order, the open ones in front and the finished ones folded under their count. Then come the tasks put off and the candidates.
-  A caller with the `day` scope can move a task up or down, change its group or note, mark it as one that must be done today, and add or remove a task.
+  A caller with the `day` scope can move a task up or down, change its group or note, and add or remove a task.
+  Such a caller can also mark a task as one that must be done today.
   Such a caller can also move a task to tomorrow with a reason and a window.
   A card warns from an hour before its window closes, and says so once it has.
   The page asks the host on opening and every minute while it is visible.

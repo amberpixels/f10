@@ -85,9 +85,9 @@ func home(ctx context.Context, cmd *cli.Command) string {
 	return cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
 }
 
-// Link is the page's address for a project's main checkout, its home or
-// with day its Today page, the code in its fragment: a fragment reaches no server
-// and no Referer.
+// Link is the page's address for a project's main checkout: its home, or
+// its Today page with day. The code is in the fragment, which reaches no
+// server and no Referer.
 func Link(addr, main, code string, day bool) string {
 	if main == "" {
 		return webui.Link(addr, "/", nil, code)

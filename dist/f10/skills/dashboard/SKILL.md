@@ -165,8 +165,16 @@ It writes a whole proposal, and `f10 day propose` saves it.
 
 **The binary orders the Day, from the board's facts, on every read.**
 So the proposal never ranks tasks by how ready they are, and a task moves when its checks go green with no new proposal.
-The order is what must be done today, then what does not wait, then the least work left, then the smaller change, then the proposal's own order.
-The proposal says what only a reader of the task and its handoff can know: which tasks, what must land before what, a time, a change that deploys alone, a note and a judgment group.
+The order is, first to last:
+
+- what must be done today
+- what does not wait
+- the least work left
+- the smaller change
+- the proposal's own order
+
+The proposal says what only a reader of the task and its handoff can know.
+That is which tasks, what must land before what, a time, a change that deploys alone, a note and a judgment group.
 
 **What the person changed stays.**
 The page lets the person reorder tasks, change a group or a note, mark a task as one that must be done today, and add and remove tasks.
@@ -178,7 +186,8 @@ Propose around it: a task the person moved first stays first in your reasoning, 
 1. **Read the inputs** in one call: `f10 day inputs --json`.
    It reads the board fresh and prints:
    - `rows`: the person's own tasks on the board, and a teammate's task they took over by starting it on this machine (`taken_over`).
-     Each has its stage, its step, its next move and its `holds`, the facts that keep it from merging, such as `conflict`, `checks-red` or `review`.
+     Each has its stage, its step, its next move and its `holds`.
+     The holds are the facts that keep a task from merging, such as `conflict`, `checks-red` or `review`.
      No other teammate's task is in the rows, and the binary refuses one in a proposal.
      A row's `pr` is its request, with checks, mergeability and review counts.
      A row's `handoff` is the path of the file that says what the change leaves for whoever ships it.
