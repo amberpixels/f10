@@ -179,7 +179,7 @@ Where the clone cannot count, the step stays and `guessed` is set: it lacks the 
 | `blocked` by its base | `blocked` | `waiting on <base>` |
 | `blocked` by a stopped run | `person` | the run's phase, status, step and note |
 | `blocked` by a verdict | `person` after rethink, `blocked` after stop | `plan it again: judged rethink`; `judged stop` |
-| a run is running, or its batch queued it | `agent` | `at <step> (<n> of <m>)`; `queued in its batch` |
+| a run is running | `agent` | `at <step> (<n> of <m>)` |
 | `idea` | `person` | `start it`; a declared part's `left` line; `part <n> is not started` |
 | `planned` | `person` | `start the build` with a worktree, else `start it` |
 | `built` | `person`, or as a review below | `review it again: <n> commits after the review`; `review it`; `go on with the build`; `in progress` |

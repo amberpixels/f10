@@ -223,13 +223,8 @@ func (r *row) move(p *Progress, behind int) {
 		return
 	}
 
-	switch {
-	case r.running():
+	if r.running() {
 		agent(AgentMove(r.Run))
-
-		return
-	case r.Queued:
-		agent("queued in its batch")
 
 		return
 	}
