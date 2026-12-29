@@ -2,6 +2,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { describe, expect, it, vi } from "vitest";
 
 import { bearer, P, proc } from "./api";
+import { DaemonService } from "../../gen/f10/v1/daemon_pb";
 import { RunService } from "../../gen/f10/v1/runs_pb";
 
 function call(interceptor: ReturnType<typeof bearer>, fail?: Error) {
@@ -40,6 +41,18 @@ describe("bearer", () => {
 
     await expect(call(bearer(() => "x", refused), new ConnectError("no", Code.PermissionDenied)).run()).rejects.toThrow();
     expect(refused).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a dashboard link's code", () => {
+  it("signs nobody out when it is refused", async () => {
+    const gone = vi.fn();
+    const next = vi.fn(async () => {
+      throw new ConnectError("used", Code.Unauthenticated);
+    });
+    const req = { header: new Headers(), method: DaemonService.method.exchangeDashboardCode };
+    await expect(bearer(() => "f10_stored", gone)(next as never)(req as never)).rejects.toThrow();
+    expect(gone).not.toHaveBeenCalled();
   });
 });
 

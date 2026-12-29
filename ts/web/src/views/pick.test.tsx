@@ -1,3 +1,4 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
@@ -20,7 +21,9 @@ import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { choices, composeNext, composeReport, initialTicks, tickKey } from "../pick";
 import { caller } from "../session";
 import { api } from "../store";
-import { PickBody, PickLine, PickView } from "./Pick";
+import { StandupPick } from "../task/StandupPick";
+import { leave, leaving } from "../unsent";
+import { PickLine, PickView } from "./Pick";
 
 const roots: Element[] = [];
 
@@ -84,6 +87,8 @@ const pick = (o: MessageInitShape<typeof PickSchema> = {}): Pick =>
 const box = (root: Element, title: string) =>
   [...root.querySelectorAll<HTMLInputElement>("input[type=checkbox]")].find((b) => b.getAttribute("aria-label") === `Pick ${title}`)!;
 
+const warning = (root: Element) => root.querySelector(".f-notice .f-warn")!.closest(".f-notice")!.textContent;
+
 const button = (root: Element, text: string) => [...root.querySelectorAll("button")].find((b) => b.textContent === text)!;
 
 function set(el: HTMLInputElement, on: boolean) {
@@ -103,10 +108,15 @@ function bare(root: Element): string {
   return copy.textContent ?? "";
 }
 
-afterEach(() => {
+afterEach(async () => {
   for (const r of roots.splice(0)) render(null, r);
+  // an effect left on the fake clock would keep every later one from running
+  if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(200);
+  vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.innerHTML = "";
+  leaving.value = "";
+  history.replaceState(null, "", "/");
   caller.value = null;
 });
 
@@ -145,13 +155,13 @@ describe("the pick's helpers", () => {
 
 describe("the pick's first step", () => {
   it("lists each project's tasks close to done, then the ones to start, in the offer's order", () => {
-    const root = mount(<PickBody pick={pick({ projects: [widgets, gadgets] })} onAnswer={async () => {}} />);
+    const root = mount(<StandupPick pick={pick({ projects: [widgets, gadgets] })} onAnswer={async () => {}} />);
     expect([...root.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["widgets", "gadgets"]);
-    expect([...root.querySelectorAll(".pick-project")].map((s) => [...s.querySelectorAll("h4")].map((h) => h.textContent))).toEqual([
+    expect([...root.querySelectorAll(".f-offers")].map((s) => [...s.querySelectorAll("h4")].map((h) => h.textContent))).toEqual([
       ["Close to done", "To start"],
       ["To start"],
     ]);
-    expect([...root.querySelectorAll(".pick-task .ref[data-ref=task] .ref-id")].map((e) => e.textContent)).toEqual([
+    expect([...root.querySelectorAll(".f-offer [data-ref=task] .f-id")].map((e) => e.textContent)).toEqual([
       "FT-9",
       "FT-1",
       "FT-2",
@@ -160,33 +170,35 @@ describe("the pick's first step", () => {
     ]);
     expect(root.textContent).toContain("why Three quick repairs is offered");
     // a task opens its card in its own repo, and its request is named beside it
-    const first = root.querySelectorAll(".pick-task")[1];
+    const first = root.querySelectorAll(".f-offer")[1];
     expect(first.querySelector("a")!.getAttribute("href")).toBe(`/task?p=${encodeURIComponent("/code/widgets")}&t=FT-1`);
-    expect(first.querySelector("[data-ref=pr]")!.textContent).toBe("Request for the boardPR #31");
+    expect(first.querySelector("[data-ref=pr]")!.textContent).toBe("PR #31");
   });
 
   it("draws one project with no heading, and no bare id or number", () => {
-    const root = mount(<PickBody pick={pick()} onAnswer={async () => {}} />);
-    expect(root.querySelector("h3")).toBeNull();
+    const root = mount(<StandupPick pick={pick()} onAnswer={async () => {}} />);
+    expect(root.querySelector(".project")).toBeNull();
+    expect([...root.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["Close to done", "To start"]);
     const text = bare(root);
     expect(text).not.toMatch(/\b[A-Z]+-\d+\b/);
     expect(text).not.toMatch(/#\d+/);
   });
 
-  it("gives a task put off to today no checkbox to clear", () => {
-    const root = mount(<PickBody pick={pick()} onAnswer={async () => {}} />);
-    expect(box(root, "Put off on Friday")).toBeUndefined();
-    const fixed = root.querySelector(".pick-task")!;
-    expect(fixed.querySelector(".pick-fixed")).not.toBeNull();
+  it("gives a task put off to today a tick nobody can clear", () => {
+    const root = mount(<StandupPick pick={pick()} onAnswer={async () => {}} />);
+    expect(box(root, "Put off on Friday").checked).toBe(true);
+    expect(box(root, "Put off on Friday").disabled).toBe(true);
+    const fixed = root.querySelector(".f-offer")!;
     expect(fixed.textContent).toContain("Put off to today, so it is next already.");
     expect(box(root, "Load the board at once").checked).toBe(false);
   });
 
   it("shows the offer with no controls to a caller who may not answer", () => {
-    const root = mount(<PickBody pick={pick()} />);
-    expect(box(root, "Load the board at once").disabled).toBe(true);
-    expect(button(root, "Continue")).toBeUndefined();
-    expect(root.textContent).toContain("cannot answer the pick");
+    const planned = create(PickProjectSchema, { ...widgets, tasks: [...widgets.tasks, offered("FT-5", "In the Day", { ticked: true })] });
+    const root = mount(<StandupPick pick={pick({ projects: [planned] })} />);
+    expect(root.querySelector("input, button")).toBeNull();
+    expect(root.textContent).toContain("In today's plan already. why In the Day is offered");
+    expect(button(root, "Write the report")).toBeUndefined();
   });
 });
 
@@ -194,7 +206,7 @@ describe("the pick's second step", () => {
   it("fills the Next section from the ticks, and sends the ticks with the text as edited", async () => {
     const sent: unknown[] = [];
     const root = mount(
-      <PickBody
+      <StandupPick
         pick={pick()}
         onAnswer={async (picked, text) => {
           sent.push({ picked, text });
@@ -203,16 +215,16 @@ describe("the pick's second step", () => {
     );
     set(box(root, "Three quick repairs"), true);
     await tick();
-    button(root, "Continue").click();
+    button(root, "Write the report").click();
     await tick();
 
     const area = root.querySelector("textarea")!;
     expect(area.value).toBe("# Standup\n\nDone things.\n\n## Next\n- Put off on Friday (FT-9)\n- Three quick repairs (FT-2)\n");
-    expect(root.querySelector(".prose")!.querySelectorAll("li").length).toBe(2);
+    expect(root.querySelector(".f-doc")!.querySelectorAll("li").length).toBe(2);
 
     type(area, `${area.value}- and the release notes\n`);
     await tick();
-    expect(root.querySelector(".prose")!.querySelectorAll("li").length).toBe(3);
+    expect(root.querySelector(".f-doc")!.querySelectorAll("li").length).toBe(3);
 
     button(root, "Confirm").click();
     await tick();
@@ -225,16 +237,16 @@ describe("the pick's second step", () => {
   });
 
   it("keeps an edit through Back when the ticks stay, and writes the text again, after saying so, when they change", async () => {
-    const root = mount(<PickBody pick={pick()} onAnswer={async () => {}} />);
-    button(root, "Continue").click();
+    const root = mount(<StandupPick pick={pick()} onAnswer={async () => {}} />);
+    button(root, "Write the report").click();
     await tick();
     type(root.querySelector("textarea")!, "my own words");
     await tick();
 
     button(root, "Back to the tasks").click();
     await tick();
-    expect(root.querySelector(".pick-warn")).toBeNull();
-    button(root, "Continue").click();
+    expect(root.querySelector(".f-notice .f-warn")).toBeNull();
+    button(root, "Write the report").click();
     await tick();
     expect(root.querySelector("textarea")!.value).toBe("my own words");
 
@@ -242,28 +254,28 @@ describe("the pick's second step", () => {
     await tick();
     set(box(root, "Load the board at once"), true);
     await tick();
-    expect(root.querySelector(".pick-warn")!.textContent).toContain("your edits to it are lost");
-    button(root, "Continue").click();
+    expect(warning(root)).toContain("your edits to it are lost");
+    button(root, "Write the report").click();
     await tick();
     expect(root.querySelector("textarea")!.value).toContain("- Load the board at once (FT-1)");
   });
 
   it("leaves the text as typed and shows the error when the answer is refused", async () => {
     const root = mount(
-      <PickBody
+      <StandupPick
         pick={pick()}
         onAnswer={async () => {
           throw new Error("the daemon is not there");
         }}
       />,
     );
-    button(root, "Continue").click();
+    button(root, "Write the report").click();
     await tick();
     type(root.querySelector("textarea")!, "kept");
     await tick();
     button(root, "Confirm").click();
     await tick();
-    expect(root.querySelector(".error")!.textContent).toContain("the daemon is not there");
+    expect(root.querySelector("[role=alert]")!.textContent).toContain("the daemon is not there");
     expect(root.querySelector("textarea")!.value).toBe("kept");
   });
 });
@@ -282,19 +294,19 @@ const answered = (way: PickWay, o: MessageInitShape<typeof PickSchema> = {}) =>
 
 describe("a pick that is no longer open", () => {
   it("draws the chat's answer read-only", () => {
-    const root = mount(<PickBody pick={answered(PickWay.CHAT)} onAnswer={async () => {}} />);
+    const root = mount(<StandupPick pick={answered(PickWay.CHAT)} onAnswer={async () => {}} />);
     expect(root.textContent).toContain("Answered in the chat");
     expect(root.querySelector("textarea")).toBeNull();
     expect(root.querySelector("input")).toBeNull();
-    expect(root.querySelector(".prose li")!.textContent).toBe("Three quick repairs");
-    expect(root.querySelector(".pick-warn")).toBeNull();
+    expect(root.querySelector(".f-doc li")!.textContent).toBe("Three quick repairs");
+    expect(root.querySelector(".f-notice .f-warn")).toBeNull();
   });
 
   it("says the standup has the page's answer, and links the Day of each repo a tick went to", () => {
-    const root = mount(<PickBody pick={answered(PickWay.PAGE)} onAnswer={async () => {}} />);
+    const root = mount(<StandupPick pick={answered(PickWay.PAGE)} onAnswer={async () => {}} />);
     expect(root.textContent).toContain("The standup has the answer");
-    expect(root.querySelector(".pick-warn")).toBeNull();
-    const day = root.querySelector("a.pick-day")!;
+    expect(root.querySelector(".f-notice .f-warn")).toBeNull();
+    const day = root.querySelector(".days a")!;
     expect(day.getAttribute("href")).toBe(`/day?p=${encodeURIComponent("/code/widgets")}&d=2026-12-28`);
     expect(day.textContent).toBe("The Day of widgets");
   });
@@ -302,26 +314,103 @@ describe("a pick that is no longer open", () => {
   it("names a tick the Day did not take", () => {
     const p = answered(PickWay.PAGE);
     p.answer!.failed = ["widgets FT-2: the Day of 2026-12-28 is past"];
-    expect(mount(<PickBody pick={p} />).querySelector(".error")!.textContent).toContain("the Day of 2026-12-28 is past");
+    expect(mount(<StandupPick pick={p} />).querySelector("[role=alert]")!.textContent).toContain("the Day of 2026-12-28 is past");
   });
 
   it("says a cancelled pick was asked another way", () => {
-    const root = mount(<PickBody pick={pick({ state: PickState.CANCELLED })} onAnswer={async () => {}} />);
+    const root = mount(<StandupPick pick={pick({ state: PickState.CANCELLED })} onAnswer={async () => {}} />);
     expect(root.textContent).toContain("the standup asked another way");
     expect(root.querySelector("button")).toBeNull();
   });
 });
 
+describe("a text being edited", () => {
+  const send = async () => {};
+  const editing = async () => {
+    const root = document.createElement("div");
+    document.body.append(root);
+    roots.push(root);
+    const show = async (p: Pick, gone = false) => {
+      render(<StandupPick pick={p} gone={gone} onAnswer={send} />, root);
+      await settle();
+    };
+    await show(pick());
+    button(root, "Write the report").click();
+    await settle();
+    type(root.querySelector("textarea")!, "my own words");
+    await settle();
+    return { root, show };
+  };
+
+  it("is kept to copy when the pick ends without it, however it ends", async () => {
+    const { root, show } = await editing();
+    for (const [p, gone] of [
+      [answered(PickWay.CHAT), false],
+      [pick({ state: PickState.CANCELLED }), false],
+      [pick(), true],
+    ] as const) {
+      await show(p, gone);
+      expect(root.textContent).toContain("your text was not sent");
+      expect(root.querySelector("pre")!.textContent).toBe("my own words");
+      expect(root.querySelector("textarea")).toBeNull();
+    }
+    expect(root.textContent).toContain("This pick is gone");
+  });
+
+  it("is not called unsent when it is the answer", async () => {
+    const { root, show } = await editing();
+    const own = answered(PickWay.PAGE);
+    own.answer!.text = "my own words";
+    await show(own);
+    expect(root.textContent).toContain("Answered on this page");
+    expect(root.textContent).not.toContain("was not sent");
+  });
+
+  it("is asked about before a move loses it, and only while it is unsent", async () => {
+    const { show } = await editing();
+    leave("/inbox");
+    expect(leaving.value).toBe("/inbox");
+    leaving.value = "";
+    await show(answered(PickWay.CHAT));
+    leave("/inbox");
+    expect(leaving.value).toBe("");
+  });
+
+  it("is not there for ticks alone", async () => {
+    const root = mount(<StandupPick pick={pick()} onAnswer={send} />);
+    set(box(root, "Three quick repairs"), true);
+    await settle();
+    button(root, "Write the report").click();
+    await settle();
+    leave("/inbox");
+    expect(leaving.value).toBe("");
+  });
+});
+
+describe("moving between the steps", () => {
+  it("puts the focus on the step that opened", async () => {
+    const root = mount(<StandupPick pick={pick()} onAnswer={async () => {}} />);
+    await settle();
+    expect(document.activeElement).toBe(document.body);
+    button(root, "Write the report").click();
+    await settle();
+    expect(document.activeElement!.textContent).toBe("The report");
+    button(root, "Back to the tasks").click();
+    await settle();
+    expect(document.activeElement!.textContent).toBe("What comes next");
+  });
+});
+
 describe("nobody waiting", () => {
   it("is said before Confirm and after it, in place of the line that the standup has the answer", async () => {
-    const open = mount(<PickBody pick={pick({ waiting: false })} onAnswer={async () => {}} />);
-    expect(open.querySelector(".pick-warn")!.textContent).toContain("No standup is waiting on this page");
-    button(open, "Continue").click();
+    const open = mount(<StandupPick pick={pick({ waiting: false })} onAnswer={async () => {}} />);
+    expect(warning(open)).toContain("No standup is waiting on this page");
+    button(open, "Write the report").click();
     await tick();
-    expect(open.querySelector(".pick-warn")!.textContent).toContain("An answer given here is kept");
+    expect(warning(open)).toContain("An answer given here is kept");
 
-    const done = mount(<PickBody pick={answered(PickWay.PAGE, { waiting: false })} onAnswer={async () => {}} />);
-    expect(done.querySelector(".pick-warn")!.textContent).toContain("run /f10:standup again and it takes it");
+    const done = mount(<StandupPick pick={answered(PickWay.PAGE, { waiting: false })} onAnswer={async () => {}} />);
+    expect(warning(done)).toContain("run /f10:standup again and it takes it");
     expect(done.textContent).not.toContain("The standup has the answer");
   });
 });
@@ -334,11 +423,12 @@ describe("the pick's page", () => {
 
     const root = mount(<PickView id="p1" />);
     await settle();
-    expect(root.querySelector("h2, h1")?.textContent ?? root.textContent).toContain("Start the day · 2026-12-28");
+    expect(root.querySelector("h1")!.textContent).toBe("Start the day");
+    expect(root.textContent).toContain("Monday, 28 December");
 
     set(box(root, "Three quick repairs"), true);
     await tick();
-    button(root, "Continue").click();
+    button(root, "Write the report").click();
     await tick();
     button(root, "Confirm").click();
     await settle();
@@ -358,7 +448,7 @@ describe("the pick's page", () => {
     vi.spyOn(api.day, "getPick").mockResolvedValue(create(GetPickResponseSchema, { pick: pick() }));
     const root = mount(<PickView id="p1" />);
     await settle();
-    expect(button(root, "Continue")).toBeUndefined();
+    expect(button(root, "Write the report")).toBeUndefined();
   });
 
   it("says so when no standup is asking", async () => {
@@ -367,6 +457,105 @@ describe("the pick's page", () => {
     const root = mount(<PickView id="" />);
     await settle();
     expect(root.textContent).toContain("No standup is asking what comes next");
+  });
+});
+
+describe("following one pick", () => {
+  const visit = (id = "") => {
+    vi.useFakeTimers();
+    caller.value = create(CallerSchema, { local: true });
+    const root = mount(<PickView id={id} />);
+    const wait = async (ms = 0) => {
+      await vi.advanceTimersByTimeAsync(ms);
+      await vi.advanceTimersByTimeAsync(20);
+    };
+    return { root, wait };
+  };
+  const reply = (p?: Pick) => create(GetPickResponseSchema, { pick: p });
+
+  it("keeps to the pick it opened with, and offers a newer one as a link once that is closed", async () => {
+    let first = pick();
+    let newest: Pick | undefined = first;
+    vi.spyOn(api.day, "getPick").mockImplementation((async (r: { id?: string }) => reply(r.id ? first : newest)) as never);
+    const { root, wait } = visit();
+    await wait();
+    newest = pick({ id: "p2", report: "another" });
+    await wait(5000);
+    expect(root.querySelector('a[href="/pick?id=p2"]')).toBeNull();
+    expect(root.textContent).toContain("Three quick repairs");
+
+    first = answered(PickWay.CHAT);
+    await wait(5000);
+    expect(root.textContent).toContain("Answered in the chat");
+    expect(root.querySelector('a[href="/pick?id=p2"]')).not.toBeNull();
+
+    newest = undefined;
+    await wait(5000);
+    expect(root.querySelector('a[href="/pick?id=p2"]')).toBeNull();
+    expect(root.textContent).not.toContain("No standup is asking");
+  });
+
+  it("does not open again on a read that began before the answer", async () => {
+    let late: (v: unknown) => void = () => {};
+    const get = vi.spyOn(api.day, "getPick").mockResolvedValue(reply(answered(PickWay.CHAT)));
+    get.mockResolvedValueOnce(reply(pick()));
+    get.mockReturnValueOnce(new Promise((r) => (late = r)) as never);
+    const { root, wait } = visit("p1");
+    await wait();
+    await wait(5000);
+    await wait(5000);
+    expect(root.textContent).toContain("Answered in the chat");
+    late(reply(pick()));
+    await wait();
+    expect(root.textContent).toContain("Answered in the chat");
+  });
+});
+
+describe("a pick that cannot be read", () => {
+  const poll = () => vi.advanceTimersByTimeAsync(5020);
+  const open = (id: string) => {
+    vi.useFakeTimers();
+    caller.value = create(CallerSchema, { local: true });
+    return mount(<PickView id={id} />);
+  };
+
+  it("keeps the pick as last read under the error, until a read works again", async () => {
+    const get = vi.spyOn(api.day, "getPick").mockResolvedValue(create(GetPickResponseSchema, { pick: pick() }));
+    const root = open("p1");
+    await vi.advanceTimersByTimeAsync(20);
+    get.mockRejectedValueOnce(new ConnectError("no route", Code.Unavailable));
+    await poll();
+    expect(root.querySelector("[role=alert]")!.textContent).toContain("no route");
+    expect(root.textContent).toContain("Three quick repairs");
+    await poll();
+    expect(root.querySelector("[role=alert]")).toBeNull();
+  });
+
+  it("says a pick is gone, at once or while it is open on the page", async () => {
+    const lost = new ConnectError("no pick p1", Code.NotFound);
+    const get = vi.spyOn(api.day, "getPick").mockRejectedValue(lost);
+    const root = open("p1");
+    await vi.advanceTimersByTimeAsync(20);
+    expect(root.textContent).toContain("This pick is gone");
+    expect(root.querySelector("[role=alert]")).toBeNull();
+
+    get.mockResolvedValueOnce(create(GetPickResponseSchema, { pick: pick() }));
+    await poll();
+    expect(root.textContent).toContain("Three quick repairs");
+    await poll();
+    expect(root.textContent).toContain("This pick is gone");
+    expect(button(root, "Write the report")).toBeUndefined();
+  });
+
+  it("starts over at another pick's address", async () => {
+    vi.spyOn(api.day, "getPick").mockImplementation((async (r: { id?: string }) =>
+      create(GetPickResponseSchema, { pick: pick(r.id === "p2" ? { id: "p2", projects: [gadgets] } : {}) })) as never);
+    const root = open("p1");
+    await vi.advanceTimersByTimeAsync(20);
+    render(<PickView id="p2" />, root);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(root.textContent).toContain("Rename the flag");
+    expect(root.textContent).not.toContain("Three quick repairs");
   });
 });
 

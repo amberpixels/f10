@@ -1,0 +1,52 @@
+.f-signin {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);
+  background: var(--frame);
+}
+
+.f-signin > .box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  width: 100%;
+  max-width: 440px;
+  padding: 20px var(--space-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  background: var(--bg);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* in light the key is almost the panel's colour, so it needs an edge */
+.f-signin .f-brand {
+  justify-self: start;
+  border: 1px solid var(--line-strong);
+}
+
+.f-signin h1 {
+  font: var(--text-title-page);
+}
+
+/* focused to be read out, and no control to ring */
+.f-signin h1:focus {
+  outline: none;
+}
+
+.f-signin p {
+  margin: 0;
+}
+
+.f-signin form {
+  display: grid;
+  gap: 18px;
+}
+
+@media (max-width: 600px) {
+  .f-signin > .box {
+    padding: var(--space-4);
+  }
+}

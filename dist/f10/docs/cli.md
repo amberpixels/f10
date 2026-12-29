@@ -1885,7 +1885,7 @@ Then it prints each watched project: the pass running now and since when, else i
   In a project whose `ceiling` turns `finish` off, a finish that would merge is refused for every caller but this machine's unix socket, unless the project declares `dashboard_finish: on`. With the declaration it lands only for a call that carries a token, names a `confirm_head` and was not made by an MCP tool. Every MCP tool call carries the header `F10-Via: mcp`, set by the server on both transports, and the API reads it. A finish that merges nothing is never refused by this rule: a PR already merged, `MERGE_MODE_CLOSE` and a won't-do.
 - **The web client.** The listener also serves a web app at its address, `https://<machine>.<tailnet>.ts.net:7410/`, which `f10 remote on` and `f10 daemon status` print.
   Its files load without a token, because they hold no data. Every API call still carries one.
-  You sign in once with a device token, and the browser keeps it. A refused token signs the page out.
+  You sign in once with a device token, and the browser keeps it. A refused token signs the page out, and the sign-in page says so. When the daemon does not answer, the page says that instead and offers "Try again".
   Once the certificate is in place, the `http://` address redirects to the `https://` one. The browser keeps the token per address, so you sign in once more there.
   The app has these screens:
   - **Candidates** (`/project`, also `/candidates`): the tasks that could be done today, read from saved data (`GetCandidates`). Each says why it is there, and has three buttons. One adds it to Today, one adds it as a task that must be done today, and one marks it as not a candidate. A search filters the pool as you type. "Search the tracker too" asks the tracker for a task this machine has never seen (`FindTasks` with `tracker`). The tasks marked as not candidates sit in a fold, each with "Bring back". The page opens on the candidates of the project last picked.
@@ -2622,10 +2622,12 @@ The answer fills the report's Next section, and each ticked task goes into today
   `won: false` means the page answered first, and the JSON is the page's answer.
 - **`f10 day pick cancel <id>`** closes an open pick with no answer.
 - **The page** (`/pick?id=<id>`) lists each project's tasks close to done, then the ones to start.
-  Each task is named, with its request, its reason and a checkbox. A task put off to today is ticked and cannot be cleared.
-  Continue shows the report with its Next section filled from the ticks, to edit, beside a rendered preview. Confirm sends the ticks and the text.
+  Each task is named, with its request, its reason and a checkbox. A task put off to today is ticked and cannot be cleared. A device that may not answer sees the tasks with no checkboxes.
+  "Write the report" shows the report with its Next section filled from the ticks, to edit, beside a rendered preview. "Confirm" sends the ticks and the text.
   Going back keeps an edit while the ticks stay the same, and the page says the text will be written again when they change.
   The page reads the pick again every five seconds while it is visible, because a pick writes no ledger row. An answer given in the chat then shows read-only.
+  When the pick ends while a text is being edited, the page says the text was not sent and keeps it to copy.
+  `/pick` with no id opens the newest open pick and stays on it. Once that one is closed, a newer pick is offered as a link.
   When no standup has read an open pick for twenty seconds, the page says nobody is waiting. An answer given then is kept for the next `/f10:standup`.
   Once a standup has read the answer, the page says the standup has it, however long ago that was.
   The Day page links an open pick.

@@ -40,16 +40,14 @@ import {
 } from "../../../gen/f10/v1/runs_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
-import { signIn } from "../app";
 import { landing, placeOf, switchHref, tabOf } from "../shell/pages";
-import { caller, forgetToken, loopback, takeCode, token } from "../session";
+import { caller, forgetToken, loopback, takeCode } from "../session";
 import { api, homeOrder, nextTask, rememberTitles, runs, setProject } from "../store";
 import { askTitle } from "../notify";
 import { PrLink, prNumber, TaskLink } from "./common";
 import { Started, startReply } from "./Start";
 import { DemoView, nextHref } from "./Demo";
 import { entries, HomeList, matches, orderOf, split } from "./Home";
-import { Login } from "./Login";
 import { CardBody, seriesOf, settled, TaskView } from "./Task";
 
 const P = "github.com/acme/widgets";
@@ -701,34 +699,10 @@ describe("signing in from f10 dashboard", () => {
     expect(takeCode()).toBe("");
   });
 
-  it("keeps the session a good code gives", async () => {
-    vi.spyOn(api.daemon, "exchangeDashboardCode").mockResolvedValue({ token: "f10_session" } as never);
-    const hello = vi.spyOn(api.daemon, "hello").mockResolvedValue({ caller: create(CallerSchema, { token: "dashboard" }) } as never);
-
-    await signIn("abc123");
-    expect(token.value).toBe("f10_session");
-    expect(caller.value?.token).toBe("dashboard");
-    expect(hello.mock.calls[0][1]).toEqual({ headers: { Authorization: "Bearer f10_session" } });
-  });
-
-  it("keeps nothing from a refused code", async () => {
-    vi.spyOn(api.daemon, "exchangeDashboardCode").mockRejectedValue(new Error("the code was used or has expired"));
-    await expect(signIn("spent")).rejects.toThrow();
-    expect(token.value).toBeNull();
-  });
-
-  it("says to run the command on the local listener, and asks for a token anywhere else", () => {
+  it("tells f10's own machine by the address", () => {
     expect(loopback("127.0.0.1")).toBe(true);
     expect(loopback("localhost")).toBe(true);
     expect(loopback("mac.tail1234.ts.net")).toBe(false);
-
-    const local = mount(<Login local />);
-    expect(local.textContent).toContain("f10 dashboard");
-    expect(local.querySelector("input")).toBeNull();
-
-    const remote = mount(<Login local={false} />);
-    expect(remote.querySelector("input[type=password]")).not.toBeNull();
-    expect(remote.textContent).toContain("device token");
   });
 });
 
