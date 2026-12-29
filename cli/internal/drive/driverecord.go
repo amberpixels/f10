@@ -227,6 +227,7 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 			return keyed && strings.EqualFold(id, key)
 		}) {
 			kept = append(kept, key+"="+text)
+			in.keptAnswers = append(in.keptAnswers, key)
 		}
 	}
 
@@ -279,7 +280,7 @@ func (in *DriveInput) saveTask(r *DriveRun, change func(*drivestore.Task)) {
 
 func (in *DriveInput) savePending(taken *drivestore.Answer) {
 	in.save(func(rec *drivestore.Record) {
-		rec.Answers = in.Answers.Pending()
+		rec.Answers, rec.AnswerAsks = in.Answers.Pending(), in.Answers.PendingAsks()
 
 		if taken != nil {
 			rec.Answered = append(rec.Answered, *taken)

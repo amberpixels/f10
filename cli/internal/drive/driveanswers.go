@@ -3,6 +3,8 @@ package drive
 import (
 	"maps"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/drivestore"
 )
 
 // answerSource is where one of the drive's answers came from.
@@ -28,6 +30,10 @@ type answer struct {
 	// Skill is the step whose ask an inbox answer answers ("finish" for the
 	// drive's own), "" for an --answer, which names none
 	Skill string
+	// AskedAt and Ask are the time and text of the ask an inbox answer
+	// answers, so it never reaches a later question
+	AskedAt time.Time
+	Ask     string
 }
 
 // An answerBook holds the drive's answers. The command line and the inbox
@@ -116,20 +122,30 @@ func (b *answerBook) Pending() map[string]string {
 	return out
 }
 
+// PendingAsks is the ask of each inbox answer Pending keeps, by task id.
+func (b *answerBook) PendingAsks() map[string]drivestore.AnswerAsk {
+	out := map[string]drivestore.AnswerAsk{}
+
+	for id, a := range b.byTask {
+		if a.From == fromInbox {
+			out[id] = drivestore.AnswerAsk{Skill: a.Skill, AskedAt: a.AskedAt, Text: a.Ask}
+		}
+	}
+
+	return out
+}
+
 // Clear drops every answer still held.
 func (b *answerBook) Clear() {
 	b.Bare = ""
 	maps.DeleteFunc(b.byTask, func(string, answer) bool { return true })
 }
 
-// takeKeyed takes task's keyed answer only, false for none.
-func (b *answerBook) takeKeyed(task string) (string, bool) {
-	a, ok := b.Keyed(task)
-	if ok {
+// takeKeyed takes task's keyed answer only, leaving the bare one.
+func (b *answerBook) takeKeyed(task string) {
+	if _, ok := b.Keyed(task); ok {
 		delete(b.byTask, task)
 	}
-
-	return a.Text, ok
 }
 
 // heard reports a heard answer for task still in the book.

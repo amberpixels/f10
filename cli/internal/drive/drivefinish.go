@@ -152,9 +152,20 @@ func (in *DriveInput) finishOrHold(ctx context.Context, r *DriveRun) error {
 	// an answer to the agent's own question, a ci triage's, goes back to the
 	// agent in that turn; finish takes only one to its merge-or-local question
 	if a, ok := in.Answers.Keyed(r.Task.Ref.ID); ok && in.agentsAnswer(r, a) {
-		fmt.Fprintf(in.Out, "%s finish: the answer is to the agent's question, sending it\n", in.id(r.Task.Ref.ID))
+		run, _ := in.run(r.O.Path)
+		if wanted(a, run) {
+			fmt.Fprintf(in.Out, "%s finish: the answer is to the agent's question, sending it\n", in.id(r.Task.Ref.ID))
 
-		return in.send(ctx, r, "ci")
+			return in.send(ctx, r, "ci")
+		}
+
+		// its question is settled: sending it would type the step again
+		in.dropUsed(r, a)
+
+		// it answered an older ask, and the run waits on a newer one
+		if run != nil && (drivectl.StoppedRun(run) || in.asking(r, run)) {
+			return in.send(ctx, r, "ci")
+		}
 	}
 
 	res, refused := in.runFinish(ctx, r)
