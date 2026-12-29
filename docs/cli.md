@@ -2422,8 +2422,9 @@ It needs no Tailscale and no device token.
 - **The session.** The token carries every scope, because its holder is the machine's user, and it lives only in the daemon's memory.
   A daemon restart ends it, which every f10 update causes. The page then says to run `f10 dashboard`, which signs the same tab's address in again.
   A device token from `f10 remote token add` works on this listener too, with its own scopes.
-- **The pages.** The link opens at Candidates, and `/` opens Today. The band over every page has Today, Inbox, Agents, Candidates, Changes and Servers with their numbers, and the project's name, which opens the switcher.
-  At the end of the band, or under More on a phone, are whether the page is live, notifications and Sign out.
+- **The pages.** The link opens at Candidates, and `/` opens Today.
+  The band over every page has a tab each for Today, Inbox, Agents, Candidates, Changes and Servers, and every tab but Changes shows a number. It also has the project's name, which opens the switcher.
+  A button at the end of the band says whether the page is live, and opens notifications and Sign out. On a phone these are under More.
   The bar at the foot has the shortcuts, each a button too: `N` new task, `S` start tasks, `P` project, `/` find and `?` every key. They work while no field has the focus. A page or a key the token cannot use is not shown.
   The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
   The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
@@ -2431,14 +2432,14 @@ It needs no Tailscale and no device token.
   The Today tab is the project's plan for the date (**Day** below), and `f10 dashboard --today` opens the page there. `--day` is its older name and still works.
 - **One project.** Every page is about one project, which the browser tab holds, so two tabs can hold two. The address names it as `p`, and a new tab starts on the project last opened.
   The switcher lists the projects the daemon knows, each a link with the number of its agents waiting for an answer. It keeps the page, and goes to Today from a task, a file or a past day, and from Servers when the new project has none.
-  A move that would lose text not yet sent asks first, whether by the switcher, a link, a shortcut, a notification or the browser's Back.
+  A move that would lose text not yet sent asks first. That holds for the switcher, links, shortcuts, notifications and the browser's Back.
   A session that cannot list projects types the project's id or its checkout's path there.
   An ask or an agent is matched to a project by its checkout's directory name. One that matches no listed project shows in every tab, so nobody waits unseen.
   A tab `f10 dashboard` opened notifies of its own project's asks, and any other session of every project's.
   The page of every project's Day, with `--all` and `--group`, is gone. Its API call, `ListDays`, stays in the API and answers `unimplemented`.
 - **The project's own look.** A project can set the dashboard's colours, fonts and logo, and choose the blocks of its home and its Day.
   It can also replace the Day with a page of its own ([a project's own dashboard](dashboard.md)).
-- **A page stays current while it is open.** A visible page tells the daemon so about every twenty seconds, and the daemon reads the host and the tracker for the tab's project only while it does, whichever page is open.
+- **A page stays current while it is open.** A visible page, whichever it is, tells the daemon so about every twenty seconds. The daemon reads the host and the tracker for the tab's project only while a page keeps telling it.
   It reads every open request on the board, and the Day's, in one batch every twenty seconds, and asks the tracker what changed every minute.
   A tracker that cannot say is read whole every five minutes.
   On GitLab, whose query names ten requests, a board with more open requests than that is read every three minutes outside the Day.
