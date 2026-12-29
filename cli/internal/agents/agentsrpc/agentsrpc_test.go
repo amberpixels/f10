@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -157,5 +158,36 @@ func TestInboxServiceAnswersThroughTheDeliverer(t *testing.T) {
 	_, err = c.asks.AnswerAsk(t.Context(), connect.NewRequest(&agentsv1.AnswerAskRequest{Id: a.Key()}))
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Errorf("a second answer = %v, want FailedPrecondition", err)
+	}
+}
+
+// An answer its agent never got leaves the ask open, and the error says so
+// instead of calling the answer recorded.
+func TestInboxServiceSaysAnUnsentAnswerLeftTheAskOpen(t *testing.T) {
+	testkit.UseAgents(t)
+
+	dir := t.TempDir()
+	a := testkit.Raised(t, dir, asks.Ask{Task: "FT-1", Root: "/r", Project: "r", Worktree: "/r.FT-1"})
+
+	c := serveAgents(t, agentsrpc.Options{
+		InboxDir: func(context.Context) string { return dir },
+		Deliverer: agents.Deliverer{
+			Live:   func(asks.Ask) bool { return false },
+			Prompt: func(context.Context, io.Writer, asks.Ask) error { return agentctl.ErrAgentNotFound },
+		},
+	})
+
+	_, err := c.asks.AnswerAsk(t.Context(), connect.NewRequest(&agentsv1.AnswerAskRequest{
+		Id:      a.Key(),
+		Answers: []*agentsv1.Answer{{N: 2, Value: "8080"}},
+	}))
+	if connect.CodeOf(err) != connect.CodeUnavailable ||
+		!strings.Contains(err.Error(), "not delivered, the ask is open again") ||
+		strings.Contains(err.Error(), "answer recorded") {
+		t.Fatalf("AnswerAsk = %v", err)
+	}
+
+	if _, open, _ := asks.Get(dir, a.Key()); !open {
+		t.Error("the ask is not open after a failed send")
 	}
 }

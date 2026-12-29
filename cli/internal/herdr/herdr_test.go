@@ -481,8 +481,9 @@ func TestAgentNotFoundMatchesTheBackendError(t *testing.T) {
 	}
 }
 
+// Herdr answers report-agent and release-agent with exit 0 and no output.
 func TestReportBlockedAndRelease(t *testing.T) {
-	calls := fake(t, shell.Result{Stdout: `{"result":{}}`})
+	calls := fake(t, shell.Result{})
 
 	if err := ReportBlocked(t.Context(), "/repo", "w1:p2", "-1. Merge?"); err != nil {
 		t.Fatal(err)

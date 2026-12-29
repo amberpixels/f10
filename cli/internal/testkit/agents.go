@@ -1,8 +1,10 @@
 package testkit
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -221,6 +223,121 @@ func UseDraftAgents(t *testing.T) *MemAgents {
 
 	m := &MemAgents{Prompts: map[string][]string{}}
 	seam.Swap(t, &agents.Agents, func(string) agentctl.Backend { return MemDraftAgents{m} })
+
+	return m
+}
+
+// MemHost is MemAgents whose agents sit in slots, as Herdr's do in panes.
+// An agent with no name is listed under its slot. A release drops the
+// slot's name when DropName is set, and the slot then hosts no agent for
+// the next Gone listings, as Herdr's does until it detects the process.
+type MemHost struct {
+	*MemAgents
+
+	Slots    map[string]string // slot to agent name, "" for none
+	Homes    map[string]string // slot to workspace id
+	DropName bool
+	Gone     int
+	Statuses []string // ReportStatus calls, as "<slot> blocked" and "<slot> released"
+
+	gone int
+}
+
+var (
+	_ agentctl.Lister         = (*MemHost)(nil)
+	_ agentctl.StatusReporter = (*MemHost)(nil)
+)
+
+func (m *MemHost) Agents(context.Context) ([]agentctl.AgentInfo, error) {
+	if m.gone > 0 {
+		m.gone--
+
+		return nil, nil
+	}
+
+	out := make([]agentctl.AgentInfo, 0, len(m.Slots))
+	for _, slot := range slices.Sorted(maps.Keys(m.Slots)) {
+		out = append(out, agentctl.AgentInfo{
+			Name: cmp.Or(m.Slots[slot], slot), Slot: slot, Workspace: m.Homes[slot],
+		})
+	}
+
+	return out, nil
+}
+
+func (m *MemHost) ReportStatus(_ context.Context, slot string, s agentctl.SlotStatus, _ string) error {
+	if s != agentctl.SlotReleased {
+		m.Statuses = append(m.Statuses, slot+" blocked")
+
+		return nil
+	}
+
+	m.Statuses = append(m.Statuses, slot+" released")
+
+	if m.DropName {
+		m.Slots[slot] = ""
+		m.gone = m.Gone
+	}
+
+	return nil
+}
+
+func (m *MemHost) RenameAgent(_ context.Context, name, to string) error {
+	slot := m.slotOf(name)
+	if slot == "" {
+		return agentctl.ErrAgentNotFound
+	}
+
+	m.Slots[slot] = to
+
+	return nil
+}
+
+// Screen answers only for a name or a slot the host lists.
+func (m *MemHost) Screen(ctx context.Context, name string) (string, error) {
+	if m.slotOf(name) == "" {
+		return "", agentctl.ErrAgentNotFound
+	}
+
+	return m.MemAgents.Screen(ctx, name)
+}
+
+func (m *MemHost) Prompt(_ context.Context, name, text string) error {
+	if m.slotOf(name) == "" {
+		return agentctl.ErrAgentNotFound
+	}
+
+	m.Prompts[name] = append(m.Prompts[name], text)
+
+	return nil
+}
+
+// slotOf is the slot target names, by its agent's name or by itself, ""
+// while the host lists no agent.
+func (m *MemHost) slotOf(target string) string {
+	if m.gone > 0 || target == "" {
+		return ""
+	}
+
+	for slot, name := range m.Slots {
+		if target == slot || target == name {
+			return slot
+		}
+	}
+
+	return ""
+}
+
+// UseHost is UseAgents with a backend that hosts its agents in slots.
+func UseHost(t *testing.T) *MemHost {
+	t.Helper()
+
+	m := &MemHost{
+		MemAgents: &MemAgents{Prompts: map[string][]string{}},
+		Slots:     map[string]string{},
+		Homes:     map[string]string{},
+	}
+	seam.Swap(t, &agents.Agents, func(string) agentctl.Backend { return m })
 
 	return m
 }

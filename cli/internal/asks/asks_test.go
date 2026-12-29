@@ -632,3 +632,73 @@ func TestTellOncePerOpenAsk(t *testing.T) {
 		t.Error("an answered ask told the user")
 	}
 }
+
+// An answer that never reached the agent leaves an ask anyone can answer
+// again, with nothing of the first answer on it.
+func TestReopenPutsAnUndeliveredAnswerBack(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	now := time.Now()
+
+	a, _, err := Raise(dir, sample("/r"), now)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := Claim(dir, a.Key(), BySkill, "1. yes", false, now); err != nil {
+		t.Fatal(err)
+	}
+
+	back, err := Reopen(dir, a.Key())
+	if err != nil || back.Answer != "" || back.By != "" || !back.AnsweredAt.IsZero() {
+		t.Fatalf("Reopen = %+v, %v; want the ask with no answer", back, err)
+	}
+
+	if open, _ := Open(dir); len(open) != 1 || open[0].Text != a.Text {
+		t.Fatalf("open after Reopen = %+v", open)
+	}
+
+	if _, isOpen, _ := Get(dir, a.Key()); !isOpen {
+		t.Error("the reopened ask still reads as answered")
+	}
+
+	if _, err := Claim(dir, a.Key(), ByAsks, "1. no", false, now); err != nil {
+		t.Errorf("the second answer = %v", err)
+	}
+}
+
+func TestReopenLeavesAnAnswerOnItsWay(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	now := time.Now()
+
+	driven := sample("/r")
+	driven.Drive = 3
+
+	for name, tc := range map[string]struct {
+		ask       Ask
+		delivered bool
+	}{
+		"a drive takes it":    {ask: driven},
+		"the agent has heard": {ask: sample("/q"), delivered: true},
+	} {
+		a, _, err := Raise(dir, tc.ask, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := Claim(dir, a.Key(), BySkill, "1. yes", tc.delivered, now); err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := Reopen(dir, a.Key()); !errors.Is(err, ErrAnswerMoving) {
+			t.Errorf("%s: Reopen = %v, want ErrAnswerMoving", name, err)
+		}
+
+		if _, isOpen, _ := Get(dir, a.Key()); isOpen {
+			t.Errorf("%s: the ask went back open", name)
+		}
+	}
+}

@@ -306,13 +306,18 @@ var holds atomic.Int64
 // hold renames the open ask into claims/, which only one caller can do; the
 // ask reads as held, not gone, until it is put back or answered.
 func hold(dir, key string) (string, error) {
+	return holdFrom(dir, key, openPath(dir, key))
+}
+
+// holdFrom moves the ask file at from into claims/, where it reads as held.
+func holdFrom(dir, key, from string) (string, error) {
 	claims := filepath.Join(dir, claimDir)
 	if err := os.MkdirAll(claims, 0o700); err != nil {
 		return "", err
 	}
 
 	held := filepath.Join(claims, key+"."+strconv.Itoa(os.Getpid())+"-"+strconv.FormatInt(holds.Add(1), 10))
-	if err := os.Rename(openPath(dir, key), held); err != nil {
+	if err := os.Rename(from, held); err != nil {
 		return "", err
 	}
 
@@ -389,6 +394,54 @@ func Claim(dir, key, by, answer string, delivered bool, now time.Time) (Ask, err
 	_ = os.Remove(held)
 
 	recordAnswered(editionOf(dir), *a)
+
+	return *a, nil
+}
+
+// ErrAnswerMoving is a Reopen refused: a drive takes the answer, or it
+// already reached the agent.
+var ErrAnswerMoving = errors.New("the answer is already on its way")
+
+// Reopen puts the answered ask key back as open, its answer dropped: the
+// answer could not be sent, so the ask must not read as settled. It moves
+// through claims/ as a claim does, so a raise meanwhile waits for it.
+func Reopen(dir, key string) (Ask, error) {
+	a, err := read(answeredPath(dir, key))
+	if err != nil {
+		return Ask{}, err
+	}
+
+	if a.Drive > 0 || !a.DeliveredAt.IsZero() {
+		return Ask{}, ErrAnswerMoving
+	}
+
+	// a raise since the answer is a newer ask, which stands
+	if _, err := os.Stat(openPath(dir, key)); err == nil || heldElsewhere(dir, key) {
+		return Ask{}, fmt.Errorf("%s asked again since: %w", a.Task, fs.ErrExist)
+	}
+
+	held, err := holdFrom(dir, key, answeredPath(dir, key))
+	if err != nil {
+		return Ask{}, err
+	}
+
+	answered := *a
+	a.Answer, a.By, a.AnsweredAt = "", "", time.Time{}
+
+	err = write(held, a)
+	if err == nil {
+		err = os.Rename(held, openPath(dir, key))
+	}
+
+	if err != nil {
+		// put the answer back: a failed reopen must not swallow the ask
+		_ = write(held, &answered)
+		_ = os.Rename(held, answeredPath(dir, key))
+
+		return Ask{}, err
+	}
+
+	recordRaised(editionOf(dir), *a)
 
 	return *a, nil
 }
