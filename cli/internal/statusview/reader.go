@@ -98,7 +98,7 @@ func (rd *statusReader) ReadTask(ctx context.Context, warn io.Writer, token stri
 	}
 
 	in, err := taskStatusFor(ctx, rd.t, r, suffix)
-	if errors.Is(err, errNoRunToRead) && !guessed {
+	if errors.Is(err, ErrNoRunToRead) && !guessed {
 		rows, cerr := rd.parentRows(ctx, r)
 
 		switch {
@@ -106,6 +106,8 @@ func (rd *statusReader) ReadTask(ctx context.Context, warn io.Writer, token stri
 			return rowsReport(rows, r.ID), nil
 		case cerr != nil && !errors.Is(cerr, tasksource.ErrNoParentLink):
 			ui.Warnf(warn, "reading the subtasks: %v", cerr)
+
+			err = SubtasksUnreadError{Err: err, Cause: cerr}
 		}
 
 		if row := rd.finishedRow(ctx, r.Head()); row != nil {

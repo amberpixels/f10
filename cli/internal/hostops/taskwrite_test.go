@@ -9,6 +9,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -180,14 +181,14 @@ func TestHostSetAfter(t *testing.T) {
 	f.Script("glab issue view 7 -F json",
 		`{"web_url":"https://gitlab.example.com/g/r/-/issues/7","description":"do it\n\nAfter: FT-4\n"}`)
 
-	if err := hostops.NewHost("gh", "").SetAfter(t.Context(), "7", "FT-4"); err != nil ||
+	if was, err := hostops.NewHost("gh", "").SetAfter(t.Context(), "7", "FT-4"); err != nil || was != "" ||
 		!f.Called("gh issue edit 7 --body") {
-		t.Errorf("gh SetAfter: %v", err)
+		t.Errorf("gh SetAfter: %q, %v", was, err)
 	}
 
-	if err := hostops.NewHost("glab", "").SetAfter(t.Context(), "7", "FT-4"); err != nil ||
+	if was, err := hostops.NewHost("glab", "").SetAfter(t.Context(), "7", "FT-4"); err != nil || was != "FT-4" ||
 		f.Called("glab issue update 7") {
-		t.Errorf("glab SetAfter rewrote a body that already says so: %v", err)
+		t.Errorf("glab SetAfter rewrote a body that already says so: %q, %v", was, err)
 	}
 }
 
@@ -300,5 +301,129 @@ func TestHostUpdateNotPlanned(t *testing.T) {
 	err = hostops.NewHost("glab", "").Update(t.Context(), io.Discard, "7", hostops.Props{Status: "not planned"}, nil)
 	if err != nil || !f.Called("glab issue close 7") {
 		t.Errorf("glab: %v, calls %v", err, f.Calls)
+	}
+}
+
+// A GitLab issue takes the milestone and four of its --set keys in the one
+// update. A key it does not know is dropped with a warning, and so is the
+// epic, which glab's update has no flag for.
+func TestHostUpdateGitLabFields(t *testing.T) {
+	f := testkit.NewFakes(t)
+
+	f.Script("glab issue view 7 -F json", `{"iid":7,"web_url":"https://gitlab.example.com/g/r/-/issues/7"}`)
+	f.Script("glab issue update 7 --assignee ann --milestone v2 --due-date 2027-01-15 --estimate 1w 2d --public", "")
+
+	var warn bytes.Buffer
+
+	err := hostops.NewHost("glab", "").Update(t.Context(), &warn, "7", hostops.Props{
+		Assignee: "ann", Milestone: "v2",
+		Set: []string{"due_date=2027-01-15", "estimate=1w 2d", "confidential=false", "epic=42", "Sprint=7"},
+	}, nil)
+	if err != nil || !f.Called("glab issue update 7 --assignee ann --milestone v2") {
+		t.Fatalf("update = %v, calls %q", err, f.Calls)
+	}
+
+	for _, want := range []string{
+		"glab's issue update has no field for --set epic=42",
+		"a GitLab issue has no field for --set Sprint=7",
+	} {
+		if !strings.Contains(warn.String(), want+", so it was dropped; the task was still updated") {
+			t.Errorf("warn = %q, want %q", warn.String(), want)
+		}
+	}
+
+	if strings.Count(warn.String(), "\n") != 2 {
+		t.Errorf("warn = %q, want two drops alone", warn.String())
+	}
+}
+
+// A value no glab flag would take is refused before any call: glab would
+// create or half-update the issue before GitLab refused some of them.
+func TestHostFieldsRefuseABadValue(t *testing.T) {
+	f := testkit.NewFakes(t)
+
+	for _, kv := range []string{
+		"weight=heavy", "weight=-1", "weight=", "due_date=tomorrow", "estimate=banana", "estimate=3",
+		"epic=0", "epic=big", "confidential=yes",
+	} {
+		err := hostops.NewHost("glab", "").Update(t.Context(), io.Discard, "7", hostops.Props{Set: []string{kv}}, nil)
+		if err == nil || !strings.Contains(err.Error(), "--set "+kv) {
+			t.Errorf("%s: err = %v, want a refusal naming it", kv, err)
+		}
+	}
+
+	if f.Called("glab") {
+		t.Errorf("glab was called for refused input: %q", f.Calls)
+	}
+
+	// GitHub maps none of the keys, so the same pair is a drop there
+	var warn bytes.Buffer
+	if err := hostops.NewHost("gh", "").
+		Update(t.Context(), &warn, "7", hostops.Props{Set: []string{"weight=heavy"}}, nil); err != nil ||
+		!strings.Contains(warn.String(), "a GitHub issue has no field for --set weight=heavy") {
+		t.Errorf("gh: %v, warn %q", err, warn.String())
+	}
+}
+
+// GitLab stores no weight on a tier without one and says nothing, so the
+// issue is read back and the drop is warned about. A weight that took, and
+// a weight of 0, warn about nothing.
+func TestHostUpdateWarnsAboutAWeightTheTierDropped(t *testing.T) {
+	f := testkit.NewFakes(t)
+
+	f.Script("glab issue update 7 --weight 3", "")
+	f.Script("glab issue update 7 --weight 0", "")
+
+	for _, tc := range []struct {
+		set, read string
+		warns     bool
+	}{
+		{"weight=3", `{"iid":7,"weight":0}`, true},
+		{"weight=3", `{"iid":7,"weight":3}`, false},
+		{"weight=0", `{"iid":7,"weight":0}`, false},
+	} {
+		f.Script("glab issue view 7 -F json", tc.read)
+
+		var warn bytes.Buffer
+
+		err := hostops.NewHost("glab", "").Update(t.Context(), &warn, "7", hostops.Props{Set: []string{tc.set}}, nil)
+
+		want := "this GitLab project's tier has no field for --set " + tc.set +
+			", so it was dropped; the task was still updated"
+		if err != nil || strings.Contains(warn.String(), want) != tc.warns || (!tc.warns && warn.Len() > 0) {
+			t.Errorf("%s read as %s: err %v, warn %q", tc.set, tc.read, err, warn.String())
+		}
+	}
+}
+
+// A read back that fails says so: the weight was sent, and whether the tier
+// stored it is unknown.
+func TestHostUpdateWarnsWhenTheReadBackFails(t *testing.T) {
+	f := testkit.NewFakes(t)
+
+	f.Script("glab issue update 7 --weight 3", "")
+	f.Answers["glab issue view 7 -F json"] = []shell.Result{
+		{Stdout: `{"iid":7}`}, {Code: 1, Stderr: "502 Bad Gateway"},
+	}
+
+	var warn bytes.Buffer
+
+	err := hostops.NewHost("glab", "").Update(t.Context(), &warn, "7", hostops.Props{Set: []string{"weight=3"}}, nil)
+	if err != nil || !strings.Contains(warn.String(), "--set weight=3 was sent, but reading the issue back failed") {
+		t.Errorf("update = %v, warn %q", err, warn.String())
+	}
+}
+
+// A status alone still reads nothing on GitLab, and so does a status beside
+// properties that were all dropped.
+func TestHostUpdateStatusAloneReadsNothingOnGitLab(t *testing.T) {
+	f := testkit.NewFakes(t)
+
+	f.Script("glab issue close 7", "")
+
+	err := hostops.NewHost("glab", "").Update(t.Context(), io.Discard, "7",
+		hostops.Props{Status: "closed", Set: []string{"Sprint=7", "epic=42"}}, nil)
+	if err != nil || f.Called("glab issue view") || f.Called("glab issue update") {
+		t.Errorf("update = %v, calls %q; want the close alone", err, f.Calls)
 	}
 }

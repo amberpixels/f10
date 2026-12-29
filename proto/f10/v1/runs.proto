@@ -210,6 +210,25 @@ message GetRunStatusResponse {
   bytes view = 2;
   // printed carries the warnings the read wrote to stderr.
   Printed printed = 3;
+  // subtasks is a parent's subtasks, in the tracker's order, when task names
+  // a parent with no run of its own. runs is then empty, because a subtask's
+  // row is no run of the parent.
+  repeated Subtask subtasks = 4;
+}
+
+// A Subtask is one of a parent's subtasks and where it stands.
+message Subtask {
+  string id = 1;
+  string title = 2;
+  // url is the task's address in the tracker.
+  string url = 3;
+  // stage is where the task stands, in f10 status's words, and step what it
+  // is at within the stage. step is empty where the stage says it all.
+  string stage = 4;
+  string step = 5;
+  // pr is the address of the task's PR or MR, empty with none.
+  string pr = 6;
+  string pr_state = 7;
 }
 
 // StartMode is what the started agent is prompted to do.
