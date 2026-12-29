@@ -39,7 +39,7 @@ const UNNAMED = ["agent", "merged", "focus"];
 /** What text has to reach on its ground. */
 const READABLE = 4.5;
 
-/** Counts each time the theme's colours were put on the page, so a reader of the drawn colours knows to read again. */
+/** Goes up each time the page's colours change, so whoever read them from the page reads them again. */
 export const drawn = signal(0);
 
 /** The places a project's font goes, each a custom property the stylesheet reads. */

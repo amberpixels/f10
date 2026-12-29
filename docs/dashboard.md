@@ -106,7 +106,8 @@ A token a scheme does not set keeps the built-in colour, unless that would not r
 
 - An `accent` with no `accent-text` gets white or the built-in dark text, whichever reads better.
 - A scheme that sets `bg`, `surface` or `text` gets a `stripe`, a `raised`, a `line` and a `line-strong` mixed from its own `text` and `surface`.
-  Its `muted`, `agent`, `ok`, `warn`, `bad`, `merged` and `focus` keep the built-in colour where it reads on that ground, and are mixed with `text` where it does not.
+- In such a scheme, `muted`, `agent`, `ok`, `warn`, `bad`, `merged` and `focus` keep the built-in colour where it reads on that ground.
+  Where it does not, they are mixed with the scheme's `text`.
 
 A font is one file per role.
 A variable font covers every weight, and a single-weight file gets a bold the browser draws.
