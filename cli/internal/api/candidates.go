@@ -71,6 +71,13 @@ func (src daySources) poolOf(d day.Day, rows map[string]lookaround.Row, facts ma
 			continue
 		}
 
+		// a bundle's member is no candidate: its lead stands for it
+		if row.In != "" {
+			in.Out = append(in.Out, row.Task.ID)
+
+			continue
+		}
+
 		mine, taken := whose(row)
 		pr := row.Where.PR
 

@@ -137,6 +137,20 @@ func Render(w io.Writer, d *f10v1.Day) {
 		}
 
 		detail("merged parts", partsText(t.GetProgress()))
+
+		// a bundle opens to its members, each with its own step and sign-off
+		if members := t.GetMembers(); len(members) > 1 {
+			detail("bundle", MembersSummary(members))
+
+			for _, m := range members {
+				line := "      " + Named(m.GetTask())
+				if rest := nonEmpty(m.GetProgress().GetStep(), SignOffText(m.GetSignOff())); len(rest) > 0 {
+					line += "  " + strings.Join(rest, ", ")
+				}
+
+				fmt.Fprintln(w, line)
+			}
+		}
 		detail("window", WindowText(t.GetWindow()))
 
 		// a note about a fact that no longer holds is not printed as true
@@ -186,6 +200,53 @@ func Render(w io.Writer, d *f10v1.Day) {
 			fmt.Fprintf(w, "%s: %s\n", g.GetName(), g.GetReason())
 		}
 	}
+}
+
+// SignOffText is a member's sign-off in a few words, "" for a task nobody
+// has to accept.
+func SignOffText(s *f10v1.SignOff) string {
+	switch {
+	case s.GetWho() == "":
+		return ""
+	case s.GetGiven():
+		return "accepted by " + s.GetWho()
+	default:
+		return "waits for " + s.GetWho()
+	}
+}
+
+// MembersSummary counts a bundle's tasks and where their sign-offs stand,
+// such as "11 tasks: 9 accepted, 2 waiting". A bundle nobody has to accept
+// anything of is its count alone.
+func MembersSummary(members []*f10v1.BundleMember) string {
+	accepted, waiting := 0, 0
+
+	for _, m := range members {
+		switch s := m.GetSignOff(); {
+		case s.GetWho() == "":
+		case s.GetGiven():
+			accepted++
+		default:
+			waiting++
+		}
+	}
+
+	out := lookaround.Plural(len(members), "task")
+
+	var parts []string
+	if accepted > 0 {
+		parts = append(parts, strconv.Itoa(accepted)+" accepted")
+	}
+
+	if waiting > 0 {
+		parts = append(parts, strconv.Itoa(waiting)+" waiting")
+	}
+
+	if len(parts) > 0 {
+		out += ": " + strings.Join(parts, ", ")
+	}
+
+	return out
 }
 
 func nonEmpty(ss ...string) []string {

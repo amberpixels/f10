@@ -17,15 +17,32 @@ import (
 // board needs beyond the list. It asks a query per batch of requests, and
 // makes a call per request only for a GitLab check reviewer's jobs. The list
 // failing fails the source. A failed read on a request, or on the branch
-// listing, is a note.
-func collectHost(ctx context.Context, in Inputs) ([]PR, []string, error) {
+// listing, is a note. def is the default branch where the checkout said, and
+// the host is asked for it otherwise; the name comes back with the requests.
+func collectHost(ctx context.Context, in Inputs, def string) ([]PR, string, []string, error) {
 	var (
 		pulls     []forge.PR
 		branches  map[string]bool
 		err, bErr error
 		lists, wg sync.WaitGroup
 		extra     = hostExtra{commits: map[int][]forge.PRCommit{}, text: map[int]PR{}}
+		into      []forge.PR
+		capped    bool
+		intoErr   error
 	)
+
+	// the requests merged into other branches, of any age: a bundle gathers
+	// for weeks, and the lists below reach back only to the window
+	lists.Go(func() {
+		if def == "" {
+			// no checkout said, so the host does; a failed read absorbs nothing
+			def, _ = in.Host.DefaultBranchName(ctx)
+		}
+
+		if def != "" {
+			into, capped, intoErr = in.Host.MergedInto(ctx, def, nil)
+		}
+	})
 
 	// the branches are asked for beside the lists, and dropped when nothing
 	// merged. What is read per request starts as soon as a list names its
@@ -38,10 +55,26 @@ func collectHost(ctx context.Context, in Inputs) ([]PR, []string, error) {
 	wg.Wait()
 
 	if err != nil {
-		return nil, nil, err
+		return nil, "", nil, err
 	}
 
 	var notes []string
+
+	switch {
+	case intoErr != nil:
+		notes = append(notes, fmt.Sprintf("requests merged into other branches not read: %v", intoErr))
+	case capped:
+		notes = append(notes, fmt.Sprintf(
+			"requests merged into other branches: the newest %d read, older ones may be missing",
+			forge.MergedIntoLimit,
+		))
+	}
+
+	for _, p := range into {
+		if !slices.ContainsFunc(pulls, func(have forge.PR) bool { return have.Number == p.Number }) {
+			pulls = append(pulls, p)
+		}
+	}
 
 	if !slices.ContainsFunc(pulls, func(p forge.PR) bool { return p.Status == forge.Merged && p.Head != "" }) {
 		branches = nil
@@ -83,7 +116,7 @@ func collectHost(ctx context.Context, in Inputs) ([]PR, []string, error) {
 
 	notes = append(notes, failedNotes(in, unread, extra.commitErrs, "commits not read")...)
 
-	return out, append(notes, failedNotes(in, extra.open, extra.reviewErrs, "remote review not read")...), nil
+	return out, def, append(notes, failedNotes(in, extra.open, extra.reviewErrs, "remote review not read")...), nil
 }
 
 // hostExtra is what the host source reads per request, gathered while the

@@ -54,6 +54,8 @@ func (in *DriveInput) Report(runs []*DriveRun, notes []string) error {
 			rows = append(rows, render.Fact{Label: shown, Value: "waiting for the " + who + " turn to end"})
 		case r.active() && r.Phase == atWaiting && r.checks != nil:
 			rows = append(rows, render.Fact{Label: shown, Value: "waiting on checks"})
+		case r.active() && r.Phase == atWaiting && r.signWait != nil:
+			rows = append(rows, render.Fact{Label: shown, Value: r.signWait.note})
 		case r.active() && r.Phase == atWaiting:
 			rows = append(rows, render.Fact{Label: shown, Value: "waiting for " + in.id(r.Base.Task.Ref.ID)})
 		case r.active() && r.Skill == "ci":

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/prtext"
@@ -18,6 +19,9 @@ type Facts struct {
 	Prefix  string // the task id prefix, for reading ids off branches and titles
 	Tasks   []Task
 	PRs     []PR
+	// Default is the default branch's name, "" where nothing said. A
+	// request merged into any other branch may be absorbed, not landed
+	Default string
 	Local   *Local // nil when the local collector was skipped or failed
 	// Pool is the tracker's open tasks beyond the list: the backlog the
 	// candidates are drawn from. No row is derived from it. PoolRead says
@@ -77,6 +81,12 @@ type PR struct {
 	// Behind counts the commits past the description. It is 0 where the
 	// clone could not count them, since only a count holds a merge
 	Behind int `json:"behind,omitempty"`
+	// Absorbed marks a request merged into a branch that has not landed:
+	// its work ships with that branch's request (bundle.Bases)
+	Absorbed bool `json:"absorbed,omitempty"`
+	// Nested marks one merged into another task's branch, landed or not:
+	// the request that lands that branch is the part, never this one
+	Nested bool `json:"nested,omitempty"`
 }
 
 // NewPR is a request with its state block parsed from its body, so the
@@ -123,7 +133,10 @@ type Local struct {
 	Series map[string][]SeriesPart
 	// Delivered is the parents a batch or the watcher left open once their last subtask
 	// finished (parent_delivered)
-	Delivered  map[string]bool
+	Delivered map[string]bool
+	// SignOffs is who has to accept each task and whether they did, by
+	// bundle.Key
+	SignOffs   map[string]bundle.SignOff
 	Workspaces map[string]Workspace // worktree path to the Herdr workspace on it
 }
 

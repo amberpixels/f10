@@ -198,6 +198,10 @@ message DayTask {
   // settle is the command RunService.Forward sends the task's agent to
   // settle what holds it, empty where an agent has nothing to settle.
   string settle = 21;
+  // members are the tasks the task's request delivers when it is a
+  // bundle, the lead first; empty for a task shipped alone. The Day names
+  // a bundle once, by its lead.
+  repeated BundleMember members = 22;
 }
 
 // DayCarried is where a carried task came from and how ready it was then.

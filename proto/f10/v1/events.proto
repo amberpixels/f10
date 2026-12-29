@@ -130,6 +130,7 @@ message Event {
     RequestChanged request_changed = 42;
     TaskStatusChanged task_status_changed = 43;
     CandidateMarked candidate_marked = 44;
+    TaskSignoff task_signoff = 45;
   }
 }
 
@@ -627,4 +628,19 @@ message CandidateMarked {
   string priority = 3;
   string status = 4;
   string rule = 5;
+}
+
+// TaskSignoff is ledger kind task_signoff: one change to who has to accept
+// a task's work, or to whether they did. The last row of each sort wins,
+// and a changed person leaves the sign-off owed again.
+message TaskSignoff {
+  string task = 1;
+  oneof change {
+    // needs names the person; empty says nobody has to accept the task.
+    string needs = 2;
+    // given false withdraws an acceptance.
+    bool given = 3;
+  }
+  // by is who recorded the row.
+  string by = 4;
 }

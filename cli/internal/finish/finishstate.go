@@ -70,6 +70,19 @@ type finishFacts struct {
 	// head. textErr is a read that failed, which never refuses
 	text    prtext.Described
 	textErr error
+
+	// the bundle as the host knows it: the task with the members merged
+	// into its branch, each one's own request, and what the sync noted
+	task     ref.Ref
+	members  map[string]forge.PR
+	added    []string
+	syncNote string
+	// absorbed is the branch that ships a task whose own request merged
+	// into it, "" for work that landed; absorbedErr is the read that failed
+	absorbed    string
+	absorbedErr error
+	// owed are the sign-offs a landing would still wait for
+	owed []OwedSignOff
 }
 
 // gatherFacts reads the task's state without changing anything. The goneError
@@ -151,6 +164,23 @@ func gatherFacts(ctx context.Context, in FinishInput) (finishFacts, error) {
 		}
 	}
 
+	f.task = in.Task
+
+	if !f.unpushed && f.pushErr == nil && in.Flags.WontDo == "" && !in.Flags.LeaveOpen {
+		switch {
+		case f.pull.Status == forge.Merged && f.pull.Base != "" && f.pull.Base != f.def:
+			f.absorbed, f.absorbedErr = absorbedInto(ctx, in.Host, in.Main, f.def, f.pull)
+		case f.pull.Status == forge.Open || f.pull.Status == forge.Merged:
+			f.task, f.members, f.added, f.syncNote = syncBundle(ctx, in, f.def, name)
+		}
+	}
+
+	// a merge is what a sign-off holds: work already merged has nothing to wait for
+	if !in.Flags.IgnoreSignOffs && in.Flags.WontDo == "" && !in.Flags.LeaveOpen && f.spike == "" &&
+		(f.unpushed && f.pushErr == nil || f.pull.Status == forge.Open) {
+		f.owed = owedSignOffs(ctx, in.Main, f.task.Members())
+	}
+
 	// read only where it decides: work of the task's own not landed yet
 	if (f.unpushed && f.spike == "" && !f.empty && f.landedAt == "" && f.baseErr == nil) ||
 		(!f.unpushed && f.pushErr == nil && f.pull.Status == forge.Open && !in.Flags.LeaveOpen) {
@@ -229,6 +259,7 @@ func classify(f finishFacts, in FinishInput) (finishDecision, []error, error) {
 	d := finishDecision{
 		name: f.name, path: f.path, place: inWorktree, def: f.def, pull: f.pull, spike: f.spike,
 		ws: f.ws, mainWS: f.mainWS, self: f.self, own: f.own, landedAt: f.landedAt, others: f.others,
+		task: f.task, members: f.members, added: f.added, syncNote: f.syncNote, absorbed: f.absorbed,
 	}
 	if f.onMain {
 		d.place = inMainCheckout
@@ -279,10 +310,19 @@ func classify(f finishFacts, in FinishInput) (finishDecision, []error, error) {
 		return d, nil, err
 	}
 
+	if f.absorbedErr != nil {
+		return d, nil, fmt.Errorf("telling whether %s, which %s merged into, has landed: %w",
+			f.pull.Base, f.pull.URL, f.absorbedErr)
+	}
+
 	// only a landing is refused: a merged PR's cleanup, a --local finish and
 	// a won't-do merge nothing
 	if in.NoLanding != nil && d.wouldLand() {
 		return d, nil, in.NoLanding
+	}
+
+	if len(f.owed) > 0 && d.wouldLand() {
+		return d, nil, SignOffError{Task: in.Task.ID, Owed: f.owed}
 	}
 
 	// before anything leaves the machine: a block refuses with nothing changed

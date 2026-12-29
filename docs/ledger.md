@@ -118,6 +118,10 @@ A row is written once per change, never once per read, so a request that stands 
   `checks` is the head's rollup of every check, and only the poller writes it and `draft`.
   A watch pass counts the required checks alone and does not read the draft mark, so it writes neither.
 - `task_status_changed` is a task in another status than was last known.
+- `task_signoff` is one change to who has to accept a task's work, or to whether they did.
+  `needs` names the person, and an empty one says nobody has to. `given` records the acceptance, and false withdraws it.
+  The last row of each sort wins, and naming another person leaves the sign-off owed again.
+  `f10 bundle signoff`, the Day's card and the task's page write it.
   `status` is the status now and `was` the one before, empty for a task first seen.
   Where the tracker cannot say what changed, a task that left its list of open tasks is recorded as `closed` only when the tracker states that it is closed. Leaving the list is no proof, because the list is its first page.
 - `candidate_marked` is a person's word that a task is not a candidate for the Day, or is one again, with the source `observed`.
@@ -137,6 +141,7 @@ A row is written once per change, never once per read, so a request that stands 
   `f10 standup` reads `day_task_moved` and `day_task_landed` for the tasks put off and not landed since.
 - The pool of candidates reads `candidate_marked`, the newest row for each task, whatever its age.
 - The saved board reads `request_changed` and `task_status_changed`.
+- The board and `f10 finish` read `task_signoff`, whatever its age: a sign-off stands until someone changes it.
   The rows recorded after the board's file was read are laid over that file.
   So `f10 day`, a task card and the web client's home show a recorded change with no call to the host.
 - The API's `WatchEvents` streams every row in insertion order.

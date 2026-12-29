@@ -29,7 +29,7 @@ export function matches(r: Row, query: string): boolean {
   return hay.some((s) => s?.toLowerCase().includes(q));
 }
 
-/** An Entry is one line of the home: the rows that share a request, or one row with none. */
+/** An Entry is one line of the home: the rows that ship together, or one row shipped alone. */
 export type Entry = { lead: Row; riders: Row[]; mine: boolean; done: boolean };
 
 /** rowsOf is an entry's rows, its lead first. */
@@ -43,26 +43,38 @@ function leads(r: Row): boolean {
 }
 
 /**
- * entries joins the rows that share a request, so a bundle is one line that
+ * bundleKey is what joins a row to the rows it ships with: its bundle's
+ * lead where the board names one, which also holds a member whose own
+ * request merged into the bundle's branch, else the request it shares.
+ */
+function bundleKey(r: Row): string {
+  const lead = r.in || (r.bundle ? r.key : "");
+  if (lead) return `task:${lead.toUpperCase()}`;
+  const n = r.where?.pr?.number ?? 0;
+  return n ? `request:${n}` : "";
+}
+
+/**
+ * entries joins the rows that ship together, so a bundle is one line that
  * names its tasks, in the place of its first row. The stage and the next
  * move shown are its lead's. It is the user's when any of its rows is.
  */
 export function entries(rows: Row[]): Entry[] {
   const groups: Row[][] = [];
-  const by = new Map<number, Row[]>();
+  const by = new Map<string, Row[]>();
   for (const r of rows) {
-    const n = r.where?.pr?.number ?? 0;
-    const group = n ? by.get(n) : undefined;
+    const k = bundleKey(r);
+    const group = k ? by.get(k) : undefined;
     if (group) {
       group.push(r);
       continue;
     }
     const own = [r];
-    if (n) by.set(n, own);
+    if (k) by.set(k, own);
     groups.push(own);
   }
   return groups.map((all) => {
-    const lead = all.find(leads) ?? all[0];
+    const lead = all.find((r) => r.bundle) ?? all.find(leads) ?? all[0];
     return { lead, riders: all.filter((r) => r !== lead), mine: all.some((r) => r.mine), done: lead.stage === "done" };
   });
 }

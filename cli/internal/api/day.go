@@ -698,6 +698,20 @@ func edit(src daySources, in *f10v1.DayEdited) (string, error) {
 	}
 
 	d := log.Day(date)
+
+	// the page names a bundle by its lead, and the ledger holds the member
+	// that stands for it: the change goes to that entry
+	stand := standIn(d, src.rows())
+	if e.GetTask() != "" {
+		e.Task = stand(e.GetTask())
+	}
+
+	if o := e.GetOrder(); o != nil {
+		for i, id := range o.GetTasks() {
+			o.Tasks[i] = stand(id)
+		}
+	}
+
 	inDay := func() error {
 		if !slices.ContainsFunc(d.Tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, e.GetTask()) }) {
 			return invalid("task " + strconv.Quote(e.GetTask()) + " is not in the Day of " + date)
@@ -805,8 +819,9 @@ func move(src daySources, m *f10v1.MoveTaskRequest) (string, string, error) {
 	}
 
 	d := log.Day(date)
+	named := standIn(d, src.rows())(m.GetTask())
 
-	at := slices.IndexFunc(d.Tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, m.GetTask()) })
+	at := slices.IndexFunc(d.Tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, named) })
 	if at < 0 {
 		return "", "", invalid("task " + strconv.Quote(m.GetTask()) + " is not in the Day of " + date)
 	}
@@ -929,8 +944,21 @@ func (src daySources) pending() ([]day.Pending, error) {
 	for i := range pending {
 		p := &pending[i]
 
+		row := rows[strings.ToUpper(p.Task)]
+
+		// a member lands with its bundle's request, never with its own one
+		// merged into the bundle's branch
+		if row.In != "" {
+			p.PR = 0
+			if pr := rows[strings.ToUpper(row.In)].Where.PR; pr != nil {
+				p.PR = pr.Number
+			}
+
+			continue
+		}
+
 		// a task proposed with no request takes the one the board found since
-		if pr := rows[strings.ToUpper(p.Task)].Where.PR; p.PR == 0 && pr != nil {
+		if pr := row.Where.PR; p.PR == 0 && pr != nil {
 			p.PR = pr.Number
 		}
 	}
@@ -1019,6 +1047,11 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 	d := log.Day(date)
 	rows := src.rows()
 
+	// a past Day reads as it stood, so only today's and later ones fold
+	if date >= src.today() {
+		foldBundles(&d, rows)
+	}
+
 	// what the poller last read: a copy, since a read may be running meanwhile
 	check := s.poll().StatusOf(src.key)
 
@@ -1044,6 +1077,12 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 
 		for _, a := range t.After {
 			want(a)
+		}
+
+		if b := rows[strings.ToUpper(t.ID)].Bundle; b != nil {
+			for _, m := range b.Members {
+				want(m.Key)
+			}
 		}
 	}
 
@@ -1143,6 +1182,8 @@ func dayTask(
 	}
 
 	out.Progress = progressOf(row, runs, src.place.Project, src.checkout)
+	out.Members = bundleOf(row, src.place.Project, func(m lookaround.Member) *f10v1.TaskRef { return ref(m.Key) }).
+		GetMembers()
 
 	// a request opened after the one the Day recorded as merged is a later
 	// part: the task is planned again, on its new request
@@ -1175,7 +1216,13 @@ func dayTask(
 	case t.State == day.Finished:
 		out.State = f10v1.DayTaskState_DAY_TASK_STATE_FINISHED
 		// a row whose request is still open is older than the merge
-		out.Progress = landedProgress(out.GetProgress(), row.Where.PR == nil || row.Where.PR.State != forge.Open)
+		current := row.Where.PR == nil || row.Where.PR.State != forge.Open
+		out.Progress = landedProgress(out.GetProgress(), current)
+
+		// the bundle's merge is every member's
+		for _, m := range out.GetMembers() {
+			m.Progress = landedProgress(m.GetProgress(), current)
+		}
 	case t.State == day.Closed:
 		out.State = f10v1.DayTaskState_DAY_TASK_STATE_CLOSED
 	}
@@ -1322,4 +1369,101 @@ func settleOf(ed edition.Edition, row lookaround.Row, p *f10v1.Progress) string 
 	}
 
 	return ""
+}
+
+// foldBundles makes each bundle one task of the Day, named by its lead,
+// since one request lands every member. The lead's own entry stands for
+// the bundle where the Day names it, else the first member's does, with its
+// note, window and after. The ledger keeps naming the members, so nothing
+// is rewritten: a task proposed alone can join a bundle a day later.
+func foldBundles(d *day.Day, rows map[string]lookaround.Row) {
+	leadOf := func(id string) (string, bool) {
+		row, ok := rows[strings.ToUpper(id)]
+		if !ok || row.In == "" {
+			return id, false
+		}
+
+		if lead, ok := rows[strings.ToUpper(row.In)]; ok {
+			return lead.Key, true
+		}
+
+		return row.In, true
+	}
+
+	named := map[string]bool{}
+	for _, t := range d.Tasks {
+		named[strings.ToUpper(t.ID)] = true
+	}
+
+	seen := map[string]bool{}
+	tasks := d.Tasks[:0:0]
+
+	for _, t := range d.Tasks {
+		lead, member := leadOf(t.ID)
+		k := strings.ToUpper(lead)
+
+		if member {
+			if named[k] || seen[k] {
+				continue
+			}
+
+			seen[k] = true
+			t.ID, t.PR = lead, 0
+
+			// its own request merging into the branch landed nothing: the
+			// bundle's request does
+			if pr := rows[k].Where.PR; pr != nil && pr.State == forge.Open {
+				t.State, t.LandedAt = day.Planned, time.Time{}
+			}
+		}
+
+		tasks = append(tasks, t)
+	}
+
+	for i := range tasks {
+		var after []string
+
+		for _, a := range tasks[i].After {
+			lead, _ := leadOf(a)
+
+			// a member's own bundle is not something it waits for
+			if strings.EqualFold(lead, tasks[i].ID) ||
+				slices.ContainsFunc(after, func(have string) bool { return strings.EqualFold(have, lead) }) {
+				continue
+			}
+
+			after = append(after, lead)
+		}
+
+		tasks[i].After = after
+	}
+
+	d.Tasks = tasks
+}
+
+// standIn answers the id of the Day's entry that stands for a task: the
+// task's own, else, for a bundle's lead the Day names only through its
+// members, the first of those members. Any other id comes back as given.
+func standIn(d day.Day, rows map[string]lookaround.Row) func(string) string {
+	return func(id string) string {
+		in := func(want string) bool {
+			return slices.ContainsFunc(d.Tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, want) })
+		}
+
+		b := rows[strings.ToUpper(id)].Bundle
+		if in(id) || b == nil {
+			return id
+		}
+
+		for _, t := range d.Tasks {
+			if slices.ContainsFunc(
+				b.Members,
+				func(m lookaround.Member) bool { return strings.EqualFold(m.Key, t.ID) },
+			) {
+				return t.ID
+			}
+		}
+
+		return id
+	}
 }

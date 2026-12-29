@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -17,6 +18,8 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/boardsnap"
+	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/candidates"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
@@ -224,6 +227,7 @@ func SavedPoolOf(ctx context.Context, project, main string, people []lookaround.
 // change, because a recorded merge is later than the file.
 func overlaid(ctx context.Context, project string, snap boardsnap.Snapshot) (lookaround.Facts, time.Time) {
 	f := snap.Facts
+	liveBundles(ctx, project, &f)
 	hostAt, trackerAt := snap.ReadAt[lookaround.SourceHost], snap.ReadAt[lookaround.SourceTracker]
 
 	since := hostAt
@@ -256,6 +260,50 @@ func overlaid(ctx context.Context, project string, snap boardsnap.Snapshot) (loo
 	}
 
 	return f, snap.At
+}
+
+// liveBundles lays what a person changed since the snapshot over its local
+// facts: who has to accept each task and whether they did, from the ledger,
+// and each branch's bundle, from its record. Neither waits for a full read,
+// because a tick on a card must show on the next read of the page.
+func liveBundles(ctx context.Context, project string, f *lookaround.Facts) {
+	if f.Local == nil || project == "" {
+		return
+	}
+
+	// a copy: the snapshot may be shared with another reader
+	local := *f.Local
+	f.Local = &local
+
+	if s, err := bundle.ReadSignOffs(ctx, ledger.Path(ctx), project); err == nil {
+		local.SignOffs = s
+	}
+
+	main := f.Project.Checkout
+	if main == "" {
+		return
+	}
+
+	records, err := branchmeta.LoadAll(ctx, main)
+	if err != nil {
+		return
+	}
+
+	local.Branches = maps.Clone(local.Branches)
+
+	for _, r := range records {
+		b, ok := local.Branches[r.Branch]
+		if !ok {
+			continue
+		}
+
+		b.Riders = r.Riders
+		if r.Task != "" {
+			b.Task = r.Task
+		}
+
+		local.Branches[r.Branch] = b
+	}
 }
 
 // Mine marks the board's rows that are the user's own, by index: the user

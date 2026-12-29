@@ -38,7 +38,13 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
 
 1. Once it exits, print the command's report block in a fenced `yaml` block (the facts block) and any line beneath it, and stop.
    After a merge the lines end in the change's handoff, which is markdown: relay it verbatim beneath the block, outside the fence.
-2. **Exit 3, 7 or 9 is a question**, asked once.
+2. **Exit 10 is a sign-off somebody still owes**, and no question.
+   The message names each task and the person who has to accept it, and nothing has changed.
+   Print it and stop. The user records the acceptance with `f10 bundle signoff <task> --given`, or on the task's card, and runs finish again.
+   Pass `--ignore-signoffs` only when the user says to merge without it.
+3. **A task its own PR merged into another task's branch is not finished.**
+   Finish cleans up and its report says which task it now ships with. The tracker's task stays open until that task's PR merges, so say that and offer nothing more.
+4. **Exit 3, 7 or 9 is a question**, asked once.
    Finish asks only after every refusal has passed, so nothing has changed yet.
    Exit 3 is someone else's PR alone, and 7 the bundle's riders alone.
    Exit 9 is the own-workspace question, the parent question, a description behind the PR's head, or several choices at once, each numbered in the message.
@@ -59,12 +65,12 @@ A finish on a PR whose checks are still running waits up to 20 minutes, which is
    Any stop answer stops the run.
    Otherwise rerun the same command once with every answer appended (`--merge` or `--local`, `--close <the chosen ids, comma-separated>` or `--close none`, `--yes`, `--close-parent` or `--keep-parent`) and relay its report.
    With `--yes`, a workspace then closes, ending this session, and with no workspace the shell is left in a removed directory.
-3. **A task closed on the tracker** whose branch still holds its own commits is a refusal naming `--discard`.
+5. **A task closed on the tracker** whose branch still holds its own commits is a refusal naming `--discard`.
    Pass `--discard` only when the user asks to drop that work, never to get past the refusal on their behalf.
-4. A refusal that names `git rebase --onto` is the user's to run, so relay it.
+6. A refusal that names `git rebase --onto` is the user's to run, so relay it.
    It comes from a branch built on an earlier attempt's commits after that attempt landed.
    Never run `/f10:catchup` for it, because a catchup would merge the old commits back in.
-5. Every other refusal is final: print the message verbatim and stop.
+7. Every other refusal is final: print the message verbatim and stop.
    That includes red or still-running checks, whose message names the failed jobs.
 
 <!-- edition: include modes/binary.md -->

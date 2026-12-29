@@ -70,6 +70,8 @@ func NewFakes(t *testing.T) *Fakes {
 	f.Defaults = map[string]string{
 		GhChecks: NoChecks, GhStatuses: NoStatuses, GhFields: NoFields, GhFieldValues: NoFieldValues,
 		GhVersion: OldGh,
+		// no request merged into another branch until a test says so
+		GhMergedInto: "[]", GlabMergedInto: "[]",
 	}
 	// statuses read by an earlier test stay out of this one
 	hostops.ForgetStatuses()

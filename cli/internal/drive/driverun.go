@@ -14,6 +14,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -128,6 +129,9 @@ type driveDeps struct {
 	Started func(context.Context, ref.Ref) error // nil when tracker.status declares no started word
 	Landed  start.LandedLookup                   // nil with no host, which keeps a new branch's name as given
 	Finish  func(ctx context.Context, w io.Writer, req DriveFinish) error
+	// SignOffsOwed reads the sign-offs still owed among the tasks named;
+	// nil reads the ledger
+	SignOffsOwed func(ctx context.Context, tasks []string) []finish.OwedSignOff
 	// Checks reads the checks on branch's open request, with its url; ""
 	// for a branch with none open. nil when the host cannot be reached
 	Checks func(ctx context.Context, branch string) (forge.HeadChecks, string, error)
@@ -282,6 +286,8 @@ type DriveRun struct {
 	// noStall lets the hand-back's first prompt past the stall refusal
 	noStall bool
 	checks  *checksHold
+	// signWait holds finish until the sign-offs it names are given
+	signWait *signHold
 	// triaged is the red head and triage record a ci turn was last sent
 	// for, so a triage that leaves both as they were halts
 	triaged string
@@ -301,6 +307,13 @@ type checksHold struct {
 	sha    string
 	since  time.Time
 	answer string
+}
+
+// A signHold is a finish held on sign-offs: the tasks still to be accepted
+// and the line that names them with their people.
+type signHold struct {
+	tasks []string
+	note  string
 }
 
 func (r *DriveRun) opened() bool { return r.Phase != atPending && r.Phase != AtHeld }

@@ -192,6 +192,10 @@ Propose around it: a task the person moved first stays first in your reasoning, 
      No other teammate's task is in the rows, and the binary refuses one in a proposal.
      A row's `pr` is its request, with checks, mergeability and review counts.
      A row's `handoff` is the path of the file that says what the change leaves for whoever ships it.
+     A row with `members` is a bundle: one request that delivers several tasks, the row's own task leading.
+     Propose it once, by that task, because the Day draws a bundle as one task that opens to its members.
+     Each member carries its own step and, where somebody has to accept it, the person and whether they did (`sign_off`, `given`).
+     A bundle with a sign-off still owed waits for that person, so its note names the member and the person.
    - `day`: the standing Day for today.
      Its tasks with `carried` were put off from an earlier day, and carry the reason, the time window and how ready they were.
      `left_out` entries are tasks the person removed.

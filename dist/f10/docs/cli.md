@@ -158,6 +158,11 @@ f10 standup mark --since <time> [--at <time>]      # record a standup as reporte
 f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... [--group <name>]... [--all] [--detail] [--by person] [--json | --html] [--out <path>]   # what changed today (else the last working day); --state: where every task stands; one project or several
 f10 dashboard [-C <checkout>] [--link] [--today]   # open the project's home in the browser, signed in: its tasks, each opening a card with its plan, verdicts, findings, demo and PR; --today (or --day) opens at Today, the project's plan for the date, instead; --link prints the link and opens nothing
 f10 day [--date <date>] [--json] | inputs --json | propose <file | -> | add <task> [--must] | candidates [<query>] [--hidden] [--json] | hide <task> | unhide <task> | move <task> [--date <date>] [--to <date>] [--reason <text>] [--before <time> | --window <from>-<to>] [--zone <name>]   # the Day: the project's plan for a date, its open tasks ordered by what is closest to done, with the count of the finished ones, what was put off and the candidates to add, each task with its bar on a line of its own, such as `[■■■■□□] Reviewed · review 2 · ana: settle 1 open finding` (a blocked step is `▣`, and the line says `blocked:`), and its merged parts under it; inputs: what a proposal is made from, your own rows and the ones you took over, each with its step, mover, move, part and holds; add: put a task in today's Day as your own choice; candidates: the tasks that could join the Day, each with why it is there; hide and unhide: mark a task as not a candidate, or bring it back; propose: save a proposal, keeping what a person changed; move: put a task off to the next working day, or to a later date
+f10 bundle [--of <task>]   # the tasks one request delivers, a line each: its id, how far it is by itself, who has to accept it and its title; --of names the bundle by its lead or any member, else it is the bundle of the branch checked out here
+f10 bundle add <task> [--of <task>]   # record a task as shipping with the bundle: run by the agent that brings its work into the branch, or by a person
+f10 bundle remove <task> [--of <task>]   # take a task out of the bundle; the lead stays, and so does a task whose own request merged into the branch
+f10 bundle sync [--of <task>]   # add the tasks of the requests merged into the bundle's branch, read from the host
+f10 bundle signoff <task> --by <person> | --none | --given | --withdraw   # say who has to accept a task, that nobody has to, that they accepted it, or that the acceptance is taken back
 f10 atlas [-C <checkout>]... [--group <name>]... [--all] [--json] [--out <path>]   # your public projects: what ~/.f10/atlas.md declares and what their git history says
 f10 stats [--since 30d] [<id>]   # active minutes per task by step group, with size and density; a median row; an id adds its steps
 f10 history <path>... [--since 180d] [--task <id>] [--json]   # what the tasks that touched these files went through, in at most 15 lines
@@ -174,7 +179,7 @@ f10 resume [<id>] [--answer [<id>=]<text>] [--every 30s] [--parallel <n>] [--flo
 f10 stop <id>   # stop the batch holding the task, running or stopped; nothing more is prompted
 f10 forward <id>[-suffix] <text...>   # hand a command or a steering note to the agent working on the task
 f10 inbox [list [--json] [--all] | answer <task> [N=VALUE ...]] [--all]  # the questions driven agents wait on in this project; bare walks them in a terminal
-f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep | --discard] [--ignore-checks] [--ignore-text] [--close <ids|all|none>] [--close-parent | --keep-parent]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes; the last open subtask offers to close its parent
+f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep | --discard] [--ignore-checks] [--ignore-text] [--ignore-signoffs] [--close <ids|all|none>] [--close-parent | --keep-parent]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes; the last open subtask offers to close its parent
 f10 finish --wont-do [duplicate | superseded] [<id>] [<other-id>]   # close the task without landing it: its open PR closes with a comment naming the reason, the task closes on the tracker (Not planned on GitHub), the plan is archived saying why, and the worktree, branch and workspace go; duplicate and superseded take the other task's id last
 f10 lore add <kind> --change <id> [--anchor path:line[-end][@commit][#symbol]]... [--supersedes <id>] [kind flags] [-m <text> | -F <file> | stdin]   # write one lore entry, print its id
 f10 lore change [<task-id>]         # the change the task's current PR writes to: <id>, or <id>.<n> for its n-th PR
@@ -727,6 +732,23 @@ Before an open PR merges, each rider left open has its closing keyword in the PR
 Each rider chosen to close has its `Part of #n` turned back into `Closes #n`.
 After a merge that already happened, each rider left open that the body closed is reopened instead, and each rider chosen to close that the body left open is closed.
 A tracker that is not the host closes nothing on merge, so finish settles the riders with the lead (**The tracker**, step 2).
+
+**The whole bundle.** Before the riders question, finish reads from the host the requests merged into the branch and adds their tasks to the bundle, so they close with it.
+A task merged in after the PR's description was last written has no line there.
+Its own request's `Closes #n` or `Part of #n` then says whether the bundle delivers it, and finish writes the missing `Closes #n` into the body before the merge.
+Every member the merge closes gets a finish in the ledger, not the lead alone. A rider left open gets none.
+
+**A sign-off owed.** Finish refuses to merge a PR, or to land a branch never pushed, while somebody still has to accept a task it delivers.
+It exits **10** before changing anything and names each task with its person: `GH-1 waits for a sign-off: GH-2 (Ann)`.
+`f10 bundle signoff GH-2 --given` records the acceptance, and `--ignore-signoffs` merges without it.
+`--yes` does not imply it. A PR already merged has nothing to wait for, so its cleanup goes on.
+A batch's finish holds the task instead, with no time limit, since nothing on the host ends this wait.
+It reads the sign-offs again on every poll, and `f10 status` shows the task as `waiting for a sign-off: GH-2 (Ann)`.
+
+**A task absorbed by another branch.** A task whose own PR merged into a branch that has not landed is not finished ([board.md](board.md#bundles)).
+Its finish cleans up the worktree and the branch, archives the plan, and records the task in that branch's bundle where the branch is on this machine.
+It leaves the tracker alone and writes no finish in the ledger, and its report says which task it now ships with.
+The merge of that branch's PR finishes it. A PR merged into a branch that has already landed closes its task as before.
 The notes also carry one line on the change's lore (`docs/lore.md`): its intent, decisions and lessons counted, each named when missing, so a change that reached finish without a ship run shows it left none.
 Additions are counted too when the change has any.
 That checkout is a worktree start created, or the main checkout itself for a task shipped from main with no worktree.
@@ -768,6 +790,7 @@ There finish merges as usual, brings the default branch up to the merge, switche
    The choices left are someone else's PR, the riders, closing the workspace finish runs in, and closing a parent whose last open subtask this is.
    They take `--merge` or `--local`, `--close`, `--yes`, and `--close-parent` or `--keep-parent`.
    One choice alone exits with its own code: **3** for someone else's PR, **7** for the riders, **9** for the workspace or the parent.
+   A sign-off owed is a refusal and no choice, with a code of its own, **10**.
    Several exit **9** together, numbered, and `/f10:finish` asks them in one question and reruns with every answer.
    A task a batch holds (its lease, **Batches** below): `GH-12 is owned by batch 3 (pid 4242)`, with `f10 stop GH-12` named.
    Finish takes the same lease for its own run, so two finishes of one task never run at once; a batch's own finish runs under the lease the batch already holds.
@@ -856,7 +879,8 @@ There finish merges as usual, brings the default branch up to the merge, switche
    After every outcome that ends the task's work, finish closes on the tracker what nothing else closed.
    Those outcomes are a merge, a local landing, an earlier landing and a spike's close.
    On the host's issues finish closes a spike.
-   It also closes the lead when the PR's body closes it but the PR merged into another branch, where the keyword does not fire.
+   It also closes the lead when the PR's body closes it but the PR merged into another branch that has landed, where the keyword does not fire.
+   A PR merged into a branch that has not landed closes nothing: the task ships with that branch (**A task absorbed by another branch**, above).
    A local landing's closing line closes the task once the default branch reaches origin.
    A body with no closing keyword for the lead (`Part of #n`) delivers part of the task, so the issue stays open.
    An empty attempt of a task that landed before names the issue to close rather than closing it, because that landing may have been partial.
@@ -2450,6 +2474,15 @@ It also holds what was put off, and lists the candidates to add.
 - **Not a candidate.** A person can mark a task as not a candidate. It leaves the pool and is listed apart, where it can be brought back. It comes back by itself when its priority or its status changes, or when a request opens for it. The mark is a row in this machine's ledger: nothing is written to the tracker, and a teammate never sees it.
   A proposal that places a hidden task is refused, naming the entry, unless the person added the task to the Day themselves.
 
+- **A bundle is one task.** A PR that delivers several tasks is one task of the Day, named by its lead: one circle on the timeline and one card, which opens to its members ([board.md](board.md#bundles)).
+  Each member has its own bar and its own sign-off, and the card's line counts them, such as `11 tasks: 9 accepted, 2 waiting`.
+  A bundle is as far as its least advanced member, so with a sign-off missing it is in `waiting` and its move names the task and the person.
+  The card records a sign-off with a tick, names who has to accept a task, and adds a task to the bundle.
+  A proposal names a bundle by its lead. One that names a member, or several, reads the same: the lead's own entry stands for the bundle, else the first member's, with its note, window and what it lands after.
+  Nothing is rewritten for it, because a task proposed alone can join a bundle a day later, and a past Day reads as it stood.
+  A change made on the page names the lead and goes to the entry that stands for it.
+  When the bundle's PR merges, the task is finished and every member under it is done. A member's own PR, merged into the bundle's branch, lands nothing.
+
 - **Where it is kept.** Nothing stores a Day whole. It is folded from the ledger's `day_*` rows ([ledger.md](ledger.md)), so every change stays on record.
   A past date then reads as it stood, and every browser reads the same Day.
   The ledger is this machine's, so the Day is too: another device reads it through this machine's daemon.
@@ -2571,6 +2604,31 @@ The answer fills the report's Next section, and each ticked task goes into today
   Once a standup has read the answer, the page says the standup has it, however long ago that was.
   The Day page links an open pick.
 - **Scopes.** Reading a pick needs `read`. Opening, answering and cancelling one need `day`.
+
+## Bundle
+
+`f10 bundle` prints the tasks one PR delivers and changes who they are and who has to accept them.
+A bundle is a lead and its members ([concepts.md](concepts.md#start-vocabulary), [board.md](board.md#bundles)).
+The list is the branch's own record, `branch.<name>.f10-tasks`, which the PR's title and body, every task lookup and finish read, so no second list can disagree with it.
+The PR's state block carries it to other machines.
+
+- **`f10 bundle`** prints a line per member: its id, how far it is by itself, its sign-off and its title.
+  The bars and sign-offs are the saved board's. Until its next read holds a change, the ids alone are printed, as the record has them.
+  `--of <task>` names the bundle by its lead or any member, here and in every command below. Without it, the bundle is the one of the branch checked out here.
+- **`f10 bundle add <task>`** records a task as shipping with the bundle.
+  The agent that brings another task's work into the branch runs it, and so can a person.
+  A member is listed once. A task another bundle lists is refused, because one task ships with one PR.
+- **`f10 bundle remove <task>`** takes a task out.
+  The lead stays, because the bundle is named after it. A task whose own PR merged into the branch stays too, because its code is in the branch whatever the list says.
+- **`f10 bundle sync`** reads from the host the PRs merged into the bundle's branch and adds their tasks, a PR merged into a branch that was itself merged in included.
+  `f10 pr view` of the branch's own PR, `f10 pr create` and `f10 finish` run the same read, so a description and a merge never miss a task.
+- **`f10 bundle signoff <task>`** records who has to accept a task, or that they did.
+  `--by <person>` names the person, and `--none` says nobody has to. `--given` records the acceptance, and `--withdraw` takes it back.
+  `--given` on a task nobody has to accept is refused: name the person first.
+  Naming another person leaves the sign-off owed again.
+  A sign-off belongs to the task, so it stays when the task moves to another bundle, and a task shipped alone can carry one.
+  It is kept in this machine's ledger ([ledger.md](ledger.md)), so another machine's board does not see it.
+- **Scopes.** Changing a bundle or a sign-off needs `day`.
 
 ## Atlas
 

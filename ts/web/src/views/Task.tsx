@@ -18,6 +18,7 @@ import { caller, can } from "../session";
 import { api, openAsks, rememberTitles, runs } from "../store";
 import { Actions, taskAsks } from "./Actions";
 import { Bar } from "./Bar";
+import { bundleActions, Members, SignOffLine } from "./Bundle";
 import { NextLine } from "./Board";
 import {
   Checks,
@@ -357,7 +358,9 @@ export function TaskView(props: { root: string; task: string }) {
         if (card) {
           rememberTitles(
             root,
-            [card.task, card.after, ...card.blockedBy].flatMap((t) => (t ? [t] : [])),
+            [card.task, card.after, card.inBundle, ...card.blockedBy, ...(card.bundle?.members ?? []).map((m) => m.task)].flatMap(
+              (t) => (t ? [t] : []),
+            ),
             [card.pr, ...card.earlierPrs].flatMap((p) => (p ? [p] : [])),
           );
         }
@@ -432,6 +435,20 @@ export function TaskView(props: { root: string; task: string }) {
           {card?.pr && <StaleTag source="host" />}
         </p>
         <Bar progress={card?.progress} project={root} parts />
+        {card?.inBundle && (
+          <p class="small">
+            Ships with <TaskLink task={card.inBundle} project={root} />, whose merge finishes it.
+          </p>
+        )}
+        {/* a lead's own sign-off is in its member list below */}
+        {card && !card.bundle && (
+          <p class="small">
+            <SignOffLine task={task} signOff={card.signOff} actions={bundleActions(root, "", () => setActed((n) => n + 1))} />
+          </p>
+        )}
+        {card?.bundle && (
+          <Members members={card.bundle.members} project={root} actions={bundleActions(root, task, () => setActed((n) => n + 1))} open />
+        )}
         <SourceNotice />
         {url && (
           <p>

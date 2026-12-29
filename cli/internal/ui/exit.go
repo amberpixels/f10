@@ -36,6 +36,9 @@ const (
 	// them all in one question and reruns with every answer. start no longer
 	// exits 9 (daemon.ExitRefreshPending, kept reserved).
 	ExitChoices = 9
+	// ExitSignOffs is finish of work somebody still has to accept: the
+	// message names each task and its person. --ignore-signoffs answers it.
+	ExitSignOffs = 10
 )
 
 // prefix opens every message with the CLI's name, read at call time because

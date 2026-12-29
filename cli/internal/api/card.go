@@ -112,7 +112,10 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 	titles := map[string]*f10v1.TaskRef{}
 	after := ""
 
-	var blocked []string
+	var (
+		blocked []string
+		row     *lookaround.Row
+	)
 
 	for _, r := range saved.Rows {
 		if r.Task != nil {
@@ -124,7 +127,7 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 			continue
 		}
 
-		card.Stage, blocked = r.Stage, r.BlockedBy
+		card.Stage, blocked, row = r.Stage, r.BlockedBy, &r
 		if r.Task != nil {
 			after = r.Task.After
 		}
@@ -158,6 +161,19 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 	}
 
 	want = append(want, blocked...)
+
+	// a lead's members and a member's lead, named by their titles too
+	if row != nil {
+		if row.In != "" {
+			want = append(want, row.In)
+		}
+
+		if row.Bundle != nil {
+			for _, m := range row.Bundle.Members {
+				want = append(want, m.Key)
+			}
+		}
+	}
 
 	var missing []string
 
@@ -200,6 +216,16 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 
 	for _, id := range blocked {
 		card.BlockedBy = append(card.BlockedBy, ref(id))
+	}
+
+	if row != nil {
+		card.Bundle = bundleOf(*row, src.project, func(m lookaround.Member) *f10v1.TaskRef { return ref(m.Key) })
+
+		card.SignOff = signOffOf(row.SignOff)
+
+		if row.In != "" {
+			card.InBundle = ref(row.In)
+		}
 	}
 
 	cardRequests(card, root, task, saved, src.project)

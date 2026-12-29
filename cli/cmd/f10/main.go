@@ -25,6 +25,7 @@ import (
 	atlascmd "github.com/amberpixels/f10/cli/internal/command/atlas"
 	auditcmd "github.com/amberpixels/f10/cli/internal/command/audit"
 	boardcmd "github.com/amberpixels/f10/cli/internal/command/board"
+	bundlecmd "github.com/amberpixels/f10/cli/internal/command/bundle"
 	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
 	daemoncmd "github.com/amberpixels/f10/cli/internal/command/daemon"
 	dashboardcmd "github.com/amberpixels/f10/cli/internal/command/dashboard"
@@ -200,6 +201,7 @@ func buildApp() *cli.Command {
 			boardcmd.Command(),
 			dashboardcmd.Command(),
 			daycmd.Command(),
+			bundlecmd.Command(),
 			atlascmd.Command(),
 			drivecmd.StartCommand(),
 			drivecmd.ResumeCommand(),

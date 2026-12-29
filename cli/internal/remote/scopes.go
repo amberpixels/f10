@@ -19,7 +19,7 @@ const (
 	ScopeSteer  Scope = "steer"  // send text to an agent
 	ScopeStart  Scope = "start"  // start, drive or cancel one, create a task
 	ScopeFinish Scope = "finish" // finish a task, close its workspace
-	ScopeDay    Scope = "day"    // change the Day, and open or answer the morning's pick
+	ScopeDay    Scope = "day"    // change the Day, a bundle or a sign-off, and open or answer the morning's pick
 )
 
 // Scopes is every scope, in the order help lists them.
@@ -78,6 +78,9 @@ var procedures = map[string]Scope{
 	f10v1connect.DayServiceOpenPickProcedure:            ScopeDay,
 	f10v1connect.DayServiceAnswerPickProcedure:          ScopeDay,
 	f10v1connect.DayServiceCancelPickProcedure:          ScopeDay,
+	// a bundle and its sign-offs are part of what the Day shows
+	f10v1connect.BundleServiceEditBundleProcedure: ScopeDay,
+	f10v1connect.BundleServiceSignOffProcedure:    ScopeDay,
 }
 
 // socketOnly are the procedures no token reaches. Stopping the daemon ends

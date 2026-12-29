@@ -507,6 +507,9 @@ message FinishRequest {
   // whose checks still run, is refused at once and never waited on. A project
   // whose ceiling turns finish off lands a token caller's finish only with it.
   string confirm_head = 17;
+  // ignore_signoffs merges work somebody still has to accept, which a
+  // finish refuses otherwise, naming each task and its person.
+  bool ignore_signoffs = 18;
 }
 
 // A FinishPreview is what a finish would do now.

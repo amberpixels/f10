@@ -79,12 +79,15 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
      With the plain commands, draft the title with no id, because `f10 pr create` and `f10 pr edit` write the id onto any title that does not carry it.
      A skill adapter opens and refreshes the PR itself, so the title it is handed is written the same way and carries the id in that form.
    - A **bundle** is several tasks shipped in one PR, and the `task:` line of `f10 pr view` names it as `<lead>+<riders>`.
+     `f10 pr view` and `f10 pr create` first add the tasks of the PRs merged into this branch to the bundle, and say so in a line.
+     So the line names every task the PR delivers, a task that came in as a PR of its own included.
      A bundle's title names what the bundle delivers, with the lead's title as the draft when the lead covers it or when the members share no one result, and its body links every member with its title.
      The riders go after the lead id, up to two and then a count (`ABC-1 (+ABC-2, ABC-3, 2 more): <title>`).
      With the plain commands, leave them out of the draft, because `f10 pr create` and `f10 pr edit` add them.
      A skill adapter's draft carries them in that shape.
    - On a host that closes issues on merge, the body carries one line per member, each on a line of its own.
      The lead and each rider the PR delivers get `Closes #12`.
+     A task whose own PR merged into this branch gets its line too, because that PR's keyword never fired: it merged into a branch that is not the default one.
      A rider the PR delivers only in part gets `Part of #12`, judged against that rider's criteria in the plan's `## Riders` section, or in the rider's own plan when it has one.
      A batch's or the watcher's finish follows these lines unasked: a rider under `Closes` closes on merge, and one under `Part of` stays open.
      An interactive `f10 finish` offers the same choice as its default and asks for it with `--close` (exit 7 without it).

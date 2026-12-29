@@ -130,6 +130,13 @@ message TaskCard {
   // part_open says the task has an open request that can be declared a
   // part with RunService.DeclarePart. progress.declared says it is.
   bool part_open = 19;
+  // bundle is set on a bundle's lead: the tasks its request delivers.
+  Bundle bundle = 20;
+  // in_bundle is the lead a member ships with. A member's card offers no
+  // finish, since the bundle's merge finishes it.
+  TaskRef in_bundle = 21;
+  // sign_off is the task's own, unset for a task nobody has to accept.
+  SignOff sign_off = 22;
 }
 
 // CardActionKind is what a card's action does.

@@ -150,6 +150,10 @@ func runBoardFixture(
 		"git symbolic-ref",
 		"git for-each-ref",
 		"git worktree list",
+		// a board read with no checkout asks the host for the default branch,
+		// and no recorded run answers it: nothing reads as merged elsewhere
+		"gh repo view --json defaultBranchRef",
+		"glab repo view -F json",
 	)
 
 	for key, res := range fx.Calls {

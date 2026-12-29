@@ -23,6 +23,7 @@ var clientFiles = []string{
 	"task/taskclient.go",
 	"inbox/inbox.go",
 	"day/day.go",
+	"bundle/bundle.go",
 }
 
 // controlPlane are the packages that read or change a project's state, which

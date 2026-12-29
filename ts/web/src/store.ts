@@ -182,13 +182,13 @@ export const dayChanged = signal(0);
 
 /**
  * boardChanged counts the rows that move what the saved board says: a
- * request or a tracker status the daemon read as changed, and a watcher's
- * report. A page showing board rows reads the saved board again on it.
+ * request or a tracker status the daemon read as changed, a watcher's
+ * report, and a sign-off somebody recorded. A page showing board rows reads the saved board again on it.
  */
 export const boardChanged = signal(0);
 
 /** The kinds that count for boardChanged. */
-const BOARD_KINDS = new Set(["request_changed", "task_status_changed", "watch_reported"]);
+const BOARD_KINDS = new Set(["request_changed", "task_status_changed", "watch_reported", "task_signoff"]);
 
 /**
  * following is the project of the page now up, when that page shows tasks:

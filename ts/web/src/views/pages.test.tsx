@@ -19,9 +19,12 @@ import {
   BoardFreshness,
   BoardSchema,
   BoardTaskSchema,
+  BundleMemberSchema,
+  BundleSchema,
   PrRefSchema,
   ReviewFactsSchema,
   RowSchema,
+  SignOffSchema,
   WhereSchema,
   WhoSchema,
 } from "../../../gen/f10/v1/board_pb";
@@ -239,6 +242,21 @@ describe("Home", () => {
     expect(split(b.rows, "thirteen").finished.length).toBe(1);
   });
 
+  it("joins a task whose own request merged into a bundle's branch to that bundle's line", () => {
+    const lead = row("FT-20", "The lead", { pr: 95 });
+    lead.bundle = create(BundleSchema, {});
+    const rider = row("FT-21", "Built in the branch", { pr: 95 });
+    rider.in = "FT-20";
+    // its row holds its own request, merged into the branch, and not the bundle's
+    const absorbed = row("FT-22", "Merged into the branch", { pr: 61 });
+    absorbed.in = "ft-20";
+    // the same request and no bundle: a rider its merge left open is a line of its own
+    const alone = row("FT-23", "Shipped alone", { pr: 96 });
+
+    const list = entries([absorbed, alone, rider, lead]);
+    expect(list.map((e) => [e.lead.key, ...e.riders.map((r) => r.key)])).toEqual([["FT-20", "FT-22", "FT-21"], ["FT-23"]]);
+  });
+
   it("names a finished row by its task and opens its card, with a title or with none", () => {
     const bare = create(RowSchema, {
       key: "FT-5",
@@ -395,6 +413,49 @@ describe("a task's page", () => {
     expect(root.querySelector("h2")!.textContent).toContain("Sort the list by date");
     expect(root.querySelector('a[href="https://example.com/FT-7"]')).not.toBeNull();
     expect(root.textContent).toContain("Reading its run");
+  });
+
+  it("opens a lead to its members with their sign-offs, and links a member to its bundle", async () => {
+    local();
+    vi.spyOn(api.runs, "getRunStatus").mockReturnValue(new Promise(() => {}) as never);
+    const signOff = vi.spyOn(api.bundle, "signOff").mockResolvedValue({} as never);
+    const cards = vi.spyOn(api.artifacts, "getTaskCard").mockImplementation((async (req: { task: string }) => ({
+      card:
+        req.task === "FT-7"
+          ? create(TaskCardSchema, {
+              task: ref("FT-7", "The lead"),
+              bundle: create(BundleSchema, {
+                members: [
+                  create(BundleMemberSchema, { task: ref("FT-7", "The lead") }),
+                  create(BundleMemberSchema, { task: ref("FT-8", "A member"), signOff: create(SignOffSchema, { who: "Ann" }) }),
+                ],
+              }),
+            })
+          : create(TaskCardSchema, { task: ref("FT-8", "A member"), inBundle: ref("FT-7", "The lead"), signOff: create(SignOffSchema, { who: "Ann" }) }),
+    })) as never);
+
+    const lead = mount(<TaskView root={P} task="FT-7" />);
+    await tick();
+    await tick();
+    expect(lead.querySelector(".bundle > summary")!.textContent).toBe("2 tasks: 1 waiting");
+    expect((lead.querySelector(".bundle") as HTMLDetailsElement).open).toBe(true);
+    expect([...lead.querySelectorAll(".bundle-member")].map((m) => m.getAttribute("data-member"))).toEqual(["FT-7", "FT-8"]);
+
+    const reads = cards.mock.calls.length;
+    (lead.querySelector('button[aria-label="Mark FT-8 accepted by Ann"]') as HTMLButtonElement).click();
+    await tick();
+    await tick();
+    expect(signOff.mock.calls.map((c) => c[0])).toEqual([{ project: P, task: "FT-8", change: { case: "given", value: true } }]);
+    // the card is read again, so the tick shows
+    expect(cards.mock.calls.length).toBeGreaterThan(reads);
+
+    const member = mount(<TaskView root={P} task="FT-8" />);
+    await tick();
+    await tick();
+    expect(member.querySelector(".bundle")).toBeNull();
+    expect(member.textContent).toContain("Ships with");
+    expect(member.querySelector(`a[href="/task?p=${encodeURIComponent(P)}&t=FT-7"]`)).not.toBeNull();
+    expect(member.querySelector(".signoff .tag")!.textContent).toBe("waits for Ann");
   });
 
   it("keeps the card when the run status fails, with the error where the run would be", async () => {

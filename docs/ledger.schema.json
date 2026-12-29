@@ -2339,6 +2339,35 @@
       "required": [],
       "type": "object"
     },
+    "task_signoff": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/task_signoff.v1"
+        }
+      ]
+    },
+    "task_signoff.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "type": "string"
+        },
+        "given": {
+          "type": "boolean"
+        },
+        "needs": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "task_sized": {
       "oneOf": [
         {

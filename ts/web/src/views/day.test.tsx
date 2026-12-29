@@ -3,7 +3,7 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PrRefSchema, ProgressSchema } from "../../../gen/f10/v1/board_pb";
+import { BundleMemberSchema, PrRefSchema, ProgressSchema, SignOffSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { DayCandidateSchema, DayCarriedSchema, DayMovedSchema, DayOutSchema, DaySchema, DayTaskSchema, DayTaskState, type Day } from "../../../gen/f10/v1/day_pb";
 import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
@@ -12,6 +12,7 @@ import { P as procs } from "../api";
 import { groupRuns, moved, R_MAX, R_MIN, radius, sizeText, WARN_MS, windowText, windowWarning } from "../day";
 import { caller } from "../session";
 import { api, dayChanged } from "../store";
+import { membersSummary, type BundleActions } from "./Bundle";
 import { DayBody, DayView, Timeline, TIMELINE_MAX, type DayActions } from "./Day";
 
 const P = "github.com/acme/widgets";
@@ -473,6 +474,132 @@ describe("changing the Day", () => {
 
     expect(root.querySelectorAll(".day-card").length).toBe(4);
     expect(root.querySelector(".day-controls")).toBeNull();
+  });
+});
+
+describe("a bundle in the Day", () => {
+  const member = (id: string, title: string, step: string, who = "", given = false) =>
+    create(BundleMemberSchema, {
+      task: ref(id, title),
+      progress: create(ProgressSchema, { step }),
+      signOff: who ? create(SignOffSchema, { who, given }) : undefined,
+    });
+
+  const members = () => [
+    member("FT-2", "Three quick repairs", "reviewed"),
+    member("FT-21", "A fix that came later", "ready", "Ann", true),
+    create(BundleMemberSchema, {
+      task: ref("FT-22", "Merged into the branch"),
+      pr: create(PrRefSchema, { number: 61, title: "Its own request", url: "https://example.com/pull/61" }),
+      progress: create(ProgressSchema, { step: "reviewed", mover: "blocked", move: "waiting for Bo to sign off FT-22", holds: ["sign-off"] }),
+      signOff: create(SignOffSchema, { who: "Bo" }),
+    }),
+  ];
+
+  const bundled = () => {
+    const d = day();
+    d.tasks[1].members = members();
+    d.tasks[1].progress = create(ProgressSchema, {
+      step: "reviewed",
+      mover: "blocked",
+      move: "waiting for Bo to sign off FT-22",
+      holds: ["sign-off"],
+    });
+    return d;
+  };
+
+  it("counts the tasks and where their sign-offs stand", () => {
+    expect(membersSummary(members())).toBe("3 tasks: 1 accepted, 1 waiting");
+    expect(membersSummary(members().slice(0, 1))).toBe("1 task");
+  });
+
+  it("is one circle and one card that opens to its members, each with its own bar and sign-off", () => {
+    const d = bundled();
+    const plain = day();
+    const circles = (x: Day) => mount(<Timeline day={x} />).querySelectorAll("circle").length;
+    expect(circles(d)).toBe(circles(plain));
+
+    const root = mount(<DayBody day={d} project={P} now={0} actions={noop} />);
+    const card = root.querySelector("#day-task-FT-2")!;
+    expect(card.querySelector(".bundle > summary")!.textContent).toBe("3 tasks: 1 accepted, 1 waiting");
+
+    const rows = [...card.querySelectorAll(".bundle-member")];
+    expect(rows.map((r) => r.getAttribute("data-member"))).toEqual(["FT-2", "FT-21", "FT-22"]);
+    expect(rows.map((r) => r.querySelector(".bar")?.getAttribute("data-step"))).toEqual(["reviewed", "ready", "reviewed"]);
+    expect(rows.map((r) => r.querySelector(".signoff .tag")?.textContent ?? "")).toEqual(["", "accepted by Ann", "waits for Bo"]);
+    expect(rows[2].textContent).toContain("merged in as");
+
+    // the card's own move names the task and the person
+    expect(card.querySelector(":scope > .bar")!.textContent).toContain("waiting for Bo to sign off");
+
+    // a task shipped alone opens to nothing
+    expect(root.querySelector("#day-task-FT-3 .bundle")).toBeNull();
+  });
+
+  it("records a sign-off with one call, and draws no tick for a caller who may not", async () => {
+    const calls: unknown[][] = [];
+    const bundle = (lead: string): BundleActions => ({
+      give: async (task, on) => void calls.push(["give", lead, task, on]),
+      needs: async (task, who) => void calls.push(["needs", lead, task, who]),
+      add: async (task) => void calls.push(["add", lead, task]),
+    });
+
+    const readOnly = mount(<DayBody day={bundled()} project={P} now={0} actions={noop} />);
+    expect(readOnly.querySelector(".bundle button")).toBeNull();
+    expect(readOnly.querySelector(".signoff-who")).toBeNull();
+
+    const root = mount(<DayBody day={bundled()} project={P} now={0} actions={{ ...noop, bundle }} />);
+    const rows = [...root.querySelectorAll("#day-task-FT-2 .bundle-member")];
+
+    (rows[2].querySelector('button[aria-label="Mark FT-22 accepted by Bo"]') as HTMLButtonElement).click();
+    (rows[1].querySelector('button[aria-label="Take back the acceptance of FT-21"]') as HTMLButtonElement).click();
+    await tick();
+    await tick();
+    expect(calls).toEqual([
+      ["give", "FT-2", "FT-22", true],
+      ["give", "FT-2", "FT-21", false],
+    ]);
+
+    // nobody has to accept the first member yet: the form names the person
+    const who = rows[0].querySelector(".signoff-who form") as HTMLFormElement;
+    (who.querySelector('input[name="who"]') as HTMLInputElement).value = "Cy";
+    who.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await tick();
+    expect(calls[2]).toEqual(["needs", "FT-2", "FT-2", "Cy"]);
+  });
+
+  it("draws every member done once the bundle's request merged, with nothing left to tick", () => {
+    const d = bundled();
+    d.tasks[1].state = DayTaskState.FINISHED;
+    d.tasks[1].landedAt = timestampFromDate(seven);
+    d.tasks[1].progress = create(ProgressSchema, { step: "done" });
+    for (const m of d.tasks[1].members) m.progress = create(ProgressSchema, { step: "done" });
+
+    const bundle = (): BundleActions => ({ give: async () => undefined, needs: async () => undefined });
+    const root = mount(<DayBody day={d} project={P} now={0} actions={{ ...noop, bundle }} />);
+    const rows = [...root.querySelectorAll("#day-task-FT-2 .bundle-member")];
+
+    expect(rows.length).toBe(3);
+    expect(rows.every((r) => r.querySelector(".bar")?.getAttribute("data-step") === "done")).toBe(true);
+    expect(root.querySelector("#day-task-FT-2 .bundle button")).toBeNull();
+  });
+
+  it("asks the server to sign off and reads the Day again with no host check", async () => {
+    caller.value = create(CallerSchema, { local: true });
+    vi.spyOn(api.day, "getPick").mockResolvedValue({} as never);
+    const getDay = vi.spyOn(api.day, "getDay").mockResolvedValue({ day: bundled() } as never);
+    const signOff = vi.spyOn(api.bundle, "signOff").mockResolvedValue({} as never);
+
+    const root = mount(<DayView project={P} date="2026-12-29" />);
+    await tick();
+    await tick();
+
+    (root.querySelector('button[aria-label="Mark FT-22 accepted by Bo"]') as HTMLButtonElement).click();
+    await tick();
+    await tick();
+
+    expect(signOff.mock.calls.map((c) => c[0])).toEqual([{ project: P, task: "FT-22", change: { case: "given", value: true } }]);
+    expect(getDay.mock.calls.at(-1)![0]).toEqual({ project: P, date: "2026-12-29", check: false });
   });
 });
 

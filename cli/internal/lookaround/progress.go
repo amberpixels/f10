@@ -50,6 +50,17 @@ func (r *row) progress() *Progress {
 		}
 	}
 
+	// an absorbed task was built and reviewed on its own request. A sign-off
+	// owed keeps any ready part at Reviewed: a lead's bar is its least
+	// advanced member's
+	if r.absorbed != nil && p.Step != StepDone {
+		p.Step = StepReady
+	}
+
+	if p.Step == StepReady && len(r.owed) > 0 {
+		p.Step = StepReviewed
+	}
+
 	if p.Step == StepReviewed && round > 1 {
 		p.Round = round
 	}
@@ -109,7 +120,8 @@ func (r *row) setParts(p *Progress) {
 	var merged []Part
 
 	for _, pr := range r.PRs {
-		if pr.Status == forge.Merged {
+		// a request merged into a bundle's branch is the part that bundle's request lands
+		if pr.Status == forge.Merged && !pr.Nested {
 			merged = append(merged, Part{Number: pr.Number, URL: pr.URL, MergedAt: pr.MergedAt})
 		}
 	}
@@ -235,6 +247,8 @@ func (r *row) holds(step string) []string {
 	}
 
 	if !r.open() {
+		add(len(r.owed) > 0, HoldSignOff)
+
 		return out
 	}
 
@@ -247,6 +261,7 @@ func (r *row) holds(step string) []string {
 	add(r.PR.Mergeable == forge.Behind, HoldBehind)
 	add(r.PR.Checks == forge.Red, HoldChecksRed)
 	add(r.PR.Checks == forge.Pending, HoldChecksRunning)
+	add(len(r.owed) > 0, HoldSignOff)
 	// the host's rules are the reason only where nothing above explains the block
 	explained := review || r.PR.Checks == forge.Red || r.PR.Checks == forge.Pending
 	add(r.PR.Mergeable == forge.Blocked && !explained, HoldMergeRules)

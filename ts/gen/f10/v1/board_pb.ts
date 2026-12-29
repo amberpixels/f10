@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/board.proto.
  */
 export const file_f10_v1_board: GenFile = /*@__PURE__*/
-  fileDesc("ChJmMTAvdjEvYm9hcmQucHJvdG8SBmYxMC52MSKQAgoPR2V0Qm9hcmRSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSHwoEdmlldxgCIAEoDjIRLmYxMC52MS5Cb2FyZFZpZXcSKQoFc2luY2UYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBnJlbW90ZRgEIAEoCBIlCgZjYWxsZXIYBSABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dBIOCgZ3aW5kb3cYBiABKAkSEQoJY2hlY2tvdXRzGAcgAygJEg4KBmdyb3VwcxgIIAMoCRILCgNhbGwYCSABKAgSKQoJZnJlc2huZXNzGAogASgOMhYuZjEwLnYxLkJvYXJkRnJlc2huZXNzIm8KEEdldEJvYXJkUmVzcG9uc2USHAoFYm9hcmQYASABKAsyDS5mMTAudjEuQm9hcmQSDAoEdmlldxgCIAEoDBIgCgdwcmludGVkGAMgASgLMg8uZjEwLnYxLlByaW50ZWQSDQoFc2F2ZWQYBCABKAgiigIKBUJvYXJkEjAKDGdlbmVyYXRlZF9hdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHwoEdmlldxgCIAEoDjIRLmYxMC52MS5Cb2FyZFZpZXcSIAoHcHJvamVjdBgDIAEoCzIPLmYxMC52MS5Qcm9qZWN0Eh4KBndpbmRvdxgEIAEoCzIOLmYxMC52MS5XaW5kb3cSHwoHc291cmNlcxgFIAMoCzIOLmYxMC52MS5Tb3VyY2USGQoEcm93cxgGIAMoCzILLmYxMC52MS5Sb3cSGgoEZmVlZBgHIAEoCzIMLmYxMC52MS5GZWVkEhQKDHJlYWRlcl9rbm93bhgIIAEoCCJnCgdQcm9qZWN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDAoEaG9zdBgDIAEoCRIQCghjaGVja291dBgEIAEoCRIOCgZyZW1vdGUYBSABKAgSEgoKbG9jYWxfb25seRgGIAEoCCJ+CgZXaW5kb3cSKQoFc2luY2UYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEicKA2VuZBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGY2hvc2VuGAMgASgJEhAKCGZhbGxiYWNrGAQgASgIIp4BCgZTb3VyY2USDAoEbmFtZRgBIAEoCRIKCgJvaxgCIAEoCBIPCgdza2lwcGVkGAMgASgIEg0KBWVycm9yGAQgASgJEg0KBW5vdGVzGAUgAygJEg8KB3Rvb2tfbXMYBiABKAUSDQoFc3RhbGUYByABKAgSKwoHcmVhZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAimQEKCUJvYXJkVGFzaxIcCgNyZWYYASABKAsyDy5mMTAudjEuVGFza1JlZhIOCgZzdGF0dXMYAiABKAkSEAoIcHJpb3JpdHkYAyABKAkSEAoIYXNzaWduZWUYBCABKAkSDQoFYWZ0ZXIYBSABKAkSKwoHY3JlYXRlZBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAikwEKA1dobxINCgVhZ2VudBgBIAEoCRIUCgxhZ2VudF9zdGF0dXMYAiABKAkSDQoFbW9kZWwYAyABKAkSDgoGYXV0aG9yGAQgASgJEhEKCWFzc2lnbmVlcxgFIAMoCRIRCglyZXZpZXdlcnMYBiADKAkSEgoKY29tbWl0dGVycxgHIAMoCRIOCgZwZXJzb24YCCABKAkingEKBVByUmVmEg4KBm51bWJlchgBIAEoBRINCgV0aXRsZRgCIAEoCRILCgN1cmwYAyABKAkSDQoFc3RhdGUYBCABKAkSDQoFZHJhZnQYBSABKAgSDAoEaGVhZBgGIAEoCRIMCgRiYXNlGAcgASgJEhEKCW1lcmdlYWJsZRgIIAEoCRIOCgZjaGVja3MYCSABKAkSDAoEdGV4dBgKIAEoCSJsCgVXaGVyZRIZCgJwchgBIAEoCzINLmYxMC52MS5QclJlZhIOCgZicmFuY2gYAiABKAkSEAoId29ya3RyZWUYAyABKAkSEQoJd29ya3NwYWNlGAQgASgJEhMKC2JyYW5jaF9sZWZ0GAUgASgIIokBCgtSZXZpZXdGYWN0cxIMCgRzdGVwGAEgASgJEg0KBXJvdW5kGAIgASgFEgwKBG9wZW4YAyABKAUSDAoEYXNrcxgEIAEoBRIRCglhcHByb3ZhbHMYBSABKAUSGQoRY2hhbmdlc19yZXF1ZXN0ZWQYBiABKAUSEwoLcmVtb3RlX29wZW4YByABKAgiJQoETmV4dBIPCgdjb21tYW5kGAEgASgJEgwKBHRleHQYAiABKAkiUgoEUGFydBIOCgZudW1iZXIYASABKAUSCwoDdXJsGAIgASgJEi0KCW1lcmdlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAizAEKCFByb2dyZXNzEgwKBHN0ZXAYASABKAkSDwoHZ3Vlc3NlZBgCIAEoCBINCgVyb3VuZBgDIAEoBRINCgVtb3ZlchgEIAEoCRILCgN3aG8YBSABKAkSDgoGdmlld2VyGAYgASgIEgwKBG1vdmUYByABKAkSDAoEcGFydBgIIAEoBRIbCgVwYXJ0cxgJIAMoCzIMLmYxMC52MS5QYXJ0EgwKBGxlZnQYCiABKAkSEAoIZGVjbGFyZWQYCyABKAgSDQoFaG9sZHMYDCADKAkiyAIKA1JvdxILCgNrZXkYASABKAkSHwoEdGFzaxgCIAEoCzIRLmYxMC52MS5Cb2FyZFRhc2sSDQoFc3RhZ2UYAyABKAkSEgoKc3RhZ2VfZnJvbRgEIAEoCRIYCgN3aG8YBSABKAsyCy5mMTAudjEuV2hvEhwKBXdoZXJlGAYgASgLMg0uZjEwLnYxLldoZXJlEiMKBnJldmlldxgHIAEoCzITLmYxMC52MS5SZXZpZXdGYWN0cxISCgpibG9ja2VkX2J5GAggAygJEjEKDWxhc3RfYWN0aXZpdHkYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKBG5leHQYCiABKAsyDC5mMTAudjEuTmV4dBIMCgRtaW5lGAsgASgIEiIKCHByb2dyZXNzGAwgASgLMhAuZjEwLnYxLlByb2dyZXNzIkkKCVJlbGF0ZWRQchIOCgZudW1iZXIYASABKAUSCwoDdXJsGAIgASgJEg0KBXN0YXRlGAMgASgJEhAKCHJlbGF0aW9uGAQgASgJIocCCgdGZWVkUm93Eg0KBWdyb3VwGAEgASgJEgsKA2tleRgCIAEoCRIfCgR0YXNrGAMgASgLMhEuZjEwLnYxLkJvYXJkVGFzaxIZCgJwchgEIAEoCzINLmYxMC52MS5QclJlZhIMCgRmcm9tGAUgASgJEhgKA3dobxgGIAEoCzILLmYxMC52MS5XaG8SDAoEb3dlcxgHIAEoCRIRCglhYmFuZG9uZWQYCCABKAgSIgoHcmVsYXRlZBgJIAMoCzIRLmYxMC52MS5SZWxhdGVkUHISDwoHc3VtbWFyeRgKIAEoCRImCgJhdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQgoFUXVpZXQSDQoFY291bnQYASABKAUSKgoGb2xkZXN0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJDCgRGZWVkEh0KBHJvd3MYASADKAsyDy5mMTAudjEuRmVlZFJvdxIcCgVxdWlldBgCIAEoCzINLmYxMC52MS5RdWlldCpVCglCb2FyZFZpZXcSGgoWQk9BUkRfVklFV19VTlNQRUNJRklFRBAAEhYKEkJPQVJEX1ZJRVdfQ0hBTkdFUxABEhQKEEJPQVJEX1ZJRVdfU1RBVEUQAipMCg5Cb2FyZEZyZXNobmVzcxIfChtCT0FSRF9GUkVTSE5FU1NfVU5TUEVDSUZJRUQQABIZChVCT0FSRF9GUkVTSE5FU1NfU0FWRUQQATJNCgxCb2FyZFNlcnZpY2USPQoIR2V0Qm9hcmQSFy5mMTAudjEuR2V0Qm9hcmRSZXF1ZXN0GhguZjEwLnYxLkdldEJvYXJkUmVzcG9uc2VCggEKCmNvbS5mMTAudjFCCkJvYXJkUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM", [file_f10_v1_caller, file_f10_v1_tasks, file_google_protobuf_timestamp]);
+  fileDesc("ChJmMTAvdjEvYm9hcmQucHJvdG8SBmYxMC52MSKQAgoPR2V0Qm9hcmRSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSHwoEdmlldxgCIAEoDjIRLmYxMC52MS5Cb2FyZFZpZXcSKQoFc2luY2UYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBnJlbW90ZRgEIAEoCBIlCgZjYWxsZXIYBSABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dBIOCgZ3aW5kb3cYBiABKAkSEQoJY2hlY2tvdXRzGAcgAygJEg4KBmdyb3VwcxgIIAMoCRILCgNhbGwYCSABKAgSKQoJZnJlc2huZXNzGAogASgOMhYuZjEwLnYxLkJvYXJkRnJlc2huZXNzIm8KEEdldEJvYXJkUmVzcG9uc2USHAoFYm9hcmQYASABKAsyDS5mMTAudjEuQm9hcmQSDAoEdmlldxgCIAEoDBIgCgdwcmludGVkGAMgASgLMg8uZjEwLnYxLlByaW50ZWQSDQoFc2F2ZWQYBCABKAgiigIKBUJvYXJkEjAKDGdlbmVyYXRlZF9hdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHwoEdmlldxgCIAEoDjIRLmYxMC52MS5Cb2FyZFZpZXcSIAoHcHJvamVjdBgDIAEoCzIPLmYxMC52MS5Qcm9qZWN0Eh4KBndpbmRvdxgEIAEoCzIOLmYxMC52MS5XaW5kb3cSHwoHc291cmNlcxgFIAMoCzIOLmYxMC52MS5Tb3VyY2USGQoEcm93cxgGIAMoCzILLmYxMC52MS5Sb3cSGgoEZmVlZBgHIAEoCzIMLmYxMC52MS5GZWVkEhQKDHJlYWRlcl9rbm93bhgIIAEoCCJnCgdQcm9qZWN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDAoEaG9zdBgDIAEoCRIQCghjaGVja291dBgEIAEoCRIOCgZyZW1vdGUYBSABKAgSEgoKbG9jYWxfb25seRgGIAEoCCJ+CgZXaW5kb3cSKQoFc2luY2UYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEicKA2VuZBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGY2hvc2VuGAMgASgJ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ASgLMg0uZjEwLnYxLlByUmVmEiIKCHByb2dyZXNzGAMgASgLMhAuZjEwLnYxLlByb2dyZXNzEiEKCHNpZ25fb2ZmGAQgASgLMg8uZjEwLnYxLlNpZ25PZmYiLwoGQnVuZGxlEiUKB21lbWJlcnMYASADKAsyFC5mMTAudjEuQnVuZGxlTWVtYmVyIkkKCVJlbGF0ZWRQchIOCgZudW1iZXIYASABKAUSCwoDdXJsGAIgASgJEg0KBXN0YXRlGAMgASgJEhAKCHJlbGF0aW9uGAQgASgJIocCCgdGZWVkUm93Eg0KBWdyb3VwGAEgASgJEgsKA2tleRgCIAEoCRIfCgR0YXNrGAMgASgLMhEuZjEwLnYxLkJvYXJkVGFzaxIZCgJwchgEIAEoCzINLmYxMC52MS5QclJlZhIMCgRmcm9tGAUgASgJEhgKA3dobxgGIAEoCzILLmYxMC52MS5XaG8SDAoEb3dlcxgHIAEoCRIRCglhYmFuZG9uZWQYCCABKAgSIgoHcmVsYXRlZBgJIAMoCzIRLmYxMC52MS5SZWxhdGVkUHISDwoHc3VtbWFyeRgKIAEoCRImCgJhdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQgoFUXVpZXQSDQoFY291bnQYASABKAUSKgoGb2xkZXN0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJDCgRGZWVkEh0KBHJvd3MYASADKAsyDy5mMTAudjEuRmVlZFJvdxIcCgVxdWlldBgCIAEoCzINLmYxMC52MS5RdWlldCpVCglCb2FyZFZpZXcSGgoWQk9BUkRfVklFV19VTlNQRUNJRklFRBAAEhYKEkJPQVJEX1ZJRVdfQ0hBTkdFUxABEhQKEEJPQVJEX1ZJRVdfU1RBVEUQAipMCg5Cb2FyZEZyZXNobmVzcxIfChtCT0FSRF9GUkVTSE5FU1NfVU5TUEVDSUZJRUQQABIZChVCT0FSRF9GUkVTSE5FU1NfU0FWRUQQATJNCgxCb2FyZFNlcnZpY2USPQoIR2V0Qm9hcmQSFy5mMTAudjEuR2V0Qm9hcmRSZXF1ZXN0GhguZjEwLnYxLkdldEJvYXJkUmVzcG9uc2VCggEKCmNvbS5mMTAudjFCCkJvYXJkUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM", [file_f10_v1_caller, file_f10_v1_tasks, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message f10.v1.GetBoardRequest
@@ -712,8 +712,8 @@ export type Progress = Message<"f10.v1.Progress"> & {
    * holds are the facts that keep the current part from merging, in the
    * order a move names them: findings, changes-requested, conflict, behind,
    * checks-red and description, which an agent settles; checks-running,
-   * which passes by itself; review, base, merge-rules and verdict, which
-   * wait for another person or a date.
+   * which passes by itself; review, base, sign-off, merge-rules and
+   * verdict, which wait for another person or a date.
    *
    * @generated from field: repeated string holds = 12;
    */
@@ -793,10 +793,33 @@ export type Row = Message<"f10.v1.Row"> & {
 
   /**
    * progress is the task's bar. Every page reads it here, so they agree.
+   * A bundle's lead carries the bundle's: its least advanced member's.
    *
    * @generated from field: f10.v1.Progress progress = 12;
    */
   progress?: Progress | undefined;
+
+  /**
+   * in is the lead of the bundle the row ships with, empty for a lead and
+   * for a task shipped alone.
+   *
+   * @generated from field: string in = 13;
+   */
+  in: string;
+
+  /**
+   * bundle is set on a lead: every task its request delivers.
+   *
+   * @generated from field: f10.v1.Bundle bundle = 14;
+   */
+  bundle?: Bundle | undefined;
+
+  /**
+   * sign_off is the row's own, unset for a task nobody has to accept.
+   *
+   * @generated from field: f10.v1.SignOff sign_off = 15;
+   */
+  signOff?: SignOff | undefined;
 };
 
 /**
@@ -805,6 +828,111 @@ export type Row = Message<"f10.v1.Row"> & {
  */
 export const RowSchema: GenMessage<Row> = /*@__PURE__*/
   messageDesc(file_f10_v1_board, 14);
+
+/**
+ * A SignOff is one person's acceptance of a task's work.
+ *
+ * @generated from message f10.v1.SignOff
+ */
+export type SignOff = Message<"f10.v1.SignOff"> & {
+  /**
+   * who is the person who has to accept it.
+   *
+   * @generated from field: string who = 1;
+   */
+  who: string;
+
+  /**
+   * given says they did; by is who recorded it, and at when.
+   *
+   * @generated from field: bool given = 2;
+   */
+  given: boolean;
+
+  /**
+   * @generated from field: string by = 3;
+   */
+  by: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp at = 4;
+   */
+  at?: Timestamp | undefined;
+
+  /**
+   * viewer says who is the board's reader.
+   *
+   * @generated from field: bool viewer = 5;
+   */
+  viewer: boolean;
+};
+
+/**
+ * Describes the message f10.v1.SignOff.
+ * Use `create(SignOffSchema)` to create a new message.
+ */
+export const SignOffSchema: GenMessage<SignOff> = /*@__PURE__*/
+  messageDesc(file_f10_v1_board, 15);
+
+/**
+ * A BundleMember is one task a bundle's request delivers.
+ *
+ * @generated from message f10.v1.BundleMember
+ */
+export type BundleMember = Message<"f10.v1.BundleMember"> & {
+  /**
+   * @generated from field: f10.v1.TaskRef task = 1;
+   */
+  task?: TaskRef | undefined;
+
+  /**
+   * pr is the member's own request, merged into the bundle's branch;
+   * unset for a member built in that branch.
+   *
+   * @generated from field: f10.v1.PrRef pr = 2;
+   */
+  pr?: PrRef | undefined;
+
+  /**
+   * progress is the member's own bar.
+   *
+   * @generated from field: f10.v1.Progress progress = 3;
+   */
+  progress?: Progress | undefined;
+
+  /**
+   * sign_off is unset for a member nobody has to accept.
+   *
+   * @generated from field: f10.v1.SignOff sign_off = 4;
+   */
+  signOff?: SignOff | undefined;
+};
+
+/**
+ * Describes the message f10.v1.BundleMember.
+ * Use `create(BundleMemberSchema)` to create a new message.
+ */
+export const BundleMemberSchema: GenMessage<BundleMember> = /*@__PURE__*/
+  messageDesc(file_f10_v1_board, 16);
+
+/**
+ * A Bundle is the tasks one request delivers, the lead first, each once.
+ *
+ * @generated from message f10.v1.Bundle
+ */
+export type Bundle = Message<"f10.v1.Bundle"> & {
+  /**
+   * @generated from field: repeated f10.v1.BundleMember members = 1;
+   */
+  members: BundleMember[];
+};
+
+/**
+ * Describes the message f10.v1.Bundle.
+ * Use `create(BundleSchema)` to create a new message.
+ */
+export const BundleSchema: GenMessage<Bundle> = /*@__PURE__*/
+  messageDesc(file_f10_v1_board, 17);
 
 /**
  * @generated from message f10.v1.RelatedPr
@@ -836,7 +964,7 @@ export type RelatedPr = Message<"f10.v1.RelatedPr"> & {
  * Use `create(RelatedPrSchema)` to create a new message.
  */
 export const RelatedPrSchema: GenMessage<RelatedPr> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 15);
+  messageDesc(file_f10_v1_board, 18);
 
 /**
  * A FeedRow is one change on a changes board.
@@ -905,7 +1033,7 @@ export type FeedRow = Message<"f10.v1.FeedRow"> & {
  * Use `create(FeedRowSchema)` to create a new message.
  */
 export const FeedRowSchema: GenMessage<FeedRow> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 16);
+  messageDesc(file_f10_v1_board, 19);
 
 /**
  * Quiet counts the tasks with no change in the window.
@@ -929,7 +1057,7 @@ export type Quiet = Message<"f10.v1.Quiet"> & {
  * Use `create(QuietSchema)` to create a new message.
  */
 export const QuietSchema: GenMessage<Quiet> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 17);
+  messageDesc(file_f10_v1_board, 20);
 
 /**
  * @generated from message f10.v1.Feed
@@ -951,7 +1079,7 @@ export type Feed = Message<"f10.v1.Feed"> & {
  * Use `create(FeedSchema)` to create a new message.
  */
 export const FeedSchema: GenMessage<Feed> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 18);
+  messageDesc(file_f10_v1_board, 21);
 
 /**
  * BoardView picks what the board shows.

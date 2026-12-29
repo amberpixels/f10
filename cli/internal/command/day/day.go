@@ -197,6 +197,19 @@ type InputRow struct {
 	// NotCandidate marks a task the person said is not a candidate: it is
 	// never proposed, and the daemon refuses it in a proposal
 	NotCandidate bool `json:"not_candidate,omitempty"`
+	// Members are the tasks the row's request delivers when it is a bundle,
+	// the lead first. A proposal names the bundle once, by this row's task
+	Members []InputMember `json:"members,omitempty"`
+}
+
+// An InputMember is one task of a bundle: how far it is by itself, and who
+// has to accept it where somebody does.
+type InputMember struct {
+	Task    string `json:"task"`
+	Title   string `json:"title,omitempty"`
+	Step    string `json:"step,omitempty"`
+	SignOff string `json:"sign_off,omitempty"` // the person asked
+	Given   bool   `json:"given,omitempty"`
 }
 
 // An InputPR is a row's request.
@@ -225,8 +238,9 @@ func Rows(b *f10v1.Board, root storage.Root) []InputRow {
 
 	for _, r := range b.GetRows() {
 		ref := r.GetTask().GetRef()
-		// a finished row is named for the home, and is no task to place
-		if ref.GetId() == "" || r.GetStage() == lookaround.StageDone {
+		// a finished row is named for the home, and is no task to place.
+		// A member is placed with its bundle, under its lead's row
+		if ref.GetId() == "" || r.GetStage() == lookaround.StageDone || r.GetIn() != "" {
 			continue
 		}
 
@@ -258,6 +272,13 @@ func Rows(b *f10v1.Board, root storage.Root) []InputRow {
 
 		if path := filepath.Join(root.Handoffs(), ref.GetId()+".md"); root != "" && exists(path) {
 			row.Handoff = path
+		}
+
+		for _, m := range r.GetBundle().GetMembers() {
+			row.Members = append(row.Members, InputMember{
+				Task: m.GetTask().GetId(), Title: m.GetTask().GetTitle(), Step: m.GetProgress().GetStep(),
+				SignOff: m.GetSignOff().GetWho(), Given: m.GetSignOff().GetGiven(),
+			})
 		}
 
 		out = append(out, row)

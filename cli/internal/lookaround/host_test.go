@@ -59,6 +59,8 @@ func hostAnswers(open string) map[string]string {
 			"headRefName":"FT-4/x","title":"FT-4: x","mergedAt":"2026-10-20T00:00:00Z"}]`,
 		"is:merged merged:>=2026-10-16T00:00:00Z --json number,statusCheckRollup": `[]`,
 		"branches?per_page=100": `[{"name":"main"}]`,
+		// no default branch read, so nothing is asked about other branches
+		"repo view": "FAIL not asked",
 		"pullRequest(number:": `{"data":{"repository":{
 			"p7":{"commits":{"totalCount":1,"nodes":[{"commit":{"oid":"c1","message":"x\n\nTask: FT-9",
 			  "authoredDate":"2026-10-19T00:00:00Z","author":{"email":"a@example.com"},"parents":{"totalCount":1}}}]}},
@@ -73,9 +75,13 @@ const openPulls = `[{"number":5,"state":"OPEN","headRefName":"FT-5/x","title":"F
 
 // The host source reads the commits of the requests no task is named for
 // in one call, and the remote reviews of the open ones in one. A merged
-// request's branch is read off one listing.
+// request's branch is read off one listing, and the requests merged into
+// other branches come in one call, whatever their age.
 func TestCollectHostBatchesItsReads(t *testing.T) {
-	calls := hostScript(t, hostAnswers(openPulls))
+	answers := hostAnswers(openPulls)
+	answers["--search -base:main"] = `[{"number":3,"state":"MERGED","headRefName":"FT-3/z","baseRefName":"FT-5/x",
+		"title":"FT-3: z","mergedAt":"2026-09-01T00:00:00Z"}]`
+	calls := hostScript(t, answers)
 
 	var asked []int
 
@@ -88,9 +94,13 @@ func TestCollectHostBatchesItsReads(t *testing.T) {
 		},
 	}
 
-	prs, notes, err := collectHost(t.Context(), in)
-	if err != nil || len(prs) != 5 {
-		t.Fatalf("prs = %+v, %v", prs, err)
+	prs, def, notes, err := collectHost(t.Context(), in, "main")
+	if err != nil || len(prs) != 6 || def != "main" {
+		t.Fatalf("prs = %+v, default %q, %v", prs, def, err)
+	}
+
+	if last := prs[5]; last.Number != 3 || last.Base != "FT-5/x" || last.Status != forge.Merged {
+		t.Errorf("the request merged into another branch before the window is not read: %+v", last)
 	}
 
 	if !reflect.DeepEqual(asked, []int{5, 6, 7, 8}) {
@@ -119,8 +129,8 @@ func TestCollectHostBatchesItsReads(t *testing.T) {
 		t.Errorf("notes = %q, want %q", notes, want)
 	}
 
-	if len(*calls) != 7 {
-		t.Errorf("%d host calls, want 7: none per request:\n%s", len(*calls), strings.Join(*calls, "\n"))
+	if len(*calls) != 8 {
+		t.Errorf("%d host calls, want 8: none per request:\n%s", len(*calls), strings.Join(*calls, "\n"))
 	}
 }
 
@@ -140,7 +150,7 @@ func TestCollectHostNotesAFailedBatchOnce(t *testing.T) {
 		},
 	}
 
-	_, notes, err := collectHost(t.Context(), in)
+	_, _, notes, err := collectHost(t.Context(), in, "")
 	if want := []string{
 		"#5, #6, #7, #8: remote review not read: HTTP 502",
 	}; err != nil ||
@@ -157,7 +167,7 @@ func TestCollectHostNotesFailedCommitsOnce(t *testing.T) {
 
 	in := Inputs{Prefix: "FT", Since: time.Date(2026, 10, 16, 0, 0, 0, 0, time.UTC), Host: &forge.Host{Name: "gh"}}
 
-	_, notes, err := collectHost(t.Context(), in)
+	_, _, notes, err := collectHost(t.Context(), in, "")
 	if err != nil || len(notes) != 1 || !strings.HasPrefix(notes[0], "#7, #8: commits not read: ") {
 		t.Errorf("notes = %q, %v", notes, err)
 	}
@@ -172,7 +182,7 @@ func TestCollectHostDropsTheBranchesWhenNothingMerged(t *testing.T) {
 
 	in := Inputs{Prefix: "FT", Since: time.Date(2026, 10, 16, 0, 0, 0, 0, time.UTC), Host: &forge.Host{Name: "gh"}}
 
-	prs, notes, err := collectHost(t.Context(), in)
+	prs, _, notes, err := collectHost(t.Context(), in, "")
 	if err != nil || len(prs) != 1 || len(notes) != 0 {
 		t.Errorf("prs %d, notes %q, %v", len(prs), notes, err)
 	}

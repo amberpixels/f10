@@ -60,6 +60,9 @@ const (
 	// day's candidates, or back among them
 	CandidateMarked = "candidate_marked"
 
+	// TaskSignoff is one change to who has to accept a task, or whether they did
+	TaskSignoff = "task_signoff"
+
 	PlanSaved         = "plan_saved"
 	PlanSuperseded    = "plan_superseded"
 	SpikeSaved        = "spike_saved"

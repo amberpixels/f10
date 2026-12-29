@@ -9,7 +9,7 @@
       "type": "object",
       "properties": {
         "version": {
-          "const": 5
+          "const": 6
         },
         "generated_at": {
           "type": "string",
@@ -212,6 +212,17 @@
         },
         "progress": {
           "$ref": "#/$defs/Progress"
+        },
+        "in": {
+          "type": "string",
+          "description": "The lead of the bundle the row ships with; absent on a lead and on a task shipped alone."
+        },
+        "bundle": {
+          "$ref": "#/$defs/Bundle"
+        },
+        "sign_off": {
+          "$ref": "#/$defs/SignOff",
+          "description": "The row's own sign-off; absent for a task nobody has to accept."
         }
       },
       "additionalProperties": false,
@@ -637,6 +648,74 @@
       "additionalProperties": false,
       "required": [
         "number"
+      ]
+    },
+    "Bundle": {
+      "type": "object",
+      "description": "The tasks one request delivers, the lead first, each once.",
+      "properties": {
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Member"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "members"
+      ]
+    },
+    "Member": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "task": {
+          "$ref": "#/$defs/Task"
+        },
+        "pr": {
+          "$ref": "#/$defs/PRRef",
+          "description": "The member's own request, merged into the bundle's branch."
+        },
+        "progress": {
+          "$ref": "#/$defs/Progress"
+        },
+        "sign_off": {
+          "$ref": "#/$defs/SignOff"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "key"
+      ]
+    },
+    "SignOff": {
+      "type": "object",
+      "description": "One person's acceptance of a task's work.",
+      "properties": {
+        "who": {
+          "type": "string"
+        },
+        "given": {
+          "type": "boolean"
+        },
+        "by": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "viewer": {
+          "type": "boolean",
+          "description": "The person asked is the board's reader."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "who"
       ]
     }
   }

@@ -43,6 +43,18 @@ export type DayTaskV1 = TaskRefV1 & {
   next: string;
   /** progress is the task's bar, null for a task the board does not hold. It was added to version 1: a template that ignores it reads as before. */
   progress: ProgressV1 | null;
+  /** members are the tasks the task's request delivers when it is a bundle, the lead first, else empty. It was added to version 1. */
+  members: MemberV1[];
+};
+
+/** One task of a bundle: its own bar, its own request where it came in as one, and who has to accept it. */
+export type MemberV1 = TaskRefV1 & {
+  url: string;
+  /** pr is the member's own request, merged into the bundle's branch, null for one built in that branch. */
+  pr: { number: number; url: string } | null;
+  progress: ProgressV1 | null;
+  /** signOff is null for a task nobody has to accept. you says the reader is the person asked. */
+  signOff: { who: string; given: boolean; you: boolean } | null;
 };
 
 /** How far a task is and whose move it is, as the built-in Day's bar draws it. */
@@ -158,6 +170,14 @@ export function dayData(project: string, day: Day, actions: string[]): DayDataV1
       noteOutdated: t.noteOutdated,
       takenOver: t.takenOver,
       progress: progressOf(t.progress),
+      members: t.members.map((m) => ({
+        id: m.task?.id ?? "",
+        title: m.task?.title ?? "",
+        url: m.task?.url ?? "",
+        pr: m.pr ? { number: m.pr.number, url: m.pr.url } : null,
+        progress: progressOf(m.progress),
+        signOff: m.signOff?.who ? { who: m.signOff.who, given: m.signOff.given, you: m.signOff.viewer } : null,
+      })),
     })),
     leftOut: day.leftOut.map((o) => ({ id: o.task?.id ?? "", title: o.task?.title ?? "", reason: o.reason, yours: o.yours })),
     candidates: day.candidates.map((c) => ({
