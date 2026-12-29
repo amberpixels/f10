@@ -4724,10 +4724,9 @@ func TestDriveHaltsBeforePromptingACutSkill(t *testing.T) {
 	}
 }
 
-// A dependent holds a mark its base dropped when the base was replayed, and
-// the base agent works on, so the poll never marks it again: the batch moves
-// the mark to the base's new head before the catchup goes out, and no
-// attempt fails on the stale one.
+// A dependent holds a mark its base dropped when the base was replayed. The
+// base agent works on, so the poll never marks the dependent again. The batch
+// moves the mark to the base's new head before the catchup goes out.
 func TestDriveMovesAMarkItsBaseDroppedBeforeTheCatchup(t *testing.T) {
 	fx := chained(t, "GH-1", "GH-2", "judge", "ship")
 

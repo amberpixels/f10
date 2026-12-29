@@ -387,8 +387,8 @@ func baseRewritten(ctx context.Context, in CatchupInput, p CatchupPlan) (string,
 
 // movedMark is the commit f10-base-moved names on branch, "" when unset. A
 // mark naming no commit, or one the base no longer reaches (rewritten since),
-// fails rather than falling back to a branch tip or bringing in old commits;
-// a batch replaces such a mark first when it runs the base (RefreshMovedMark).
+// fails rather than falling back to a branch tip or bringing in old commits.
+// A batch replaces such a mark first when it runs the base (RefreshMovedMark).
 func movedMark(ctx context.Context, main, branch, after string) (string, error) {
 	key := branchmeta.Moved.For(branch)
 

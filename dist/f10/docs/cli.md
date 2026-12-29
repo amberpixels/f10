@@ -1975,7 +1975,10 @@ It refuses a key that is not `f10-landed` or `f10-base-moved`, and an `f10-base-
 A guard that stops on a conflict marks the branch this way, never with `git config` by hand.
 Under a stopped rebase, `git config` writes the key under an empty branch name that git then refuses to read.
 `f10-base-moved` overrides the local-first order of an `f10-after-branch` base because the batch's and the watcher's push gates check that sha against origin, so a newer local tip would carry commits neither checked; a marked sha the base branch no longer holds fails, naming the key to unset.
-A batch is the exception for a base one of its own tasks owns: before it sends the catchup, on a retry too, it moves such a mark to the base's new local head, whoever rewrote that branch, since git cannot tell the batch's own replay from a rebase by hand, and the catchup then rebases `--onto` it from `f10-base-tip`.
+A batch is the exception for a base that one of its own tasks owns.
+Before it sends the catchup, on a retry too, it moves such a mark to the base's new local head.
+It does so whoever rewrote that branch, because git cannot tell the batch's own replay from a rebase by hand.
+The catchup then rebases `--onto` that head from `f10-base-tip`.
 A base is rewritten when the branch holds the recorded `f10-base-tip` and the base does not, as after a squash merge or a rebase of the base.
 `onto` then replays only the branch's own commits, whatever `catchup:` or `catchup_stacked:` says; the guard still merges a branch on origin.
 `f10 start --after` records the tip, `f10 finish` records it again for each dependent before deleting the base branch (a spike closed without merging clears it instead), and the catchup step refreshes it once green.

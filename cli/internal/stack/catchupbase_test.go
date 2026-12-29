@@ -494,8 +494,8 @@ func TestRecordTipTakesTheNewerBase(t *testing.T) {
 }
 
 // A base replayed after its old head was marked leaves the dependent a mark
-// the base no longer holds: the plain catchup refuses it, and once a batch
-// refreshes the mark the catchup drops the base's old commits.
+// the base no longer holds. The plain catchup refuses it. Once a batch
+// refreshes the mark, the catchup drops the base's old commits.
 func TestCatchupBaseMovedMarkOutlivesARewrite(t *testing.T) {
 	for _, own := range []bool{false, true} {
 		r, tip := testkit.NewStackedRepo(t)

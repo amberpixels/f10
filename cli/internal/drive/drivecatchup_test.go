@@ -1082,7 +1082,7 @@ func staleMarkRepo(t *testing.T) (testkit.GitRepo, string) {
 }
 
 // A base the batch runs was replayed after its old head was marked on the
-// dependent: the drive moves the mark to the base's new head, so the catchup
+// dependent. The drive moves the mark to the base's new head, so the catchup
 // record and the integration both name it.
 func TestDriveRefreshesAMarkItsBaseDropped(t *testing.T) {
 	r, head := staleMarkRepo(t)
