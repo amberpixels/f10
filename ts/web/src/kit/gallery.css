@@ -1,0 +1,26 @@
+.g {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.g section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.g-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.g-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}

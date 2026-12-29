@@ -1,0 +1,16 @@
+.f-tip-at {
+  z-index: 6;
+}
+
+.f-tip {
+  max-width: min(300px, calc(100vw - 32px));
+  padding: 4px 8px;
+  border: 1px solid var(--text);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--text);
+  font: var(--text-caption);
+  text-align: left;
+  white-space: normal;
+}

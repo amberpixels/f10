@@ -1,0 +1,41 @@
+.f-opts {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.f-opts legend {
+  margin: 0;
+  padding: 0 0 var(--space-3);
+  color: var(--text);
+  font: var(--text-title-focus);
+}
+
+.f-opt {
+  display: flex;
+  gap: var(--space-3);
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-body);
+  cursor: pointer;
+}
+
+.f-opt.on {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+.f-opt b {
+  font: var(--text-row-title);
+}
+
+.f-opt:has(input:disabled) {
+  color: var(--muted);
+  cursor: default;
+}

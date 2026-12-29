@@ -1,0 +1,82 @@
+import type { ComponentChildren, JSX, TargetedEvent } from "preact";
+import { useId, useState } from "preact/hooks";
+
+import "./field.css";
+
+type Box = HTMLInputElement | HTMLTextAreaElement;
+
+interface Native {
+  name?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  required?: boolean;
+  min?: string;
+  max?: string;
+  inputMode?: "text" | "numeric" | "decimal";
+  /** The id of a datalist. */
+  list?: string;
+}
+
+export interface FieldProps extends Native {
+  label: string;
+  hideLabel?: boolean;
+  hint?: ComponentChildren;
+  /** Takes the hint's place and says how to fix the value. */
+  error?: string;
+  /** For ids, commands and paths. */
+  mono?: boolean;
+  multiline?: boolean;
+  rows?: number;
+  type?: "text" | "time" | "number" | "password" | "url";
+  value?: string;
+  defaultValue?: string;
+  /** Each keystroke. */
+  onInput?: (value: string) => void;
+  /** The field was left, or Enter pressed, with its text changed. */
+  onCommit?: (value: string) => void;
+}
+
+/** Field is a text input, or a text area with multiline. */
+export function Field(props: FieldProps) {
+  const { label, hideLabel, hint, error, mono, multiline, rows, type, value, onInput, onCommit, ...native } = props;
+  const id = useId();
+  // What is typed and not yet left. A caller that hears of commits alone still
+  // passes the saved value, and any re-render would put that over the typing.
+  const [draft, setDraft] = useState<string>();
+  const drafting = value !== undefined && !onInput;
+  const note = error || hint;
+  const box = {
+    ...native,
+    id,
+    value: (drafting ? draft : undefined) ?? value,
+    "aria-label": hideLabel ? label : undefined,
+    "aria-invalid": error ? ("true" as const) : undefined,
+    "aria-describedby": note ? `${id}-note` : undefined,
+    onInput: (e: TargetedEvent<Box>) => {
+      if (drafting) setDraft(e.currentTarget.value);
+      onInput?.(e.currentTarget.value);
+    },
+    // preact/compat, which the Zag controls load, turns onChange into input. The capture form it leaves alone.
+    onChangeCapture: (e: TargetedEvent<Box>) => onCommit?.(e.currentTarget.value),
+    onBlur: () => setDraft(undefined),
+  };
+  return (
+    <div class={`f-field${error ? " bad" : ""}${mono ? " mono" : ""}`}>
+      {!hideLabel && (
+        <label class="name" for={id}>
+          {label}
+        </label>
+      )}
+      {multiline ? (
+        <textarea {...(box as JSX.IntrinsicElements["textarea"])} rows={rows ?? 3} />
+      ) : (
+        <input {...({ ...box, type: type ?? "text" } as JSX.IntrinsicElements["input"])} />
+      )}
+      {note && (
+        <small id={`${id}-note`} class="note">
+          {note}
+        </small>
+      )}
+    </div>
+  );
+}

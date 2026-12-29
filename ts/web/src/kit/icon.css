@@ -1,0 +1,20 @@
+.f-icon {
+  flex: none;
+  display: block;
+}
+
+.f-spin {
+  animation: f-spin 1s linear infinite;
+}
+
+@keyframes f-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .f-spin {
+    animation: none;
+  }
+}

@@ -1,0 +1,115 @@
+import * as combobox from "@zag-js/combobox";
+import { normalizeProps, useMachine } from "@zag-js/preact";
+import { useId, useMemo, useState } from "preact/hooks";
+
+import "./field.css";
+import { Icon } from "./Icon";
+import "./list.css";
+import { matches } from "./options";
+
+export interface Suggestion {
+  id: string;
+  title: string;
+  /** Why it is offered. */
+  why?: string;
+}
+
+interface Common {
+  label: string;
+  placeholder?: string;
+  name?: string;
+  disabled?: boolean;
+}
+
+interface FilterProps extends Common {
+  value: string;
+  onInput: (value: string) => void;
+}
+
+interface FindProps extends Common {
+  suggestions: Suggestion[];
+  /** Each keystroke, for a caller that looks further suggestions up. */
+  onInput?: (value: string) => void;
+  onPick: (picked: Suggestion) => void;
+}
+
+/**
+ * SearchField filters a list the caller draws, or, with suggestions, finds one
+ * of them by id or by words of its title. There Enter picks the marked one and
+ * Escape closes the list and keeps the text.
+ */
+export function SearchField(props: FilterProps | FindProps) {
+  return "suggestions" in props ? <Find {...props} /> : <Filter {...props} />;
+}
+
+function Filter({ label, placeholder, onInput, ...native }: FilterProps) {
+  return (
+    <div class="f-search">
+      <Icon name="search" size={16} />
+      <input
+        {...native}
+        type="text"
+        role="searchbox"
+        autocomplete="off"
+        aria-label={label}
+        placeholder={placeholder ?? label}
+        onInput={(e) => onInput(e.currentTarget.value)}
+      />
+    </div>
+  );
+}
+
+function Find(props: FindProps) {
+  const [text, setText] = useState("");
+  const shown = text.trim() ? props.suggestions.filter((s) => matches(`${s.id} ${s.title}`, text.trim())) : props.suggestions;
+  const key = JSON.stringify(shown);
+  const collection = useMemo(
+    () => combobox.collection<Suggestion>({ items: shown, itemToValue: (s) => s.id, itemToString: (s) => s.title }),
+    [key],
+  );
+  const service = useMachine(combobox.machine, {
+    id: useId(),
+    collection,
+    name: props.name,
+    disabled: props.disabled,
+    placeholder: props.placeholder ?? props.label,
+    // the first match is marked as one types, a pick empties the field, and other text may stay in it
+    inputBehavior: "autohighlight",
+    selectionBehavior: "clear",
+    allowCustomValue: true,
+    openOnClick: true,
+    value: [],
+    positioning: { strategy: "fixed", placement: "bottom-start", gutter: 4 },
+    onInputValueChange: ({ inputValue }) => {
+      setText(inputValue);
+      props.onInput?.(inputValue);
+    },
+    onValueChange: ({ value }) => {
+      const picked = props.suggestions.find((s) => s.id === value[0]);
+      if (picked) props.onPick(picked);
+    },
+  });
+  const api = combobox.connect(service, normalizeProps);
+  return (
+    <div {...api.getRootProps()} class="f-search">
+      <div {...api.getControlProps()} class="in">
+        <Icon name="search" size={16} />
+        <input {...(api.getInputProps() as object)} aria-label={props.label} />
+      </div>
+      <div {...api.getPositionerProps()} class="f-list-at">
+        <div {...api.getContentProps()} class="f-list opts" aria-label={props.label}>
+          {shown.map((s) => (
+            <div key={s.id} {...api.getItemProps({ item: s })} class="opt">
+              <span class="id">{s.id}</span>
+              <span class="what">
+                {s.title}
+                {s.why && <small>{s.why}</small>}
+              </span>
+            </div>
+          ))}
+          {!shown.length && <div class="none">No task matches</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
