@@ -258,14 +258,14 @@ describe("the project switcher", () => {
     answers.services = { [A]: [ServiceState.READY] };
     await open(to("/servers", A));
     rows()[1].click();
-    await settled(150);
-    expect(at()).toBe(to("/day", B));
+    // the move waits for a read and several renders, which a busy machine spreads past any fixed wait
+    await vi.waitFor(() => expect(at()).toBe(to("/day", B)), 3000);
 
     // opened by hand, the page says what the project lacks
     navigate(to("/servers", B));
+    await vi.waitFor(() => expect(document.body.textContent).toContain("declares no service"), 3000);
     await settled(150);
     expect(at()).toBe(to("/servers", B));
-    expect(document.body.textContent).toContain("declares no service");
   });
 
   it("stays on Servers when the new project has some, or could not be read", async () => {
