@@ -274,6 +274,12 @@ func (s FallbackSource) Comment(ctx context.Context, warnTo io.Writer, r ref.Ref
 }
 
 func (s FallbackSource) Update(ctx context.Context, warnTo io.Writer, r ref.Ref, p hostops.Props) error {
+	// a kind alone gives a driver nothing to write, so it cannot decline,
+	// yet the host's issues may file the kind as an issue type
+	if host, ok := s.Rest.(HostSource); ok && p.Empty() && p.Kind != "" {
+		return host.Update(ctx, warnTo, r, p)
+	}
+
 	err := s.first.Update(ctx, warnTo, r, p)
 	if declined(err) {
 		return s.Rest.Update(ctx, warnTo, r, p)
@@ -658,6 +664,7 @@ func (s HostSource) Info(ctx context.Context, r ref.Ref) (TaskInfo, error) {
 		Stated: true,
 		Pull:   iss.Pull,
 		Labels: iss.Labels,
+		Type:   iss.Type,
 	}, nil
 }
 
@@ -697,7 +704,7 @@ func (s HostSource) Children(ctx context.Context, r ref.Ref) ([]RawChild, error)
 			raw,
 			RawChild{
 				ID: k.Number, Title: k.Title, URL: k.URL, State: k.State, Body: k.Body, Labels: k.Labels,
-				Stated: true,
+				Type: k.Type, Stated: true,
 			},
 		)
 	}
@@ -746,13 +753,38 @@ func (s HostSource) Relink(ctx context.Context, _ io.Writer, r ref.Ref, parent, 
 	return err
 }
 
-// SetAfter also moves a GitLab issue's link from the base the line named to
-// base. The line is what every reader follows, so a link that fails is a
-// warning, and a base that is no issue of this project gets no link.
+// SetAfter also moves the host's link from the base the line named to
+// base: a GitLab issue's link, and on GitHub the blocked-by link. The line
+// is what every reader follows, so a link that fails is a warning, and a
+// base that is no issue of this project gets no link.
 func (s HostSource) SetAfter(ctx context.Context, warnTo io.Writer, r, base ref.Ref) error {
 	was, err := s.h.SetAfter(ctx, r.Number, base.ID)
-	if err != nil || !s.h.GitLab() || was == base.ID {
+	if err != nil {
 		return err
+	}
+
+	if !s.h.GitLab() {
+		// checked even when the line did not change, so a rerun adds a link
+		// an earlier failure left out
+		link, old := "", ""
+		if linkable(base) {
+			link = base.Number
+		}
+
+		if was != "" {
+			// a hand-typed line may name no task at all, which unlinks nothing
+			if former, err := s.t.Reference(ctx, was); err == nil && linkable(former) {
+				old = former.Number
+			}
+		}
+
+		s.h.FollowAfter(ctx, warnTo, r.Number, link, old)
+
+		return nil
+	}
+
+	if was == base.ID {
+		return nil
 	}
 
 	if was != "" {

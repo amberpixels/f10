@@ -17,6 +17,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/tasktitle"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // A Host is the forge binding with the nouns only this command acts on; the
@@ -59,21 +60,60 @@ func (h Host) SetAfter(ctx context.Context, number, id string) (string, error) {
 	return was, h.EditIssue(ctx, number, forge.IssueEdit{Body: &body})
 }
 
+// FollowAfter makes GitHub's blocked-by link match the issue's After: line: it
+// adds the link to base and takes off the one to old, the base the line
+// named before. A link to any other issue is somebody's own and stays. The
+// line is the record, so a failed link is a warning, and a host without
+// such links warns nothing.
+func (h Host) FollowAfter(ctx context.Context, warn io.Writer, number, base, old string) {
+	if base == "" && old == "" {
+		return
+	}
+
+	linked, err := h.BlockedBy(ctx, number)
+	if errors.Is(err, forge.ErrUnsupported) {
+		return
+	}
+
+	failed := func(what, to string, err error) {
+		ui.Warnf(warn, "the After: line of %s was written, but %s %s failed: %v; set it by hand on the issue",
+			h.taskID(number), what, h.taskID(to), err)
+	}
+
+	if err != nil {
+		failed("reading its blocked-by links for", cmp.Or(base, old), err)
+
+		return
+	}
+
+	if base != "" && !slices.Contains(linked, base) {
+		if err := h.SetBlockedBy(ctx, number, base, true); err != nil {
+			failed("marking it blocked by", base, err)
+		}
+	}
+
+	if old != "" && old != base && slices.Contains(linked, old) {
+		if err := h.SetBlockedBy(ctx, number, old, false); err != nil {
+			failed("dropping its blocked-by link to", old, err)
+		}
+	}
+}
+
 func (h Host) In(dir string) Host {
 	h.Host = h.At(dir)
 
 	return h
 }
 
-// KindShown is the header item naming the kind a task's labels give. Fetch
-// reads the kind from it, so no step keeps a list of its own.
-// It is "" when the labels name none or kindOf is nil.
-func KindShown(kindOf func(labels []string) string, labels []string) string {
+// KindShown is the header item naming the kind a task's issue type or labels
+// give. Fetch reads the kind from it, so no step keeps a list of its own.
+// It is "" when they name none or kindOf is nil.
+func KindShown(kindOf func(issueType string, labels []string) string, issueType string, labels []string) string {
 	if kindOf == nil {
 		return ""
 	}
 
-	if kind := kindOf(labels); kind != "" {
+	if kind := kindOf(issueType, labels); kind != "" {
 		return "kind: " + kind
 	}
 
@@ -84,7 +124,7 @@ func (h Host) IssueDoc(
 	ctx context.Context,
 	id, number string,
 	staleAfter facts.StaleAfter,
-	kindOf func(labels []string) string,
+	kindOf func(issueType string, labels []string) string,
 ) (string, forge.Issue, error) {
 	// read beside the issue, so the fields add no time to a read. A failed
 	// read leaves them out, since the task's text matters more
@@ -120,7 +160,7 @@ func (h Host) IssueDoc(
 	}
 
 	meta := slices.DeleteFunc(
-		[]string{iss.State, strings.Join(iss.Labels, ", "), KindShown(kindOf, iss.Labels), created, iss.URL},
+		[]string{iss.State, strings.Join(iss.Labels, ", "), KindShown(kindOf, iss.Type, iss.Labels), created, iss.URL},
 		func(s string) bool { return s == "" },
 	)
 	if len(meta) > 0 {
@@ -337,9 +377,11 @@ func (h Host) Tracker() string {
 // Update: on GitHub a `--set` key names an issue field, which is resolved
 // before anything is written and written last. On GitLab the keys
 // GitLabFields maps go in the issue's one update. A key that names no field
-// is dropped with a warning, as a milestone is on GitHub. So is an epic on
-// GitLab, with a warning that names glab's update, which has no flag for
-// it. An update of nothing else writes nothing.
+// is dropped with a warning. So is an epic on GitLab, with a warning that
+// names glab's update, which has no flag for it. An update of nothing else
+// writes nothing. On GitHub a kind is filed as the issue type where the
+// repository has one of its name, in place of its label. Filed as a label,
+// it takes off a type that names another kind, which a read would put first.
 // `--status` takes a GitHub repository's issue status name, looked up before
 // anything is written, else open or closed. The labels of every other
 // priority level come off, so the issue carries one. An assignee replaces
@@ -370,11 +412,19 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 		}
 	}
 
-	milestone := p.Milestone
-	p.Set, p.Milestone = nil, ""
+	p.Set = nil
+
+	// GitLab's milestone rides in gl, and gh's stays for the issue's edit
+	if h.GitLab() {
+		p.Milestone = ""
+	}
+
+	issueType := h.FileKind(ctx, &p)
+	// a kind that became no type may still have another kind's type to take off
+	retype := issueType == "" && p.Kind != "" && h.HasIssueTypes(ctx)
 
 	// settled once the pairs are resolved: a known key is a write
-	nothing := p.Empty() && len(fields.Writes) == 0 && gl.Empty()
+	nothing := p.Empty() && len(fields.Writes) == 0 && gl.Empty() && issueType == "" && !retype
 
 	still := "the task was still updated"
 	if nothing {
@@ -387,10 +437,6 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 	}
 
 	h.WarnFieldDrops(warn, fields, still)
-
-	if milestone != "" && !h.GitLab() {
-		WarnDropped(warn, h.Tracker(), "--milestone", milestone, still)
-	}
 
 	if nothing {
 		return nil
@@ -419,7 +465,8 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 		}
 	}
 
-	if len(p.Labels) == 0 && p.Priority == "" && p.Assignee == "" && gl.Empty() {
+	if len(p.Labels) == 0 && p.Priority == "" && p.Assignee == "" && p.Milestone == "" && gl.Empty() &&
+		issueType == "" && !retype {
 		if err := h.setStatus(ctx, number, native, state); err != nil {
 			return err
 		}
@@ -453,7 +500,9 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 
 	edit := forge.IssueEdit{
 		Title: title, AddLabels: add, RemoveLabels: remove, Assignee: p.Assignee, Current: iss.Assignees,
-		Fields: gl,
+		Type: issueType, Milestone: p.Milestone,
+		RemoveType: retype && facts.BuiltinKindOf(iss.Type, nil) != "",
+		Fields:     gl,
 	}
 	if err := h.EditIssue(ctx, number, edit); err != nil {
 		return err
@@ -468,6 +517,72 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 	return h.setFields(ctx, number, fields)
 }
 
+// FileKind is the issue type p's kind is filed as, "" for none. With a type
+// the kind's built-in labels come out of p, since the type stands for them.
+// A repository with no type of that name, a host without types and a lookup
+// that failed all leave the labels in, as before types existed.
+func (h Host) FileKind(ctx context.Context, p *Props) string {
+	if p.Kind == "" {
+		return ""
+	}
+
+	types, err := h.IssueTypes(ctx)
+	if err != nil {
+		return ""
+	}
+
+	i := slices.IndexFunc(types, func(name string) bool { return strings.EqualFold(name, p.Kind) })
+	if i < 0 {
+		return ""
+	}
+
+	p.Labels = slices.DeleteFunc(slices.Clone(p.Labels), func(l string) bool {
+		return slices.Contains(p.KindLabels, l)
+	})
+	if len(p.Labels) == 0 {
+		p.Labels = nil
+	}
+
+	return types[i]
+}
+
+// HasIssueTypes reports issue types on this host. A failed read counts as none.
+func (h Host) HasIssueTypes(ctx context.Context) bool {
+	_, err := h.IssueTypes(ctx)
+
+	return err == nil
+}
+
+// typeCache holds each repository's issue types for statusTTL, as
+// statusCache does its statuses.
+var typeCache sync.Map // "name dir repo" -> typeList
+
+type typeList struct {
+	names []string
+	err   error
+	at    time.Time
+}
+
+// IssueTypes is the repository's enabled issue types, reused for statusTTL.
+// It is ErrUnsupported where the host has none.
+func (h Host) IssueTypes(ctx context.Context) ([]string, error) {
+	key := h.Name + " " + h.Dir + " " + h.Repo
+	if got, ok := typeCache.Load(key); ok {
+		if cached, ok := got.(typeList); ok && time.Since(cached.at) < statusTTL {
+			return cached.names, cached.err
+		}
+	}
+
+	names, err := h.Host.IssueTypes(ctx)
+	if err != nil && !errors.Is(err, forge.ErrUnsupported) {
+		return nil, err // a failed read is not cached: the next call may get through
+	}
+
+	typeCache.Store(key, typeList{names, err, time.Now()})
+
+	return names, err
+}
+
 // statusCache holds each repository's issue statuses for statusTTL, since
 // one finish moves several members, while the daemon outlives any one list.
 var statusCache sync.Map // "name dir repo" -> statusList
@@ -475,8 +590,13 @@ var statusCache sync.Map // "name dir repo" -> statusList
 // statusTTL is how long a read list, or a host without statuses, is reused.
 var statusTTL = 10 * time.Minute
 
-// ForgetStatuses empties the status cache, so each test reads its own.
-func ForgetStatuses() { statusCache.Clear() }
+// ForgetStatuses empties the status, type and gh version caches, so each
+// test reads its own.
+func ForgetStatuses() {
+	statusCache.Clear()
+	typeCache.Clear()
+	forge.ForgetVersions()
+}
 
 type statusList struct {
 	list []forge.PlanningStatus

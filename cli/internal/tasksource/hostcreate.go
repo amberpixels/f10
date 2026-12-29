@@ -24,10 +24,11 @@ const MayPosted = "the comment may have been posted: check the task before runni
 // by then, so a failed one is a warning and never a reason to create it
 // again. A --set key names a GitHub issue field: its value is checked before
 // the issue is created and written once it exists. On GitLab the keys
-// GitLabFields maps, the assignee and the milestone go into the create, and
-// the After: base becomes a linked issue once the issue exists. A key that
-// names no field is dropped with a warning then, and so are a milestone and
-// an assignee at create on GitHub.
+// GitLabFields maps go into the create. The After: base becomes a link
+// once the issue exists, a linked issue on GitLab and blocked-by on GitHub.
+// So a base the host will not link never loses the issue. Both hosts take
+// the assignee and the milestone in the create. A key that names no field
+// is dropped with a warning.
 func hostCreate(
 	ctx context.Context,
 	warnTo io.Writer,
@@ -76,11 +77,16 @@ func hostCreate(
 
 	_, body, _ := strings.Cut(nt.Doc, "\n")
 
+	p.Labels = labels
 	issue := forge.NewIssue{
-		Title: hostops.TaskTitle(nt.Doc), Body: strings.TrimSpace(body), Labels: labels, Fields: gl,
+		Title: hostops.TaskTitle(nt.Doc), Body: strings.TrimSpace(body), Assignee: p.Assignee, Fields: gl,
 	}
-	if h.GitLab() {
-		issue.Assignee = p.Assignee
+	issue.Type = h.FileKind(ctx, &p)
+	issue.Labels = p.Labels
+
+	// GitLab's milestone rides in gl
+	if !h.GitLab() {
+		issue.Milestone = p.Milestone
 	}
 
 	url, number, err := h.CreateIssue(ctx, issue)
@@ -99,7 +105,7 @@ func hostCreate(
 		return ref.Ref{}, "", fmt.Errorf("%s: %w\n%s", url, err, MayExist)
 	}
 
-	still, tracker := r.ID+" was still created", h.Tracker()
+	still := r.ID + " was still created"
 
 	h.WarnFieldDrops(warnTo, fields, still)
 
@@ -113,19 +119,17 @@ func hostCreate(
 			r.ID, strings.Join(fields.Keys, ", "), err)
 	}
 
-	for _, d := range [][2]string{{"--milestone", p.Milestone}, {"--assignee", p.Assignee}} {
-		if d[1] != "" && !h.GitLab() {
-			hostops.WarnDropped(warnTo, tracker, d[0], d[1], still)
-		}
-	}
-
 	h.WarnUntaken(ctx, warnTo, number, gl, still)
 
-	if after := nt.After; h.GitLab() && linkable(after) {
+	switch after := nt.After; {
+	case !linkable(after):
+	case h.GitLab():
 		if err := h.LinkIssue(ctx, number, after.Number); err != nil {
 			ui.Warnf(warnTo, "%s was created, but not linked to %s: %v; its After: line still names %s",
 				r.ID, after.ID, err, after.ID)
 		}
+	default:
+		h.FollowAfter(ctx, warnTo, number, after.Number, "")
 	}
 
 	if status != nil {

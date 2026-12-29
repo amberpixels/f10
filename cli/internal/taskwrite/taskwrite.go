@@ -42,7 +42,8 @@ type New struct {
 // ApplyKind adds the labels a task of kind gets, so no caller repeats the
 // project's labelling rules. With created it adds tracker.create's status
 // and labels too. An explicit status wins, and no label is doubled.
-// An empty kind adds no kind labels. The kind's word is kept in p.Kind too.
+// An empty kind adds no kind labels. A kind tracker.kinds does not declare
+// keeps its word in p.Kind and its added labels in p.KindLabels.
 // It returns the built-in kind labels it added, the ones tracker.kinds did
 // not declare.
 func ApplyKind(e *facts.Effective, p *hostops.Props, kind string, created bool) ([]string, error) {
@@ -61,9 +62,8 @@ func ApplyKind(e *facts.Effective, p *hostops.Props, kind string, created bool) 
 		add = append(add, labels...)
 		if !declared {
 			fallback = labels
+			p.Kind = strings.ToLower(strings.TrimSpace(kind))
 		}
-
-		p.Kind = strings.ToLower(strings.TrimSpace(kind))
 	}
 
 	if created {
@@ -86,6 +86,9 @@ func ApplyKind(e *facts.Effective, p *hostops.Props, kind string, created bool) 
 
 	// a label the caller passed itself is theirs, never a fallback to drop
 	fallback = slices.DeleteFunc(slices.Clone(fallback), func(l string) bool { return !slices.Contains(added, l) })
+	if p.Kind != "" {
+		p.KindLabels = fallback
+	}
 
 	return fallback, nil
 }
@@ -157,7 +160,7 @@ func Create(ctx context.Context, warn io.Writer, t *target.Target, n New) (ref.R
 			return slices.Contains(n.KindFallback, l)
 		})
 		// the warning below says the task has no kind, so none is carried
-		nt.Props.Kind = ""
+		nt.Props.Kind, nt.Props.KindLabels = "", nil
 
 		// the refusal wrote nothing, so a second create cannot make the task twice
 		if r, url, err = tasksource.TasksFor(t).Create(ctx, warn, nt); err == nil {

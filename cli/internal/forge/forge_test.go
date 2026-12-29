@@ -15,10 +15,18 @@ import (
 func script(t *testing.T, answers map[string]string) {
 	t.Helper()
 
+	ForgetVersions()
+	t.Cleanup(ForgetVersions)
+
 	seam.Swap(t, &shell.Capture, func(_ context.Context, _, name string, args ...string) (shell.Result, error) {
 		key := name + " " + strings.Join(args, " ")
 
 		out, ok := answers[key]
+		if !ok && key == "gh --version" {
+			// too old for issue types until a test says otherwise
+			return shell.Result{Stdout: "gh version 2.93.0 (2026-05-20)\n"}, nil
+		}
+
 		if !ok {
 			t.Fatalf("unscripted call: %q", key)
 		}

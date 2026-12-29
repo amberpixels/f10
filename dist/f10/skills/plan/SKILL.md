@@ -38,7 +38,7 @@ argument-hint: "[<task-id | free-text description>]"
     Then run `f10 preamble --facts plan -- <id>` as the next call and follow its text.
   - `f10 task current` exits non-zero: ask for a task in one line and wait.
 - Extra text beside a task id is steering for the run.
-  `as a bug`, `as a feature`, `as a refactor` or `as a spike` sets the kind, whatever the task's labels say.
+  `as a bug`, `as a feature`, `as a refactor` or `as a spike` sets the kind, whatever the task's issue type or labels say.
   `as a feature` on a task labelled a bug plans it with no debug pass.
   `no repro` and `with repro` go to debug with the task.
 
@@ -201,7 +201,7 @@ Its commands are in the procedure (`f10 workbook step:investigate`), which the s
 It runs only when a plan will be written, so a run that reuses a saved plan skips it.
 
 1. **Settle the kind**: `feature`, `bug`, `refactor` or `spike`.
-   A kind the task facts state wins, because the steering, a debug brief or a label gave it.
+   A kind the task facts state wins, because the steering, a debug brief, an issue type or a label gave it.
    Otherwise the description decides: an error, a trace or "used to work" is a bug, and "no behavior change" is a refactor.
    The brief then names the description as the source, so the user can overrule it.
    The description never makes a spike, because a spike skips the PR.

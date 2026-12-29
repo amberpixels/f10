@@ -38,7 +38,7 @@ argument-hint: "[<task-id | free-text description>]"
     Then run `f10 preamble --facts plan -- <id>` as the next call and follow its text.
   - `f10 task current` exits non-zero: ask for a task in one line and wait.
 - Extra text beside a task id is steering for the run.
-  `as a bug`, `as a feature`, `as a refactor` or `as a spike` sets the kind, whatever the task's labels say.
+  `as a bug`, `as a feature`, `as a refactor` or `as a spike` sets the kind, whatever the task's issue type or labels say.
   `as a feature` on a task labelled a bug plans it with no debug pass.
   `no repro` and `with repro` go to debug with the task.
 

@@ -66,8 +66,10 @@ func NewFakes(t *testing.T) *Fakes {
 	// measures an empty branch (so records no size), until a test says so
 	// a PR's head has no checks until a test says so
 	// a repository has no issue fields until a test says so
+	// gh is too old for issue types and blocked-by links until a test says so
 	f.Defaults = map[string]string{
 		GhChecks: NoChecks, GhStatuses: NoStatuses, GhFields: NoFields, GhFieldValues: NoFieldValues,
+		GhVersion: OldGh,
 	}
 	// statuses read by an earlier test stay out of this one
 	hostops.ForgetStatuses()

@@ -23,6 +23,7 @@ type ChildRow struct {
 	APIURL   string   `json:"api_url,omitempty"`
 	State    string   `json:"state,omitempty"`
 	Labels   []string `json:"labels"`
+	Type     string   `json:"type,omitempty"` // the GitHub issue type's name
 	After    string   `json:"after,omitempty"`
 	Finished bool     `json:"finished"`
 	Depth    int      `json:"depth"`
@@ -77,6 +78,7 @@ func ShapeChildren(
 			APIURL: c.APIURL,
 			State:  c.State,
 			Labels: c.Labels,
+			Type:   c.Type,
 			Stated: c.Stated,
 			Kind:   c.Kind,
 		}

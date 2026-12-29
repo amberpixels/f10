@@ -597,9 +597,18 @@ With nothing declared, host issues have no priority and the list is in the host'
 
 ## Kinds and new tasks
 
-A task's kind (`feature`, `bug`, `refactor` or `spike`) is carried as a label.
+A task's kind (`feature`, `bug`, `refactor` or `spike`) is carried as a label, or on GitHub issues as the issue type.
 `f10 task create --kind <kind>` and `f10 task update --kind <kind>` add the kind's labels, so capture never spells them out.
 By default a bug gets `bug`, a refactor `refactor`, a spike `spike`, and a feature no label.
+
+On GitHub issues the kind becomes the issue type in place of the label, when the repository has an enabled type named as the kind, case ignored.
+GitHub's default types are `Task`, `Bug` and `Feature`.
+So there a bug is typed `Bug` and a feature `Feature`, while a refactor or a spike keeps its label.
+A search or an automation that filters on `label:bug` stops matching new bugs once the `Bug` type exists.
+Filter on `type:Bug` instead, or declare `bug: bug` under `tracker.kinds` to keep the label.
+A kind `tracker.kinds` declares is always filed as its labels, never as a type.
+An update that files a kind as its built-in label takes off an issue type naming another kind, because reading puts the type before the built-in labels.
+Setting a type needs gh 2.94.0 or newer, and an older gh files the label as before.
 `tracker.kinds` replaces a kind's labels, and `tracker.create` gives every task f10 creates a status and labels:
 
 ```yaml
@@ -627,10 +636,13 @@ On the host's issues the status is set once the issue exists, so a failed status
 A name the repository's statuses do not list is refused before anything is created.
 A host whose issues are only open or closed creates the issue and warns that the status was not set.
 Reading works the same way in reverse.
-`f10 task read` prints a `kind:` item on the task's header line when a label names a kind.
-A GitHub issue that carries issue Fields gets one more line under it, `fields · Area: Docks · Estimate: 3`.
-It checks `tracker.kinds` first, then the built-in words: `bug`, `defect`, `regression`, `refactor`, `tech-debt`, `spike`, `research` and `investigation`.
+`f10 task read` prints a `kind:` item on the task's header line when the issue type or a label names a kind.
+It checks `tracker.kinds` first, because a label the project declared is its own filing.
+Then it checks the issue type, which names a kind when it is one of the four words, case ignored.
+Then it checks the built-in words: `bug`, `defect`, `regression`, `refactor`, `tech-debt`, `spike`, `research` and `investigation`.
+So an issue labelled before its repository had types reads the same.
 A local task file states its kind itself, and that kind comes before its labels ([Local file tracker](#local-file-tracker)).
+A GitHub issue that carries issue Fields gets one more line under the header, `fields · Area: Docks · Estimate: 3`.
 `f10 start --propose` reads kinds the same way.
 A kind outside the four, or a label listed under two kinds, is an error.
 `f10 config` shows both keys with their origin.
@@ -869,7 +881,6 @@ Capture sets one when the description states it, or when the capture overlay giv
 ```
 
 A tracker with no place for one drops it with a warning and still creates the task.
-Where the tracker's update takes a dropped assignee, as on GitHub, capture sets it on the created task with `f10 task update`.
-A milestone is set through a driver that takes `--milestone`, on a GitLab issue, or on a local task file, which keeps it in its frontmatter.
-GitHub issues drop it today, on create and on update, so there capture's report names the milestone it could not set.
-GitLab issues take the assignee and the milestone, on create and on update.
+Where the tracker's update takes a dropped assignee, capture sets it on the created task with `f10 task update`.
+A milestone is set through a driver that takes `--milestone`, on a GitHub or GitLab issue, or on a local task file, which keeps it in its frontmatter.
+GitHub and GitLab issues take the assignee and the milestone, on create and on update.

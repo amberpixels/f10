@@ -36,8 +36,22 @@ func TestTrackerKinds(t *testing.T) {
 	for labels, want := range map[string]string{
 		"Type:Bug": "bug", "defect": "bug", "tech-debt": "refactor", "ui,question": "",
 	} {
-		if got := eff.KindOf(strings.Split(labels, ",")); got != want {
+		if got := eff.KindOf("", strings.Split(labels, ",")); got != want {
 			t.Errorf("KindOf(%s) = %q, want %q", labels, got, want)
+		}
+	}
+
+	// an issue type that names a kind wins over the built-in labels and
+	// loses to a label tracker.kinds declares, and any other type falls through
+	for _, tc := range []struct{ issueType, label, want string }{
+		{"Bug", "tech-debt", "bug"},
+		{"Feature", "type:bug", "bug"},
+		{"feature", "defect", "feature"},
+		{"Task", "defect", "bug"},
+		{"Task", "ui", ""},
+	} {
+		if got := eff.KindOf(tc.issueType, []string{tc.label}); got != tc.want {
+			t.Errorf("KindOf(%s, %s) = %q, want %q", tc.issueType, tc.label, got, tc.want)
 		}
 	}
 }

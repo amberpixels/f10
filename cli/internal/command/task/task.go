@@ -147,8 +147,9 @@ func Command() *cli.Command {
 					&cli.StringFlag{Name: "priority", Usage: "one of " + strings.Join(trackerdriver.Priorities, ", ")},
 					&cli.StringSliceFlag{Name: "label", Usage: "a label; repeat for several"},
 					&cli.StringFlag{
-						Name:  "kind",
-						Usage: "feature, bug, refactor or spike: adds the kind's labels (tracker.kinds, else bug, refactor, spike)",
+						Name: "kind",
+						Usage: "feature, bug, refactor or spike: adds the kind's labels (tracker.kinds, else bug, refactor, spike), " +
+							"or on GitHub sets the issue type of that name",
 					},
 					&cli.StringFlag{Name: "assignee", Usage: "who holds the task, in the tracker's own name for them"},
 					&cli.StringFlag{Name: "milestone", Usage: "the milestone, in the tracker's own name for it"},
@@ -236,8 +237,9 @@ func Command() *cli.Command {
 					&cli.StringFlag{Name: "priority", Usage: "one of " + strings.Join(trackerdriver.Priorities, ", ")},
 					&cli.StringSliceFlag{Name: "label", Usage: "a label to add; repeat for several"},
 					&cli.StringFlag{
-						Name:  "kind",
-						Usage: "feature, bug, refactor or spike: adds the kind's labels (tracker.kinds, else bug, refactor, spike)",
+						Name: "kind",
+						Usage: "feature, bug, refactor or spike: adds the kind's labels (tracker.kinds, else bug, refactor, spike), " +
+							"or on GitHub sets the issue type of that name",
 					},
 					&cli.StringFlag{Name: "assignee", Usage: "who holds the task, in the tracker's own name for them"},
 					&cli.StringFlag{Name: "milestone", Usage: "the milestone, in the tracker's own name for it"},

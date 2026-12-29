@@ -76,9 +76,11 @@ func (e *Effective) KindLabels(kind string) ([]string, bool, error) {
 	return builtinKindLabels[kind], false, nil
 }
 
-// KindOf is the kind a task's labels name, "" for none: a label tracker.kinds
-// lists first, then the built-in read labels.
-func (e *Effective) KindOf(labels []string) string {
+// KindOf is the kind a task names, "" for none. A label tracker.kinds lists
+// comes first, since the project's own filing wins. Then comes its issue
+// type when that names a kind, case ignored, then the built-in read labels.
+// A tracker without issue types passes "".
+func (e *Effective) KindOf(issueType string, labels []string) string {
 	for _, l := range labels {
 		key := strings.ToLower(strings.TrimSpace(l))
 
@@ -87,6 +89,10 @@ func (e *Effective) KindOf(labels []string) string {
 				return kind
 			}
 		}
+	}
+
+	if kind := strings.ToLower(strings.TrimSpace(issueType)); slices.Contains(TaskKinds, kind) {
+		return kind
 	}
 
 	for _, l := range labels {
@@ -99,4 +105,6 @@ func (e *Effective) KindOf(labels []string) string {
 }
 
 // BuiltinKindOf is KindOf for a project whose facts are not at hand.
-func BuiltinKindOf(labels []string) string { return (&Effective{}).KindOf(labels) }
+func BuiltinKindOf(issueType string, labels []string) string {
+	return (&Effective{}).KindOf(issueType, labels)
+}
