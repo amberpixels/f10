@@ -206,6 +206,24 @@ describe("the Candidates page", () => {
     expect(get).toHaveBeenCalledTimes(1);
   });
 
+  it("says at the foot that a task could not be brought back, and lets it be tried again", async () => {
+    const { root, mark } = await open();
+    await choose(root, "FT-41", "Not a candidate");
+    mark.mockRejectedValueOnce(new Error("the daemon is away"));
+    button(q("[data-said]", root), "Bring back").click();
+    await settled();
+    const alert = q('[role="alert"]', root);
+    expect(alert.textContent).toBe("FT-41: the daemon is away");
+    expect(alert.closest("details")).toBeNull();
+    expect(q("[data-said]", root).textContent).toContain("FT-41 is still marked.");
+
+    button(q("[data-said]", root), "Bring back").click();
+    await settled();
+    expect(mark).toHaveBeenLastCalledWith({ project: P, task: "FT-41", hidden: false });
+    expect(q('[role="alert"]', root)).toBeNull();
+    expect(q("[data-said]", root).textContent).toContain("FT-41 is a candidate again.");
+  });
+
   it("adds what is ticked and on the screen, in order, and keeps the tick of one refused", async () => {
     const { root, get, editDay } = await open();
     expect(q("[data-picked]", root)).toBeNull();
@@ -318,6 +336,12 @@ describe("the Candidates page", () => {
 
     expect(find).toHaveBeenCalledWith({ project: P, query: "flag", tracker: true });
     expect(root.querySelector('[data-block="outside"]')!.textContent).toContain("Not in the pool");
+
+    // the pool never lists it, so its own row says that it was added
+    labelled(root, "Add FT-90 to today").click();
+    await settled();
+    expect(rowOf(root, "FT-90").querySelector(".act")!.textContent).toBe("In today");
+    expect(document.activeElement).toBe(rowOf(root, "FT-90").querySelector(".in"));
   });
 
   it("reads the board only once its fold is opened, and the pool again when a mark is recorded", async () => {

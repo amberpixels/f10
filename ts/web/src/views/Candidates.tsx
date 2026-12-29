@@ -34,13 +34,20 @@ import { type Filter, FILTERS, filtered, groupsOf, idOf, keep, type Kept, outsid
 /** How long typing must pause before the pool is asked for a search. */
 const SEARCH_PAUSE_MS = 300;
 
-/** What a person can do with candidates. One the token may not do is left out, and its keys with it. */
+/**
+ * What a person can do with candidates. One the token may not do is left
+ * out, and its keys with it. atFoot is set for a call from the page's foot,
+ * which then says itself what was refused: the row may be out of sight.
+ */
 export type CandidateActions = {
   /** add puts the tasks into today's Day, as ones that must be done today when must is set. */
-  add?: (tasks: string[], must: boolean) => void;
+  add?: (tasks: string[], must: boolean, atFoot?: boolean) => void;
   /** hide marks the tasks as not candidates, and with hidden false brings them back. */
-  hide?: (tasks: string[], hidden: boolean) => void;
+  hide?: (tasks: string[], hidden: boolean, atFoot?: boolean) => void;
 };
+
+/** What the foot says of an action, with the tasks its "Bring back" is for. */
+type Said = { text: string; back?: string[] };
 
 /** What the lists show of the actions: what is ticked, what runs, what was refused. All ids are in upper case. */
 export type RowState = {
@@ -61,6 +68,17 @@ function Refused({ why, children }: { why: Refusal; children?: ComponentChildren
       {children}
       {why.reason}
     </Notice>
+  );
+}
+
+/** InToday stands where Add was, and takes its focus. */
+function InToday() {
+  return (
+    <span class="in" tabIndex={-1}>
+      <Tag tone="ok" icon="check">
+        In today
+      </Tag>
+    </span>
   );
 }
 
@@ -133,13 +151,7 @@ export function CandidateRow(props: { c: DayCandidate; project: string; actions?
       </span>
       {(add || hide) && (
         <span class="act">
-          {added && (
-            <span class="in" tabIndex={-1}>
-              <Tag tone="ok" icon="check">
-                In today
-              </Tag>
-            </span>
-          )}
+          {added && <InToday />}
           {free && add && (
             <Button busy={running} busyLabel="Add" disabled={wait} aria-label={`Add ${task.id} to today`} onClick={() => add([task.id], false)}>
               Add
@@ -204,6 +216,7 @@ function Outside(props: { tasks: TaskRef[]; project: string; add?: CandidateActi
           const id = t.id.toUpperCase();
           const running = state.busy.includes(id);
           const refused = state.refused.get(id);
+          const added = state.added.has(id);
           return (
             <li key={t.id} class="f-row" data-task={t.id}>
               <TaskLink task={t} project={project} />
@@ -212,9 +225,13 @@ function Outside(props: { tasks: TaskRef[]; project: string; add?: CandidateActi
               </span>
               {add && (
                 <span class="act">
-                  <Button busy={running} busyLabel="Add" disabled={state.busy.length > 0 && !running} aria-label={`Add ${t.id} to today`} onClick={() => add([t.id], false)}>
-                    Add
-                  </Button>
+                  {added ? (
+                    <InToday />
+                  ) : (
+                    <Button busy={running} busyLabel="Add" disabled={state.busy.length > 0 && !running} aria-label={`Add ${t.id} to today`} onClick={() => add([t.id], false)}>
+                      Add
+                    </Button>
+                  )}
                 </span>
               )}
               {refused && (
@@ -265,7 +282,7 @@ const tasksWord = (ids: string[]) => (ids.length === 1 ? ids[0] : `${ids.length}
 export function CandidatesView({ project }: { project: string }) {
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [error, setError] = useState("");
-  const [said, setSaid] = useState<{ text: string; back?: string[] } | null>(null);
+  const [said, setSaid] = useState<Said | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [found, setFound] = useState<TaskRef[]>([]);
@@ -276,8 +293,10 @@ export function CandidatesView({ project }: { project: string }) {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string[]>([]);
   const [refused, setRefused] = useState<Map<string, Refusal>>(new Map());
-  // whether the last action came from the bar, which then says itself what was refused
-  const [byBar, setByBar] = useState(false);
+  // tasks added from outside the pool, which stay in their own list
+  const [joined, setJoined] = useState<Set<string>>(new Set());
+  // whether the last action came from the foot, which then says itself what was refused
+  const [byFoot, setByFoot] = useState(false);
   const c = caller.value;
   // the project whose tracker this page already asked for, so it asks once
   const refreshed = useRef("");
@@ -390,7 +409,8 @@ export function CandidatesView({ project }: { project: string }) {
     const held = document.activeElement;
     if (held && held !== document.body) return;
     // not a row in the fold below, which is closed and takes no focus
-    const row = (id: string) => [...(page.current?.querySelectorAll<HTMLElement>('[data-block="candidates"] [data-task]') ?? [])].find((r) => r.dataset.task?.toUpperCase() === id);
+    const drawn = [...(page.current?.querySelectorAll<HTMLElement>('[data-block="candidates"] [data-task], [data-block="outside"] [data-task]') ?? [])];
+    const row = (id: string) => drawn.find((r) => r.dataset.task?.toUpperCase() === id);
     const inRow = to.row && row(to.row)?.querySelector<HTMLElement>(".in, .act button");
     const nearby = to.near?.map((id) => row(id)?.querySelector<HTMLElement>(".pick input, .act button")).find((el) => el);
     (inRow || nearby || search.current)?.focus();
@@ -407,10 +427,10 @@ export function CandidatesView({ project }: { project: string }) {
    * Day in the order shown and one refusal stops none of the others. The
    * pool is read once, at the end.
    */
-  const send = async (tasks: string[], call: (task: string) => Promise<unknown>, end: (done: string[]) => { text: string; back?: string[] }, stays: boolean) => {
+  const send = async (tasks: string[], call: (task: string) => Promise<unknown>, end: (done: string[], left: string[]) => Said | null, o: { stays?: boolean; atFoot?: boolean }) => {
     if (working.current) return;
     working.current = true;
-    setByBar(tasks.length > 1);
+    setByFoot(!!o.atFoot);(tasks.length > 1);
     const ids = tasks.map((t) => t.toUpperCase());
     const order = rows.map(idOf);
     const at = order.indexOf(ids[0]);
@@ -428,11 +448,14 @@ export function CandidatesView({ project }: { project: string }) {
       }
     }
     working.current = false;
+    setSaid(end(done, tasks.filter((t) => !done.includes(t))));
     if (done.length > 0) {
       const gone = new Set(done.map((t) => t.toUpperCase()));
-      if (stays) setKept((k) => keep(k, rows, done));
+      if (o.stays) {
+        setKept((k) => keep(k, rows, done));
+        setJoined((j) => new Set([...j, ...[...gone].filter((id) => !order.includes(id))]));
+      }
       setTicked((t) => new Set([...t].filter((id) => !gone.has(id))));
-      setSaid(end(done));
       await read();
     }
     setRefused(no);
@@ -442,21 +465,24 @@ export function CandidatesView({ project }: { project: string }) {
 
   const actions: CandidateActions = {
     add: can(c, P.editDay)
-      ? (tasks, must) =>
+      ? (tasks, must, atFoot) =>
           void send(
             tasks,
             (task) => api.day.editDay({ project, edit: { task, change: { case: "added", value: { task, must } } } }),
-            (done) => ({ text: `${tasksWord(done)} ${done.length > 1 ? "are" : "is"} in Today${must ? ", as one that must be done" : ""}.` }),
-            true,
+            (done) => (done.length === 0 ? null : { text: `${tasksWord(done)} ${done.length > 1 ? "are" : "is"} in Today${must ? ", as one that must be done" : ""}.` }),
+            { stays: true, atFoot },
           )
       : undefined,
     hide: can(c, P.markCandidate)
-      ? (tasks, hidden) =>
+      ? (tasks, hidden, atFoot) =>
           void send(
             tasks,
             (task) => api.day.markCandidate({ project, task, hidden }),
-            (done) => {
+            (done, left) => {
               const one = done.length === 1;
+              // kept with its key, so that what was refused can be tried again
+              if (!hidden && atFoot && left.length > 0) return { text: `${tasksWord(left)} ${left.length > 1 ? "are" : "is"} still marked.`, back: left };
+              if (done.length === 0) return null;
               if (!hidden) return { text: `${tasksWord(done)} ${one ? "is a candidate" : "are candidates"} again.` };
               return {
                 text: one
@@ -465,7 +491,7 @@ export function CandidatesView({ project }: { project: string }) {
                 back: done,
               };
             },
-            false,
+            { atFoot },
           )
       : undefined,
   };
@@ -481,7 +507,7 @@ export function CandidatesView({ project }: { project: string }) {
       }),
     added,
     busy,
-    refused: byBar ? IDLE.refused : refused,
+    refused: byFoot ? IDLE.refused : refused,
   };
 
   /** look changes what is searched or filtered, which starts the list anew: what was added is not drawn again. */
@@ -489,6 +515,7 @@ export function CandidatesView({ project }: { project: string }) {
     if (to.query !== undefined) setQuery(to.query);
     if (to.filter !== undefined) setFilter(to.filter);
     setKept([]);
+    setJoined(new Set());
     setRefused(new Map());
   };
 
@@ -501,6 +528,7 @@ export function CandidatesView({ project }: { project: string }) {
       const got = await api.tasks.findTasks({ project, query: q, tracker: true });
       rememberTitles(project, got.tasks);
       if (now.current.query.trim()) setFound(got.tasks);
+      setJoined(new Set());
       setError("");
     } catch (e) {
       setError(message(e));
@@ -558,10 +586,10 @@ export function CandidatesView({ project }: { project: string }) {
             {filter === "all" && res.more > 0 && <p class="f-muted">and {res.more} more: search to find them</p>}
           </>
         )}
-        <Outside tasks={outside(found, res ?? null).filter((t) => !added.has(t.id.toUpperCase()))} project={project} add={actions.add} state={state} />
-        {(picked.length > 0 || said || (byBar && refused.size > 0)) && (
+        <Outside tasks={outside(found, res ?? null).filter((t) => !added.has(t.id.toUpperCase()))} project={project} add={actions.add} state={{ ...state, added: joined }} />
+        {(picked.length > 0 || said || (byFoot && refused.size > 0)) && (
           <div class="f-candidates-foot">
-            {byBar &&
+            {byFoot &&
               [...refused].map(([id, why]) => (
                 <Refused key={id} why={why}>
                   {id}:{" "}
@@ -570,10 +598,10 @@ export function CandidatesView({ project }: { project: string }) {
             {said && (
               <div data-said>
                 <Notice
-                  tone="ok"
+                  tone={byFoot && refused.size > 0 && said.back ? undefined : "ok"}
                   action={
                     said.back ? (
-                      <Button kind="quiet" disabled={busy.length > 0} onClick={() => actions.hide?.(said.back!, false)}>
+                      <Button kind="quiet" disabled={busy.length > 0} onClick={() => actions.hide?.(said.back!, false, true)}>
                         Bring back
                       </Button>
                     ) : (
@@ -591,12 +619,12 @@ export function CandidatesView({ project }: { project: string }) {
                   action={
                     <>
                       {actions.hide && (
-                        <Button kind="quiet" disabled={busy.length > 0} onClick={() => actions.hide!(names(picked), true)}>
+                        <Button kind="quiet" disabled={busy.length > 0} onClick={() => actions.hide!(names(picked), true, true)}>
                           Not candidates
                         </Button>
                       )}
                       {actions.add && (
-                        <Button kind="primary" busy={inBulk} busyLabel="Working" disabled={busy.length > 0 && !inBulk} onClick={() => actions.add!(names(picked), false)}>
+                        <Button kind="primary" busy={inBulk} busyLabel="Working" disabled={busy.length > 0 && !inBulk} onClick={() => actions.add!(names(picked), false, true)}>
                           Add to today
                         </Button>
                       )}
