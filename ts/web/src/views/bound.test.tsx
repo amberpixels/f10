@@ -7,8 +7,10 @@ import { EventSchema } from "../../../gen/f10/v1/events_pb";
 import { KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
 import { notifyAsk } from "../notify";
 import { bind, bound, inBound, onEvent } from "../store";
+import { Board } from "./Board";
 import { ProjectPicker } from "./common";
 import { boundAsks } from "./Inbox";
+import { ServersView } from "./Servers";
 
 vi.mock("../notify", async (orig) => ({ ...(await orig<typeof import("../notify")>()), notifyAsk: vi.fn(async () => {}) }));
 
@@ -42,6 +44,14 @@ describe("a tab opened for one project", () => {
     // the binding is the tab's own, apart from the project last opened
     expect(sessionStorage.getItem("f10.bound")).toBe(P);
     expect(localStorage.getItem("f10.bound")).toBeNull();
+  });
+
+  it("draws no empty card where the picker would be", () => {
+    const empty = (root: HTMLElement) => [...root.querySelectorAll(".card")].filter((c) => !c.textContent && !c.children.length);
+
+    expect(mount(<ServersView project={P} />).querySelector(".card input")).not.toBeNull();
+    bind(P);
+    for (const page of [<ServersView project={P} />, <Board project={P} />]) expect(empty(mount(page))).toEqual([]);
   });
 
   it("lists its own project's asks alone, from the main checkout or a worktree of it", () => {

@@ -34,6 +34,16 @@ type Facts struct {
 	// rows are the user's own. It is "" where the host was not asked or did
 	// not say
 	Viewer string
+	// Email is the reader's git email, given where the people map needs it to
+	// find their entry. It is the caller's, so it is never saved
+	Email string `json:"-"`
+	// Assignees says what the tracker names an assignee by, AssigneeLogins or
+	// AssigneeNames. It is "" on facts saved before it was kept
+	Assignees string `json:",omitempty"`
+	// KnownAs is the tracker name an earlier read learned for Viewer. A
+	// finished task leaves the list and its assignee with it, so the evidence
+	// goes when the reader's last open request merges
+	KnownAs string `json:",omitempty"`
 
 	// the feed's: what the host did in the window, each started task's
 	// other requests by id, and a local-only checkout's branch tips
@@ -45,6 +55,13 @@ type Facts struct {
 	// caller's, which a board built in the daemon cannot take from its own
 	Edition edition.Edition `json:"-"`
 }
+
+// What a tracker names an assignee by: the host's issues by login, a
+// tracker of its own by a name.
+const (
+	AssigneeLogins = "logins"
+	AssigneeNames  = "names"
+)
 
 // A PoolTask is a tracker task of the pool, with the links a candidate's
 // reason reads: the task it is a subtask of, and the tasks its body names.

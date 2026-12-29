@@ -13,11 +13,13 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/board"
 	"github.com/amberpixels/f10/cli/internal/candidates"
 	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/state"
 )
 
@@ -46,6 +48,10 @@ func (src daySources) poolOf(d day.Day, rows map[string]lookaround.Row, facts ma
 			pool, v.readAt = saved.Tasks, saved.ReadAt
 			if saved.Known {
 				own, known = saved.Own, true
+			}
+
+			if note := unnamedNote(saved); note != "" {
+				v.notes = append(v.notes, note)
 			}
 		}
 	}
@@ -123,7 +129,7 @@ func (src daySources) poolOf(d day.Day, rows map[string]lookaround.Row, facts ma
 	}
 
 	in.Config = candidates.Settle(src.declared, statuses, byCategory)
-	v.notes = in.Config.Notes
+	v.notes = append(v.notes, in.Config.Notes...)
 
 	for _, t := range d.Tasks {
 		in.Out = append(in.Out, t.ID)
@@ -152,6 +158,47 @@ func (src daySources) poolOf(d day.Day, rows map[string]lookaround.Row, facts ma
 	v.pool = candidates.Build(in)
 
 	return v
+}
+
+// unnamedNote says what to write in the people map where nothing tells the
+// reader's tracker name and the pool holds tasks assigned to other names
+// alone. It is "" otherwise.
+func unnamedNote(p board.SavedPool) string {
+	me := p.Unnamed
+	if me == nil {
+		return ""
+	}
+
+	assigned := false
+
+	for _, t := range p.Tasks {
+		if t.Assignee != "" && p.Own(t.Assignee) {
+			return ""
+		}
+
+		assigned = assigned || t.Assignee != ""
+	}
+
+	if !assigned {
+		return ""
+	}
+
+	const (
+		lead = "nothing says which tracker name is yours, so every assigned task counts as a teammate's: "
+		name = "tracker: <your name in the tracker>"
+		file = " in ~/.f10/" + scope.BoardConfigFile
+	)
+
+	if me.Entry != "" {
+		return lead + "add `" + name + "` to " + me.Entry + "'s entry under `people`" + file
+	}
+
+	known := "host: " + me.Login
+	if me.Login == "" {
+		known = "emails: [" + me.Email + "]"
+	}
+
+	return lead + "add `- {name: <you>, " + name + ", " + known + "}` under `people`" + file
 }
 
 // marksOf decodes the person's marks, oldest first. A row that does not
@@ -256,8 +303,8 @@ func (s *dayService) todayPool(src daySources, date string) (poolView, []*state.
 		return poolView{}, nil, err
 	}
 
-	d := log.Day(date)
 	rows := src.rows()
+	d, _ := src.openDay(log, date, rows)
 	runs := src.liveRuns()
 	facts := src.factsOf(d, rows, s.poll().StatusOf(src.key).States, runs)
 

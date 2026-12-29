@@ -62,7 +62,7 @@ func Render(w io.Writer, d *f10v1.Day) {
 		fmt.Fprintf(w, "host  failed  %s\n", d.GetCheckError())
 	}
 
-	if len(d.GetTasks())+len(d.GetMoved())+len(d.GetCandidates()) == 0 {
+	if len(d.GetTasks())+len(d.GetMoved())+len(d.GetCandidates())+len(d.GetTeammates()) == 0 {
 		fmt.Fprintln(w, "no Day saved for this date")
 
 		return
@@ -170,6 +170,10 @@ func Render(w io.Writer, d *f10v1.Day) {
 		fmt.Fprintln(w, "the order is yours: no fact moves a task until you give the order back on the page")
 	}
 
+	if line := TeammatesText(d.GetTeammates()); line != "" {
+		fmt.Fprintln(w, line)
+	}
+
 	if len(d.GetMoved()) > 0 {
 		fmt.Fprintln(w, "moved")
 
@@ -200,6 +204,21 @@ func Render(w io.Writer, d *f10v1.Day) {
 			fmt.Fprintf(w, "%s: %s\n", g.GetName(), g.GetReason())
 		}
 	}
+}
+
+// TeammatesText says which planned tasks are not in the Day because they are
+// somebody else's, "" with none.
+func TeammatesText(left []*f10v1.DayTeammate) string {
+	if len(left) == 0 {
+		return ""
+	}
+
+	names := make([]string, len(left))
+	for i, t := range left {
+		names[i] = Named(t.GetTask()) + ", " + t.GetWho()
+	}
+
+	return "left out, planned earlier but a teammate's: " + strings.Join(names, "; ")
 }
 
 // SignOffText is a member's sign-off in a few words, "" for a task nobody

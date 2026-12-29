@@ -190,7 +190,8 @@ func offered(srcOf pickSources, in *f10v1.Pick, from string) (*f10v1.Pick, error
 					return nil, err
 				}
 
-				r = &repo{src: src, rows: map[string]bool{}, day: log.Day(src.today())}
+				today, _ := src.openDay(log, src.today(), src.rows())
+				r = &repo{src: src, rows: map[string]bool{}, day: today}
 				repos[t.GetCheckout()] = r
 
 				// the pick is for the day of the first repo it names
@@ -365,7 +366,8 @@ func addToDay(srcOf pickSources, checkout, date, id string) error {
 		return err
 	}
 
-	if slices.ContainsFunc(log.Day(date).Tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, id) }) {
+	d, _ := src.openDay(log, date, src.rows())
+	if slices.ContainsFunc(d.Tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, id) }) {
 		return nil
 	}
 

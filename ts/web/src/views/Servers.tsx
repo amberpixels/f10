@@ -7,7 +7,7 @@ import { ago } from "../format";
 import { href } from "../router";
 import { addressOf, appendLog, groupRuns, stateClass, stateWord, up } from "../servers";
 import { caller, can } from "../session";
-import { api, projects, refreshServers, servers, serversChanged, setProject } from "../store";
+import { api, bound, projects, refreshServers, servers, serversChanged, setProject } from "../store";
 import { ProjectPicker, Section, TaskLink, usePickedProject } from "./common";
 
 /** A Picked names the service whose log is open: its task's id, empty for a shared one, and its name. */
@@ -282,16 +282,18 @@ export function ServersView(props: { project: string }) {
 
   return (
     <Section title="Servers" aside={<a href={href("/day", { p: project })}>Today →</a>}>
-      <div class="card form">
-        <ProjectPicker
-          projects={projects.value}
-          value={project}
-          onChange={(v) => {
-            setPicked(null);
-            pick(v);
-          }}
-        />
-      </div>
+      {!bound.value && (
+        <div class="card form">
+          <ProjectPicker
+            projects={projects.value}
+            value={project}
+            onChange={(v) => {
+              setPicked(null);
+              pick(v);
+            }}
+          />
+        </div>
+      )}
       {!project.trim() && <p class="muted">Pick a project to see its servers.</p>}
       {error && <p class="error">{error}</p>}
       {!res && !error && project.trim() && <p class="muted">Loading…</p>}

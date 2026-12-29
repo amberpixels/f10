@@ -776,6 +776,22 @@ pre.prose {
   }
 }
 
+/* a phone's column is narrower than a word, whatever the track holds */
+@media (max-width: 480px) {
+  .day-label {
+    display: none;
+  }
+
+  .day-track .day-band {
+    font-size: 0;
+  }
+}
+
+/* where a heading has no room the line stays, and the legend names the group */
+.day-track.dense .day-band {
+  font-size: 0;
+}
+
 .day-more .day-name,
 .day-done .day-name {
   font-weight: 600;
@@ -893,7 +909,7 @@ ul.candidates {
   border-bottom: 3px solid var(--g);
   font-size: 0.8rem;
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -947,8 +963,11 @@ ul.candidates {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+  max-width: 100%;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  /* lines break between words alone, and a word wider than its column ends in an ellipsis */
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
   text-align: center;
   font-size: 0.8rem;
   line-height: 1.25;
@@ -972,12 +991,6 @@ ul.candidates {
 .day-rail {
   stroke: var(--line);
   stroke-width: 2;
-}
-
-.day-rail.done {
-  stroke: var(--text);
-  stroke-width: 4;
-  stroke-linecap: round;
 }
 
 .day-arc {

@@ -87,6 +87,15 @@ message Day {
   // hand_order says a person's order stands, so no fact moves the tasks
   // it names until they give the order back.
   bool hand_order = 16;
+  // teammates are the tasks an earlier proposal placed that are somebody
+  // else's: they are not among tasks, because the open Day is the reader's.
+  repeated DayTeammate teammates = 17;
+}
+
+// A DayTeammate is a teammate's task left out of the open Day, and whose it is.
+message DayTeammate {
+  TaskRef task = 1;
+  string who = 2;
 }
 
 // A DayCandidate is a task that is not in the Day and could be: the

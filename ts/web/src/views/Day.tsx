@@ -72,30 +72,34 @@ const RISE = 40;
 export type Col = { kind: "task"; task: DayTask; ordinal: number } | { kind: "done"; count: number } | { kind: "more"; count: number };
 
 /**
- * timelineCols is the timeline's columns, never more than TIMELINE_MAX. A
- * Day that fits draws a column per task. A longer one draws its finished
- * tasks as one mark, then as many open ones as fit and the count of the rest.
+ * timelineCols is the timeline's columns, never more than TIMELINE_MAX. The
+ * finished tasks are one mark, so the open ones get the width. Then come as
+ * many open ones as fit, and the count of the rest.
  */
 export function timelineCols(tasks: DayTask[]): Col[] {
-  let n = 0;
-  const all: Col[] = tasks.map((task) => ({ kind: "task", task, ordinal: finished(task) ? 0 : ++n }));
-  if (all.length <= TIMELINE_MAX) return all;
   const done = tasks.filter(finished).length;
-  const open = all.filter((c) => c.kind === "task" && !finished(c.task));
+  const open: Col[] = tasks.filter((t) => !finished(t)).map((task, i) => ({ kind: "task", task, ordinal: i + 1 }));
   const head: Col[] = done > 0 ? [{ kind: "done", count: done }] : [];
   const room = TIMELINE_MAX - head.length;
   if (open.length <= room) return [...head, ...open];
   return [...head, ...open.slice(0, room - 1), { kind: "more", count: open.length - (room - 1) }];
 }
 
+/** openFinished unfolds the finished cards, since a link to a closed fold does not open it. */
+function openFinished() {
+  const fold = document.getElementById("day-finished");
+  if (fold instanceof HTMLDetailsElement) fold.open = true;
+}
+
 /**
- * Timeline draws the Day in order, a column per task: its circle, then its
- * place and its short name. A circle is sized by the task's change and
- * coloured by its group, whose name spans its tasks above them. An arc joins
- * a task to one it waits on. A finished task is filled and the next one is
- * ringed. The columns share the box's width and never scroll sideways: past
- * TIMELINE_MAX the last column says how many more there are. The groups'
- * reasons are listed under the track, outside it.
+ * Timeline draws the Day in order, a column per open task: its circle, then
+ * its place and its short name. A circle is sized by the task's change and
+ * coloured by its group, named once above the first tasks in it. An arc
+ * joins a task to one it waits on. The finished tasks are one filled mark
+ * that opens their cards, and the next task is ringed. The columns share the
+ * box's width and never scroll sideways: past TIMELINE_MAX the last column
+ * says how many more there are. The groups' reasons are listed under the
+ * track, outside it.
  */
 export function Timeline({ day }: { day: Day }) {
   if (day.tasks.length === 0) return null;
@@ -105,12 +109,11 @@ export function Timeline({ day }: { day: Day }) {
   // the lines are drawn in columns across and pixels down, stretched over the columns
   const x = (i: number) => i + 0.5;
   const at = new Map(cols.flatMap((c, i) => (c.kind === "task" ? [[id(c.task).toUpperCase(), i] as const] : [])));
-  // the finished part: from the start through the last finished column
-  const done = cols.reduce((last, c, i) => (c.kind === "done" || (c.kind === "task" && finished(c.task)) ? i : last), -1);
+  const runs = groupRuns(cols.map((c) => (c.kind === "task" ? c.task.group : "")));
   return (
     <div class="day-timeline">
       <div class={`day-track${n > 8 ? " dense" : ""}`} style={`--n:${n}`} aria-label="The Day in order">
-        {groupRuns(cols.map((c) => (c.kind === "task" ? c.task.group : ""))).map((run) => {
+        {runs.map((run) => {
           const g = groups.indexOf(run.name);
           const reason = day.groups[g]?.reason;
           return (
@@ -121,13 +124,13 @@ export function Timeline({ day }: { day: Day }) {
               style={`grid-column:${run.start + 1} / span ${run.length}`}
               title={reason ? `${run.name}: ${reason}` : run.name}
             >
-              {run.name}
+              {/* a hand order can split a group: only its first run carries the name */}
+              {runs.find((r) => r.name === run.name) === run && run.name}
             </div>
           );
         })}
         <svg class="day-lines" viewBox={`0 0 ${n} ${ROW}`} preserveAspectRatio="none" height={ROW} aria-hidden="true">
           <line class="day-rail" x1={x(0)} y1={RAIL} x2={x(n - 1)} y2={RAIL} />
-          {done >= 0 && <line class="day-rail done" data-through={done} x1={x(0)} y1={RAIL} x2={x(done)} y2={RAIL} />}
           {cols.flatMap((c, i) =>
             c.kind !== "task"
               ? []
@@ -156,6 +159,7 @@ export function Timeline({ day }: { day: Day }) {
                 data-col={c.kind}
                 style={`grid-column:${i + 1}`}
                 href={done ? "#day-finished" : "#day-cards"}
+                onClick={done ? openFinished : undefined}
               >
                 <svg class="day-mark" viewBox={`0 0 ${MARK} ${ROW}`} width={MARK} height={ROW} aria-hidden="true">
                   {done && <circle class="day-dot finished gx" cx={MARK / 2} cy={RAIL} r={10} />}
@@ -169,7 +173,7 @@ export function Timeline({ day }: { day: Day }) {
           const r = radius(t.additions + t.deletions) * (n > 8 ? DENSE_SCALE : 1);
           const title = t.task?.title ?? "";
           const size = sizeText(t.additions, t.deletions);
-          const state = finished(t) ? "finished" : planned(t) ? "planned" : "closed";
+          const state = planned(t) ? "planned" : "closed";
           const next = id(t) === day.next;
           return (
             <a
@@ -186,7 +190,7 @@ export function Timeline({ day }: { day: Day }) {
                 <circle class={`day-dot ${state} ${groupClass(groups.indexOf(t.group))}`} data-state={state} cx={MARK / 2} cy={RAIL} r={r} />
               </svg>
               <span class="day-name">
-                <span class="day-ordinal">{c.ordinal || "✓"}</span>
+                <span class="day-ordinal">{c.ordinal}</span>
                 <span class="day-label">{t.label || title || id(t)}</span>
               </span>
               {next && <span class="day-next-word">next</span>}
@@ -466,7 +470,7 @@ export function DayBody(props: {
   blocks?: string[];
 }) {
   const { day, project, now, actions } = props;
-  const empty = day.tasks.length + day.moved.length + day.candidates.length === 0;
+  const empty = day.tasks.length + day.moved.length + day.candidates.length + day.teammates.length === 0;
   const open = day.tasks.filter((t) => !finished(t));
   const done = day.tasks.filter(finished);
   const candidates = <Candidates key="candidates" day={day} project={project} actions={actions} />;
@@ -563,6 +567,17 @@ export function DayBody(props: {
           {day.tasks.length > 0 && " These tasks were put off to it."}
         </p>
       )}
+      {day.teammates.length > 0 && (
+        <p class="muted small" data-teammates>
+          Left out, planned earlier but a teammate's:{" "}
+          {day.teammates.map((t, i) => (
+            <span key={t.task?.id}>
+              {i > 0 && "; "}
+              {t.task && <TaskLink task={t.task} project={project} />}, {t.who}
+            </span>
+          ))}
+        </p>
+      )}
       {blocks.map((b) => parts[b])}
       {day.saved && empty && <p class="muted">Nothing is in this Day.</p>}
     </>
@@ -573,7 +588,7 @@ export function DayBody(props: {
 export function remember(proj: string, d: Day) {
   rememberTitles(
     proj,
-    [...d.tasks.flatMap((t) => (t.task ? [t.task, ...t.after] : t.after)), ...d.candidates.flatMap((c) => (c.task ? [c.task] : []))],
+    [...d.tasks.flatMap((t) => (t.task ? [t.task, ...t.after] : t.after)), ...d.teammates.flatMap((t) => (t.task ? [t.task] : [])), ...d.candidates.flatMap((c) => (c.task ? [c.task] : []))],
     [...d.tasks.flatMap((t) => (t.pr ? [t.pr] : [])), ...d.candidates.flatMap((c) => (c.pr ? [c.pr] : []))],
   );
 }
