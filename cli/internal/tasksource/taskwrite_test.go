@@ -250,3 +250,115 @@ func TestHostCreateWithAStatus(t *testing.T) {
 		}
 	})
 }
+
+// On GitHub a --set key that names an issue field is written once the
+// issue exists. A key that names none and a create's empty value are each
+// dropped with a warning, and the issue is still created.
+func TestHostCreateWritesFields(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.ChildTarget(t, "gh")
+
+	f.Script(testkit.GhFields, testkit.IssueFields)
+	f.Script("gh issue create --title A --body ", "https://github.com/o/r/issues/12\n")
+
+	due := "2026-11-02"
+	f.ScriptIssueFields("12",
+		forge.IssueFieldWrite{FieldID: "F_area", Option: "O_docks"},
+		forge.IssueFieldWrite{FieldID: "F_due", Date: &due})
+
+	var warn bytes.Buffer
+
+	r, _, err := tasksource.TasksFor(tg).Create(t.Context(), &warn, tasksource.NewTask{
+		Doc:   "# A\n",
+		Props: hostops.Props{Set: []string{"Area=docks", "Due=2026-11-02", "Sprint=7", "Notes="}},
+	})
+	if err != nil || r.ID != "FT-12" || !f.Called(testkit.SetIssueFieldsCall("12")[:len("gh api graphql --input -")]) {
+		t.Fatalf("hostCreate = %+v, %v, calls %q", r, err, f.Calls)
+	}
+
+	for _, want := range []string{
+		"a GitHub issue has no field for --set Sprint=7, so it was dropped; FT-12 was still created",
+		"a new task has no value to clear, so --set Notes= was dropped; FT-12 was still created",
+	} {
+		if !strings.Contains(warn.String(), want) {
+			t.Errorf("warn = %q, want %q", warn.String(), want)
+		}
+	}
+
+	if strings.Count(warn.String(), "\n") != 2 {
+		t.Errorf("warn = %q, want two warnings", warn.String())
+	}
+}
+
+// A value the field cannot take creates nothing and says so.
+func TestHostCreateRefusedFieldCreatesNothing(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.ChildTarget(t, "gh")
+
+	f.Script(testkit.GhFields, testkit.IssueFields)
+
+	_, _, err := tasksource.TasksFor(tg).Create(t.Context(), &bytes.Buffer{}, tasksource.NewTask{
+		Doc: "# A\n", Props: hostops.Props{Set: []string{"Area=Pier"}},
+	})
+	if err == nil || f.Called("gh issue create") ||
+		!strings.Contains(err.Error(), `--set "Area=Pier" is not an option of "Area": its options are Docks, Yard`) ||
+		!strings.Contains(err.Error(), "nothing was created") {
+		t.Errorf("hostCreate = %v, calls %q; want the refusal and no create", err, f.Calls)
+	}
+}
+
+// The issue exists once created, so a failed field write, or a field list
+// that could not be read, is a warning naming what to set by hand.
+func TestHostCreateFieldFailuresWarn(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.ChildTarget(t, "gh")
+
+	f.Script(testkit.GhFields, testkit.IssueFields)
+	f.Script("gh issue create --title A --body ", "https://github.com/o/r/issues/12\n")
+	f.ScriptIssueFields("12", forge.IssueFieldWrite{FieldID: "F_area", Option: "O_yard"})
+	f.Fail(testkit.SetIssueFieldsCall("12", forge.IssueFieldWrite{FieldID: "F_area", Option: "O_yard"}),
+		shell.Result{Code: 1, Stderr: "HTTP 502"})
+
+	var warn bytes.Buffer
+
+	nt := tasksource.NewTask{Doc: "# A\n", Props: hostops.Props{Set: []string{"Area=Yard"}}}
+
+	r, _, err := tasksource.TasksFor(tg).Create(t.Context(), &warn, nt)
+	if err != nil || r.ID != "FT-12" ||
+		!strings.Contains(
+			warn.String(),
+			"FT-12 was created, but its fields Area were not set: gh: HTTP 502; set them by hand",
+		) {
+		t.Errorf("failed write: %+v, %v, %q", r, err, warn.String())
+	}
+
+	warn.Reset()
+	f.Fail(testkit.GhFields, shell.Result{Code: 1, Stderr: "HTTP 502"})
+
+	r, _, err = tasksource.TasksFor(tg).Create(t.Context(), &warn, nt)
+	if err != nil || r.ID != "FT-12" || !strings.Contains(warn.String(),
+		"FT-12 was created, but --set Area=Yard was not set: reading the issue fields: gh: HTTP 502; set it by hand") {
+		t.Errorf("unread fields: %+v, %v, %q", r, err, warn.String())
+	}
+}
+
+// GitLab has no issue fields: every pair is dropped and the issue created.
+func TestHostCreateDropsSetOnGitLab(t *testing.T) {
+	f := testkit.NewFakes(t)
+	tg := testkit.ChildTarget(t, "glab")
+
+	f.Script(
+		"glab issue create --title A --description  --no-editor --yes",
+		"https://gitlab.example.com/g/r/-/issues/12\n",
+	)
+
+	var warn bytes.Buffer
+
+	r, _, err := tasksource.TasksFor(tg).Create(t.Context(), &warn, tasksource.NewTask{
+		Doc: "# A\n", Props: hostops.Props{Set: []string{"Area=Yard"}},
+	})
+	if err != nil || r.ID != "FT-12" ||
+		!strings.Contains(warn.String(), "a GitLab issue has no field for --set Area=Yard, so it was dropped") {
+		t.Errorf("hostCreate = %+v, %v, %q", r, err, warn.String())
+	}
+}

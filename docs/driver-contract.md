@@ -179,7 +179,15 @@ Every value is absolute: running the same update twice leaves the task as once.
 A property the tracker has no field for is dropped with a warning on stderr, as for `create`.
 
 Where the tracker is the host's issues, a driver that declines either verb (or no driver) leaves it to the host: `gh issue comment` / `glab issue note`, labels and assignee through `issue edit` / `issue update`, and `--status` as close or reopen, the only two states an issue has.
-`--set` and `--milestone` there are dropped with a warning, as is `--assignee` on `create`, and the issue is still created or updated.
+On GitHub a `--set` key names an issue Field of the repository, matched ignoring case.
+Its value is converted by the field's type.
+Text is taken as given, a number must be one, and a date is written `YYYY-MM-DD`.
+A single select takes an option's name, and a multi select takes several joined by commas.
+A key that names no field is dropped with the warning and the issue is still created or updated.
+A value the field cannot take is refused before anything is created or written, a select's as `--set "Area=Pier" is not an option of "Area"`, followed by its options.
+An empty value clears the field on `update`.
+GitLab issues have no such fields, so every `--set` there is dropped with the warning.
+`--milestone` is dropped with the warning on both hosts, as is `--assignee` on `create`.
 `--parent` there is a GitHub sub-issue link.
 GitLab nests no issue under an issue, so `f10 task update --parent` exits 3.
 A priority there is the label `tracker.priority` maps the level to.

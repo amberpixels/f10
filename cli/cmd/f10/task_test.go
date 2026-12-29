@@ -326,7 +326,8 @@ func TestTaskCurrent(t *testing.T) {
 
 // hostRepo is createRepo on a GitHub tracker with a github.com origin, and a
 // fake gh first on PATH that logs its calls and prints an issue url for a
-// create; script, when given, is the driver.
+// create. It answers the issue fields with testkit.IssueFields. A script,
+// when given, is the driver.
 func hostRepo(t *testing.T, script string) (string, string) {
 	t.Helper()
 
@@ -345,7 +346,13 @@ func hostRepo(t *testing.T, script string) (string, string) {
 	bin := t.TempDir()
 	calls := filepath.Join(bin, "calls")
 	gh := "#!/bin/sh\necho \"$@\" >> " + calls + "\n" +
-		"case \"$1 $2\" in \"issue create\") echo https://github.com/o/r/issues/12 ;; esac\n"
+		"case \"$1 $2\" in \"issue create\") echo https://github.com/o/r/issues/12 ;; esac\n" +
+		// the repository's fields, an issue's node id, and a field write, whose body is logged
+		"case \"$*\" in\n" +
+		"*'issueFields(first'*) echo '" + strings.ReplaceAll(testkit.IssueFields, "\n", "") + "' ;;\n" +
+		"*'issue(number: $number) { id }'*) echo '{\"data\":{\"repository\":{\"issue\":{\"id\":\"I_12\"}}}}' ;;\n" +
+		"*'--input -'*) cat >> " + calls + "; echo >> " + calls + "; echo '{}' ;;\n" +
+		"esac\n"
 
 	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte(gh), 0o700); err != nil {
 		t.Fatal(err)

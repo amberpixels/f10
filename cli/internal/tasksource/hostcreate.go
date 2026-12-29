@@ -22,8 +22,10 @@ const MayPosted = "the comment may have been posted: check the task before runni
 // hostCreate makes the task an issue on the host. The status and the parent
 // link are second writes, since each needs the new number. The issue exists
 // by then, so a failed one is a warning and never a reason to create it
-// again. An issue has no field here for --set, a milestone or an assignee at
-// create, so each is dropped with a warning once the issue exists.
+// again. A --set key names a GitHub issue field: its value is checked before
+// the issue is created and written once it exists. A key that names no
+// field, a milestone and an assignee at create are each dropped with a
+// warning then.
 func hostCreate(
 	ctx context.Context,
 	warnTo io.Writer,
@@ -36,6 +38,20 @@ func hostCreate(
 	status, unset, err := createStatus(ctx, h, p.Status)
 	if err != nil {
 		return ref.Ref{}, "", err
+	}
+
+	// a field list that cannot be read stops no create: each pair then warns
+	var fields hostops.FieldWrites
+
+	list, unread := []forge.IssueField(nil), error(nil)
+	if len(p.Set) > 0 {
+		list, unread = h.Fields(ctx)
+	}
+
+	if unread == nil {
+		if fields, err = hostops.ResolveFields(p.Set, list, true); err != nil {
+			return ref.Ref{}, "", fmt.Errorf("%w; nothing was created", err)
+		}
 	}
 
 	labels := p.Labels
@@ -69,8 +85,16 @@ func hostCreate(
 
 	still, tracker := r.ID+" was still created", h.Tracker()
 
-	for _, kv := range p.Set {
-		hostops.WarnDropped(warnTo, tracker, "--set", kv, still)
+	h.WarnFieldDrops(warnTo, fields, still)
+
+	if unread != nil {
+		ui.Warnf(warnTo, "%s was created, but --set %s was not set: %v; set it by hand",
+			r.ID, strings.Join(p.Set, ", "), unread)
+	}
+
+	if err := h.SetIssueFields(ctx, number, fields.Writes); err != nil {
+		ui.Warnf(warnTo, "%s was created, but its fields %s were not set: %v; set them by hand",
+			r.ID, strings.Join(fields.Keys, ", "), err)
 	}
 
 	for _, d := range [][2]string{{"--milestone", p.Milestone}, {"--assignee", p.Assignee}} {

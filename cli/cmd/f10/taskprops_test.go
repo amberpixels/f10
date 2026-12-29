@@ -120,8 +120,9 @@ func TestTaskUpdateKindWithNoLabelsCallsNoSource(t *testing.T) {
 	}
 }
 
-// The host's issues have no field for --set, a milestone or an assignee at
-// create: each is dropped with a warning and the issue is still created.
+// The host's issues have no field for a --set key the repository does not
+// name, a milestone or an assignee at create. Each is dropped with a
+// warning, and the issue is still created.
 func TestTaskCreateDropsPropertiesOnHostIssues(t *testing.T) {
 	for name, script := range map[string]string{"no driver": "", "declined": "exit 3\n"} {
 		repo, calls := hostRepo(t, script)
@@ -162,7 +163,8 @@ func TestTaskUpdateDropsPropertiesOnHostIssues(t *testing.T) {
 		}
 	}
 
-	if got, _ := os.ReadFile(calls); strings.Contains(string(got), "issue ") {
+	if got, _ := os.ReadFile(calls); strings.Contains(string(got), "issue view") ||
+		strings.Contains(string(got), "issue edit") || strings.Contains(string(got), "--input") {
 		t.Errorf("gh calls = %q, want no issue read or written", got)
 	}
 
@@ -241,5 +243,72 @@ func TestTaskPropertiesOnLocalFiles(t *testing.T) {
 	if warn := run("", "update", "WIN-2", "--milestone", "v3", "--assignee", "bob"); !strings.Contains(warn,
 		"the task was still updated") || !strings.Contains(readFile(t, path), "assignee: bob") {
 		t.Errorf("update stderr = %q, want the drop and the assignee written", warn)
+	}
+}
+
+// On GitHub a --set key that names an issue field writes it: on create once
+// the issue exists, on update with no read of the issue. A value that is no
+// option is refused before anything is created or written.
+func TestTaskSetWritesIssueFields(t *testing.T) {
+	repo, calls := hostRepo(t, "")
+
+	out, warn, err := runAppStdin(t, strings.NewReader("# Add it\n\nbody\n"), "-C", repo, "task", "create",
+		"--set", "area=Docks", "--set", "Estimate=3.5", "--set", "Sprint=7").streams()
+	if err != nil || out != "FT-12\n" {
+		t.Fatalf("create = %q, %v; want the id", out, err)
+	}
+
+	if !strings.Contains(warn, "no field for --set Sprint=7, so it was dropped; FT-12 was still created") ||
+		strings.Contains(warn, "Area") || strings.Contains(warn, "Estimate") {
+		t.Errorf("create stderr = %q, want the drop of Sprint alone", warn)
+	}
+
+	created := readFile(t, calls)
+	for _, wrote := range []string{
+		`{"fieldId":"F_area","singleSelectOptionId":"O_docks"}`, `{"fieldId":"F_estimate","numberValue":3.5}`,
+		`"issue":"I_12"`,
+	} {
+		if !strings.Contains(created, wrote) {
+			t.Errorf("gh calls = %q, want the write to hold %s", created, wrote)
+		}
+	}
+
+	if err := os.Remove(calls); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, _, err := runAppStdin(t, strings.NewReader(""), "-C", repo, "task", "update", "FT-12", "--set",
+		"Crew=Day,Night").streams(); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+
+	got := readFile(t, calls)
+	if !strings.Contains(got, `{"fieldId":"F_crew","multiSelectOptionIds":["O_day","O_night"]}`) ||
+		strings.Contains(got, "issue view") || strings.Contains(got, "issue edit") {
+		t.Errorf("gh calls = %q, want the field written with no read of the issue", got)
+	}
+
+	if err := os.Remove(calls); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, args := range map[string][]string{
+		"create": {"task", "create", "--set", "Area=Pier"},
+		"update": {"task", "update", "FT-12", "--set", "Area=Pier", "--label", "draft"},
+	} {
+		_, _, err := runAppStdin(t, strings.NewReader("# Add it\n\nbody\n"),
+			append([]string{"-C", repo}, args...)...).streams()
+		if err == nil ||
+			!strings.Contains(
+				err.Error(),
+				`--set "Area=Pier" is not an option of "Area": its options are Docks, Yard`,
+			) {
+			t.Errorf("%s: err = %v, want the refused option", name, err)
+		}
+	}
+
+	if got := readFile(t, calls); strings.Contains(got, "issue create") || strings.Contains(got, "issue edit") ||
+		strings.Contains(got, "--input") {
+		t.Errorf("gh calls = %q, want nothing created or written after a refused option", got)
 	}
 }
