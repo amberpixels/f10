@@ -304,9 +304,9 @@ func TestHostUpdateNotPlanned(t *testing.T) {
 	}
 }
 
-// A GitLab issue takes the milestone and its five --set keys in the one
-// update; a key it does not know and the epic, which glab's update has no
-// flag for, are dropped with a warning.
+// A GitLab issue takes the milestone and four of its --set keys in the one
+// update. A key it does not know is dropped with a warning, and so is the
+// epic, which glab's update has no flag for.
 func TestHostUpdateGitLabFields(t *testing.T) {
 	f := testkit.NewFakes(t)
 

@@ -327,8 +327,8 @@ func (e IssueEdit) empty() bool {
 }
 
 // GitLabFields are the properties only glab has a flag for, each in glab's
-// own form; gh ignores them. Epic is written at create alone, since glab's
-// update has no flag for it.
+// own form, and gh ignores them. Epic is written at create alone, since
+// glab's update has no flag for it.
 type GitLabFields struct {
 	Milestone, Weight, DueDate, Estimate, Epic string
 	Confidential                               *bool // false makes an issue public, on update alone

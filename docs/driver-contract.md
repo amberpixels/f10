@@ -187,7 +187,8 @@ A key that names no field is dropped with the warning and the issue is still cre
 A value the field cannot take is refused before anything is created or written, a select's as `--set "Area=Pier" is not an option of "Area"`, followed by its options.
 An empty value clears the field on `update`.
 `--milestone` is dropped with the warning on GitHub, as is `--assignee` on `create`.
-On GitLab the assignee and the milestone are written, `--set` takes GitLab's own keys (`weight`, `due_date`, `estimate`, `epic`, `confidential`), and the `After:` base becomes a linked issue.
+On GitLab the assignee and the milestone are written, and the `After:` base becomes a linked issue.
+`--set` takes GitLab's own keys there, which [`f10 task create`](cli.md#create) lists.
 `--parent` there is a GitHub sub-issue link.
 GitLab nests no issue under an issue, so `f10 task update --parent` exits 3.
 A priority there is the label `tracker.priority` maps the level to.

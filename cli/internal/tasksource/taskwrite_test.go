@@ -365,8 +365,8 @@ func TestHostCreateDropsSetOnGitLab(t *testing.T) {
 
 // A GitLab issue is created with the assignee, the milestone and its own
 // --set keys as glab's flags. A key it does not know is dropped with the
-// warning, a weight the tier did not store is found by reading the issue
-// back, and the After: base becomes a linked issue.
+// warning. A weight the tier did not store is found by reading the issue
+// back. The After: base becomes a linked issue.
 func TestHostCreateOnGitLab(t *testing.T) {
 	f := testkit.NewFakes(t)
 	tg := testkit.ChildTarget(t, "glab")
@@ -437,7 +437,7 @@ func TestHostCreateOnGitLabLinksOnlyAnIssue(t *testing.T) {
 }
 
 // glab looks the milestone up before it writes, so its refusal carries no
-// may-exist warning; a value Fields refuses never reaches glab.
+// may-exist warning. A value Fields refuses never reaches glab.
 func TestHostCreateOnGitLabRefusals(t *testing.T) {
 	f := testkit.NewFakes(t)
 	tg := testkit.ChildTarget(t, "glab")

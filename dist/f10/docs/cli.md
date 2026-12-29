@@ -3147,10 +3147,21 @@ Its value is checked before the issue is created, so a value that is not an opti
 The value is written once the issue exists.
 A value may hold commas, which is how a multi select takes several options (`--set "Crew=Day,Night"`).
 A key that names no field, `--milestone` and `--assignee` at create are each dropped there with a warning on stderr, and the issue is still created.
-On GitLab the issue takes `--assignee` and `--milestone` through `glab`, and `--set` takes GitLab's own properties: `weight` (a whole number), `due_date` (`YYYY-MM-DD`), `estimate` (a duration such as `3h30m`), `epic` (the epic's id) and `confidential` (`true` or `false`).
+On GitLab the issue takes `--assignee` and `--milestone` through `glab`.
+`--set` takes GitLab's own properties there:
+
+- `weight`, a whole number
+- `due_date`, as `YYYY-MM-DD`
+- `estimate`, a duration such as `3h30m`
+- `epic`, the epic's id
+- `confidential`, `true` or `false`
+
 A value in another form is refused before anything is written, and any other key is dropped with the warning.
-GitLab stores no weight and no epic on a tier without them and reports no error, so after such a write the issue is read back, and a property it does not hold is warned about as dropped by the project's tier.
-The task the `After:` line names also becomes a linked issue there, of the type `relates_to`; a link that fails is a warning, and a base that is not an issue of the project is not linked.
+GitLab stores no weight and no epic on a tier without them, and reports no error.
+So after such a write the issue is read back, and a property it does not hold is warned about as dropped by the project's tier.
+A read back that fails is warned about too, because the property is then not confirmed.
+The task the `After:` line names also becomes a linked issue there, of the type `relates_to`.
+A link that fails is a warning, and a base that is not an issue of the project is not linked.
 Local task files write `--assignee` and a `--set` key into the frontmatter, and drop `--milestone` with the same warning. GitLab nests tasks, not issues, under an issue, so there `--parent` always warns and the parent's body lists its subtasks.
 It exits **3** when neither creates tasks here (no driver, or one declining `create`, on a tracker that is not the host's): the capture step then uses the project's Create adapter.
 A failed create is never retried, and its error says the task may exist already, unless the driver exited 4 to say it failed before writing ([driver contract](driver-contract.md#exit-codes)).
@@ -3273,8 +3284,10 @@ With no standing finish, the comment goes through.
 On the host's issues, `--set` writes the GitHub issue Field its key names, and an empty value clears it.
 A value that is not an option of a select is refused before anything is written.
 A key that names no field and `--milestone` are dropped there with a warning on stderr, and the rest of the update is still written.
-On GitLab `--milestone` is written, and `--set` takes the keys `task create` takes there, in the same forms; `confidential=false` makes the issue public again.
-`glab` cannot set an epic on an issue that exists, so `--set epic` on update is dropped with the warning, as any key GitLab does not know is.
+On GitLab `--milestone` is written, and `--set` takes the keys `task create` takes there, in the same forms.
+`confidential=false` makes the issue public again.
+`glab` cannot set an epic on an issue that exists, so `--set epic` on update is dropped with a warning that says so.
+Any key GitLab does not know is dropped with the usual warning.
 `--after` there also moves the linked issue: the link to the task the `After:` line named before comes off, and the new base is linked.
 Both exit **3** on a tracker that is not the host's when no driver takes the verb, and a ship run then reports its shipment locally only.
 A failed comment is never retried, and its error says it may have posted.

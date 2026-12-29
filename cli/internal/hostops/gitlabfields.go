@@ -20,10 +20,11 @@ func (h Host) GitLab() bool { return h.Name == "glab" }
 // the issue before GitLab refuses any other shape.
 var estimateForm = regexp.MustCompile(`^(\d+(\.\d+)?(mo|w|d|h|m|s)\s*)+$`)
 
-// GitLabFields maps the milestone and the --set pairs a GitLab issue has a flag
-// for; rest is the pairs it has none for. A value no flag would take is
-// refused here, before anything is written. A GitHub issue has no such
-// field, so every pair is rest and the milestone stays the caller's to drop.
+// GitLabFields maps the milestone and the --set pairs a GitLab issue has a
+// flag for, and rest is the pairs it has none for. A value no flag would
+// take is refused here, before anything is written. On GitHub every pair is
+// rest, which ResolveFields reads as the repository's issue fields, and the
+// milestone stays the caller's to drop.
 func (h Host) GitLabFields(p Props) (forge.GitLabFields, []string, error) {
 	if !h.GitLab() {
 		return forge.GitLabFields{}, p.Set, nil

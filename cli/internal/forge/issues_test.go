@@ -122,7 +122,7 @@ func TestCreateIssueReadsEveryIssueURL(t *testing.T) {
 }
 
 // glab gets every field as its flag, the estimate under each verb's own
-// name; gh gets none of them, since its issues have no such field here.
+// name. gh gets none of them, since its issues have no such field here.
 func TestIssueFieldsReachGlabAlone(t *testing.T) {
 	on, off := true, false
 	fields := GitLabFields{
