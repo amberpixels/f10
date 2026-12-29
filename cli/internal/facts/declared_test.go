@@ -1005,3 +1005,45 @@ func TestDashboard(t *testing.T) {
 		t.Errorf("a wrong value or a missing file failed the load: %q", wrong.Errors())
 	}
 }
+
+// candidates names the backlog statuses as one status or a list, and the
+// pool's size; a subkey it does not know stops the commands.
+func TestCandidatesKey(t *testing.T) {
+	t.Parallel()
+
+	eff := buildWith(t, "---\ncandidates:\n  backlog: Todo\n  deeper: [Backlog, Later]\n  limit: 30\n---\n# demo\n", "")
+
+	if len(eff.Problems) > 0 {
+		t.Fatalf("problems: %+v", eff.Problems)
+	}
+
+	c := eff.Candidates
+	if strings.Join(c.Backlog, "|") != "Todo" || strings.Join(c.Deeper, "|") != "Backlog|Later" || c.Limit != 30 {
+		t.Errorf("candidates = %+v", c)
+	}
+
+	for key, value := range map[string]string{
+		"candidates.backlog": "Todo", "candidates.deeper": "Backlog, Later", "candidates.limit": "30",
+	} {
+		if !slices.ContainsFunc(eff.Facts, func(f Fact) bool {
+			return f.Key == key && f.Value == value && f.Origin.String() == "declared (main, frontmatter)"
+		}) {
+			t.Errorf("no attributed %s fact in %+v", key, eff.Facts)
+		}
+	}
+
+	if bare := buildWith(
+		t,
+		"---\nstorage: in-repo\n---\n# demo\n",
+		"",
+	); !reflect.DeepEqual(
+		bare.Candidates,
+		Candidates{},
+	) {
+		t.Errorf("undeclared = %+v", bare.Candidates)
+	}
+
+	if _, err := decodeDeclared([]byte("candidates:\n  backlogs: Todo\n")); err == nil {
+		t.Error("an unknown subkey was taken")
+	}
+}

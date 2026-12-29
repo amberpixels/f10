@@ -8,7 +8,7 @@ export type DayChange = MessageInitShape<typeof DayEditedSchema>["change"];
 /** One change to the Day, as the built-in page makes it. */
 export type DayCall =
   | { kind: "edit"; task: string; change: DayChange }
-  | { kind: "move"; task: string; reason: string; from: string; before: string };
+  | { kind: "move"; task: string; reason: string; from: string; before: string; to?: string };
 
 /**
  * The changes a template may ask for: the Day's own, each one recorded

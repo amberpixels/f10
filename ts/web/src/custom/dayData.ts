@@ -78,7 +78,16 @@ export type DayDataV1 = {
   /** leftOut holds only what the person removed. */
   leftOut: (TaskRefV1 & { reason: string; yours: boolean })[];
   /** candidates are the reader's tasks that could join the Day, closest to done first, and candidatesMore the count not listed. */
-  candidates: (TaskRefV1 & { removed: boolean; reason: string; progress: ProgressV1 | null })[];
+  candidates: (TaskRefV1 & {
+    removed: boolean;
+    reason: string;
+    progress: ProgressV1 | null;
+    /** why is the reason the task is in the pool, such as "open PR" or "backlog". */
+    why: string;
+    /** priority is urgent, high, medium or low, "" with none, and status the tracker's own word. */
+    priority: string;
+    status: string;
+  })[];
   candidatesMore: number;
   /** handOrder says the person's order stands, so no fact moves a task. */
   handOrder: boolean;
@@ -157,6 +166,9 @@ export function dayData(project: string, day: Day, actions: string[]): DayDataV1
       removed: c.removed,
       reason: c.reason,
       progress: progressOf(c.progress),
+      why: c.why?.text ?? "",
+      priority: c.priority,
+      status: c.status,
     })),
     candidatesMore: day.candidatesMore,
     handOrder: day.handOrder,

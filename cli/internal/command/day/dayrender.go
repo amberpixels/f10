@@ -173,16 +173,7 @@ func Render(w io.Writer, d *f10v1.Day) {
 		fmt.Fprintln(w, "candidates")
 
 		for _, c := range d.GetCandidates() {
-			line := "    " + Named(c.GetTask())
-
-			switch bar := BarText(c.GetProgress()); {
-			case c.GetRemoved():
-				line += ": " + strings.Join(nonEmpty("removed by you", c.GetReason()), ", ")
-			case bar != "":
-				line += "  " + bar
-			}
-
-			fmt.Fprintln(w, line)
+			fmt.Fprintln(w, CandidateLine(c))
 		}
 
 		if more := d.GetCandidatesMore(); more > 0 {
@@ -299,4 +290,62 @@ func partsText(p *f10v1.Progress) string {
 	}
 
 	return strings.Join(out, ", ")
+}
+
+// CandidateLine is one candidate as a line: its name, its bar, and why it
+// is in the pool. One the person removed says so, with their reason.
+func CandidateLine(c *f10v1.DayCandidate) string {
+	line := "    " + Named(c.GetTask())
+
+	switch bar := BarText(c.GetProgress()); {
+	case c.GetRemoved():
+		return line + ": " + strings.Join(nonEmpty("removed by you", c.GetReason()), ", ")
+	case bar != "":
+		line += "  " + bar
+	}
+
+	why := strings.Join(nonEmpty(c.GetWhy().GetText(), c.GetPriority()), ", ")
+	if why != "" {
+		line += "  (" + why + ")"
+	}
+
+	return line
+}
+
+// RenderCandidates prints the pool: its tasks closest to done first, the
+// count of the ones not listed, and with hidden the ones the person hid.
+func RenderCandidates(w io.Writer, res *f10v1.GetCandidatesResponse, hidden bool) {
+	fmt.Fprintf(w, "candidates · %s\n", res.GetDate())
+
+	for _, n := range res.GetNotes() {
+		fmt.Fprintf(w, "note  %s\n", n)
+	}
+
+	if len(res.GetCandidates()) == 0 {
+		fmt.Fprintln(w, "    none")
+	}
+
+	for _, c := range res.GetCandidates() {
+		line := CandidateLine(c)
+		if c.GetHidden() {
+			line += "  [not a candidate]"
+		}
+
+		fmt.Fprintln(w, line)
+	}
+
+	if more := res.GetMore(); more > 0 {
+		fmt.Fprintf(w, "    and %d more\n", more)
+	}
+
+	switch {
+	case hidden && len(res.GetHidden()) > 0:
+		fmt.Fprintln(w, "not candidates")
+
+		for _, c := range res.GetHidden() {
+			fmt.Fprintln(w, CandidateLine(c))
+		}
+	case len(res.GetHidden()) > 0:
+		fmt.Fprintf(w, "%d hidden: --hidden lists them\n", len(res.GetHidden()))
+	}
 }

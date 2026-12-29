@@ -248,7 +248,8 @@ export function onEvent(e: Event) {
       if (inBound(where)) void notifyAsk(ask, taskTitle(where, ask.labels.task ?? ""));
     }
   }
-  if (e.kind.startsWith("day_")) later("day");
+  // a hidden or returned candidate changes the pool the Day's pages draw
+  if (e.kind.startsWith("day_") || e.kind === "candidate_marked") later("day");
   if (BOARD_KINDS.has(e.kind)) later("board");
   later("runs");
   // an agent's runs and asks move with these events, but its idle or

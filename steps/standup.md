@@ -98,16 +98,17 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    **The questionnaire** is the other way, and the rest of this point describes it: one `AskUserQuestion` with `multiSelect`.
    Both ways offer the same tasks:
    - the carry-over, which is the tasks whose `state` is neither `shipped` nor `closed`, minus the moved tasks below
-   - the open tasks assigned to the user, per project, minus the carry-over
+   - the tasks to start, per project, minus the carry-over
    - free text, through Other
 
-   A project's assigned tasks come from the Assigned adapter that **Which instructions apply** picks for it: the person's, else its overlay's.
-   With neither, a project on a GitHub tracker uses `f10 -C <its first checkout> task search "is:open assignee:@me"`.
-   A project with no adapter and no such search gets one line saying only its carry-over is offered, and why.
-   GitLab is one such case, because its search is text only, and so is a driver that may ignore the query.
+   A project's tasks to start come from its pool of candidates, which is the list the person sees on the dashboard's Candidates page: `candidates` in `f10 -C <its first checkout> day inputs --json`.
+   Take the ones whose `rule` is `backlog` or `related`, in the pool's order, and use each one's `why` as the reason it is offered.
+   A task the person marked as not a candidate is not in the pool, so it is never offered.
+   The Assigned adapter that **Which instructions apply** picks for the project, the person's or else its overlay's, adds its tasks after the pool's, minus the ones already offered, because it is the person's own instruction.
+   A project whose pool holds no such task and that has no adapter gets one line saying only its carry-over is offered.
 
    Put at most four options in a question, and at most four questions in the ask.
-   The carry-over comes first, then the assigned tasks project by project in the JSON's order, each project's tasks in its tracker's order.
+   The carry-over comes first, then the tasks to start project by project in the JSON's order, each project's tasks in the pool's order.
    Name what did not fit in one line.
    The answers become the report's **Next** section, each task linked as in point 4.
    **Moved tasks come first in Next, and are never offered.**
@@ -119,8 +120,8 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
 6. **The page** asks the same question in the browser, and its answer also writes the Day (`steps/dashboard.md`).
    The question it opens is a **pick**: the tasks offered, the report, and one answer.
    The page and the chat can both answer it, and the first answer wins.
-   - **Read each repo's board** in the same call as the assigned tasks: `f10 -C <checkout> day inputs --json` for every `repos[].checkout` of every project.
-     Its `rows` give each task's stage, next move and request, and its `day` gives today's standing Day.
+   - **Read each repo's board**: `f10 -C <checkout> day inputs --json` for every `repos[].checkout` of every project, which is the call point 5 takes the candidates from.
+     Its `rows` give each task's stage, next move and request, its `day` gives today's standing Day, and its `candidates` give the tasks to start with why each is there.
    - **Write the offer** to a file in the session's scratch directory, as JSON with `report` and `projects`.
      `report` is the whole report of point 4 as markdown, with one line `<!-- next -->` where the Next section's lines go, under its heading.
      Each of `projects` has the project's `name`, a `heading` line for its tasks in the Next section, and its `tasks` in the order to show them.
@@ -128,9 +129,9 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
      - `task`: its `id`, its `title` and its tracker `url`, as point 3 resolved them.
      - `checkout`: the checkout of the repo whose Day the task goes to. That is the repo its request is in, and for a task with no request the project's first `repos[].checkout`.
      - `section`: `near` for a task close to done, which has an open request, a saved plan or a run in progress, or was put off to today. `start` for a candidate to start.
-     - `why`: one line on why it is offered, in the board's words, such as "its request is green and reviewed" or "assigned to you, not started".
+     - `why`: one line on why it is offered, in the board's words, such as "its request is green and reviewed", or the candidate's own `why`, such as "backlog" or "follow-up of Three quick repairs".
      - `line`: the task's line of the Next section, as point 4 would render it, link included.
-     The tasks are the moved tasks, then the carry-over, then the assigned tasks.
+     The tasks are the moved tasks, then the carry-over, then the tasks to start.
      A moved task is offered here, where the questionnaire leaves it out, because the page shows it as already next, with a tick the person cannot clear.
      Its `why` and its `line` carry how ready it was, its reason and its window.
    - **Open the pick**: `f10 day pick open <file>`.
@@ -202,7 +203,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
 
 **Driven** (`modes/driven.md`): there is no pick and no questionnaire, and nothing becomes an ask.
 No Day is written.
-The Next section lists the moved tasks, then the carry-over tasks, and says assigned tasks were not offered.
+The Next section lists the moved tasks, then the carry-over tasks, and says the tasks to start were not offered.
 A driven run never marks, because nobody read the report.
 It never delivers either, because the adapter's permission dialog would stall a pane nobody watches.
 One line under the report names the adapter that was not called.

@@ -56,6 +56,10 @@ const (
 	RequestChanged    = "request_changed"
 	TaskStatusChanged = "task_status_changed"
 
+	// CandidateMarked is a person's word that a task is hidden from the
+	// day's candidates, or back among them
+	CandidateMarked = "candidate_marked"
+
 	PlanSaved         = "plan_saved"
 	PlanSuperseded    = "plan_superseded"
 	SpikeSaved        = "spike_saved"

@@ -1,6 +1,7 @@
 package follow
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -119,8 +120,40 @@ func (l Log) Overlay(f *lookaround.Facts, hostAt, trackerAt time.Time) time.Time
 		applied(st.At)
 	}
 
+	pool := slices.Clone(f.Pool)
+
+	held := map[string]bool{}
+
+	for i := range pool {
+		held[strings.ToUpper(pool[i].ID)] = true
+
+		st, ok := l.Tasks[strings.ToUpper(pool[i].ID)]
+		if !ok || !st.At.After(trackerAt) || st.Status == "" {
+			continue
+		}
+
+		pool[i].Status = st.Status
+		applied(st.At)
+	}
+
+	// a task first seen since the read joins the pool with what its row
+	// carries, so a status change puts it among the candidates with no reload
+	if f.PoolRead {
+		for _, k := range slices.Sorted(maps.Keys(l.Tasks)) {
+			st := l.Tasks[k]
+			if held[k] || !st.At.After(trackerAt) || st.Status == "" || lookaround.ClosedStatus(st.Status) {
+				continue
+			}
+
+			pool = append(pool, lookaround.PoolTask{
+				ID: st.ID, Title: st.Title, URL: st.URL, Status: st.Status,
+			})
+			applied(st.At)
+		}
+	}
+
 	// copies, because the facts are shared with every reader of the file
-	f.PRs, f.Tasks = prs, tasks
+	f.PRs, f.Tasks, f.Pool = prs, tasks, pool
 
 	return newest
 }

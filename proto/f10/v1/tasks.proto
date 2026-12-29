@@ -104,6 +104,9 @@ message FindTasksRequest {
   string query = 2;
   // limit caps the reply; 0 means 20, and 50 is the most.
   int32 limit = 3;
+  // tracker also asks the tracker's own search, after the tasks this
+  // machine has seen. It is slower, so a client sets it on a deliberate search.
+  bool tracker = 4;
 }
 
 message FindTasksResponse {

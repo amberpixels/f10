@@ -233,16 +233,58 @@ func (h Host) ListIssues(
 }
 
 // ChangedIssues is the issues changed since a time, closed ones included,
-// in ListIssues' rows.
+// in ListIssues' rows. A repository with issue statuses is asked for each
+// one's status, so a change reads in the words OpenIssues gives.
 func (h Host) ChangedIssues(
 	ctx context.Context, since time.Time, prefix string, priorities map[string]string, limit int,
 ) ([]Row, error) {
+	if h.HasStatuses(ctx) {
+		found, err := h.StatusedIssues(ctx, since, limit)
+		if err == nil {
+			return issueRows(h, found, prefix, priorities), nil
+		}
+
+		if !errors.Is(err, forge.ErrUnsupported) {
+			return nil, err
+		}
+	}
+
 	found, err := h.IssuesSince(ctx, since, limit)
 	if err != nil {
 		return nil, err
 	}
 
 	return issueRows(h, found, prefix, priorities), nil
+}
+
+// OpenIssues is every open issue, limit at most, in ListIssues' rows, each
+// with its issue status and its parent where the host gives them. A host
+// that gives neither answers its plain list.
+func (h Host) OpenIssues(
+	ctx context.Context, prefix string, priorities map[string]string, limit int,
+) ([]Row, error) {
+	found, err := h.StatusedIssues(ctx, time.Time{}, limit)
+	if errors.Is(err, forge.ErrUnsupported) {
+		found, err = h.Issues(ctx, "", limit)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return SettleLinks(issueRows(h, found, prefix, priorities), prefix, true), nil
+}
+
+// statusWord is the word a listed issue's status reads as: its issue
+// status's name while the issue is open, the status is in an open category
+// and the name cannot read as closed, else its state. So an open status a
+// repository named "Resolved" never takes a task off the board.
+func statusWord(iss forge.Issue) string {
+	if iss.Status == "" || !iss.StatusOpen || forge.Status(iss.State) != forge.Open || forge.ClosedWord(iss.Status) {
+		return iss.State
+	}
+
+	return iss.Status
 }
 
 func issueRows(h Host, found []forge.Issue, prefix string, priorities map[string]string) []Row {
@@ -256,11 +298,16 @@ func issueRows(h Host, found []forge.Issue, prefix string, priorities map[string
 		r := Row{
 			ID:       id,
 			Title:    h.Titles.Strip(iss.Title, id, iss.Number),
-			Status:   iss.State,
+			Status:   statusWord(iss),
 			URL:      iss.URL,
 			Priority: priorityOf(iss.Labels, priorities),
 			After:    AfterIn(iss.Body),
 			Created:  iss.CreatedAt,
+			Parent:   iss.Parent,
+		}
+
+		if r.Status == iss.Status {
+			r.StatusKey = iss.StatusKey
 		}
 
 		if len(iss.Assignees) > 0 {

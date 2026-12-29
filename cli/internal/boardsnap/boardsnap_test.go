@@ -149,3 +149,28 @@ func TestKeyTellsEditionsAndCheckoutsApart(t *testing.T) {
 		t.Error("the key is not stable")
 	}
 }
+
+// A read whose pool did not answer keeps the pool last saved, whatever its
+// tracker source says, and one that answered replaces it.
+func TestMergeKeepsAPoolTheReadDidNotAnswer(t *testing.T) {
+	t.Parallel()
+
+	withPool := facts("")
+	withPool.Pool, withPool.PoolRead = []lookaround.PoolTask{{ID: "FT-9"}}, true
+	good := boardsnap.Merge(withPool, first, boardsnap.Snapshot{}, false)
+
+	if got := boardsnap.Merge(facts(""), second, good, true); len(got.Facts.Pool) != 1 {
+		t.Errorf("a list that answered without its pool lost the pool: %+v", got.Facts.Pool)
+	}
+
+	if got := boardsnap.Merge(facts(lookaround.SourceTracker), second, good, true); len(got.Facts.Pool) != 1 {
+		t.Errorf("a failed tracker lost the pool: %+v", got.Facts.Pool)
+	}
+
+	empty := facts("")
+	empty.PoolRead = true
+
+	if got := boardsnap.Merge(empty, second, good, true); len(got.Facts.Pool) != 0 {
+		t.Errorf("a pool read as empty kept the old one: %+v", got.Facts.Pool)
+	}
+}

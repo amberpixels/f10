@@ -123,6 +123,11 @@ type Effective struct {
 	Agents       map[string]string `json:"agents,omitempty"`
 	AgentsOrigin map[string]Origin `json:"agentsOrigin,omitempty"`
 
+	// Candidates is the candidates key: the backlog statuses, the deeper
+	// ones and the pool's size. Empty lists and a zero limit take the
+	// tracker's defaults where the pool is built.
+	Candidates Candidates `json:"candidates,omitzero"`
+
 	// Dashboard is the dashboard key as the layers merged it. Its values
 	// and files are checked where the dashboard is served.
 	Dashboard dashboard.Decl `json:"dashboard,omitzero"`
@@ -787,4 +792,11 @@ func rolesLines(value string) string {
 	unwrapped = regexp.MustCompile(`;\s*`).ReplaceAllString(unwrapped, "\n")
 
 	return regexp.MustCompile(`\.\s+([A-Z])`).ReplaceAllString(unwrapped, ".\n$1")
+}
+
+// Candidates is what the project declared about the day's candidates.
+type Candidates struct {
+	Backlog []string `json:"backlog,omitempty"`
+	Deeper  []string `json:"deeper,omitempty"`
+	Limit   int      `json:"limit,omitempty"`
 }

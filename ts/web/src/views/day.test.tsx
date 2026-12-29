@@ -301,7 +301,8 @@ describe("the Day's cards", () => {
     expect(out[0].textContent).toContain("Rename the flag");
     expect(out[0].textContent).toContain("fix the red checks");
     expect(out[1].textContent).toContain("removed by you: not this week");
-    expect(groups[1].textContent).toContain("and 5 more on the home");
+    expect(groups[1].textContent).toContain("and 5 more among the candidates");
+    expect(groups[1].querySelector('a[href^="/candidates"]')).not.toBeNull();
     // nothing lists the tasks a proposal left out
     expect(root.textContent).not.toContain("Left out");
   });
@@ -412,6 +413,12 @@ describe("changing the Day", () => {
     (forms[0].querySelector('input[name="reason"]') as HTMLInputElement).value = "users are on";
     (forms[0].querySelector('input[name="before"]') as HTMLInputElement).value = "07:00";
     forms[0].dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    // the same form with a date moves it to that day, and no earlier day can be picked
+    const to = forms[0].querySelector('input[name="to"]') as HTMLInputElement;
+    expect(to.min).toBe("2026-12-30");
+    to.value = "2027-01-04";
+    forms[0].dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    expect(two.textContent).toContain("Back to candidates");
     (forms[1].querySelector('input[name="reason"]') as HTMLInputElement).value = "not today";
     forms[1].dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
 
@@ -427,7 +434,8 @@ describe("changing the Day", () => {
       ["note", "FT-2", "after the backfill"],
       ["must", "FT-2", true],
       ["resetOrder"],
-      ["move", "FT-2", "users are on", "", "07:00"],
+      ["move", "FT-2", "users are on", "", "07:00", ""],
+      ["move", "FT-2", "users are on", "", "07:00", "2027-01-04"],
       ["remove", "FT-2", "not today"],
       ["add", "FT-6"],
       ["add", "FT-6"],

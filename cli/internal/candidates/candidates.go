@@ -1,0 +1,448 @@
+// Package candidates builds the pool of tasks that could be done today: the
+// reader's open requests and started work, the tracker's backlog, and the
+// deeper backlog's tasks tied to open work. Every rule lives here, and the
+// package reads nothing itself.
+package candidates
+
+import (
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/trackerdriver"
+)
+
+// The rules, strongest first. A task keeps the reason of the first rule
+// that admits it.
+const (
+	RuleOpenRequest = "open request"
+	RuleStarted     = "started"
+	RuleBacklog     = "backlog"
+	RuleRelated     = "related"
+	RuleRemoved     = "removed"
+)
+
+// How a deeper task is tied to open work.
+const (
+	RelationWaits    = "waits for"
+	RelationSubtask  = "subtask of"
+	RelationFollowUp = "follow-up of"
+)
+
+// A Row is one board row as the rules read it.
+type Row struct {
+	ID string
+	// Mine is the reader's own row, and Taken a teammate's the reader
+	// started on this machine
+	Mine  bool
+	Taken bool
+	// Started is a row past the idea step and not done, and Request one
+	// whose request is open
+	Started  bool
+	Request  bool
+	Priority string
+	Status   string
+}
+
+// A Task is one tracker task of the pool.
+type Task struct {
+	ID       string
+	Status   string
+	Priority string
+	// Mine is a task the tracker assigns to the reader, and Unassigned one
+	// it assigns to nobody
+	Mine       bool
+	Unassigned bool
+	After      string
+	Parent     string
+	Mentions   []string
+}
+
+// A Mark is the person's word that a task is, or is no longer, hidden from
+// the pool, with what was true of the task when they said it.
+type Mark struct {
+	Task     string
+	Hidden   bool
+	Priority string
+	Status   string
+	Rule     string
+	At       time.Time
+}
+
+// Input is everything the rules read.
+type Input struct {
+	Rows   []Row
+	Pool   []Task
+	Config Config
+	// Planned are the Day's planned tasks, which count as open work. Out are
+	// the tasks the pool leaves out: every task in the Day and every one
+	// put off from it
+	Planned []string
+	Out     []string
+	// Removed are the tasks the person took out of the Day, by id, with
+	// their reason
+	Removed map[string]string
+	// Marks are the person's hides and bring-backs, oldest first
+	Marks []Mark
+	// Order puts ids closest to done first, and is stable. Nil keeps them
+	Order func(ids []string) []string
+	// Title names a task in a reason; nil, or "", names it by its id
+	Title func(id string) string
+}
+
+// A Candidate is one task of the pool and why it is there.
+type Candidate struct {
+	ID   string
+	Rule string
+	// Why is the reason as a person reads it, and Related the task it names
+	Why      string
+	Related  string
+	Priority string
+	Status   string
+	// Hidden marks a task the person said is not a candidate. Removed marks
+	// one they took out of the Day, with their Reason
+	Hidden  bool
+	Removed bool
+	Reason  string
+}
+
+// A Pool is the candidates of one Day.
+type Pool struct {
+	// Listed are the first Config.Limit candidates, closest to done first,
+	// and More counts the rest
+	Listed []Candidate
+	More   int
+	// Hidden are the tasks the person hid that would otherwise be in it
+	Hidden []Candidate
+	// All is every candidate, listed or not, in the pool's order
+	All []Candidate
+}
+
+// A rule admits tasks to the pool, each with its reason.
+type rule struct {
+	name  string
+	admit func(b *build) []Candidate
+}
+
+// rules is every source of candidates, strongest first. A new source is
+// one entry here.
+var rules = []rule{
+	{RuleOpenRequest, openRequests},
+	{RuleStarted, started},
+	{RuleBacklog, backlog},
+	{RuleRelated, related},
+	{RuleRemoved, removed},
+}
+
+// build is the input with what several rules share.
+type build struct {
+	in Input
+	// open is the open work a deeper task can be tied to, by id in upper case
+	open map[string]bool
+	// theirs are the teammates' tasks, which no rule admits
+	theirs map[string]bool
+}
+
+func upper(id string) string { return strings.ToUpper(strings.TrimSpace(id)) }
+
+func (b *build) title(id string) string {
+	if b.in.Title != nil {
+		if t := b.in.Title(id); t != "" {
+			return t
+		}
+	}
+
+	return id
+}
+
+func openRequests(b *build) []Candidate {
+	var out []Candidate
+
+	for _, r := range b.in.Rows {
+		if !r.Request || !r.Mine && !r.Taken {
+			continue
+		}
+
+		why := "open PR"
+		if r.Taken {
+			why = "open PR, taken over"
+		}
+
+		out = append(out, Candidate{ID: r.ID, Why: why, Priority: r.Priority, Status: r.Status})
+	}
+
+	return out
+}
+
+func started(b *build) []Candidate {
+	var out []Candidate
+
+	for _, r := range b.in.Rows {
+		if r.Started && !r.Request && (r.Mine || r.Taken) {
+			out = append(out, Candidate{ID: r.ID, Why: "in progress", Priority: r.Priority, Status: r.Status})
+		}
+	}
+
+	return out
+}
+
+// reachable reports a pool task the reader may take: their own, or one
+// nobody holds.
+func (b *build) reachable(t Task) bool {
+	return (t.Mine || t.Unassigned) && !b.theirs[upper(t.ID)] && !trackerClosed(t.Status)
+}
+
+func backlog(b *build) []Candidate {
+	c := b.in.Config
+
+	var out []Candidate
+
+	for _, t := range b.in.Pool {
+		if !b.reachable(t) {
+			continue
+		}
+
+		if c.ByAssignee && t.Mine || !c.ByAssignee && has(c.Backlog, t.Status) {
+			out = append(out, Candidate{ID: t.ID, Why: "backlog", Priority: t.Priority, Status: t.Status})
+		}
+	}
+
+	return out
+}
+
+// relation is how t is tied to open work, and the task it is tied to.
+func (b *build) relation(t Task) (string, string) {
+	if b.open[upper(t.After)] {
+		return RelationWaits, t.After
+	}
+
+	if b.open[upper(t.Parent)] {
+		return RelationSubtask, t.Parent
+	}
+
+	for _, m := range t.Mentions {
+		if b.open[upper(m)] {
+			return RelationFollowUp, m
+		}
+	}
+
+	return "", ""
+}
+
+func related(b *build) []Candidate {
+	c := b.in.Config
+
+	var out []Candidate
+
+	for _, t := range b.in.Pool {
+		if !b.reachable(t) {
+			continue
+		}
+
+		if c.ByAssignee && !t.Unassigned || !c.ByAssignee && !has(c.Deeper, t.Status) {
+			continue
+		}
+
+		if how, to := b.relation(t); how != "" {
+			out = append(out, Candidate{
+				ID: t.ID, Why: how + " " + b.title(to), Related: to, Priority: t.Priority, Status: t.Status,
+			})
+		}
+	}
+
+	return out
+}
+
+// removed admits what the person took out of the Day and no other rule
+// holds, so a task sent back is always found.
+func removed(b *build) []Candidate {
+	var out []Candidate
+
+	for _, id := range slices.Sorted(keysOf(b.in.Removed)) {
+		out = append(out, Candidate{ID: id, Why: "removed from Today"})
+	}
+
+	return out
+}
+
+func trackerClosed(status string) bool { return forge.ClosedWord(status) }
+
+// strength is a rule's place among the rules, the strongest lowest.
+func strength(name string) int {
+	at := slices.IndexFunc(rules, func(r rule) bool { return r.name == name })
+	if at < 0 {
+		return len(rules)
+	}
+
+	return at
+}
+
+// hidden reports whether the newest mark still hides c. It stops hiding it
+// once the task's priority or status differs from what the mark recorded,
+// or a stronger rule admits it, such as a request opened for it.
+func hidden(m Mark, c Candidate) bool {
+	if !m.Hidden {
+		return false
+	}
+
+	same := func(a, b string) bool { return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b)) }
+
+	return same(m.Priority, c.Priority) && same(m.Status, c.Status) && strength(c.Rule) >= strength(m.Rule)
+}
+
+// Build is the pool the input's rules give.
+func Build(in Input) Pool {
+	b := &build{in: in, open: map[string]bool{}, theirs: map[string]bool{}}
+
+	out := map[string]bool{}
+	for _, id := range in.Out {
+		out[upper(id)] = true
+	}
+
+	for _, r := range in.Rows {
+		switch {
+		case !r.Mine && !r.Taken:
+			b.theirs[upper(r.ID)] = true
+		case r.Started || r.Request:
+			b.open[upper(r.ID)] = true
+		}
+	}
+
+	for _, id := range in.Planned {
+		b.open[upper(id)] = true
+	}
+
+	marks := map[string]Mark{}
+	for _, m := range in.Marks {
+		marks[upper(m.Task)] = m
+	}
+
+	var (
+		all  []Candidate
+		seen = map[string]bool{}
+	)
+
+	for _, r := range rules {
+		for _, c := range r.admit(b) {
+			k := upper(c.ID)
+			if k == "" || seen[k] || out[k] {
+				continue
+			}
+
+			seen[k] = true
+			c.Rule = r.name
+
+			if reason, ok := removedReason(in.Removed, c.ID); ok {
+				c.Removed, c.Reason = true, reason
+			}
+
+			c.Hidden = hidden(marks[k], c)
+			all = append(all, c)
+		}
+	}
+
+	all = ordered(all, in.Order)
+
+	p := Pool{}
+
+	for _, c := range all {
+		if c.Hidden {
+			p.Hidden = append(p.Hidden, c)
+		} else {
+			p.All = append(p.All, c)
+		}
+	}
+
+	limit := in.Config.Limit
+	if limit <= 0 {
+		limit = DefaultLimit
+	}
+
+	p.Listed = p.All
+	if len(p.All) > limit {
+		p.Listed, p.More = p.All[:limit], len(p.All)-limit
+	}
+
+	return p
+}
+
+func removedReason(removed map[string]string, id string) (string, bool) {
+	for k, reason := range removed {
+		if upper(k) == upper(id) {
+			return reason, true
+		}
+	}
+
+	return "", false
+}
+
+// ordered puts the candidates by priority, the tracker's order kept among
+// equals, then closest to done first. Both sorts are stable, so among
+// equal steps the higher priority leads.
+func ordered(all []Candidate, order func(ids []string) []string) []Candidate {
+	rank := func(c Candidate) int {
+		if at, ok := trackerdriver.PriorityRank(c.Priority); ok {
+			return at
+		}
+
+		return len(trackerdriver.Priorities)
+	}
+
+	slices.SortStableFunc(all, func(a, b Candidate) int { return rank(a) - rank(b) })
+
+	if order == nil {
+		return all
+	}
+
+	ids := make([]string, len(all))
+	by := make(map[string]Candidate, len(all))
+
+	for i, c := range all {
+		ids[i] = c.ID
+		by[c.ID] = c
+	}
+
+	out := make([]Candidate, 0, len(all))
+	for _, id := range order(ids) {
+		out = append(out, by[id])
+	}
+
+	return out
+}
+
+// Find is every candidate of the pool, hidden ones included, that query
+// matches by its id, title, status, priority or reason, in the pool's
+// order. An empty query matches none.
+func (p Pool) Find(query string, title func(id string) string) []Candidate {
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return nil
+	}
+
+	var out []Candidate
+
+	for _, c := range slices.Concat(p.All, p.Hidden) {
+		hay := []string{c.ID, c.Status, c.Priority, c.Why}
+		if title != nil {
+			hay = append(hay, title(c.ID))
+		}
+
+		if slices.ContainsFunc(hay, func(s string) bool { return strings.Contains(strings.ToLower(s), q) }) {
+			out = append(out, c)
+		}
+	}
+
+	return out
+}
+
+// Holds reports whether the pool has the task, hidden or not.
+func (p Pool) Holds(id string) (Candidate, bool) {
+	for _, c := range slices.Concat(p.All, p.Hidden) {
+		if upper(c.ID) == upper(id) {
+			return c, true
+		}
+	}
+
+	return Candidate{}, false
+}

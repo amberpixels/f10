@@ -44,6 +44,7 @@ type (
 	DayTaskLandedPayload     = f10v1.DayTaskLanded
 	RequestChangedPayload    = f10v1.RequestChanged
 	TaskStatusChangedPayload = f10v1.TaskStatusChanged
+	CandidateMarkedPayload   = f10v1.CandidateMarked
 
 	// AgentProfile and the four below are the messages payloads nest.
 	AgentProfile = f10v1.AgentProfile
@@ -100,6 +101,7 @@ func init() {
 	register[*DayTaskLandedPayload](kinds, DayTaskLanded)
 	register[*RequestChangedPayload](kinds, RequestChanged)
 	register[*TaskStatusChangedPayload](kinds, TaskStatusChanged)
+	register[*CandidateMarkedPayload](kinds, CandidateMarked)
 
 	// v2 of each added the run context's keys
 	additive(kinds, RunStarted, 2)

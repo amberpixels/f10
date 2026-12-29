@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 
@@ -34,6 +35,13 @@ type Inputs struct {
 	Viewer func(ctx context.Context) (string, error)
 
 	Tasks func(ctx context.Context) ([]Task, error)
+
+	// Pool reads the tracker's open tasks past the list's first page, for
+	// the candidates. nil reads none. Its failure is a note on the tracker
+	// source, and the list still counts.
+	// It is given the listed tasks, whose statuses say what kind of tracker
+	// answers.
+	Pool func(ctx context.Context, listed []Task) ([]PoolTask, error)
 
 	// RemoteOpen reports which of the open requests named hold a review of
 	// the project's declared remote reviewer that nobody handled. nil
@@ -136,11 +144,28 @@ func Collect(ctx context.Context, in Inputs) Facts {
 			}
 
 			tasks, err := in.Tasks(ctx)
-			if err == nil {
-				f.Tasks = tasks
+			if err != nil {
+				return nil, err
 			}
 
-			return nil, err
+			// the feed shows what changed, and draws no candidates
+			if in.Pool == nil || in.Feed {
+				f.Tasks = tasks
+
+				return nil, nil
+			}
+
+			pool, err := in.Pool(ctx, tasks)
+			if err != nil {
+				f.Tasks = tasks
+
+				//nolint:nilerr // a pool that failed is a note, and the list it rode with still counts
+				return []string{"the backlog was not read: " + err.Error()}, nil
+			}
+
+			f.Tasks, f.Pool, f.PoolRead = withPoolStatus(tasks, pool), pool, true
+
+			return nil, nil
 		})
 	}
 
@@ -196,4 +221,24 @@ func Unreachable(p Project, err error, now time.Time, w Window, view string) Boa
 	}
 
 	return b
+}
+
+// withPoolStatus gives each listed task the status the pool read for it,
+// which is the tracker's fuller word: a host's list says open where its
+// pool names the issue status.
+//
+//nolint:lostfield // sets one field of the tasks it was given, and converts nothing
+func withPoolStatus(tasks []Task, pool []PoolTask) []Task {
+	status := make(map[string]string, len(pool))
+	for _, p := range pool {
+		status[strings.ToUpper(p.ID)] = p.Status
+	}
+
+	for i, t := range tasks {
+		if s := status[strings.ToUpper(t.ID)]; s != "" {
+			tasks[i].Status = s
+		}
+	}
+
+	return tasks
 }

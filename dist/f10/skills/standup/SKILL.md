@@ -255,16 +255,17 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    **The questionnaire** is the other way, and the rest of this point describes it: one `AskUserQuestion` with `multiSelect`.
    Both ways offer the same tasks:
    - the carry-over, which is the tasks whose `state` is neither `shipped` nor `closed`, minus the moved tasks below
-   - the open tasks assigned to the user, per project, minus the carry-over
+   - the tasks to start, per project, minus the carry-over
    - free text, through Other
 
-   A project's assigned tasks come from the Assigned adapter that **Which instructions apply** picks for it: the person's, else its overlay's.
-   With neither, a project on a GitHub tracker uses `f10 -C <its first checkout> task search "is:open assignee:@me"`.
-   A project with no adapter and no such search gets one line saying only its carry-over is offered, and why.
-   GitLab is one such case, because its search is text only, and so is a driver that may ignore the query.
+   A project's tasks to start come from its pool of candidates, which is the list the person sees on the dashboard's Candidates page: `candidates` in `f10 -C <its first checkout> day inputs --json`.
+   Take the ones whose `rule` is `backlog` or `related`, in the pool's order, and use each one's `why` as the reason it is offered.
+   A task the person marked as not a candidate is not in the pool, so it is never offered.
+   The Assigned adapter that **Which instructions apply** picks for the project, the person's or else its overlay's, adds its tasks after the pool's, minus the ones already offered, because it is the person's own instruction.
+   A project whose pool holds no such task and that has no adapter gets one line saying only its carry-over is offered.
 
    Put at most four options in a question, and at most four questions in the ask.
-   The carry-over comes first, then the assigned tasks project by project in the JSON's order, each project's tasks in its tracker's order.
+   The carry-over comes first, then the tasks to start project by project in the JSON's order, each project's tasks in the pool's order.
    Name what did not fit in one line.
    The answers become the report's **Next** section, each task linked as in point 4.
    **Moved tasks come first in Next, and are never offered.**
@@ -276,8 +277,8 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
 6. **The page** asks the same question in the browser, and its answer also writes the Day (`steps/dashboard.md`).
    The question it opens is a **pick**: the tasks offered, the report, and one answer.
    The page and the chat can both answer it, and the first answer wins.
-   - **Read each repo's board** in the same call as the assigned tasks: `f10 -C <checkout> day inputs --json` for every `repos[].checkout` of every project.
-     Its `rows` give each task's stage, next move and request, and its `day` gives today's standing Day.
+   - **Read each repo's board**: `f10 -C <checkout> day inputs --json` for every `repos[].checkout` of every project, which is the call point 5 takes the candidates from.
+     Its `rows` give each task's stage, next move and request, its `day` gives today's standing Day, and its `candidates` give the tasks to start with why each is there.
    - **Write the offer** to a file in the session's scratch directory, as JSON with `report` and `projects`.
      `report` is the whole report of point 4 as markdown, with one line `<!-- next -->` where the Next section's lines go, under its heading.
      Each of `projects` has the project's `name`, a `heading` line for its tasks in the Next section, and its `tasks` in the order to show them.
@@ -285,9 +286,9 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
      - `task`: its `id`, its `title` and its tracker `url`, as point 3 resolved them.
      - `checkout`: the checkout of the repo whose Day the task goes to. That is the repo its request is in, and for a task with no request the project's first `repos[].checkout`.
      - `section`: `near` for a task close to done, which has an open request, a saved plan or a run in progress, or was put off to today. `start` for a candidate to start.
-     - `why`: one line on why it is offered, in the board's words, such as "its request is green and reviewed" or "assigned to you, not started".
+     - `why`: one line on why it is offered, in the board's words, such as "its request is green and reviewed", or the candidate's own `why`, such as "backlog" or "follow-up of Three quick repairs".
      - `line`: the task's line of the Next section, as point 4 would render it, link included.
-     The tasks are the moved tasks, then the carry-over, then the assigned tasks.
+     The tasks are the moved tasks, then the carry-over, then the tasks to start.
      A moved task is offered here, where the questionnaire leaves it out, because the page shows it as already next, with a tick the person cannot clear.
      Its `why` and its `line` carry how ready it was, its reason and its window.
    - **Open the pick**: `f10 day pick open <file>`.
@@ -359,7 +360,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
 
 **Driven** (`modes/driven.md`): there is no pick and no questionnaire, and nothing becomes an ask.
 No Day is written.
-The Next section lists the moved tasks, then the carry-over tasks, and says assigned tasks were not offered.
+The Next section lists the moved tasks, then the carry-over tasks, and says the tasks to start were not offered.
 A driven run never marks, because nobody read the report.
 It never delivers either, because the adapter's permission dialog would stall a pane nobody watches.
 One line under the report names the adapter that was not called.
@@ -401,7 +402,7 @@ That is which tasks, what must land before what, a time, a change that deploys a
 
 **What the person changed stays.**
 The page lets the person reorder tasks, change a group or a note, mark a task as one that must be done today, and add and remove tasks.
-It also lets them put a task off to the next working day with a reason and a time window.
+It also lets them put a task off to the next working day or a later date, with a reason and a time window, and send one back to the candidates.
 The binary keeps each of those over any proposal, so write the proposal whole every run, and never copy the person's changes into it or work around them.
 In the inputs, `yours` on a task names what the person set.
 Propose around it: a task the person moved first stays first in your reasoning, and a group they picked is the group you reason from.
@@ -417,18 +418,23 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    - `day`: the standing Day for today.
      Its tasks with `carried` were put off from an earlier day, and carry the reason, the time window and how ready they were.
      `left_out` entries are tasks the person removed.
+   - `candidates`: the pool the person sees on the Candidates page, closest to done first, each with `why` it is there.
+     Beside the rows that could land, it holds the tracker's backlog (`rule: backlog`) and the deeper tasks tied to open work (`rule: related`, with the `related` task).
+     A task the person marked as not a candidate is not in it, and is never proposed.
 2. **Read the handoffs** the rows name, all in one call, for the tasks that could land today.
    A handoff names migrations, jobs to run by hand, settings, the deploy order and breaks for consumers.
    Those decide what must land first and the notes more than anything on the board.
    A row with no handoff has none: never write one here.
 3. **Choose the tasks.**
    The Day is for what can land today: a request that is open, reviewed or close to it, with checks green or a known fix.
+   Choose them from the rows and the `candidates`, so the person and you pick from one list.
    A task with no request is left out, unless it is only waiting to be opened and the user's steering asks for it.
+   A `backlog` or `related` candidate is proposed only when the steering asks for it, by name or by what it is about, and then in `start today`.
    A task the person removed is left out of the proposal too.
    A task whose `yours` names `added` is in the Day by the person's choice, such as a tick in the morning's pick. It is never left out, with or without a request.
    A teammate's task gets in only by the person's word. When the steering names one, add it for them with `f10 day add <task>` before the proposal, which then places it.
    Never run that command for a task the steering did not name: a refused proposal means leave the task out.
-   Write no list of what was left out and no reason for it: the page lists the person's other tasks as candidates by itself.
+   Write no list of what was left out and no reason for it: the page lists the other candidates by itself.
 4. **Group them**, only where a judgment applies.
    A group is a short label for what the person does with its tasks, with one line of why.
    Three groups are read from the facts, and a proposal never writes them: `merge now`, `settle first` and `waiting`.

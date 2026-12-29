@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -178,11 +179,15 @@ func TestDayHoldsTheReadersWorkAlone(t *testing.T) {
 	}
 
 	d = mustDay(t, s, src, src.today())
-	last := d.GetCandidates()[len(d.GetCandidates())-1]
 
-	if dayIDs(d) != "FT-2 FT-3" || candidateIDs(d) != "FT-6 FT-5 FT-7 FT-1" || !last.GetRemoved() ||
-		last.GetReason() != "not today" {
-		t.Errorf("day = %s, candidates = %s, last %v", dayIDs(d), candidateIDs(d), last)
+	// a removed task is back in the pool at its own place, marked as removed
+	at := slices.IndexFunc(d.GetCandidates(), func(c *f10v1.DayCandidate) bool { return c.GetTask().GetId() == "FT-1" })
+	if dayIDs(d) != "FT-2 FT-3" || candidateIDs(d) != "FT-6 FT-1 FT-5 FT-7" || at < 0 {
+		t.Fatalf("day = %s, candidates = %s", dayIDs(d), candidateIDs(d))
+	}
+
+	if one := d.GetCandidates()[at]; !one.GetRemoved() || one.GetReason() != "not today" {
+		t.Errorf("the removed task = %v", one)
 	}
 
 	// a reader the board does not know gets every row, as before

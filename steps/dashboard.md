@@ -25,7 +25,7 @@ That is which tasks, what must land before what, a time, a change that deploys a
 
 **What the person changed stays.**
 The page lets the person reorder tasks, change a group or a note, mark a task as one that must be done today, and add and remove tasks.
-It also lets them put a task off to the next working day with a reason and a time window.
+It also lets them put a task off to the next working day or a later date, with a reason and a time window, and send one back to the candidates.
 The binary keeps each of those over any proposal, so write the proposal whole every run, and never copy the person's changes into it or work around them.
 In the inputs, `yours` on a task names what the person set.
 Propose around it: a task the person moved first stays first in your reasoning, and a group they picked is the group you reason from.
@@ -41,18 +41,23 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    - `day`: the standing Day for today.
      Its tasks with `carried` were put off from an earlier day, and carry the reason, the time window and how ready they were.
      `left_out` entries are tasks the person removed.
+   - `candidates`: the pool the person sees on the Candidates page, closest to done first, each with `why` it is there.
+     Beside the rows that could land, it holds the tracker's backlog (`rule: backlog`) and the deeper tasks tied to open work (`rule: related`, with the `related` task).
+     A task the person marked as not a candidate is not in it, and is never proposed.
 2. **Read the handoffs** the rows name, all in one call, for the tasks that could land today.
    A handoff names migrations, jobs to run by hand, settings, the deploy order and breaks for consumers.
    Those decide what must land first and the notes more than anything on the board.
    A row with no handoff has none: never write one here.
 3. **Choose the tasks.**
    The Day is for what can land today: a request that is open, reviewed or close to it, with checks green or a known fix.
+   Choose them from the rows and the `candidates`, so the person and you pick from one list.
    A task with no request is left out, unless it is only waiting to be opened and the user's steering asks for it.
+   A `backlog` or `related` candidate is proposed only when the steering asks for it, by name or by what it is about, and then in `start today`.
    A task the person removed is left out of the proposal too.
    A task whose `yours` names `added` is in the Day by the person's choice, such as a tick in the morning's pick. It is never left out, with or without a request.
    A teammate's task gets in only by the person's word. When the steering names one, add it for them with `f10 day add <task>` before the proposal, which then places it.
    Never run that command for a task the steering did not name: a refused proposal means leave the task out.
-   Write no list of what was left out and no reason for it: the page lists the person's other tasks as candidates by itself.
+   Write no list of what was left out and no reason for it: the page lists the other candidates by itself.
 4. **Group them**, only where a judgment applies.
    A group is a short label for what the person does with its tasks, with one line of why.
    Three groups are read from the facts, and a proposal never writes them: `merge now`, `settle first` and `waiting`.

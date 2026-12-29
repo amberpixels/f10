@@ -20,6 +20,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/board"
 	"github.com/amberpixels/f10/cli/internal/boardsnap"
 	"github.com/amberpixels/f10/cli/internal/calendar"
+	"github.com/amberpixels/f10/cli/internal/candidates"
 	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/follow"
@@ -117,6 +118,13 @@ type daySources struct {
 	under func(ctx context.Context) daySources
 	// env is the caller's environment, nil for the daemon's own
 	env []string
+
+	// pool is the saved board's pool of tracker tasks, and marks the
+	// person's hides and bring-backs, oldest first. Nil reads none
+	pool  func() (board.SavedPool, bool)
+	marks func() ([]ledger.Event, error)
+	// declared is the project's candidates key
+	declared candidates.Declared
 }
 
 // caller is ctx running its commands in the caller's environment. The
@@ -383,9 +391,23 @@ func (s *dayService) sourcesOf(ctx context.Context, place ledger.Place, main str
 			return ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{Project: place.Project, Kinds: day.Kinds})
 		},
 		record: func(events ...ledger.Event) { ledger.Record(ctx, events...) },
+		pool: func() (board.SavedPool, bool) {
+			cfg, _, err := scope.ReadBoardConfig()
+			if err != nil {
+				return board.SavedPool{}, false
+			}
+
+			return board.SavedPoolOf(ctx, place.Project, main, board.People(cfg.People))
+		},
+		marks: func() ([]ledger.Event, error) {
+			return ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{
+				Project: place.Project, Kinds: []string{ledger.CandidateMarked},
+			})
+		},
 	}
 
 	if t != nil {
+		src.declared = t.Effective.Candidates
 		src.bind = func(p *follow.Project) { s.bind(t, p) }
 		src.states = func(numbers []int) (map[int]forge.PullState, error) {
 			return dayStates(ctx, t, numbers)
@@ -412,6 +434,16 @@ func (src daySources) unknown(rows map[string]lookaround.Row, ids []string) []st
 	}
 
 	seen := map[string]bool{}
+
+	// a backlog task past the board's first page is still the project's
+	if src.pool != nil {
+		if saved, ok := src.pool(); ok {
+			for _, t := range saved.Tasks {
+				seen[strings.ToUpper(t.ID)] = true
+			}
+		}
+	}
+
 	for id := range src.refs(ask) {
 		seen[strings.ToUpper(id)] = true
 	}
@@ -788,6 +820,19 @@ func move(src daySources, m *f10v1.MoveTaskRequest) (string, string, error) {
 
 	from, _ := time.ParseInLocation(time.DateOnly, date, src.now.Location())
 	to := calendar.NextWorkday(from, workdays).Format(time.DateOnly)
+
+	// a date the person named, which must be after the Day the task leaves
+	if named := strings.TrimSpace(m.GetTo()); named != "" {
+		if !day.ValidDate(named) {
+			return "", "", invalid("date " + strconv.Quote(named) + " is not a date like 2026-12-28")
+		}
+
+		if named <= date {
+			return "", "", invalid("a task moves to a later day, and " + named + " is not after " + date)
+		}
+
+		to = named
+	}
 
 	w, _ := proto.Clone(m.GetWindow()).(*f10v1.DayWindow)
 	if w == nil {
@@ -1208,9 +1253,6 @@ func stepText(p *f10v1.Progress) string {
 	return out
 }
 
-// candidatesMax is how many candidates a Day lists before it only counts them.
-const candidatesMax = 8
-
 // factsOf is what the board knows of each task the order reads: the Day's
 // tasks and every other row, by the fold's key. A change's size is the
 // host's last word where the poller has one.
@@ -1255,81 +1297,6 @@ func (src daySources) factsOf(
 	}
 
 	return out
-}
-
-// candidates is the reader's tasks that could join the Day and are not in
-// it. Each is past the idea, not done and not put off from the Day. They
-// come closest to done first, at most candidatesMax, with the count of the
-// rest. A task the person removed follows them, whatever its step.
-func (src daySources) candidates(
-	d day.Day, rows map[string]lookaround.Row, facts map[string]day.Fact,
-	ref func(string) *f10v1.TaskRef, runs []*state.Run,
-) ([]*f10v1.DayCandidate, int32) {
-	skip := map[string]bool{}
-
-	for _, t := range d.Tasks {
-		skip[strings.ToUpper(t.ID)] = true
-	}
-
-	for _, m := range d.Moved {
-		skip[strings.ToUpper(m.Task)] = true
-	}
-
-	for _, o := range d.LeftOut {
-		skip[strings.ToUpper(o.Task)] = true
-	}
-
-	whose := src.whose()
-
-	var ids []string
-
-	for k, row := range rows {
-		f := facts[day.Key(k)]
-		if skip[k] || row.Task == nil || !f.Known || f.Step == lookaround.StepIdea || f.Step == lookaround.StepDone {
-			continue
-		}
-
-		if mine, taken := whose(row); mine || taken {
-			ids = append(ids, row.Task.ID)
-		}
-	}
-
-	// the map gave them in no order: by id first, so equal facts list the same way twice
-	slices.Sort(ids)
-	ids = day.ByFacts(ids, facts, d.Date, src.now)
-
-	more := 0
-	if len(ids) > candidatesMax {
-		ids, more = ids[:candidatesMax], len(ids)-candidatesMax
-	}
-
-	var out []*f10v1.DayCandidate
-
-	add := func(id string, removed bool, reason string) {
-		row := rows[strings.ToUpper(id)]
-		c := &f10v1.DayCandidate{
-			Task: ref(id), Removed: removed, Reason: reason,
-			Progress: progressOf(row, runs, src.place.Project, src.checkout),
-		}
-
-		if pr := row.Where.PR; pr != nil {
-			c.Pr = prRefOf(pr)
-		}
-
-		out = append(out, c)
-	}
-
-	for _, id := range ids {
-		add(id, false, "")
-	}
-
-	for _, o := range d.LeftOut {
-		if o.Yours {
-			add(o.Task, true, o.Reason)
-		}
-	}
-
-	return out, int32(more)
 }
 
 // settleOf is the command that has the task's agent settle the first thing

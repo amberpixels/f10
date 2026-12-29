@@ -171,7 +171,7 @@ var Tools = []Tool{
 		Name:        "find_tasks",
 		Procedure:   "/f10.v1.TaskService/FindTasks",
 		Description: "FindTasks lists the tasks this machine has read whose id or title contains the query, from the ledger alone: no tracker call.",
-		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"limit caps the reply; 0 means 20, and 50 is the most.\",\"type\":\"integer\"},\"project\":{\"type\":\"string\"},\"query\":{\"description\":\"query is matched against the id and the title, case ignored.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"limit caps the reply; 0 means 20, and 50 is the most.\",\"type\":\"integer\"},\"project\":{\"type\":\"string\"},\"query\":{\"description\":\"query is matched against the id and the title, case ignored.\",\"type\":\"string\"},\"tracker\":{\"description\":\"tracker also asks the tracker's own search, after the tasks this machine has seen. It is slower, so a client sets it on a deliberate search.\",\"type\":\"boolean\"}},\"type\":\"object\"}",
 		NewRequest:  func() proto.Message { return &v11.FindTasksRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewTaskServiceClient(hc, baseURL, opts...).FindTasks(ctx, connect.NewRequest(req.(*v11.FindTasksRequest)))
@@ -425,8 +425,8 @@ var Tools = []Tool{
 	{
 		Name:        "move_task",
 		Procedure:   "/f10.v1.DayService/MoveTask",
-		Description: "MoveTask puts a task off to the next working day.",
-		InputSchema: "{\"$defs\":{\"f10.v1.DayWindow\":{\"additionalProperties\":false,\"description\":\"A DayWindow is when a task should land. Either end may be unset. zone is the IANA name the times were given in, so a reader elsewhere prints them as they were meant.\",\"properties\":{\"end\":{\"format\":\"date-time\",\"type\":\"string\"},\"start\":{\"format\":\"date-time\",\"type\":\"string\"},\"zone\":{\"type\":\"string\"}},\"type\":\"object\"}},\"additionalProperties\":false,\"properties\":{\"date\":{\"description\":\"date is the Day the task leaves; empty is today.\",\"type\":\"string\"},\"end_clock\":{\"type\":\"string\"},\"project\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"},\"start_clock\":{\"description\":\"start_clock and end_clock are the window as times of day, HH:MM, for a client that does not know which day the task moves to. The server reads them on that day in zone, the Day's own when zone is empty. They are read only when window is unset.\",\"type\":\"string\"},\"task\":{\"type\":\"string\"},\"window\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.DayWindow\"}],\"description\":\"window is when it should land on the day it moves to.\"},\"zone\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		Description: "MoveTask puts a task off to the next working day, or to a later date.",
+		InputSchema: "{\"$defs\":{\"f10.v1.DayWindow\":{\"additionalProperties\":false,\"description\":\"A DayWindow is when a task should land. Either end may be unset. zone is the IANA name the times were given in, so a reader elsewhere prints them as they were meant.\",\"properties\":{\"end\":{\"format\":\"date-time\",\"type\":\"string\"},\"start\":{\"format\":\"date-time\",\"type\":\"string\"},\"zone\":{\"type\":\"string\"}},\"type\":\"object\"}},\"additionalProperties\":false,\"properties\":{\"date\":{\"description\":\"date is the Day the task leaves; empty is today.\",\"type\":\"string\"},\"end_clock\":{\"type\":\"string\"},\"project\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"},\"start_clock\":{\"description\":\"start_clock and end_clock are the window as times of day, HH:MM, for a client that does not know which day the task moves to. The server reads them on that day in zone, the Day's own when zone is empty. They are read only when window is unset.\",\"type\":\"string\"},\"task\":{\"type\":\"string\"},\"to\":{\"description\":\"to is the day the task moves to, YYYY-MM-DD and after date; empty is the next working day.\",\"type\":\"string\"},\"window\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.DayWindow\"}],\"description\":\"window is when it should land on the day it moves to.\"},\"zone\":{\"type\":\"string\"}},\"type\":\"object\"}",
 		NewRequest:  func() proto.Message { return &v11.MoveTaskRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).MoveTask(ctx, connect.NewRequest(req.(*v11.MoveTaskRequest)))
@@ -490,6 +490,36 @@ var Tools = []Tool{
 		NewRequest:  func() proto.Message { return &v11.CancelPickRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).CancelPick(ctx, connect.NewRequest(req.(*v11.CancelPickRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "get_candidates",
+		Procedure:   "/f10.v1.DayService/GetCandidates",
+		Description: "GetCandidates reads the pool of tasks that could join the Day of a date, from saved data alone: no host and no tracker is asked.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"date\":{\"description\":\"date is the Day the pool is for, YYYY-MM-DD; empty is today.\",\"type\":\"string\"},\"project\":{\"description\":\"project is the main checkout's path.\",\"type\":\"string\"},\"query\":{\"description\":\"query narrows the answer to the tasks it matches by id, title, status, priority or reason. It also reaches the tasks past the pool's limit and the hidden ones.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetCandidatesRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).GetCandidates(ctx, connect.NewRequest(req.(*v11.GetCandidatesRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "mark_candidate",
+		Procedure:   "/f10.v1.DayService/MarkCandidate",
+		Description: "MarkCandidate hides a task from the pool, or brings it back. Nothing is written to the tracker.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"hidden\":{\"description\":\"hidden hides the task; false brings it back.\",\"type\":\"boolean\"},\"project\":{\"type\":\"string\"},\"task\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.MarkCandidateRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).MarkCandidate(ctx, connect.NewRequest(req.(*v11.MarkCandidateRequest)))
 			if err != nil {
 				return nil, err
 			}

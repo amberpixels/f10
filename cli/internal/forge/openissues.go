@@ -1,0 +1,161 @@
+package forge
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// StatusedIssuesQuery pages a repository's issues with what `issue list`
+// cannot give: each one's issue status and its parent.
+const StatusedIssuesQuery = `query($owner: String!, $name: String!, $states: [IssueState!], $since: DateTime, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    issues(first: 100, after: $endCursor, states: $states, filterBy: {since: $since}, orderBy: {field: UPDATED_AT, direction: DESC}) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number title state url body createdAt
+        labels(first: 30) { nodes { name } }
+        assignees(first: 5) { nodes { login } }
+        status { name category { key state } }
+        parent { number }
+      }
+    }
+  }
+}`
+
+type statusedPage struct {
+	Data struct {
+		Repository struct {
+			Issues struct {
+				Nodes []statusedIssue `json:"nodes"`
+			} `json:"issues"`
+		} `json:"repository"`
+	} `json:"data"`
+}
+
+type statusedIssue struct {
+	Number    int       `json:"number"`
+	Title     string    `json:"title"`
+	State     string    `json:"state"`
+	URL       string    `json:"url"`
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"createdAt"`
+	Labels    struct {
+		Nodes []struct {
+			Name string `json:"name"`
+		} `json:"nodes"`
+	} `json:"labels"`
+	Assignees struct {
+		Nodes []user `json:"nodes"`
+	} `json:"assignees"`
+	Status *struct {
+		Name     string `json:"name"`
+		Category struct {
+			Key   string `json:"key"`
+			State string `json:"state"`
+		} `json:"category"`
+	} `json:"status"`
+	Parent *struct {
+		Number int `json:"number"`
+	} `json:"parent"`
+}
+
+func (s statusedIssue) issue() Issue {
+	out := Issue{
+		Number: strconv.Itoa(s.Number), Title: s.Title, State: s.State, URL: s.URL, Body: s.Body,
+		CreatedAt: s.CreatedAt,
+	}
+
+	for _, l := range s.Labels.Nodes {
+		out.Labels = append(out.Labels, l.Name)
+	}
+
+	for _, a := range s.Assignees.Nodes {
+		if name := a.name(); name != "" {
+			out.Assignees = append(out.Assignees, name)
+		}
+	}
+
+	if s.Status != nil {
+		out.Status, out.StatusKey = s.Status.Name, s.Status.Category.Key
+		out.StatusOpen = s.Status.Category.State == "OPEN"
+	}
+
+	if s.Parent != nil && s.Parent.Number > 0 {
+		out.Parent = strconv.Itoa(s.Parent.Number)
+	}
+
+	return out
+}
+
+// StatusedIssues is the repository's issues with each one's issue status
+// and parent, newest change first, limit at most: the open ones, or with
+// since every one changed at or after it, closed included. GitLab, and a
+// GitHub whose issues have no status field, answer ErrUnsupported.
+func (h Host) StatusedIssues(ctx context.Context, since time.Time, limit int) ([]Issue, error) {
+	if h.glab() {
+		return nil, ErrUnsupported
+	}
+
+	args := []string{
+		"api", "graphql", "--paginate", "-f", "query=" + StatusedIssuesQuery,
+		"-F", "owner={owner}", "-F", "name={repo}",
+	}
+
+	if since.IsZero() {
+		args = append(args, "-f", "states[]=OPEN")
+	} else {
+		args = append(args, "-f", "states[]=OPEN", "-f", "states[]=CLOSED",
+			"-f", "since="+since.UTC().Format(time.RFC3339))
+	}
+
+	out, err := h.run(ctx, args...)
+	if err != nil {
+		if strings.Contains(err.Error(), "doesn't exist on type") {
+			return nil, ErrUnsupported
+		}
+
+		return nil, err
+	}
+
+	var all []Issue
+
+	dec := json.NewDecoder(strings.NewReader(out))
+
+	for {
+		var page statusedPage
+
+		err := dec.Decode(&page)
+		if errors.Is(err, io.EOF) {
+			return all, nil
+		}
+
+		if err != nil {
+			return nil, fmt.Errorf("parsing %s output: %w", h.Name, err)
+		}
+
+		for _, n := range page.Data.Repository.Issues.Nodes {
+			if len(all) >= limit {
+				return all, nil
+			}
+
+			all = append(all, n.issue())
+		}
+	}
+}
+
+// ClosedWord reports a status word that reads as closed, whichever tracker
+// spelled it.
+func ClosedWord(status string) bool {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "closed", "done", "merged", "resolved", "completed", "cancelled", "canceled":
+		return true
+	default:
+		return false
+	}
+}

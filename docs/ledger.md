@@ -90,7 +90,7 @@ Each payload names its date in `day`, as `YYYY-MM-DD` in the Day's zone.
   Its row's task is the task changed, empty for an order.
   A person's change wins over every proposal, earlier or later.
 - `day_task_moved` has the source `observed`.
-  It is a task put off from `day` to the working day `to`, with the reason and the window.
+  It is a task put off from `day` to the day `to`, with the reason and the window. `to` is the next working day, or a later date the person named.
   `stage` and `next` say how ready it was.
 - `day_task_landed` has the source `observed`.
   It is the host's word that the request of a task in the Day `day` merged or closed.
@@ -120,6 +120,10 @@ A row is written once per change, never once per read, so a request that stands 
 - `task_status_changed` is a task in another status than was last known.
   `status` is the status now and `was` the one before, empty for a task first seen.
   Where the tracker cannot say what changed, a task that left its list of open tasks is recorded as `closed` only when the tracker states that it is closed. Leaving the list is no proof, because the list is its first page.
+- `candidate_marked` is a person's word that a task is not a candidate for the Day, or is one again, with the source `observed`.
+  `hidden` is false for a task brought back.
+  `priority`, `status` and `rule` are what was true of the task when it was hidden: its tracker priority and status, and the rule that admitted it to the pool.
+  The task comes back by itself once one of them differs. Nothing is written to the tracker.
 
 ## Readers
 
@@ -131,6 +135,7 @@ A row is written once per change, never once per read, so a request that stands 
   It also reads `task_halted`, `plan_saved`, `plan_superseded`, `spike_saved`, `review_round_opened`, `finding_verdict`, `judge_verdict`, `regression_found` and the step windows.
 - `f10 day`, the API's `DayService` and the web client's Day page read the four `day_*` kinds, whatever their age.
   `f10 standup` reads `day_task_moved` and `day_task_landed` for the tasks put off and not landed since.
+- The pool of candidates reads `candidate_marked`, the newest row for each task, whatever its age.
 - The saved board reads `request_changed` and `task_status_changed`.
   The rows recorded after the board's file was read are laid over that file.
   So `f10 day`, a task card and the web client's home show a recorded change with no call to the host.
