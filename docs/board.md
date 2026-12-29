@@ -107,7 +107,7 @@ The stage is the ask or the stop, and the place is what [Progress](#progress) re
 
 1. **Merged** in the window: `merged-unfinished` when its worktree is still here (`local`), unless the ledger holds the task finished; else `done` (`local` when the local collector ran, `guessed` otherwise).
    Two merged requests do not end the row here, and the later rules decide it:
-   - one with **a later part in flight** after it: a run that reported after the merge, or a worktree whose newest commit, or a live plan, is newer than the task's last finish in the ledger, where that finish is not older than the merge. A worktree on a merged request with no finish after it is the request's own leftover, and stays `merged-unfinished`.
+   - one with **a later part in flight** after it. That is a run that reported after the merge, or a worktree with work newer than the task's last finish in the ledger. The work is a commit or a live plan, and the finish must not be older than the merge. A worktree on a merged request with no finish after it is the request's own leftover, and stays `merged-unfinished`.
    - one that **declared a part** ([Parts](#parts), below) of a task the tracker still lists, once its worktree is gone or the ledger holds it finished. The task goes on, so the row is usually `next`.
    A done row whose local branch or host head branch is still there carries `where.branch_left`, drawn as a faint `branch left` on the row: a note, not a stage, and no next action.
 2. **Asks**: a live run holding an ask (`local`); the state block's `asks` above zero (`trace`).
@@ -115,9 +115,11 @@ The stage is the ask or the stop, and the place is what [Progress](#progress) re
 4. **Ready**: an open request, not a draft, mergeable, checks not red, and the state block says a review round ran with nothing open (`trace`), or, with no block, the host's review decision is approved (`guessed`).
 5. **In review**: a live ship run at `review`, `resolve` or a `judge` after `implement` (`local`), but `planned` at a `judge` before `implement`, the plan judge (`local`); the latest findings file has open findings and the request is open (`local`); the block's step is one of those with `open` above zero (`trace`); a review submitted, a reviewer requested, changes requested, or the declared remote reviewer's review unhandled (`guessed`).
 6. **Open**: an open request, not a draft: `trace` with a state block, `guessed` without.
-7. **Implementing**: a live run in `ship` (`local`); a draft request (`guessed`); a worktree with commits past the default branch, for a task the tracker lists as open (`local`); a worktree whose newest commit is newer than the task's last finish, whatever the tracker says, because finish removes the worktree and this one is a follow-up's (`local`).
+7. **Implementing**: a live run in `ship` (`local`); a draft request (`guessed`); a worktree with commits past the default branch, for a task the tracker lists as open (`local`).
+   A worktree whose newest commit is newer than the task's last finish counts whatever the tracker says (`local`): finish removes the worktree, so this one is a follow-up's.
 8. **Planning**: a live run in `plan`, the judge an old task gets before planning included (`local`).
-9. **Planned**: a plan file or a worktree with no commits past the default branch, for a task the tracker lists as open (`local`); a worktree with a live plan or a run, made after the task's last finish (`local`).
+9. **Planned**: a plan file or a worktree with no commits past the default branch, for a task the tracker lists as open (`local`).
+   So is a worktree with a live plan or a run, made after the task's last finish (`local`).
 10. **Delivered parent**: a parent the tracker lists as open is `ready` (`local`) when a batch or the watcher left it open after finishing its last open subtask.
    The ledger's `parent_delivered` row records that, and the row stands until a finish of the parent itself.
    Its next action is `f10 finish <id>`.
@@ -126,7 +128,9 @@ The stage is the ask or the stop, and the place is what [Progress](#progress) re
 12. Nothing above: not a row.
 
 **The base rule** runs after, in dependency order: a row whose base task (the `f10-after` the branch records, else the block's `after`, else the task body's `After:`) has a row whose part has not landed is `blocked` with that base in `blocked_by`, unless a run is working on it or it is already done, merged or asking; `stage_from` is the base link's source.
-A base's part has landed when its row is `done` or `merged-unfinished`, or when a request of it merged and it has no open request, no run and no worktree: a base held open by a declared part still releases what was built on the part that merged.
+A base's part has landed when its row is `done` or `merged-unfinished`.
+It has also landed when a request of it merged and it has no open request, no run and no worktree.
+So a base held open by a declared part still releases what was built on the part that merged.
 Merging releases a dependent; the base's leftover worktree or branch is its own chore.
 A base with no row on the board counts as done, so a reader with the checkout and one without agree.
 
@@ -134,7 +138,8 @@ A base with no row on the board counts as done, so a reader with the checkout an
 
 ## Progress
 
-`progress` says how far a task is and whose move it is, in one value every page draws as a bar: the Day, the home, the task card and `f10 day`.
+`progress` says how far a task is and whose move it is.
+It is one value that the Day, the home, the task card and `f10 day` each draw as a bar.
 The stage stays beside it, because it orders and groups the board.
 
 | field | meaning |
@@ -161,13 +166,24 @@ The stage stays beside it, because it orders and groups the board.
 | `ready` | `ready` |
 | `merged-unfinished`, `done` | `done` |
 
-Repeated work stays inside its step. A row in `implementing` or `pr-open` is `reviewed` once a review round exists (the state block's on an open request, else the findings file's), or while a run stands at `review`, `resolve`, `cleanup` or the judge of the change. So the rounds, their fixes, the judge and the cleanup are all Reviewed.
+Repeated work stays inside its step.
+A row in `implementing` or `pr-open` is `reviewed` once a review round exists.
+The round is the state block's on an open request, else the findings file's.
+The row is also `reviewed` while a run stands at `review`, `resolve`, `cleanup` or the judge of the change.
+So the rounds, their fixes, the judge and the cleanup are all Reviewed.
 
 **Commits after a review** return a `reviewed` or `ready` task to `built`.
 They are counted in this clone, on first parents, between the commit the latest findings file reviewed and the branch's head.
-A merge of the base, and a commit whose `Step:` trailer names `review`, `resolve`, `judge`, `cleanup` or `catchup`, is not new work.
+A merge of the base is not new work.
+Neither is a commit whose `Step:` trailer names `review`, `resolve`, `judge`, `cleanup` or `catchup`.
 A round that read uncommitted work (`reviewed: <sha> dirty`) reviewed the tree its `snapshot:` commit keeps, so new work starts after the commit that carries that tree.
-Where the clone cannot count, the step stays and `guessed` is set: it lacks the commit, the branch was rebased since and no longer holds it, a dirty round kept no snapshot or its tree is in no commit yet, or the local collector did not run.
+Where the clone cannot count, the step stays and `guessed` is set.
+That happens in four cases:
+
+- the clone lacks the commit
+- the branch was rebased since and no longer holds it
+- a dirty round kept no snapshot, or its tree is in no commit yet
+- the local collector did not run
 
 **The mover and the move** are read by the cases the next action is read by:
 
@@ -187,15 +203,20 @@ Where the clone cannot count, the step stays and `guessed` is set: it lacks the 
 | `reviewed`, checks running or the host's merge rules unmet | `blocked` | `waiting on the checks`; `waiting on the host's merge rules` |
 | `ready` | `person` | `sanity check and merge`; `refresh the description, then merge`; `finish it: every subtask is done` |
 
-A request waiting on a review is the reader's own move where they are among its requested reviewers (`person`, `who` the reader, `viewer` true, `review it`), `blocked` with `waiting on a review by <logins>` where only others are, else the row's person's.
+A request waiting on a review is the reader's own move where they are among its requested reviewers.
+It is then `person` with `who` the reader, `viewer` true and the move `review it`.
+Where only others are asked, it is `blocked` with `waiting on a review by <logins>`.
+Otherwise the move is the row's person's.
 
 A board answered from the saved snapshot holds run facts as old as its last full read.
-So the API lays each task's live run over the row's progress before it answers the board, the Day or the task card: a run that asks is the person's move, and a running one is the agent's.
+So the API lays each task's live run over the row's progress before it answers the board, the Day or the task card.
+A run that asks is the person's move, and a running one is the agent's.
 
 ### Parts
 
 Each merged or open request of a task is a **part**. A request closed unmerged is replaced work and is no part.
-The parts are the row's requests in the window, and the requests the task's archived review series ended, which is how one merged before the window is still counted on the machine that holds the archive.
+The parts are the row's requests in the window, and the requests the task's archived review series ended.
+The archive is how a request merged before the window is still counted, on the machine that holds it.
 A series' end records how its request ended (`outcome: merged` or `closed`), and one that closed unmerged is not counted. An end older than that line is read as merged, unless the host lists its request as closed.
 
 The **current part** is the open request, else work in flight after a merged one, else the newest merged request.
@@ -204,7 +225,12 @@ Every rule above reads the current part alone, so a small follow-up to a large m
 
 **A merged request means the task is done.** There are two exceptions:
 
-- **A declared part.** A request says it delivers part of its task in its state block (`part`, with `left`, the line on what the task still owes), or, on a host that closes issues by keyword, by a `Part of #<n>` body with no closing keyword. `f10 pr part` and the task card's tick write both, before the merge, and `f10 pr edit` turns the keyword again in a description drafted afresh for a declared request. The task then stays open: finish does not close it, and writes the declaration into the review series' end, where the board reads it once the request has left the window.
+- **A declared part.** A request says in its state block that it delivers part of its task: `part`, with `left` for the line on what the task still owes.
+  On a host that closes issues by keyword, a `Part of #<n>` body with no closing keyword says the same.
+  `f10 pr part` and the task card's tick write both, before the merge.
+  `f10 pr edit` turns the keyword again in a description drafted afresh for a declared request.
+  The task then stays open, and finish does not close it.
+  Finish writes the declaration into the review series' end, where the board reads it once the request has left the window.
 - **A follow-up.** A request opened on a finished task makes a row by itself, as any open request does, with the merged parts before it. The task is done again when it merges. The tracker's task is not reopened.
 
 ## Next actions

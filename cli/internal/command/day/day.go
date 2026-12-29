@@ -148,9 +148,9 @@ type InputRow struct {
 	PR        *InputPR `json:"pr,omitempty"`
 	// Handoff is the path of the task's handoff file, where one exists
 	Handoff string `json:"handoff,omitempty"`
-	// Step, Mover and Move are the task's bar: how far it is, whose move it
-	// waits on (person, agent or blocked) and what the move is. Part is its
-	// current part's number where earlier requests of it merged
+	// Step, Mover and Move are the task's bar. Mover is person, agent or
+	// blocked. Part is its current part's number where earlier requests of
+	// it merged
 	Step  string `json:"step,omitempty"`
 	Mover string `json:"mover,omitempty"`
 	Move  string `json:"move,omitempty"`

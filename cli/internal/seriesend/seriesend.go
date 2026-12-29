@@ -26,8 +26,8 @@ type End struct {
 	At      time.Time
 	Restart bool
 	// Part is a PR declared to deliver part of its task, and Left its line
-	// on what the task still owes: the board reads them here once the merged
-	// PR has left its window
+	// on what the task still owes. The board reads them here once the
+	// merged PR has left its window
 	Part bool
 	Left string
 	// Outcome is how the PR ended, Merged or Closed (unmerged): only a

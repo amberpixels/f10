@@ -146,8 +146,9 @@ type Findings struct {
 	Open  int // findings with no verdict, or a verdict of ask
 	At    time.Time
 	// Reviewed is the commit the round reviewed. Compared says this clone
-	// counted the commits after it, and Behind is how many of them are new
-	// work: no merge of the base, and no commit a review step or a catchup made
+	// counted the commits after it. Behind is how many of them are new work,
+	// which leaves out a merge of the base and a review step's or a
+	// catchup's commit
 	Reviewed string
 	Compared bool
 	Behind   int
