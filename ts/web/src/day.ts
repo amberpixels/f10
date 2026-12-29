@@ -26,6 +26,21 @@ export function groupClass(i: number): string {
   return i >= 0 && i < GROUP_COLOURS ? `g${i}` : "gx";
 }
 
+/** A run is neighbouring tasks of one group: where it starts and how many it holds. */
+export type GroupRun = { name: string; start: number; length: number };
+
+/** groupRuns is the runs of a Day's tasks, by each task's group in order. A task with no group is in none. */
+export function groupRuns(groups: string[]): GroupRun[] {
+  const out: GroupRun[] = [];
+  groups.forEach((name, i) => {
+    const last = out[out.length - 1];
+    if (!name) return;
+    if (last && last.name === name && last.start + last.length === i) last.length++;
+    else out.push({ name, start: i, length: 1 });
+  });
+  return out;
+}
+
 /** How long before its end a window starts to warn. */
 export const WARN_MS = 60 * 60 * 1000;
 

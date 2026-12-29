@@ -3448,9 +3448,12 @@ type DayItem struct {
 	Window *DayWindow `protobuf:"bytes,5,opt,name=window,proto3" json:"window,omitempty"`
 	// pr is the task's request, 0 with none yet; additions and deletions are
 	// the size of its change when the proposal was saved.
-	Pr            int32 `protobuf:"varint,6,opt,name=pr,proto3" json:"pr,omitempty"`
-	Additions     int32 `protobuf:"varint,7,opt,name=additions,proto3" json:"additions,omitempty"`
-	Deletions     int32 `protobuf:"varint,8,opt,name=deletions,proto3" json:"deletions,omitempty"`
+	Pr        int32 `protobuf:"varint,6,opt,name=pr,proto3" json:"pr,omitempty"`
+	Additions int32 `protobuf:"varint,7,opt,name=additions,proto3" json:"additions,omitempty"`
+	Deletions int32 `protobuf:"varint,8,opt,name=deletions,proto3" json:"deletions,omitempty"`
+	// label is a short name for the timeline, which a proposal writes; empty
+	// with none, where the title is cut instead.
+	Label         string `protobuf:"bytes,9,opt,name=label,proto3" json:"label,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3539,6 +3542,13 @@ func (x *DayItem) GetDeletions() int32 {
 		return x.Deletions
 	}
 	return 0
+}
+
+func (x *DayItem) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
 }
 
 // A DayLeftOut is a task kept out of the Day, and why.
@@ -4679,7 +4689,7 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x04zone\x18\x03 \x01(\tR\x04zone\"6\n" +
 	"\bDayGroup\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xd4\x01\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xea\x01\n" +
 	"\aDayItem\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x14\n" +
 	"\x05group\x18\x02 \x01(\tR\x05group\x12\x12\n" +
@@ -4688,7 +4698,8 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x06window\x18\x05 \x01(\v2\x11.f10.v1.DayWindowR\x06window\x12\x0e\n" +
 	"\x02pr\x18\x06 \x01(\x05R\x02pr\x12\x1c\n" +
 	"\tadditions\x18\a \x01(\x05R\tadditions\x12\x1c\n" +
-	"\tdeletions\x18\b \x01(\x05R\tdeletions\"8\n" +
+	"\tdeletions\x18\b \x01(\x05R\tdeletions\x12\x14\n" +
+	"\x05label\x18\t \x01(\tR\x05label\"8\n" +
 	"\n" +
 	"DayLeftOut\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x16\n" +
