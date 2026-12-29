@@ -52,11 +52,21 @@ For a finished task, its worktree gone, it prints the same block from what `f10 
 Bare `f10 status` in a checkout whose branch names no task prints a `launched here` tree, a row per live task this session started.
 Otherwise it is `f10 status <task-id>` for the task this session's run records, else the one the branch or worktree name carries; with neither, it prints the session's run, or this repo's live runs.
 
-A batch's end and its halts add a notice: ` 󱊴 ✓ FT-12 planned` for a batch that ended clean, ` 󱊴 ✗ FT-12 halted` for a halt, and `+N` when more notices wait ([cli](cli.md#delivery)).
-A halt shows before an end, because it needs you.
-Nothing is typed into a conversation for either, unless the project sets `reports: pane`.
+The batches that ended and the tasks that halted add one count per outcome, over everything that waits to be seen ([cli](cli.md#delivery)):
+
+| Shown | Meaning |
+| --- | --- |
+| ` 󱊴 ✓ 4 tasks done` | four tasks finished, in one batch or several |
+| ` 󱊴 ✓ FT-12 done` | a single task keeps its id |
+| ` 󱊴 ✓ 3 tasks done, 2 tasks planned` | some batches only planned |
+| ` 󱊴 ✗ FT-12 stopped ✓ 3 tasks done` | a task halted, and shows first because it needs you |
+| ` 󱊴 ✓ FT-12 cancelled` | you stopped the batch with `f10 stop` |
+
+A bundle counts as each of its tasks.
+A batch that ends with a halt shows its halted tasks alone, so its finished ones are not in the count.
+Nothing is typed into a conversation for a batch's end or a halt, unless the project sets `reports: pane`.
 `f10 status` or `/f10:status` in the main checkout gives the details and clears the `✓` notices, and a halt stays until its batch runs that task again or the task is finished.
-The daemon writes one small file per notice under `notices` in the inbox directory, so the renderer never calls it.
+The daemon writes one small file per notice under `notices` in the inbox directory, and the renderer adds those files up, so it never calls the daemon.
 
 A PR whose description is behind its head adds the task's id and a count of the rest: ` 󰜘 FT-12 +1`.
 It means commits were pushed to FT-12's PR after its title and body were last written, so they describe an older head.

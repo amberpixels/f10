@@ -1776,9 +1776,9 @@ A prompt starts a turn, and an idle pane with an empty input box is also how a p
   - `status`: the status line carries a batch's end and its halts, and a halt also notifies.
   - `notify`: a batch's end notifies too.
   - `pane`: the daemon also types a prompt into the pane that started the batch. It is for a session that only waits for its batch.
-- **The status line.** Every daemon batch writes a notice per halt and one for its end, which the [status line](statusline.md) shows as `✗ FT-12 halted` or `✓ FT-12 planned`, with `+N` for the batch's other tasks.
+- **The status line.** Every daemon batch writes a notice per halt and one for its end, which the [status line](statusline.md) adds up over every waiting batch: `✗ FT-12 stopped` or `✗ 2 tasks stopped`, then `✓ 4 tasks done, 3 tasks planned`.
   A clean end replaces the batch's notices. An end that carries the halt code keeps its tasks' halts, and is a halt of its own only when none shows.
-  A batch stopped with `f10 stop` shows as `✓ FT-12 stopped`, because the user stopped it.
+  A batch stopped with `f10 stop` shows as `✓ FT-12 cancelled`, because the user stopped it.
   Your own status read in the main checkout clears the project's `✓` notices: `f10 status`, with or without `--plain` or a task id, and the hook's answer to `/f10:status`.
   `--next`, `--follow`, `--batches` and `--json` never clear, and neither does a read in a task's worktree, because agents and scripts run those.
   A task's halt stays until the batch runs that task again or the task is finished, so a resume for another task's answer or a daemon handover leaves it showing.

@@ -3,8 +3,8 @@
 #
 # Steps write a phase of the capture, plan, ship chain as they enter and leave it, through the
 # binary's `state` verbs, which own the file. The daemon, stall detection, `f10 stats`, `f10 status`
-# and the ledger read it. The status line draws only an f10 marker for the session's project and
-# the open asks.
+# and the ledger read it. The status line draws an f10 marker for the session's project, and what
+# waits on the user or the daemon, never a run's phase.
 #
 # This script only reads, because the status line runs it on every refresh and a `while read` loop
 # costs no process start. The renderer is cosmetic: a missing file exits 0 silently. An unknown
@@ -109,42 +109,78 @@ asks_segment() {
   fi
 }
 
-# This project's batch notices as ` ✗ FT-12 halted +1` or ` ✓ FT-12 planned`, or nothing. The
-# daemon writes one file per halt and per batch end under the inbox's `notices`, named
-# `<project hash>.<batch>.<halt|done>[.<task>]`, with the text as its one line. A halt shows
-# before an end, because it needs the user.
+# This project's batch notices as ` ✗ FT-12 stopped ✓ 3 tasks done, 2 tasks planned`, or nothing.
+# Halts show first, because they need the user. The daemon's files, `asks.NoticeEnd`, are named
+# `<project hash>.<batch>.<halt|done>[.<task>]`. Their one line is the task ids joined with +, then
+# a word. An older daemon named one task and counted the rest as a trailing `+N`.
 notices_segment() {
   _notices=""
-  local n=0 f first="" kind hash="" glob="*" text=""
+  local hash="" glob="*" f base line name word id key i more seen=""
   if [ -n "$sid" ] && [ -f "$state_dir/$sid.project" ]; then
     read -r hash <"$state_dir/$sid.project"
     case "$hash" in '' | *[!0-9a-f]*) hash="" ;; esac # a hand-edited file must not widen the glob
     [ -n "$hash" ] && glob="$hash"
   fi
-  # $glob is a pattern or a checked hex hash, and $kind one of two words
+
+  # per outcome: how many tasks, and the last one named. macOS's bash 3.2 has no associative arrays
+  local words=(stopped 'done' planned cancelled) count=(0 0 0 0) one=("" "" "" "")
+  # $glob is a pattern or a checked hex hash
   # shellcheck disable=SC2231
-  for kind in 'halt' 'done'; do
-    for f in "$inbox_dir/notices"/$glob.*."$kind" "$inbox_dir/notices"/$glob.*."$kind".*; do
-      [ -e "$f" ] || continue
-      n=$((n + 1))
-      [ -n "$first" ] || first="$f"
+  for f in "$inbox_dir/notices"/$glob.*.halt "$inbox_dir/notices"/$glob.*.halt.* "$inbox_dir/notices"/$glob.*.done; do
+    [ -e "$f" ] || continue
+    line=""
+    { read -r line <"$f"; } 2>/dev/null
+    line="${line//[^A-Za-z0-9 ._+#:-]/}" # nothing a terminal would act on
+
+    more=0
+    case "${line##* }" in
+      +[1-9] | +[1-9][0-9] | +[1-9][0-9][0-9]) more="${line##*+}" line="${line% *}" ;;
+      +*) line="${line% *}" ;; # a hand-edited count must not reach the arithmetic
+    esac
+    word="${line##* }"
+    name="${line% *}"
+
+    base="${f##*/}"
+    i=1
+    case "$base" in
+      *.halt | *.halt.*) i=0 ;;
+      *) case "$word" in planned) i=2 ;; stopped) i=3 ;; esac ;; # a batch the user stopped is no halt
+    esac
+
+    count[i]=$((count[i] + more))
+    if [ -z "$name" ]; then
+      count[i]=$((count[i] + 1))
+      continue
+    fi
+    # a named task counts once however many batches name it
+    name="$name+"
+    while [ -n "$name" ]; do
+      id="${name%%+*}"
+      name="${name#*+}"
+      key="|${base%%.*} $i $id|"
+      case "$seen" in *"$key"*) continue ;; esac
+      [ -n "$id" ] || continue
+      seen="$seen$key"
+      count[i]=$((count[i] + 1))
+      one[i]="$id"
     done
   done
-  [ "$n" -gt 0 ] || return 0
 
-  read -r text <"$first" 2>/dev/null || [ -n "$text" ] || return 0
-  text="${text//[^A-Za-z0-9 ._+#:-]/}" # one line of ids and words; nothing a terminal would act on
-  [ -n "$text" ] || return 0
+  local halts="" ends="" text
+  for i in 0 1 2 3; do
+    [ "${count[i]}" -gt 0 ] || continue
+    text="${count[i]} tasks"
+    [ "${count[i]}" -gt 1 ] || text="${one[i]:-1 task}"
+    text="$text ${words[i]}"
+    if [ "$i" = 0 ]; then halts="✗ $text"; else ends="${ends:+$ends, }$text"; fi
+  done
+  [ -n "$ends" ] && ends="✓ $ends"
 
-  local mark="✓" color=$'\033[32m'
-  case "${first##*/}" in *.halt | *.halt.*) mark="✗" color=$'\033[1;31m' ;; esac
-  text="$mark $text"
-  [ "$n" -gt 1 ] && text="$text +$((n - 1))"
-
-  _notices=" $text"
   if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
-    _notices=" $color$text"$'\033[0m'
+    [ -n "$halts" ] && halts=$'\033[1;31m'"$halts"$'\033[0m'
+    [ -n "$ends" ] && ends=$'\033[32m'"$ends"$'\033[0m'
   fi
+  _notices="${halts:+ $halts}${ends:+ $ends}"
 }
 
 # This project's PRs whose head holds commits newer than their title and body, as ` 󰜘 FT-12 +1`,
