@@ -20,8 +20,16 @@ export function useUnsent(on: boolean) {
 /** Where the person is headed, while they are asked whether to lose what they typed. */
 export const leaving = signal("");
 
+/** staysOn says an address is of the page that is up, with another agent's panel or none. That page keeps its text. */
+function staysOn(to: string): boolean {
+  const { path, q } = route.peek();
+  const next = new URL(to, location.origin);
+  const rest = (from: URLSearchParams) => [...from].filter(([k]) => k !== "a").sort().join("&");
+  return next.pathname === path && rest(next.searchParams) === rest(q);
+}
+
 function mayLeave(to: string): boolean {
-  if (unsent.size === 0) return true;
+  if (unsent.size === 0 || staysOn(to)) return true;
   leaving.value = to;
   return false;
 }

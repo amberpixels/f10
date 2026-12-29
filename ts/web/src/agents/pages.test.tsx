@@ -8,7 +8,7 @@ import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { GateSchema, PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
 import { P as procs } from "../api";
 import { mount, q, settled, type, unmountAll } from "../kit/testing";
-import { navigate, rename, route } from "../router";
+import { href, navigate, rename, route } from "../router";
 import { caller } from "../session";
 import { full } from "../shell/full";
 import { agents, answeredAsks, api, asksError, openAsks, projectsRead, refreshAgents, refreshAsks, runs, setProject, workspaces } from "../store";
@@ -435,7 +435,7 @@ describe("the agents", () => {
 
   it("gives the panel the whole screen of a phone, and the list back", async () => {
     phone();
-    await page();
+    await page(href("/agents", { p: MAIN }));
     const root = q(".f-agentpage");
     expect(root.classList.contains("one")).toBe(false);
     expect(full.value).toBe(false);
@@ -448,8 +448,11 @@ describe("the agents", () => {
     expect(document.activeElement).toBe(q(".f-agentpanel h2"));
     await type(box(), "hello");
 
-    navigate("/agents");
+    // the browser's Back stays on the page, so it asks nothing about the text
+    history.replaceState(null, "", href("/agents", { p: MAIN }));
+    dispatchEvent(new PopStateEvent("popstate"));
     await settled();
+    expect(leaving.value).toBe("");
     expect(root.classList.contains("one")).toBe(false);
     expect(full.value).toBe(false);
     expect(document.activeElement).toBe(q('[data-pane="main"]'));
