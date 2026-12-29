@@ -5,7 +5,7 @@ import { IconButton } from "../kit/Button";
 import type { Tone } from "../kit/Tag";
 import "../kit/tone.css";
 import { PrLink, type PrLike, TaskLink, type TaskLike, TrackerLink } from "./links";
-import { MoveLine } from "./Mover";
+import { GuessNote, MoveLine } from "./Mover";
 import type { Side } from "./progress";
 import "./row.css";
 import { Steps } from "./Steps";
@@ -45,20 +45,16 @@ export function TaskRow(props: {
   const { item, project, under, lines = [], action, onEdit, children } = props;
   const { task, pr, progress, mine } = item;
   if (!task) return null;
-  const moves = progress && (progress.mover || progress.move);
   return (
     <li class="f-row" data-task={task.id}>
       <TaskLink task={task} project={project}>
-        {(moves || lines.length > 0) && (
-          <>
-            {moves && <MoveLine progress={progress} mine={mine} project={project} under={under} />}
-            {lines.map((l, i) => (
-              <span key={i} class={l.tone === "text" ? undefined : `f-${l.tone ?? "muted"}`}>
-                {l.text}
-              </span>
-            ))}
-          </>
-        )}
+        {progress && <MoveLine progress={progress} mine={mine} project={project} under={under} />}
+        <GuessNote progress={progress} />
+        {lines.map((l, i) => (
+          <span key={i} class={l.tone === "text" ? undefined : `f-${l.tone ?? "muted"}`}>
+            {l.text}
+          </span>
+        ))}
       </TaskLink>
       <Steps progress={progress} mine={mine} />
       <span class="links">

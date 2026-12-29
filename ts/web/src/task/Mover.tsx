@@ -27,6 +27,11 @@ export function MoveLine(props: { progress: Progress; mine?: boolean; project: s
   );
 }
 
+/** GuessNote says what the question mark after a step means, nothing for a step that has none. */
+export function GuessNote({ progress }: { progress?: Progress }) {
+  return progress?.guessed ? <span class="f-muted">Commits after the review are not counted here.</span> : null;
+}
+
 /** Mover is a MoveLine after its mark, nothing for a task with no move to tell. */
 export function Mover(props: { progress: Progress; mine?: boolean; project: string }) {
   if (!props.progress.mover && !props.progress.move) return null;

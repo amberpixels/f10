@@ -8,7 +8,7 @@ import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
 import "./bundle.css";
 import { PrLink, TaskLink } from "./links";
-import { MoveLine } from "./Mover";
+import { GuessNote, MoveLine } from "./Mover";
 import "./row.css";
 import { SignOff, type SignOffActions } from "./SignOff";
 import { Steps } from "./Steps";
@@ -81,7 +81,8 @@ export function Bundle(props: { members: BundleMember[]; project: string; action
               <li key={id} class="f-row" data-member={id}>
                 {m.task && (
                   <TaskLink task={m.task} project={project}>
-                    {m.progress && (m.progress.mover || m.progress.move) && <MoveLine progress={m.progress} project={project} />}
+                    {m.progress && <MoveLine progress={m.progress} project={project} />}
+                    <GuessNote progress={m.progress} />
                   </TaskLink>
                 )}
                 <Steps progress={m.progress} />

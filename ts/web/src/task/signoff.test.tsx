@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { render } from "preact";
 import { ConnectError, Code } from "@connectrpc/connect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -77,6 +78,41 @@ describe("SignOff", () => {
     mount(<SignOff task="FT-1" signOff={ann()} actions={a} />);
     await pick(1);
     expect(a.needs.mock.calls).toEqual([["FT-1", ""]]);
+  });
+
+  it("keeps the focus when the new state is read after the call ended", async () => {
+    const a = calls();
+    const root = mount(<SignOff task="FT-1" actions={a} />);
+    key("Ask someone to accept it: FT-1").click();
+    await settled();
+    await type(field(), "Ann");
+    field().form!.requestSubmit();
+    await settled();
+    render(<SignOff task="FT-1" signOff={ann()} actions={a} />, root);
+    await settled();
+    expect(document.activeElement).toBe(key("Mark accepted: FT-1, by Ann"));
+
+    await pick(1);
+    render(<SignOff task="FT-1" actions={a} />, root);
+    await settled();
+    expect(document.activeElement).toBe(key("Ask someone to accept it: FT-1"));
+  });
+
+  it("takes no second write while one is on its way", async () => {
+    const a = { ...calls(), give: vi.fn(() => new Promise<void>(() => {})) };
+    mount(<SignOff task="FT-1" signOff={ann()} actions={a} />);
+    key("Mark accepted: FT-1, by Ann").click();
+    await settled();
+    await pick(1);
+    expect(a.give).toHaveBeenCalledTimes(1);
+    expect(a.needs).not.toHaveBeenCalled();
+  });
+
+  it("does not take the focus from elsewhere", async () => {
+    const root = mount(<SignOff task="FT-1" signOff={ann()} actions={calls()} />);
+    render(<SignOff task="FT-1" actions={calls()} />, root);
+    await settled();
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("keeps the form and says why when the name is refused", async () => {

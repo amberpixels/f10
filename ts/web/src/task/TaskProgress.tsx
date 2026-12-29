@@ -1,6 +1,6 @@
 import type { Progress } from "../../../gen/f10/v1/board_pb";
 import { PrLink } from "./links";
-import { Mover } from "./Mover";
+import { GuessNote, Mover } from "./Mover";
 import { STEPS } from "./progress";
 import { Steps } from "./Steps";
 import "./taskprogress.css";
@@ -16,7 +16,11 @@ export function TaskProgress(props: { progress?: Progress; mine?: boolean; proje
     <div class={wide ? "f-progress wide" : "f-progress"} data-step={p.step} data-mover={p.mover}>
       <Steps progress={p} mine={mine} wide={wide} />
       <Mover progress={p} mine={mine} project={project} />
-      {p.guessed && <span class="also f-muted">Commits after the review are not counted here.</span>}
+      {p.guessed && (
+        <span class="also">
+          <GuessNote progress={p} />
+        </span>
+      )}
       {parts && p.parts.length > 0 && (
         <span class="also f-muted">
           Merged before:

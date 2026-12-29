@@ -67,6 +67,11 @@ describe("TaskList", () => {
 });
 
 describe("TaskRow", () => {
+  it("says in words what the question mark after a step means", () => {
+    const row = mount(<TaskRow item={item("FT-1", { step: "reviewed", guessed: true, mover: "agent" })} project={P} />);
+    expect(row.querySelector(".m")!.textContent).toBe("AgentCommits after the review are not counted here.");
+  });
+
   it("says You where no heading does, and to a screen reader under one", () => {
     const t = item("FT-1", { mover: "person", viewer: true, move: "merge it" });
     expect(mount(<TaskRow item={t} project={P} />).querySelector(".m")!.textContent).toBe("You: merge it");

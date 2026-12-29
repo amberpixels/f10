@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import type { SignOff as SignOffMsg } from "../../../gen/f10/v1/board_pb";
 import { useAction } from "../action";
@@ -65,29 +65,23 @@ export function SignOff({ task, signOff, actions }: { task: string; signOff?: Si
   const a = useAction();
   const [naming, setNaming] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
-  // where the focus goes once a form or a busy key gave it up
-  const back = useRef("");
-  useEffect(() => {
-    if (naming || a.busy || !back.current) return;
-    const lost = !document.activeElement || document.activeElement === document.body;
-    if (lost) box.current?.querySelector<HTMLElement>(back.current)?.focus();
-    back.current = "";
-  }, [naming, a.busy]);
+  // Whatever this draw takes away, the form, a menu or a key the next read
+  // replaces, a focus that stood on it stays in the part.
+  const inside = !!box.current?.contains(document.activeElement);
+  useLayoutEffect(() => {
+    if (!inside || naming || box.current?.contains(document.activeElement)) return;
+    const key = box.current?.querySelector<HTMLElement>("[aria-haspopup]") ?? box.current?.querySelector("button");
+    key?.focus();
+  });
 
   const who = signOff?.who ?? "";
   const text = signOffText(signOff);
   if (!text && !actions) return null;
-  const call = (f: () => Promise<unknown>) => {
-    back.current = "button";
-    return a.run(async () => {
+  const call = (f: () => Promise<unknown>) =>
+    a.run(async () => {
       await f();
       return "";
     });
-  };
-  const close = () => {
-    back.current = who ? "[aria-haspopup]" : "button";
-    setNaming(false);
-  };
   const given = !!signOff?.given;
   return (
     <span class="f-signoff" data-signoff={who ? (given ? "given" : "owed") : "none"} ref={box}>
@@ -100,33 +94,29 @@ export function SignOff({ task, signOff, actions }: { task: string; signOff?: Si
         <WhoForm
           who={who}
           busy={a.busy}
-          save={(name) => void call(() => actions.needs(task, name)).then((taken) => taken && close())}
-          close={close}
+          save={(name) => void call(() => actions.needs(task, name)).then((taken) => taken && setNaming(false))}
+          close={() => setNaming(false)}
         />
       )}
-      {actions && !naming && !who && (
-        <Button kind="quiet" busy={a.busy} aria-label={`Ask someone to accept it: ${task}`} onClick={() => setNaming(true)}>
-          Ask someone to accept it
+      {/* one key whatever it says, so that a new state changes its words and not the key */}
+      {actions && !naming && (
+        <Button
+          kind={who && !given ? undefined : "quiet"}
+          busy={a.busy}
+          aria-label={!who ? `Ask someone to accept it: ${task}` : given ? `Take back the acceptance of ${task}` : `Mark accepted: ${task}, by ${who}`}
+          onClick={() => (who ? void call(() => actions.give(task, !given)) : setNaming(true))}
+        >
+          {!who ? "Ask someone to accept it" : given ? "Take back" : "Mark accepted"}
         </Button>
       )}
       {actions && !naming && who && (
-        <>
-          <Button
-            kind={given ? "quiet" : undefined}
-            busy={a.busy}
-            aria-label={given ? `Take back the acceptance of ${task}` : `Mark accepted: ${task}, by ${who}`}
-            onClick={() => void call(() => actions.give(task, !given))}
-          >
-            {given ? "Take back" : "Mark accepted"}
-          </Button>
-          <Menu
-            label={`Who accepts ${task}`}
-            items={[
-              { label: "Someone else has to accept it", onSelect: () => setNaming(true) },
-              { label: "Nobody has to accept it", onSelect: () => void call(() => actions.needs(task, "")) },
-            ]}
-          />
-        </>
+        <Menu
+          label={`Who accepts ${task}`}
+          items={[
+            { label: "Someone else has to accept it", disabled: a.busy, onSelect: () => setNaming(true) },
+            { label: "Nobody has to accept it", disabled: a.busy, onSelect: () => void call(() => actions.needs(task, "")) },
+          ]}
+        />
       )}
       {a.error && (
         <Notice tone="bad" fix={a.error.fix}>
