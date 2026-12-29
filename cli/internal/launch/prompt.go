@@ -1,6 +1,7 @@
 package launch
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/textx"
+	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
 // PromptAgentAs prompts the task's agent in the worktree at path, falling
@@ -21,15 +23,114 @@ import (
 // the prompt back with a DraftError, since Enter would submit both.
 func PromptAgentAs(ctx context.Context, path, id, suffix, text string) (string, error) {
 	agent := agents.Agents(path)
+
+	return named(ctx, agent, path, id, suffix, true, func(name string) error {
+		return promptClear(ctx, agent, name, text)
+	})
+}
+
+// named runs try under each name the task's agent may answer to, and
+// returns the last one tried: the hashed name, the bare one, then the
+// hashed name again once adopt gave it to an agent the host left unnamed.
+func named(
+	ctx context.Context, b agentctl.Backend, path, id, suffix string, wait bool, try func(name string) error,
+) (string, error) {
 	name := agentctl.AgentName(id, suffix, path)
 
-	err := promptClear(ctx, agent, name, text)
+	err := try(name)
 	if errors.Is(err, agentctl.ErrAgentNotFound) {
 		name = agentctl.BareAgentName(id, suffix)
-		err = promptClear(ctx, agent, name, text)
+		err = try(name)
 	}
 
-	return name, err
+	if !errors.Is(err, agentctl.ErrAgentNotFound) {
+		return name, err
+	}
+
+	hashed := agentctl.AgentName(id, suffix, path)
+	if err := adopt(ctx, b, path, hashed, wait, err); err != nil {
+		return name, err
+	}
+
+	return hashed, try(hashed)
+}
+
+// adopt gives name to the one unnamed agent in the workspace on path: a
+// host can drop an agent's name when its blocked state is released. With
+// wait it sits out the moment after a release in which the workspace lists
+// no agent at all. Anything else returns notFound, saying what it saw.
+func adopt(ctx context.Context, b agentctl.Backend, path, name string, wait bool, notFound error) error {
+	l, lists := b.(agentctl.Lister)
+	r, renames := b.(agentctl.Renamer)
+
+	if !lists || !renames {
+		return notFound
+	}
+
+	wss, err := b.Workspaces(ctx)
+	if err != nil {
+		return notFound
+	}
+
+	ws := worktree.WorkspaceAt(wss, path)
+	if ws == nil {
+		return notFound
+	}
+
+	var here []agentctl.AgentInfo
+
+	inWorkspace := func(list []agentctl.AgentInfo) bool {
+		here = here[:0]
+
+		for _, a := range list {
+			if a.Workspace == ws.ID {
+				here = append(here, a)
+			}
+		}
+
+		return len(here) > 0
+	}
+
+	if wait {
+		_, _, err = agents.Listed(ctx, l, inWorkspace)
+	} else {
+		var list []agentctl.AgentInfo
+
+		list, err = l.Agents(ctx)
+		inWorkspace(list)
+	}
+
+	if err != nil {
+		return notFound
+	}
+
+	var unnamed, others []string
+
+	for _, a := range here {
+		if agents.Unnamed(a) {
+			unnamed = append(unnamed, a.Slot)
+		} else {
+			others = append(others, a.Name)
+		}
+	}
+
+	label := cmp.Or(ws.Label, ws.ID)
+
+	switch {
+	case len(unnamed) == 1:
+		if err := r.RenameAgent(ctx, unnamed[0], name); err != nil {
+			return fmt.Errorf("%w; naming the agent in %s %s: %w", notFound, unnamed[0], name, err)
+		}
+
+		return nil
+	case len(unnamed) > 1:
+		return fmt.Errorf("%w; workspace %s holds %d agents with no name (%s): name one %s",
+			notFound, label, len(unnamed), strings.Join(unnamed, ", "), name)
+	case len(others) > 0:
+		return fmt.Errorf("%w; workspace %s holds only %s", notFound, label, strings.Join(others, ", "))
+	}
+
+	return fmt.Errorf("%w; workspace %s holds no agent", notFound, label)
 }
 
 func promptClear(ctx context.Context, agent agentctl.Backend, name, text string) error {

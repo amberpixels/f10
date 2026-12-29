@@ -51,7 +51,7 @@ func TestHereReadsEachFieldOnItsOwn(t *testing.T) {
 }
 
 func TestReportStatusThroughTheBackend(t *testing.T) {
-	calls := fake(t, shell.Result{Stdout: `{"result":{}}`})
+	calls := fake(t, shell.Result{})
 	b := New("/repo")
 
 	if err := b.ReportStatus(t.Context(), "w1:p2", agentctl.SlotBlocked, "Merge?"); err != nil {

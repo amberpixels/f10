@@ -2,7 +2,6 @@ package launch
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"time"
 
@@ -51,11 +50,16 @@ func HoldsPrompt(screen, text string) bool {
 func InputReady(ctx context.Context, path, id, suffix string) (bool, error) {
 	b := agents.Agents(path)
 
-	screen, err := b.Screen(ctx, agentctl.AgentName(id, suffix, path))
-	if errors.Is(err, agentctl.ErrAgentNotFound) {
-		screen, err = b.Screen(ctx, agentctl.BareAgentName(id, suffix))
-	}
+	var screen string
 
+	// no wait: the drive polls this, and a prompt's own wait covers a release
+	_, err := named(ctx, b, path, id, suffix, false, func(name string) error {
+		var err error
+
+		screen, err = b.Screen(ctx, name)
+
+		return err
+	})
 	if err != nil {
 		return false, err
 	}
