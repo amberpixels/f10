@@ -168,9 +168,36 @@ func (in *DriveInput) finishOrHold(ctx context.Context, r *DriveRun) error {
 		}
 	}
 
+	// held until every sign-off it named is given, with no budget: no host
+	// poll ends this wait, so the ledger is read again on each tick
+	if r.signWait != nil {
+		if len(in.signOffsOwed(ctx, r.signWait.tasks)) > 0 {
+			in.enter(r, atWaiting)
+
+			return nil
+		}
+
+		r.signWait = nil
+	}
+
 	res, refused := in.runFinish(ctx, r)
 	if refused == nil {
 		return endWith(res)
+	}
+
+	if so := refused.sign; so != nil {
+		hold := &signHold{note: so.Note()}
+		for _, o := range so.Owed {
+			hold.tasks = append(hold.tasks, o.Task)
+		}
+
+		r.signWait = hold
+
+		fmt.Fprintf(in.Out, "%s finish: %s\n", in.id(r.Task.Ref.ID), hold.note)
+		in.finishStep(ctx, r.O.Branch, branchmeta.FinishQueued, hold.note)
+		in.enter(r, atWaiting)
+
+		return nil
 	}
 
 	ce := *refused.err
@@ -198,11 +225,23 @@ func (in *DriveInput) finishOrHold(ctx context.Context, r *DriveRun) error {
 	return nil
 }
 
+// signOffsOwed reads the sign-offs still owed among tasks, from the ledger
+// unless a test answers.
+func (in *DriveInput) signOffsOwed(ctx context.Context, tasks []string) []finish.OwedSignOff {
+	if in.SignOffsOwed != nil {
+		return in.SignOffsOwed(ctx, tasks)
+	}
+
+	return finish.SignOffsOwed(ctx, in.Main, tasks)
+}
+
 // heldFinish is a finish refused on a head whose checks are running or
 // red, with the foreign-PR answer it ran on.
 type heldFinish struct {
 	err    *finish.ChecksError
 	answer string
+	// sign is a finish refused because somebody still has to accept a task
+	sign *finish.SignOffError
 }
 
 // runFinish runs finish in process; its refusals halt the task, except a PR
@@ -263,6 +302,10 @@ func (in *DriveInput) runFinish(ctx context.Context, r *DriveRun) (driveResult, 
 			Lines: []string{id + " asks at finish: " + ask},
 			ask:   ask,
 		}, nil
+	}
+
+	if so := (finish.SignOffError{}); errors.As(err, &so) {
+		return driveResult{}, &heldFinish{sign: &so, answer: pr}
 	}
 
 	if ce := (finish.ChecksError{}); errors.As(err, &ce) && (ce.Pending() || ce.Checks.State == forge.Red) {

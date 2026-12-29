@@ -1,4 +1,4 @@
-# The board, version 5
+# The board, version 6
 
 What changed in a project over a calendar window (**the feed**, `view: feed`, the default), or where every task of it stands: done lately, in progress at which stage and who owes the next move, and what comes next (**the state**, `view: state`, `f10 board --state`).
 `f10 board` prints it; `--json` prints the **Board JSON** this file specifies, `docs/board.schema.json` is its JSON Schema, and `cli/internal/lookaround` the one implementation.
@@ -10,7 +10,7 @@ The state view:
 
 ```json
 {
-  "version": 5,
+  "version": 6,
   "generated_at": "2026-10-23T12:00:00Z",
   "view": "state",
   "project": { "id": "github.com/acme/widgets", "name": "widgets", "host": "gh", "checkout": "/code/widgets", "remote": false },
@@ -109,10 +109,13 @@ The stage is the ask or the stop, and the place is what [Progress](#progress) re
    Two merged requests do not end the row here, and the later rules decide it:
    - one with **a later part in flight** after it. That is a run that reported after the merge, or a worktree with work newer than the task's last finish in the ledger. The work is a commit or a live plan, and the finish must not be older than the merge. A worktree on a merged request with no finish after it is the request's own leftover, and stays `merged-unfinished`.
    - one that **declared a part** ([Parts](#parts), below) of a task the tracker still lists, once its worktree is gone or the ledger holds it finished. The task goes on, so the row is usually `next`.
+   - one **merged into a branch that has not landed** ([Bundles](#bundles), below). Its work ships with that branch's request, so the row is `in-review` (`guessed`) until that request merges, whatever the window.
    A done row whose local branch or host head branch is still there carries `where.branch_left`, drawn as a faint `branch left` on the row: a note, not a stage, and no next action.
 2. **Asks**: a live run holding an ask (`local`); the state block's `asks` above zero (`trace`).
 3. **Stopped**: a live run failed or blocked (`local`); the latest verdict file says rethink or stop, no run is live, and the task is still open or has a request (`local`).
 4. **Ready**: an open request, not a draft, mergeable, checks not red, and the state block says a review round ran with nothing open (`trace`), or, with no block, the host's review decision is approved (`guessed`).
+   A request that reads so is `in-review` (`local`) while somebody still has to accept a task it delivers.
+   No finish is then offered ([Bundles](#bundles), below).
 5. **In review**: a live ship run at `review`, `resolve` or a `judge` after `implement` (`local`), but `planned` at a `judge` before `implement`, the plan judge (`local`); the latest findings file has open findings and the request is open (`local`); the block's step is one of those with `open` above zero (`trace`); a review submitted, a reviewer requested, changes requested, or the declared remote reviewer's review unhandled (`guessed`).
 6. **Open**: an open request, not a draft: `trace` with a state block, `guessed` without.
 7. **Implementing**: a live run in `ship` (`local`); a draft request (`guessed`); a worktree with commits past the default branch, for a task the tracker lists as open (`local`).
@@ -225,6 +228,8 @@ They are in the order a move names them, and a reviewed part's move is the first
 | `conflict`, `behind` | the request conflicts with its base, or is behind it | an agent settles it |
 | `checks-red` | the checks failed | an agent settles it |
 | `checks-running` | the checks are still running | it passes by itself |
+| `member` | a member of the bundle has a request of its own still open | another person |
+| `sign-off` | somebody still has to accept the task, or a task of its bundle | another person |
 | `merge-rules` | the host's merge rules are unmet with nothing above to explain it | another person |
 | `description` | the request's text is behind its head | an agent settles it |
 
@@ -246,7 +251,9 @@ The **current part** is the open request, else work in flight after a merged one
 Every rule above reads the current part alone, so a small follow-up to a large merged request is as far as the follow-up is.
 `part` is its number and `parts` the merged ones before it.
 
-**A merged request means the task is done.** There are two exceptions:
+**A merged request means the task is done.** There are three exceptions.
+A request merged into another task's branch is one, and it is never a part by itself ([Bundles](#bundles), below).
+A declared part and a follow-up are the others:
 
 - **A declared part.** A request says in its state block that it delivers part of its task: `part`, with `left` for the line on what the task still owes.
   On a host that closes issues by keyword, a `Part of #<n>` body with no closing keyword says the same.
@@ -255,6 +262,53 @@ Every rule above reads the current part alone, so a small follow-up to a large m
   The task then stays open, and finish does not close it.
   Finish writes the declaration into the review series' end, where the board reads it once the request has left the window.
 - **A follow-up.** A request opened on a finished task makes a row by itself, as any open request does, with the merged parts before it. The task is done again when it merges. The tracker's task is not reopened.
+
+### Bundles
+
+A **bundle** is the tasks one request delivers: a lead and its members.
+The members come from three places and are never read from the request's text:
+
+- The riders the branch's record lists, which `f10 start A+B` and `f10 bundle add` write.
+- The riders the request's state block lists, which is how the record reaches another machine.
+- The tasks of the requests **merged into the bundle's branch**, read from the host whatever their age.
+
+Every member keeps a row of its own.
+A member's row carries `in`, its lead's id.
+The lead's row carries `bundle`, which lists the members in that order with the lead first, each once.
+
+**Absorbed.** A request is absorbed when it merged into a base that is not the default branch and that base has not landed.
+A base that has not landed is one of two things.
+It is a task's branch with an open request.
+Or it is the branch, on this machine, of a task that is not finished and has no merged request of its own.
+A task's branch is one whose name spells a task id or whose record links one.
+A request merged into any other branch, such as a release branch, landed as before, whether that branch has an open request of its own or not.
+The task of an absorbed request is read from its head branch, its state block or a title that opens with the id.
+An id that request's title only mentions names no task.
+The board, `f10 finish` and the janitor ask the same test, so they agree on when a merged request is done.
+With no default branch known, nothing is absorbed.
+
+**A member's own bar** is `bundle.members[].progress`:
+
+- One whose own request merged into the branch is `reviewed` while its sign-off is owed, and `ready` otherwise.
+- The lead and a member built in the branch take the shared request's step.
+  While their own sign-off is owed, `ready` is lowered to `reviewed`.
+- Every member is `done` once the bundle's request merged. A rider that request left open under `Part of` is a task of its own again.
+
+A member with nothing of its own to do has no mover, and its move is `ships with <lead>`.
+
+**The bundle's bar** is the lead row's `progress`: its least advanced member's step.
+A member whose own request is still open reads that request on its own bar, and holds the bundle (`member`).
+That holds whether the request goes into the bundle's branch or elsewhere.
+The lead is then no further than that member, and its move is `waiting for the open request of FT-4`.
+So a bundle is `ready` only when every sign-off is given, the request is green and clean, and what must land first has landed.
+
+**A sign-off** is one person's acceptance of a task: `who` has to give it, `given` says they did, and `viewer` says the person asked is the board's reader.
+It belongs to the task, not to the bundle, and a task shipped alone can carry one too, as its row's `sign_off`.
+Not every task needs one: none is owed until someone names the person.
+The move names each task and its person, up to two and then a count: `waiting for Bo to sign off FT-12`, or `waiting for 2 sign-offs: FT-12 (Ann), FT-15 (Bo)`.
+Where every one of them is the reader's to give, it is their own move: `sign off FT-12`.
+
+Sign-offs are this machine's ([ledger.md](ledger.md)), so a board read on another machine shows the same bundle with none.
 
 ## Next actions
 

@@ -823,6 +823,68 @@ ul.candidates {
   margin-left: 0.5rem;
 }
 
+/* a bundle opened to its members: a row each, with its own bar and sign-off */
+.bundle {
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+
+.bundle > summary {
+  cursor: pointer;
+}
+
+.bundle-members {
+  margin: 6px 0 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--line);
+}
+
+.bundle-member + .bundle-member {
+  margin-top: 6px;
+}
+
+.bundle-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: end;
+  margin-top: 8px;
+}
+
+.signoff {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.signoff-given {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.signoff-owed {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.signoff-who {
+  font-size: 0.85rem;
+}
+
+.signoff-who > summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.signoff-who form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: end;
+  margin-top: 4px;
+}
+
 .day-band {
   grid-row: 1;
   align-self: end;

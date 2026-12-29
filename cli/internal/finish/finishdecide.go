@@ -40,6 +40,19 @@ func Finish(ctx context.Context, w io.Writer, in FinishInput) error {
 		in.Close = d.close
 	}
 
+	if d.task.ID != "" {
+		in.Task = d.task
+	}
+
+	// every refusal has passed, so the record may now name what the host knows
+	if note := recordMembers(ctx, in, d); note != "" {
+		d.syncNote = note
+	}
+
+	if d.absorbed != "" {
+		d.shipsWith = joinBase(ctx, in.Main, prefixOf(in), d.absorbed, in.Task.Members())
+	}
+
 	// a won't-do closes the PR before cleanup, so past it cleanup runs on too
 	errs := &cleanupErrs{ed: edition.From(ctx), landed: d.kind.landed() || d.kind == landingWontDo}
 
@@ -52,6 +65,10 @@ func Finish(ctx context.Context, w io.Writer, in FinishInput) error {
 
 	if d.textNote != "" {
 		l.notes = append(l.notes, d.textNote)
+	}
+
+	if d.syncNote != "" {
+		l.notes = append(l.notes, d.syncNote)
 	}
 
 	l.notes = append(l.notes, settleTracker(ctx, in, d)...)
@@ -103,6 +120,16 @@ type finishDecision struct {
 	// when the task never landed
 	landedAt string
 	others   []string // the task's other local branches (planKept)
+	// task is the task with every member the host knows, the zero Ref where
+	// no sync ran. members are the absorbed members' own requests
+	task     ref.Ref
+	members  map[string]forge.PR
+	added    []string // the members the branch's record still lacks
+	syncNote string
+	// absorbed is the branch that ships the task, "" for work that landed:
+	// its own request merged into it, so this finish only cleans up.
+	// shipsWith is that branch's lead, where the branch is here
+	absorbed, shipsWith string
 	// parent is the parent this finish delivers, nil for none. parentNote
 	// says why that could not be told
 	parent     *deliveredParent
@@ -131,6 +158,11 @@ func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 
 	if err != nil {
 		return finishDecision{}, err
+	}
+
+	// the riders question below asks about every member the host knows
+	if f.task.ID != "" {
+		in.Task = f.task
 	}
 
 	d, choices, err := classify(f, in)
@@ -206,6 +238,17 @@ func decideGone(ctx context.Context, in FinishInput, gone goneError) (finishDeci
 
 	d := finishDecision{kind: landingGone, place: noWorktree, name: gone.branch, def: def, pull: p}
 
+	if p.Base != "" && p.Base != def {
+		if d.absorbed, err = absorbedInto(ctx, in.Host, in.Main, prefixOf(in), def, p); err != nil {
+			return finishDecision{}, fmt.Errorf(
+				"telling whether %s, which %s merged into, has landed: %w",
+				p.Base,
+				p.URL,
+				err,
+			)
+		}
+	}
+
 	var choices []error
 	if err := settleClose(in, &d, false); err != nil {
 		choices = append(choices, err)
@@ -266,6 +309,17 @@ func settleClose(in FinishInput, d *finishDecision, unpushed bool) error {
 	body := []string{}
 	if read {
 		body = bodyCloses(d.pull.Body, in.Task.MemberRefs()[1:])
+
+		// a task absorbed after the description was last written has no line
+		// there: its own request says whether the work delivers it
+		for _, m := range in.Task.MemberRefs()[1:] {
+			own, absorbed := d.members[m.ID]
+			named := forge.Closes(d.pull.Body, m.Number) || forge.CloseAgain(d.pull.Body, m.Number) != d.pull.Body
+
+			if absorbed && !named && forge.Closes(own.Body, m.Number) {
+				body = append(body, m.ID)
+			}
+		}
 	}
 
 	if in.Caller.followBody() {

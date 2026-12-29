@@ -298,6 +298,8 @@ func runPRCreate(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	syncBundle(ctx, cmd, t)
+
 	s, err := reviews.ResolvePRSubject(ctx, t, "")
 	if err != nil {
 		return err

@@ -622,7 +622,14 @@ type TaskCard struct {
 	Progress *Progress `protobuf:"bytes,18,opt,name=progress,proto3" json:"progress,omitempty"`
 	// part_open says the task has an open request that can be declared a
 	// part with RunService.DeclarePart. progress.declared says it is.
-	PartOpen      bool `protobuf:"varint,19,opt,name=part_open,json=partOpen,proto3" json:"part_open,omitempty"`
+	PartOpen bool `protobuf:"varint,19,opt,name=part_open,json=partOpen,proto3" json:"part_open,omitempty"`
+	// bundle is set on a bundle's lead: the tasks its request delivers.
+	Bundle *Bundle `protobuf:"bytes,20,opt,name=bundle,proto3" json:"bundle,omitempty"`
+	// in_bundle is the lead a member ships with. A member's card offers no
+	// finish, since the bundle's merge finishes it.
+	InBundle *TaskRef `protobuf:"bytes,21,opt,name=in_bundle,json=inBundle,proto3" json:"in_bundle,omitempty"`
+	// sign_off is the task's own, unset for a task nobody has to accept.
+	SignOff       *SignOff `protobuf:"bytes,22,opt,name=sign_off,json=signOff,proto3" json:"sign_off,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -788,6 +795,27 @@ func (x *TaskCard) GetPartOpen() bool {
 		return x.PartOpen
 	}
 	return false
+}
+
+func (x *TaskCard) GetBundle() *Bundle {
+	if x != nil {
+		return x.Bundle
+	}
+	return nil
+}
+
+func (x *TaskCard) GetInBundle() *TaskRef {
+	if x != nil {
+		return x.InBundle
+	}
+	return nil
+}
+
+func (x *TaskCard) GetSignOff() *SignOff {
+	if x != nil {
+		return x.SignOff
+	}
+	return nil
 }
 
 // A CardAction is one thing a card offers to do with its task.
@@ -1183,7 +1211,7 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\";\n" +
 	"\x13GetTaskCardResponse\x12$\n" +
-	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\x9d\x06\n" +
+	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\x9f\a\n" +
 	"\bTaskCard\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x14\n" +
 	"\x05stage\x18\x02 \x01(\tR\x05stage\x12\x1d\n" +
@@ -1206,7 +1234,10 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\bboard_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\aboardAt\x12,\n" +
 	"\aactions\x18\x11 \x03(\v2\x12.f10.v1.CardActionR\aactions\x12,\n" +
 	"\bprogress\x18\x12 \x01(\v2\x10.f10.v1.ProgressR\bprogress\x12\x1b\n" +
-	"\tpart_open\x18\x13 \x01(\bR\bpartOpen\"R\n" +
+	"\tpart_open\x18\x13 \x01(\bR\bpartOpen\x12&\n" +
+	"\x06bundle\x18\x14 \x01(\v2\x0e.f10.v1.BundleR\x06bundle\x12,\n" +
+	"\tin_bundle\x18\x15 \x01(\v2\x0f.f10.v1.TaskRefR\binBundle\x12*\n" +
+	"\bsign_off\x18\x16 \x01(\v2\x0f.f10.v1.SignOffR\asignOff\"R\n" +
 	"\n" +
 	"CardAction\x12*\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x16.f10.v1.CardActionKindR\x04kind\x12\x18\n" +
@@ -1293,6 +1324,8 @@ var file_f10_v1_artifacts_proto_goTypes = []any{
 	(*ReviewFacts)(nil),           // 18: f10.v1.ReviewFacts
 	(*Next)(nil),                  // 19: f10.v1.Next
 	(*Progress)(nil),              // 20: f10.v1.Progress
+	(*Bundle)(nil),                // 21: f10.v1.Bundle
+	(*SignOff)(nil),               // 22: f10.v1.SignOff
 }
 var file_f10_v1_artifacts_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.Artifact.kind:type_name -> f10.v1.ArtifactKind
@@ -1318,22 +1351,25 @@ var file_f10_v1_artifacts_proto_depIdxs = []int32{
 	15, // 20: f10.v1.TaskCard.board_at:type_name -> google.protobuf.Timestamp
 	10, // 21: f10.v1.TaskCard.actions:type_name -> f10.v1.CardAction
 	20, // 22: f10.v1.TaskCard.progress:type_name -> f10.v1.Progress
-	1,  // 23: f10.v1.CardAction.kind:type_name -> f10.v1.CardActionKind
-	2,  // 24: f10.v1.Demo.report:type_name -> f10.v1.Artifact
-	2,  // 25: f10.v1.CardVerdict.file:type_name -> f10.v1.Artifact
-	2,  // 26: f10.v1.FindingsRound.file:type_name -> f10.v1.Artifact
-	14, // 27: f10.v1.FindingsRound.findings:type_name -> f10.v1.CardFinding
-	3,  // 28: f10.v1.ArtifactService.ListArtifacts:input_type -> f10.v1.ListArtifactsRequest
-	5,  // 29: f10.v1.ArtifactService.GetArtifact:input_type -> f10.v1.GetArtifactRequest
-	7,  // 30: f10.v1.ArtifactService.GetTaskCard:input_type -> f10.v1.GetTaskCardRequest
-	4,  // 31: f10.v1.ArtifactService.ListArtifacts:output_type -> f10.v1.ListArtifactsResponse
-	6,  // 32: f10.v1.ArtifactService.GetArtifact:output_type -> f10.v1.GetArtifactResponse
-	8,  // 33: f10.v1.ArtifactService.GetTaskCard:output_type -> f10.v1.GetTaskCardResponse
-	31, // [31:34] is the sub-list for method output_type
-	28, // [28:31] is the sub-list for method input_type
-	28, // [28:28] is the sub-list for extension type_name
-	28, // [28:28] is the sub-list for extension extendee
-	0,  // [0:28] is the sub-list for field type_name
+	21, // 23: f10.v1.TaskCard.bundle:type_name -> f10.v1.Bundle
+	16, // 24: f10.v1.TaskCard.in_bundle:type_name -> f10.v1.TaskRef
+	22, // 25: f10.v1.TaskCard.sign_off:type_name -> f10.v1.SignOff
+	1,  // 26: f10.v1.CardAction.kind:type_name -> f10.v1.CardActionKind
+	2,  // 27: f10.v1.Demo.report:type_name -> f10.v1.Artifact
+	2,  // 28: f10.v1.CardVerdict.file:type_name -> f10.v1.Artifact
+	2,  // 29: f10.v1.FindingsRound.file:type_name -> f10.v1.Artifact
+	14, // 30: f10.v1.FindingsRound.findings:type_name -> f10.v1.CardFinding
+	3,  // 31: f10.v1.ArtifactService.ListArtifacts:input_type -> f10.v1.ListArtifactsRequest
+	5,  // 32: f10.v1.ArtifactService.GetArtifact:input_type -> f10.v1.GetArtifactRequest
+	7,  // 33: f10.v1.ArtifactService.GetTaskCard:input_type -> f10.v1.GetTaskCardRequest
+	4,  // 34: f10.v1.ArtifactService.ListArtifacts:output_type -> f10.v1.ListArtifactsResponse
+	6,  // 35: f10.v1.ArtifactService.GetArtifact:output_type -> f10.v1.GetArtifactResponse
+	8,  // 36: f10.v1.ArtifactService.GetTaskCard:output_type -> f10.v1.GetTaskCardResponse
+	34, // [34:37] is the sub-list for method output_type
+	31, // [31:34] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_artifacts_proto_init() }

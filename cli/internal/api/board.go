@@ -229,6 +229,15 @@ func boardWith(b lookaround.Board, opts protojson.UnmarshalOptions) (*f10v1.Boar
 
 	for i, r := range b.Rows {
 		out.Rows[i].Task = boardTaskOf(r.Task)
+
+		members := out.GetRows()[i].GetBundle().GetMembers()
+		if r.Bundle == nil || len(members) != len(r.Bundle.Members) {
+			continue
+		}
+
+		for j, m := range r.Bundle.Members {
+			members[j].Task = memberRef(m)
+		}
 	}
 
 	if b.Feed != nil {
@@ -241,13 +250,38 @@ func boardWith(b lookaround.Board, opts protojson.UnmarshalOptions) (*f10v1.Boar
 }
 
 // dropTasks takes the task out of each row of a JSON row list.
+// A bundle's member loses its task and its key too, because the message
+// names a member by its task's ref.
 func dropTasks(rows any) {
 	list, _ := rows.([]any)
 	for _, r := range list {
-		if row, ok := r.(map[string]any); ok {
-			delete(row, "task")
+		row, ok := r.(map[string]any)
+		if !ok {
+			continue
+		}
+
+		delete(row, "task")
+
+		bundle, _ := row["bundle"].(map[string]any)
+		members, _ := bundle["members"].([]any)
+
+		for _, m := range members {
+			if member, ok := m.(map[string]any); ok {
+				delete(member, "task")
+				delete(member, "key")
+			}
 		}
 	}
+}
+
+// memberRef is a bundle member's task as the message names it: its id, with
+// the title and addresses the board holds.
+func memberRef(m lookaround.Member) *f10v1.TaskRef {
+	if m.Task == nil {
+		return &f10v1.TaskRef{Id: m.Key}
+	}
+
+	return boardTaskOf(m.Task).GetRef()
 }
 
 // boardTaskOf is a board row's task as the message holds it, nil for a

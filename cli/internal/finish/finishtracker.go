@@ -18,6 +18,11 @@ func settleTracker(ctx context.Context, in FinishInput, d finishDecision) []stri
 		return settleWontDo(ctx, in)
 	}
 
+	// the work is in another task's branch, so nothing of it is closed yet
+	if d.absorbed != "" {
+		return []string{absorbedNote(in, d)}
+	}
+
 	members, notes := settleTransient(ctx, in, d, closingMembers(in))
 	if len(members) == 0 {
 		return notes

@@ -251,7 +251,12 @@ takenOver  true for a teammate's task the reader started on this machine
 stage      the board's word for where the task stands, or ""
 next       the board's next move for it, or ""
 progress   the task's bar, or null for a task the board does not hold
+members    [{ id, title, url, pr, progress, signOff }], the tasks a bundle's request delivers, the lead first; [] for a task shipped alone
 ```
+
+A member's `pr` is `{ number, url }` for one that came in as a request of its own, merged into the bundle's branch, and null otherwise.
+Its `progress` is its own bar, in the shape below.
+Its `signOff` is `{ who, given, you }`, or null for a task nobody has to accept. `you` is true where the reader is the person asked.
 
 `progress` is what the built-in Day draws as the bar:
 
@@ -269,7 +274,7 @@ holds      the facts that keep the task from merging, such as "conflict" or "rev
 ```
 
 `progress` was added to version 1, since a template that does not read it draws as before.
-So were `candidates`, `candidatesMore`, `handOrder`, a task's `must`, `alone`, `noteOutdated` and `takenOver`, and `progress.holds`.
+So were `candidates`, `candidatesMore`, `handOrder`, a task's `must`, `alone`, `noteOutdated`, `takenOver` and `members`, and `progress.holds`.
 A candidate's `why`, `priority` and `status` were added the same way.
 `why` is the reason it is in the pool, such as "open PR", "backlog" or "follow-up of Three quick repairs".
 `tasks` is in the order the daemon gives it, from the board's facts, and `group` can be one the facts chose ([cli.md](cli.md#day)).

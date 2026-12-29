@@ -13,6 +13,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -410,10 +411,53 @@ func DescribedLines(ctx context.Context, warn io.Writer, dir string, p forge.PR)
 	return "described: " + described + "\ntext: " + text + "\n"
 }
 
+// syncBundle adds the tasks of the requests merged into this branch to its
+// bundle, so the request's text names every task it delivers. It never
+// fails the command: a host that does not answer is one warning.
+func syncBundle(ctx context.Context, cmd *cli.Command, t *target.Target) {
+	h, err := hostops.HostOf(t)
+	if err != nil || t.Effective == nil {
+		return
+	}
+
+	prefix := t.Effective.IDPrefix
+	branch := gitx.CurrentBranch(ctx, t.Dir)
+
+	def, err := stack.LocalDefault(ctx, t.Dir)
+	if err != nil || def == "" || branch == "" || branch == def {
+		return
+	}
+
+	if _, err := bundle.Members(ctx, t.Dir, prefix, branch); err != nil {
+		return
+	}
+
+	_, added, err := bundle.Sync(ctx, h.Host, t.Dir, prefix, def, branch)
+	if err != nil {
+		ui.Warnf(
+			cmd.ErrWriter,
+			"the requests merged into %s were not read, so its bundle is as recorded: %v",
+			branch,
+			err,
+		)
+
+		return
+	}
+
+	if len(added) > 0 {
+		ui.Warnf(cmd.ErrWriter, "%s now ships %s too: merged into it", branch, strings.Join(added, ", "))
+	}
+}
+
 func runPRView(ctx context.Context, cmd *cli.Command) error {
 	t, err := target.For(ctx, cmd)
 	if err != nil {
 		return err
+	}
+
+	// only this branch's own request: another one's bundle is not ours to write
+	if cmd.Args().First() == "" {
+		syncBundle(ctx, cmd, t)
 	}
 
 	s, err := reviews.ResolvePRSubject(ctx, t, cmd.Args().First())

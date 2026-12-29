@@ -121,6 +121,10 @@ func finishingIDs(in FinishInput, d finishDecision) []string {
 // task open: a host merge whose body says only Part of #n, and an empty
 // branch that never landed.
 func leadCloses(ctx context.Context, in FinishInput, d finishDecision) bool {
+	if d.absorbed != "" {
+		return false
+	}
+
 	switch d.kind {
 	case landingLeftOpen:
 		return false

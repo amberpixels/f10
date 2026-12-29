@@ -598,3 +598,63 @@ func TestJanitorRecordsNoCloseWithoutAMerge(t *testing.T) {
 		})
 	}
 }
+
+// The sweep takes finish's landing decision. A request merged into a branch
+// that has not landed gets no row. A bundle merged on the host gets a row
+// for every member its merge closed, and none for a rider under Part of.
+func TestJanitorRecordsABundleAsFinishDoes(t *testing.T) {
+	const fields = "number,title,state,headRefName,baseRefName,url,author,createdAt,updatedAt,mergedAt,body"
+
+	request := func(base, body string) string {
+		return `[{"number":9,"state":"MERGED","url":"https://gh/pr/9","headRefName":"GH-1/x","headRefOid":"abc",` +
+			`"baseRefName":"` + base + `","author":{"login":"me"},"createdAt":"2026-12-01T10:00:00Z",` +
+			`"mergedAt":"2026-12-01T11:00:00Z","body":"` + body + `"}]`
+	}
+
+	for _, tc := range []struct {
+		name, request, base string
+		want                []string
+	}{
+		{
+			name:    "merged into a branch still open",
+			request: request("GH-7/base", `Closes #1`),
+			base:    `[{"number":4,"state":"OPEN","headRefName":"GH-7/base","baseRefName":"main"}]`,
+		},
+		{
+			name:    "a bundle merged on the host",
+			request: request("main", `Closes #1\nCloses #2\nPart of #4`),
+			want:    []string{"GH-1", "GH-2", "GH-3"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fx := finishtest.NewJanitorFixture(t)
+			fx.Branches(t, [3]string{"GH-1/x", "abc", "abc"})
+			fx.F.Script(testkit.GhHeadOf("GH-1/x"), tc.request)
+			fx.F.Script(testkit.GhHeadOf("GH-7/base"), tc.base)
+			fx.F.Script("git rev-parse --verify --quiet refs/heads/GH-7/base", "")
+			fx.F.Script(testkit.GhMergedInto+"main --json "+fields+" --limit 200",
+				`[{"number":5,"state":"MERGED","headRefName":"GH-3/fix","baseRefName":"GH-1/x","title":"GH-3: fix",`+
+					`"body":"Closes #3","mergedAt":"2026-11-30T11:00:00Z"}]`)
+			fx.F.Script("git diff --numstat --no-renames origin/main...abc", "10\t2\tcli/a.go")
+			fx.F.Meta.Seed("GH-1/x", branchmeta.Task, "GH-1")
+			fx.F.Meta.Seed("GH-1/x", branchmeta.Riders, "GH-2 GH-4")
+
+			var got []string
+
+			fx.In.Finished = func(context.Context, string, time.Time) bool { return false }
+			fx.In.Record = func(_ context.Context, e ledger.Event) {
+				if e.Kind == ledger.TaskFinished {
+					got = append(got, e.Task)
+				}
+			}
+
+			out := fx.Run(t)
+
+			slices.Sort(got)
+
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("finished %q, want %q\n%s", got, tc.want, out)
+			}
+		})
+	}
+}

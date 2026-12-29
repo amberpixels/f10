@@ -43,6 +43,10 @@ func Command() *cli.Command {
 				Usage: "merge even when the PR's head holds commits newer than its title and body",
 			},
 			&cli.BoolFlag{
+				Name:  "ignore-signoffs",
+				Usage: "merge even when somebody still has to accept a task the PR delivers",
+			},
+			&cli.BoolFlag{
 				Name:  "local",
 				Usage: "clean up the worktree, branch and workspace and leave the PR open: a review handed back",
 			},
@@ -132,15 +136,16 @@ func runFinish(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	res, err := c.Runs.Finish(ctx, connect.NewRequest(&f10v1.FinishRequest{
-		Task:         task,
-		Merge:        merge,
-		IgnoreChecks: cmd.Bool("ignore-checks"),
-		IgnoreText:   cmd.Bool("ignore-text"),
-		Keep:         cmd.Bool("keep"),
-		Yes:          cmd.Bool("yes"),
-		Close:        cmd.String("close"),
-		Discard:      cmd.Bool("discard"),
-		WontDo:       reason,
+		Task:           task,
+		Merge:          merge,
+		IgnoreChecks:   cmd.Bool("ignore-checks"),
+		IgnoreText:     cmd.Bool("ignore-text"),
+		IgnoreSignoffs: cmd.Bool("ignore-signoffs"),
+		Keep:           cmd.Bool("keep"),
+		Yes:            cmd.Bool("yes"),
+		Close:          cmd.String("close"),
+		Discard:        cmd.Bool("discard"),
+		WontDo:         reason,
 		// a daemon from before wont_do ignores that field and would merge.
 		// With drop set, it refuses anything but an empty unpushed branch
 		Drop:     reason != "", //nolint:staticcheck // set for daemons from before wont_do

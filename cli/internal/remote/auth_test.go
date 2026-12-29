@@ -90,6 +90,7 @@ func TestAuthChecksTokenAndScope(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.Handle(f10v1connect.NewTaskServiceHandler(f10v1connect.UnimplementedTaskServiceHandler{}))
 	mux.Handle(f10v1connect.NewDaemonServiceHandler(f10v1connect.UnimplementedDaemonServiceHandler{}))
+	mux.Handle(f10v1connect.NewBundleServiceHandler(f10v1connect.UnimplementedBundleServiceHandler{}))
 
 	srv := httptest.NewServer(Auth(store, mux))
 	t.Cleanup(srv.Close)
@@ -99,6 +100,10 @@ func TestAuthChecksTokenAndScope(t *testing.T) {
 	}
 	daemons := func(token string) f10v1connect.DaemonServiceClient {
 		return f10v1connect.NewDaemonServiceClient(&http.Client{Transport: bearer{token}}, srv.URL)
+	}
+
+	bundles := func(token string) f10v1connect.BundleServiceClient {
+		return f10v1connect.NewBundleServiceClient(&http.Client{Transport: bearer{token}}, srv.URL)
 	}
 
 	ctx := context.Background()
@@ -125,6 +130,18 @@ func TestAuthChecksTokenAndScope(t *testing.T) {
 			_, err := tasks(reader).CreateTask(ctx, connect.NewRequest(&f10v1.CreateTaskRequest{}))
 			return err
 		}, connect.CodePermissionDenied, "lacks the start scope"},
+		{"read token edits a bundle", func() error {
+			_, err := bundles(reader).EditBundle(ctx, connect.NewRequest(&f10v1.EditBundleRequest{}))
+			return err
+		}, connect.CodePermissionDenied, "lacks the day scope"},
+		{"read token signs off", func() error {
+			_, err := bundles(reader).SignOff(ctx, connect.NewRequest(&f10v1.SignOffRequest{}))
+			return err
+		}, connect.CodePermissionDenied, "lacks the day scope"},
+		{"full token signs off", func() error {
+			_, err := bundles(full).SignOff(ctx, connect.NewRequest(&f10v1.SignOffRequest{}))
+			return err
+		}, connect.CodeUnimplemented, ""},
 		{"any token says hello", func() error {
 			_, err := daemons(reader).Hello(ctx, connect.NewRequest(&f10v1.HelloRequest{}))
 			return err

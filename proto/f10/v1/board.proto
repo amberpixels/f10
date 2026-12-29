@@ -211,8 +211,8 @@ message Progress {
   // holds are the facts that keep the current part from merging, in the
   // order a move names them: findings, changes-requested, conflict, behind,
   // checks-red and description, which an agent settles; checks-running,
-  // which passes by itself; review, base, merge-rules and verdict, which
-  // wait for another person or a date.
+  // which passes by itself; review, base, member, sign-off, merge-rules
+  // and verdict, which wait for another person or a date.
   repeated string holds = 12;
 }
 
@@ -232,7 +232,44 @@ message Row {
   // under is the one their git email and host login resolve to.
   bool mine = 11;
   // progress is the task's bar. Every page reads it here, so they agree.
+  // A bundle's lead carries the bundle's: its least advanced member's.
   Progress progress = 12;
+  // in is the lead of the bundle the row ships with, empty for a lead and
+  // for a task shipped alone.
+  string in = 13;
+  // bundle is set on a lead: every task its request delivers.
+  Bundle bundle = 14;
+  // sign_off is the row's own, unset for a task nobody has to accept.
+  SignOff sign_off = 15;
+}
+
+// A SignOff is one person's acceptance of a task's work.
+message SignOff {
+  // who is the person who has to accept it.
+  string who = 1;
+  // given says they did; by is who recorded it, and at when.
+  bool given = 2;
+  string by = 3;
+  google.protobuf.Timestamp at = 4;
+  // viewer says who is the board's reader.
+  bool viewer = 5;
+}
+
+// A BundleMember is one task a bundle's request delivers.
+message BundleMember {
+  TaskRef task = 1;
+  // pr is the member's own request, merged into the bundle's branch;
+  // unset for a member built in that branch.
+  PrRef pr = 2;
+  // progress is the member's own bar.
+  Progress progress = 3;
+  // sign_off is unset for a member nobody has to accept.
+  SignOff sign_off = 4;
+}
+
+// A Bundle is the tasks one request delivers, the lead first, each once.
+message Bundle {
+  repeated BundleMember members = 1;
 }
 
 message RelatedPr {

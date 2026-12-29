@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -38,6 +39,7 @@ func Derive(f Facts, now, since time.Time) Board {
 	}
 
 	rows := gather(f, since)
+	link(f, rows)
 
 	for _, r := range rows {
 		r.stage(f.Local != nil, since)
@@ -51,9 +53,18 @@ func Derive(f Facts, now, since time.Time) Board {
 		}
 
 		r.next(f.Edition)
-		r.viewer, r.viewerLogin = viewerName(f), f.Viewer
 		r.Progress = r.progress()
-		b.Rows = append(b.Rows, r.Row)
+	}
+
+	// after every bar is read, since a lead lists its members' own
+	for _, r := range rows {
+		r.setBundle()
+	}
+
+	for _, r := range rows {
+		if !r.dropped {
+			b.Rows = append(b.Rows, r.Row)
+		}
 	}
 
 	slices.SortStableFunc(b.Rows, func(a, c Row) int {
@@ -77,6 +88,19 @@ type row struct {
 	TaskFacts
 
 	dropped bool
+	// absorbed is the row's own request merged into another task's branch,
+	// which ships it. members are a lead's bundle, itself first. signOff is
+	// the row's own, owed the sign-offs its bar waits for (a lead's: its
+	// whole bundle's) and bundleOwed says its bundle waits for one
+	absorbed   *PR
+	members    []*row
+	signOff    *SignOff
+	owed       []owedSign
+	bundleOwed bool
+	// waitsOn are a lead's members whose own request is still open, and
+	// followUp marks such a member: its bar reads that request
+	waitsOn  []*row
+	followUp bool
 	// place is the stage the row's own work reached, under any ask or block
 	// laid over it: the step is read from it. viewer is the board's reader
 	// as the people map names them
@@ -109,7 +133,15 @@ func gather(f Facts, since time.Time) []*row {
 		r.Task = &task
 	}
 
+	bases := basesOf(f)
+
+	var absorbed []PR
+
 	for _, p := range f.PRs {
+		p.Absorbed = bases.Absorbed(p.PR)
+		p.Nested = p.Absorbed ||
+			p.Status == forge.Merged && bases.Default != "" && p.Base != bases.Default && bases.Landed[p.Base]
+
 		// a request closed unmerged is no request, and its number is kept
 		// so an archived series of it is never counted as a merged part
 		if p.Status == forge.Closed {
@@ -121,11 +153,20 @@ func gather(f Facts, since time.Time) []*row {
 			continue
 		}
 
-		if p.Status == forge.Merged && p.MergedAt.Before(since) {
+		// an absorbed request has not landed, whatever its age
+		if p.Status == forge.Merged && p.MergedAt.Before(since) && !p.Absorbed {
 			continue
 		}
 
 		members := membersOf(f.Prefix, p)
+
+		// a request merged into a task's branch names its task where one is
+		// declared, never by an id its title mentions
+		if p.Absorbed {
+			members = bundle.Delivers(f.Prefix, p.PR)
+			absorbed = append(absorbed, p)
+		}
+
 		if len(members) == 0 {
 			members = []string{f.Project.Ref(p.Number)}
 		}
@@ -151,6 +192,17 @@ func gather(f Facts, since time.Time) []*row {
 		local(f, find, func() []*row { return rows })
 	}
 
+	absorb(f, absorbed, find)
+
+	// a member built in the bundle's branch has no request of its own, so
+	// its bar reads the bundle's. find may add a lead's row, which is no
+	// member, so the rows there now are the ones to visit
+	for _, r := range rows {
+		if r.Lead != "" && len(r.PRs) == 0 {
+			r.SetPRs(slices.Clone(find(r.Lead).PRs))
+		}
+	}
+
 	for _, r := range rows {
 		r.fill()
 		r.person(f.People)
@@ -161,21 +213,10 @@ func gather(f Facts, since time.Time) []*row {
 
 // membersOf is the tasks a request names, lead first, from its most
 // explicit source: the head branch, the title, the state block, a trailer.
+// The block's riders join a lead the branch or the title spells alone.
 func membersOf(prefix string, p PR) []string {
-	if members := ref.Members(prefix, p.Head); members != nil {
+	if members := bundle.Named(prefix, p.Head, p.Title, p.Block); members != nil {
 		return members
-	}
-
-	if id := ref.Match(prefix, p.Head); id != "" {
-		return []string{id}
-	}
-
-	if id := ref.Match(prefix, p.Title); id != "" {
-		return []string{id}
-	}
-
-	if p.Block != nil && p.Block.Task != "" {
-		return append([]string{p.Block.Task}, p.Block.Riders...)
 	}
 
 	for _, t := range p.Trailers {
@@ -608,6 +649,12 @@ func (r *row) stage(withLocal bool, since time.Time) {
 	place, from := r.placed(withLocal, since)
 	r.place = place
 
+	// the stage, the bar and the next command agree: no finish is offered
+	// while somebody still has to accept a task of the bundle
+	if place == StageReady && r.bundleOwed {
+		place, from = StageInReview, FromLocal
+	}
+
 	switch {
 	case place == StageDone || place == StageMergedUnfinished:
 		set(place, from)
@@ -651,6 +698,10 @@ func (r *row) placed(withLocal bool, since time.Time) (string, string) {
 		default:
 			return StageDone, FromGuessed
 		}
+
+	// merged into a branch that has not landed: its bundle's merge lands it
+	case r.absorbed != nil && !r.followUp:
+		return StageInReview, FromGuessed
 
 	case r.readyTrace():
 		return StageReady, FromTrace
@@ -720,7 +771,7 @@ func (r *row) readyGuessed() bool {
 // landed is the row's request merged in the window with no later part in
 // flight after it.
 func (r *row) landed(withLocal bool, since time.Time) bool {
-	if r.PR == nil || r.PR.Status != forge.Merged || r.PR.MergedAt.Before(since) {
+	if r.PR == nil || r.PR.Status != forge.Merged || r.PR.Absorbed || r.PR.MergedAt.Before(since) {
 		return false
 	}
 
@@ -850,7 +901,8 @@ func settleBases(rows []*row) {
 		// branch is its own chore
 		holds := !base.dropped && !base.partLanded()
 
-		if holds && !r.running() && !r.dropped && !earlyStage(r.Stage) {
+		// an absorbed task's work is in its base's branch, so nothing waits
+		if holds && !r.running() && !r.dropped && !earlyStage(r.Stage) && r.absorbed == nil {
 			r.Stage, r.StageFrom = StageBlocked, r.BaseFrom
 			r.BlockedBy = []string{base.Key}
 		}

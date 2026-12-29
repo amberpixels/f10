@@ -21,6 +21,10 @@ const (
 	CurBr         = "git branch --show-current"
 	WsList        = "herdr workspace list"
 
+	// GhMergedInto and GlabMergedInto are the reads of the requests merged
+	// into a branch other than the default one, whatever that one is named
+	GhMergedInto   = "gh pr list --state merged --search -base:"
+	GlabMergedInto = "glab api projects/:fullpath/merge_requests?not%5Btarget_branch%5D="
 	// GhChecks is the head checks read, every PR number
 	GhChecks = "gh api graphql --paginate -f query=" + forge.HeadChecksQuery + " -F owner={owner} -F name={repo} -F number="
 	NoChecks = `{"data":{"repository":{"pullRequest":{"prev":{"nodes":[]},"head":{"nodes":[]}}}}}`

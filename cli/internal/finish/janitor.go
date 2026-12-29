@@ -14,6 +14,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -394,7 +395,45 @@ func (j *Sweeper) closeRecorder(ctx context.Context, b staleBranch, p *forge.PR)
 	}
 
 	id := b.Ids[0]
-	if j.In.Finished != nil && j.In.Finished(ctx, id, p.CreatedAt) {
+	members, own := b.Ids, map[string]forge.PR{}
+
+	if j.In.Host != nil {
+		// the same landing decision finish takes: work merged into a branch
+		// that has not landed is not finished, and joins that branch's bundle
+		if p.Base != "" && p.Base != j.Def {
+			base, err := absorbedInto(ctx, *j.In.Host, j.In.Main, j.In.Prefix, j.Def, *p)
+			if err != nil || base != "" {
+				if base != "" {
+					joinBase(ctx, j.In.Main, j.In.Prefix, base, b.Ids)
+				}
+
+				return func() {}
+			}
+		}
+
+		// read while the branch still names its base: what it absorbed
+		if _, prs, err := bundle.Absorbed(ctx, j.In.Host.Host, j.In.Prefix, j.Def, b.Name); err == nil {
+			for _, q := range prs {
+				for _, m := range bundle.TasksOf(j.In.Prefix, []forge.PR{q}) {
+					if _, seen := own[m]; !seen {
+						own[m] = q
+					}
+				}
+			}
+
+			members = bundle.Join(slices.Clone(members), bundle.TasksOf(j.In.Prefix, prs)...)
+		}
+	}
+
+	var closed []string
+
+	for _, m := range closedByMerge(members, p.Body, own) {
+		if j.In.Finished == nil || !j.In.Finished(ctx, m, p.CreatedAt) {
+			closed = append(closed, m)
+		}
+	}
+
+	if len(closed) == 0 {
 		return func() {}
 	}
 
@@ -403,9 +442,14 @@ func (j *Sweeper) closeRecorder(ctx context.Context, b staleBranch, p *forge.PR)
 	// dated at the merge, so a branch swept days later counts on its merge day
 	return func() {
 		at := cmp.Or(p.MergedAt, j.now())
-		j.In.Record(ctx, FinishedEvent(id, "janitor", at))
 
-		if e, err := sizedEvent(id, b.Name, size, at); sized && size.Files > 0 && err == nil {
+		// every member the merge closed is finished by it, not the lead alone
+		for _, m := range closed {
+			j.In.Record(ctx, FinishedEvent(m, "janitor", at))
+		}
+
+		if e, err := sizedEvent(id, b.Name, size, at); sized && size.Files > 0 && err == nil &&
+			slices.Contains(closed, id) {
 			j.In.Record(ctx, e)
 		}
 	}

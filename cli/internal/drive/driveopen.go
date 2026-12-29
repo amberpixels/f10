@@ -379,7 +379,7 @@ func (in *DriveInput) next(ctx context.Context, r *DriveRun) error {
 
 	// a finish still waiting stays waiting above, so the record never reads
 	// running between two polls; one held on checks stays until finish says
-	if wasWaiting && r.checks == nil {
+	if wasWaiting && r.checks == nil && r.signWait == nil {
 		in.enter(r, atRunning)
 	}
 

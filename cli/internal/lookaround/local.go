@@ -11,6 +11,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/findings"
 	"github.com/amberpixels/f10/cli/internal/flow"
@@ -50,6 +51,7 @@ func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.T
 		FinishedAt: map[string]time.Time{},
 		Series:     map[string][]SeriesPart{},
 		Delivered:  map[string]bool{},
+		SignOffs:   map[string]bundle.SignOff{},
 		Workspaces: map[string]Workspace{},
 	}
 
@@ -289,7 +291,7 @@ func readRoot(root storage.Root, l *Local) []string {
 
 func readLedger(ctx context.Context, path, project string, resolve func(string) string, l *Local) []string {
 	events, err := ledger.ReadEvents(ctx, path, ledger.Filter{
-		Project: project, Kinds: []string{ledger.TaskFinished, ledger.ParentDelivered},
+		Project: project, Kinds: []string{ledger.TaskFinished, ledger.ParentDelivered, ledger.TaskSignoff},
 	})
 	if err != nil {
 		return []string{"ledger not read: " + err.Error()}
@@ -297,6 +299,8 @@ func readLedger(ctx context.Context, path, project string, resolve func(string) 
 
 	finishedFrom(events, resolve, l)
 	deliveredFrom(events, l)
+
+	l.SignOffs = bundle.SignOffs(events)
 
 	return nil
 }

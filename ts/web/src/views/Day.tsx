@@ -17,6 +17,7 @@ import { PrLink, ProjectPicker, Section, SourceNotice, StaleTag, TaskLink, TaskL
 import { Refused, useAction } from "./Actions";
 import { PickLine } from "./Pick";
 import { Bar } from "./Bar";
+import { bundleActions, Members, type BundleActions } from "./Bundle";
 
 type Change = DayChange;
 
@@ -50,6 +51,8 @@ export type DayActions = {
   resetOrder: () => void;
   /** settle sends the task's agent the command that settles what holds it. It is unset where the caller may not. */
   settle?: (task: string, command: string) => Promise<string>;
+  /** bundle is what the person can do to the bundle a task leads and to its sign-offs, undefined where the caller may not. */
+  bundle?: (lead: string) => BundleActions | undefined;
 };
 
 const finished = (t: DayTask) => t.state === DayTaskState.FINISHED;
@@ -387,6 +390,8 @@ function TaskCard(props: { day: Day; task: DayTask; index: number; project: stri
       {task.progress && (planned(task) || task.progress.step !== "done" || task.progress.parts.length > 0) && (
         <Bar progress={task.progress} project={project} parts />
       )}
+      {/* a bundle is one card that opens to its members, each with its own bar and sign-off */}
+      <Members members={task.members} project={project} actions={planned(task) ? actions?.bundle?.(id(task)) : undefined} />
       {planned(task) && !task.progress && task.stage && <p class="muted small">now {task.stage}</p>}
       {planned(task) &&
         (task.progress ? task.next?.command && <NextLine next={{ ...task.next, text: "" }} /> : <NextLine next={task.next} />)}
@@ -657,6 +662,14 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
       });
   };
 
+  /** reread reads the Day again with no host check, after a change the Day's own calls do not answer with it. */
+  const reread = () => {
+    api.day
+      .getDay({ project, date: props.date, check: false })
+      .then((res) => keep(res.day))
+      .catch((e) => setError(message(e)));
+  };
+
   const date = day?.date ?? props.date;
   const edit = (task: string, change: Change) => api.day.editDay({ project, edit: { day: date, task, change } });
 
@@ -703,6 +716,7 @@ export function DayView(props: { project: string; date: string; builtin?: boolea
                 return r.note ? `Sent to the agent. ${r.note}` : "Sent to the agent.";
               }
             : undefined,
+          bundle: (lead) => bundleActions(project, lead, reread),
           group: (task, name) => run(() => edit(task, { case: "group", value: name })),
           note: (task, text) => run(() => edit(task, { case: "note", value: text })),
           remove: (task, reason) => run(() => edit(task, { case: "removed", value: reason })),

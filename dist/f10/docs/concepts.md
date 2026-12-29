@@ -240,6 +240,10 @@ Each word has one meaning in start's commands, its messages and its docs.
 - **bundle**: several tasks in one entry, typed `A+B`.
   The first task is the lead, and the others are its riders.
   The members ship in one PR, and nothing orders the work inside it.
+  A bundle also gains members after it started: the task of a PR merged into its branch, and a task added with `f10 bundle add`.
+  Its PR finishes every member it delivers.
+- **sign-off**: one person's acceptance of a task's work, kept beside the task.
+  A PR is not ready to merge while a task it delivers still waits for one.
 - **base**: what an entry comes after, which is another entry or a branch.
 - **stack**: an entry on one base, typed `B@A`.
   It is opened at the base's first commit, and its finish waits for the base's.

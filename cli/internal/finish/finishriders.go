@@ -128,11 +128,16 @@ func settleRiders(
 			edited = forge.CloseAgain(edited, m.Number)
 		}
 
+		edited = absentLines(edited, closing)
+
 		if edited != body {
 			// the keywords are this finish's own write, so the text must not
-			// read as edited by hand if the merge then fails
-			if edited, err = trace.Restamp(title, body, title, edited); err != nil {
-				return nil, err
+			// read as edited by hand if the merge then fails. A body with no
+			// state block has no stamp, and takes the lines as they are
+			if stamped, serr := trace.Restamp(title, body, title, edited); serr == nil {
+				edited = stamped
+			} else if _, held := trace.ParseState(body); held {
+				return nil, serr
 			}
 
 			if err := in.Host.EditPull(ctx, branch, "", edited); err != nil {

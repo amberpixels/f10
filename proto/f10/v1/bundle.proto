@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package f10.v1;
+
+import "f10/v1/board.proto";
+import "f10/v1/caller.proto";
+import "f10/v1/tasks.proto";
+
+// BundleService changes a bundle: the tasks one request delivers, and who
+// has to accept each of them.
+service BundleService {
+  // EditBundle adds a task to a bundle or takes one out of it. With no
+  // change it reads the bundle.
+  rpc EditBundle(EditBundleRequest) returns (EditBundleResponse);
+  // SignOff names the person who has to accept a task, or records whether
+  // they did.
+  rpc SignOff(SignOffRequest) returns (SignOffResponse);
+}
+
+message EditBundleRequest {
+  // project is the main checkout's path.
+  string project = 1;
+  // lead is the bundle's lead, or any of its members. Empty is the bundle
+  // of the branch the caller's checkout is on.
+  string lead = 2;
+  oneof change {
+    // add is the task to add.
+    string add = 3;
+    // remove is the member to take out. One whose own request merged into
+    // the bundle's branch is refused.
+    string remove = 4;
+    // sync adds the tasks of the requests merged into the bundle's branch,
+    // read from the host.
+    bool sync = 6;
+  }
+  CallerContext caller = 5;
+}
+
+message EditBundleResponse {
+  // members are the bundle's task ids after the change, the lead first.
+  repeated string members = 1;
+  // added are the tasks a sync found, empty for any other change.
+  repeated string added = 2;
+  // bundle is the members as the saved board holds them, each with its
+  // bar and sign-off; unset where the board holds no bundle for the lead,
+  // as before its next read.
+  Bundle bundle = 3;
+}
+
+message SignOffRequest {
+  string project = 1;
+  string task = 2;
+  oneof change {
+    // needs names the person; empty says nobody has to accept the task.
+    string needs = 3;
+    // given false withdraws an acceptance.
+    bool given = 4;
+  }
+  CallerContext caller = 5;
+}
+
+message SignOffResponse {
+  // task is the task as the project spells it, with its title where the
+  // machine knows one.
+  TaskRef task = 1;
+}

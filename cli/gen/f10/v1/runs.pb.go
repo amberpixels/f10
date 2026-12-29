@@ -2602,9 +2602,12 @@ type FinishRequest struct {
 	// confirmed. The landing is pinned to it: a head that moved since, or one
 	// whose checks still run, is refused at once and never waited on. A project
 	// whose ceiling turns finish off lands a token caller's finish only with it.
-	ConfirmHead   string `protobuf:"bytes,17,opt,name=confirm_head,json=confirmHead,proto3" json:"confirm_head,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ConfirmHead string `protobuf:"bytes,17,opt,name=confirm_head,json=confirmHead,proto3" json:"confirm_head,omitempty"`
+	// ignore_signoffs merges work somebody still has to accept, which a
+	// finish refuses otherwise, naming each task and its person.
+	IgnoreSignoffs bool `protobuf:"varint,18,opt,name=ignore_signoffs,json=ignoreSignoffs,proto3" json:"ignore_signoffs,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *FinishRequest) Reset() {
@@ -2756,6 +2759,13 @@ func (x *FinishRequest) GetConfirmHead() string {
 		return x.ConfirmHead
 	}
 	return ""
+}
+
+func (x *FinishRequest) GetIgnoreSignoffs() bool {
+	if x != nil {
+		return x.IgnoreSignoffs
+	}
+	return false
 }
 
 // A FinishPreview is what a finish would do now.
@@ -3933,7 +3943,7 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x05batch\x18\x01 \x01(\x05R\x05batch\x12\x10\n" +
 	"\x03log\x18\x02 \x01(\tR\x03log\x12\x1a\n" +
 	"\battached\x18\x03 \x01(\bR\battached\x12)\n" +
-	"\aprinted\x18\x04 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\x83\x04\n" +
+	"\aprinted\x18\x04 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\xac\x04\n" +
 	"\rFinishRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12'\n" +
@@ -3954,7 +3964,8 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\vignore_text\x18\x0f \x01(\bR\n" +
 	"ignoreText\x12\x18\n" +
 	"\apreview\x18\x10 \x01(\bR\apreview\x12!\n" +
-	"\fconfirm_head\x18\x11 \x01(\tR\vconfirmHead\"\xaa\x01\n" +
+	"\fconfirm_head\x18\x11 \x01(\tR\vconfirmHead\x12'\n" +
+	"\x0fignore_signoffs\x18\x12 \x01(\bR\x0eignoreSignoffs\"\xaa\x01\n" +
 	"\rFinishPreview\x12\x12\n" +
 	"\x04does\x18\x01 \x01(\tR\x04does\x12\x0e\n" +
 	"\x02pr\x18\x02 \x01(\tR\x02pr\x12\x1b\n" +

@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/gitx"
 )
 
 // Inputs binds the collectors to one project. A nil Host, Tasks or Local
@@ -116,9 +117,9 @@ func Collect(ctx context.Context, in Inputs) Facts {
 				return nil, errors.New(cmp.Or(in.HostError, "no host CLI"))
 			}
 
-			prs, notes, err := collectHost(ctx, in)
+			prs, def, notes, err := collectHost(ctx, in, localDefault(ctx, in))
 			if err == nil {
-				f.PRs = prs
+				f.PRs, f.Default = prs, def
 			}
 
 			return notes, err
@@ -197,6 +198,19 @@ func Collect(ctx context.Context, in Inputs) Facts {
 	wg.Wait()
 
 	return f
+}
+
+// localDefault is the default branch as the main checkout's origin names
+// it, "" with no checkout read or no origin HEAD.
+func localDefault(ctx context.Context, in Inputs) string {
+	if in.Local == nil || in.Project.Remote {
+		return ""
+	}
+
+	return strings.TrimPrefix(
+		gitx.Out(ctx, in.Local.Main, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"),
+		"origin/",
+	)
 }
 
 // Unreachable is the board of a project no collector could run for. Every

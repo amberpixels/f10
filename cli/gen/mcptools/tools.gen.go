@@ -243,6 +243,36 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "edit_bundle",
+		Procedure:   "/f10.v1.BundleService/EditBundle",
+		Description: "EditBundle adds a task to a bundle or takes one out of it. With no change it reads the bundle.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"add\":{\"description\":\"add is the task to add. Set at most one of add, remove, sync.\",\"type\":\"string\"},\"lead\":{\"description\":\"lead is the bundle's lead, or any of its members. Empty is the bundle of the branch the caller's checkout is on.\",\"type\":\"string\"},\"project\":{\"description\":\"project is the main checkout's path.\",\"type\":\"string\"},\"remove\":{\"description\":\"remove is the member to take out. One whose own request merged into the bundle's branch is refused. Set at most one of add, remove, sync.\",\"type\":\"string\"},\"sync\":{\"description\":\"sync adds the tasks of the requests merged into the bundle's branch, read from the host. Set at most one of add, remove, sync.\",\"type\":\"boolean\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.EditBundleRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewBundleServiceClient(hc, baseURL, opts...).EditBundle(ctx, connect.NewRequest(req.(*v11.EditBundleRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "sign_off",
+		Procedure:   "/f10.v1.BundleService/SignOff",
+		Description: "SignOff names the person who has to accept a task, or records whether they did.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"given\":{\"description\":\"given false withdraws an acceptance. Set at most one of needs, given.\",\"type\":\"boolean\"},\"needs\":{\"description\":\"needs names the person; empty says nobody has to accept the task. Set at most one of needs, given.\",\"type\":\"string\"},\"project\":{\"type\":\"string\"},\"task\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.SignOffRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewBundleServiceClient(hc, baseURL, opts...).SignOff(ctx, connect.NewRequest(req.(*v11.SignOffRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "hello",
 		Procedure:   "/f10.v1.DaemonService/Hello",
 		Description: "Hello is the first call a client makes, to learn which daemon answers and whether this client may keep it or must replace it.",
@@ -621,7 +651,7 @@ var Tools = []Tool{
 		Name:        "finish",
 		Procedure:   "/f10.v1.RunService/Finish",
 		Description: "Finish merges a task's PR and removes its worktree, branch and workspace.",
-		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"close\":{\"description\":\"close names the bundle riders the PR delivers: ids, all or none.\",\"type\":\"string\"},\"confirm_head\":{\"description\":\"confirm_head is the head commit a person was shown in a preview and confirmed. The landing is pinned to it: a head that moved since, or one whose checks still run, is refused at once and never waited on. A project whose ceiling turns finish off lands a token caller's finish only with it.\",\"type\":\"string\"},\"discard\":{\"description\":\"discard drops the branch of a task the tracker closed while it still holds commits of its own and was never pushed; nothing lands.\",\"type\":\"boolean\"},\"ignore_checks\":{\"type\":\"boolean\"},\"ignore_text\":{\"description\":\"ignore_text merges an open PR whose head holds commits newer than its title and body, which a finish a person runs asks about otherwise.\",\"type\":\"boolean\"},\"keep\":{\"description\":\"keep keeps a spike's experiment, committed on a branch.\",\"type\":\"boolean\"},\"merge\":{\"description\":\"MERGE_MODE_PR: merge the task's own PR; MERGE_MODE_FORCE: merge the PR even when someone else opened it; MERGE_MODE_CLOSE: f10 finish --local: clean up here and leave the PR open, merging nothing\",\"enum\":[\"MERGE_MODE_UNSPECIFIED\",\"MERGE_MODE_PR\",\"MERGE_MODE_FORCE\",\"MERGE_MODE_CLOSE\"],\"type\":\"string\"},\"parent\":{\"description\":\"parent answers the question a finish asks when the task is its parent's last open subtask; a finish that asks none ignores it. (PARENT_MODE_UNSPECIFIED: ask, where the caller can be asked; PARENT_MODE_CLOSE: f10 finish --close-parent: close the parent too; PARENT_MODE_KEEP: f10 finish --keep-parent: leave the parent open)\",\"enum\":[\"PARENT_MODE_UNSPECIFIED\",\"PARENT_MODE_CLOSE\",\"PARENT_MODE_KEEP\"],\"type\":\"string\"},\"preview\":{\"description\":\"preview reads what the finish would do and changes nothing: the reply carries preview alone. A refusal is the error the finish would give.\",\"type\":\"boolean\"},\"project\":{\"type\":\"string\"},\"task\":{\"type\":\"string\"},\"wont_do\":{\"description\":\"wont_do closes the task without landing it, for a reason: wont-do, duplicate or superseded; \\\"\\\" for a normal finish. It closes an open PR with a comment, closes the task on the tracker and cleans up.\",\"type\":\"string\"},\"wont_do_of\":{\"description\":\"wont_do_of is the other task a duplicate or superseded close names.\",\"type\":\"string\"},\"yes\":{\"description\":\"yes closes the caller's own workspace after the report, when the caller runs inside the task's workspace, instead of refusing. A merged PR needs no yes: nothing is left to confirm.\",\"type\":\"boolean\"}},\"type\":\"object\"}",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"close\":{\"description\":\"close names the bundle riders the PR delivers: ids, all or none.\",\"type\":\"string\"},\"confirm_head\":{\"description\":\"confirm_head is the head commit a person was shown in a preview and confirmed. The landing is pinned to it: a head that moved since, or one whose checks still run, is refused at once and never waited on. A project whose ceiling turns finish off lands a token caller's finish only with it.\",\"type\":\"string\"},\"discard\":{\"description\":\"discard drops the branch of a task the tracker closed while it still holds commits of its own and was never pushed; nothing lands.\",\"type\":\"boolean\"},\"ignore_checks\":{\"type\":\"boolean\"},\"ignore_signoffs\":{\"description\":\"ignore_signoffs merges work somebody still has to accept, which a finish refuses otherwise, naming each task and its person.\",\"type\":\"boolean\"},\"ignore_text\":{\"description\":\"ignore_text merges an open PR whose head holds commits newer than its title and body, which a finish a person runs asks about otherwise.\",\"type\":\"boolean\"},\"keep\":{\"description\":\"keep keeps a spike's experiment, committed on a branch.\",\"type\":\"boolean\"},\"merge\":{\"description\":\"MERGE_MODE_PR: merge the task's own PR; MERGE_MODE_FORCE: merge the PR even when someone else opened it; MERGE_MODE_CLOSE: f10 finish --local: clean up here and leave the PR open, merging nothing\",\"enum\":[\"MERGE_MODE_UNSPECIFIED\",\"MERGE_MODE_PR\",\"MERGE_MODE_FORCE\",\"MERGE_MODE_CLOSE\"],\"type\":\"string\"},\"parent\":{\"description\":\"parent answers the question a finish asks when the task is its parent's last open subtask; a finish that asks none ignores it. (PARENT_MODE_UNSPECIFIED: ask, where the caller can be asked; PARENT_MODE_CLOSE: f10 finish --close-parent: close the parent too; PARENT_MODE_KEEP: f10 finish --keep-parent: leave the parent open)\",\"enum\":[\"PARENT_MODE_UNSPECIFIED\",\"PARENT_MODE_CLOSE\",\"PARENT_MODE_KEEP\"],\"type\":\"string\"},\"preview\":{\"description\":\"preview reads what the finish would do and changes nothing: the reply carries preview alone. A refusal is the error the finish would give.\",\"type\":\"boolean\"},\"project\":{\"type\":\"string\"},\"task\":{\"type\":\"string\"},\"wont_do\":{\"description\":\"wont_do closes the task without landing it, for a reason: wont-do, duplicate or superseded; \\\"\\\" for a normal finish. It closes an open PR with a comment, closes the task on the tracker and cleans up.\",\"type\":\"string\"},\"wont_do_of\":{\"description\":\"wont_do_of is the other task a duplicate or superseded close names.\",\"type\":\"string\"},\"yes\":{\"description\":\"yes closes the caller's own workspace after the report, when the caller runs inside the task's workspace, instead of refusing. A merged PR needs no yes: nothing is left to confirm.\",\"type\":\"boolean\"}},\"type\":\"object\"}",
 		NewRequest:  func() proto.Message { return &v11.FinishRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewRunServiceClient(hc, baseURL, opts...).Finish(ctx, connect.NewRequest(req.(*v11.FinishRequest)))

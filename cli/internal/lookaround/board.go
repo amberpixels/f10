@@ -10,7 +10,7 @@ import (
 
 // Version is the Board JSON's version; a change to a stage rule or a
 // field's meaning bumps it with the spec.
-const Version = 5
+const Version = 6
 
 // The two views a board is.
 const (
@@ -182,8 +182,43 @@ type Row struct {
 	LastActivity time.Time    `json:"last_activity,omitzero"`
 	Next         Next         `json:"next"`
 	// Progress is how far the task is and whose move it is, which every
-	// page draws as its bar
+	// page draws as its bar. A bundle's lead carries the bundle's: its
+	// least advanced member's
 	Progress *Progress `json:"progress,omitempty"`
+	// In is the lead of the bundle the row ships with, "" for a lead and
+	// for a task shipped alone
+	In string `json:"in,omitempty"`
+	// Bundle is set on a lead: every task its request delivers
+	Bundle *Bundle `json:"bundle,omitempty"`
+	// SignOff is the row's own, nil for a task nobody has to accept
+	SignOff *SignOff `json:"sign_off,omitempty"`
+}
+
+// A Bundle is the tasks one request delivers, the lead first, each once.
+type Bundle struct {
+	Members []Member `json:"members"`
+}
+
+// A Member is one task of a bundle, with its own bar and sign-off.
+type Member struct {
+	Key  string `json:"key"`
+	Task *Task  `json:"task,omitempty"`
+	// PR is the member's own request, merged into the bundle's branch,
+	// nil for a member built in that branch
+	PR *PRRef `json:"pr,omitempty"`
+	// Progress is nil for a member the board holds nothing else about
+	Progress *Progress `json:"progress,omitempty"`
+	SignOff  *SignOff  `json:"sign_off,omitempty"`
+}
+
+// A SignOff is one person's acceptance of a task's work. Viewer says the
+// person asked is the board's reader.
+type SignOff struct {
+	Who    string    `json:"who"`
+	Given  bool      `json:"given,omitempty"`
+	By     string    `json:"by,omitempty"`
+	At     time.Time `json:"at,omitzero"`
+	Viewer bool      `json:"viewer,omitempty"`
 }
 
 // The steps of a task's road, in order. A task is in one of them, and
@@ -250,6 +285,8 @@ const (
 
 	HoldReview     = "review"
 	HoldBase       = "base"
+	HoldMember     = "member"
+	HoldSignOff    = "sign-off"
 	HoldMergeRules = "merge-rules"
 	HoldVerdict    = "verdict"
 )
@@ -257,13 +294,13 @@ const (
 // Holds is every hold word, in the order a move names them.
 var Holds = []string{
 	HoldBase, HoldVerdict, HoldFindings, HoldChangesRequested, HoldReview, HoldConflict, HoldBehind,
-	HoldChecksRed, HoldChecksRunning, HoldMergeRules, HoldDescription,
+	HoldChecksRed, HoldChecksRunning, HoldMember, HoldSignOff, HoldMergeRules, HoldDescription,
 }
 
 // WaitingOn reports a hold that waits for another person or a date.
 func WaitingOn(hold string) bool {
 	switch hold {
-	case HoldReview, HoldBase, HoldMergeRules, HoldVerdict:
+	case HoldReview, HoldBase, HoldMember, HoldSignOff, HoldMergeRules, HoldVerdict:
 		return true
 	}
 

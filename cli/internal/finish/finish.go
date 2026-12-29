@@ -256,6 +256,9 @@ type Flags struct {
 	// IgnoreText merges an open PR whose head holds commits newer than its
 	// title and body. --yes never implies it either
 	IgnoreText bool
+	// IgnoreSignOffs lands work a person has not accepted yet. Only a
+	// person passes it: a drive holds the task until the sign-off is given
+	IgnoreSignOffs bool
 	// CloseParent and KeepParent answer whether finishing a parent's last open
 	// subtask closes the parent too
 	CloseParent, KeepParent bool

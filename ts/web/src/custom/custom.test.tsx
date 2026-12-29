@@ -6,7 +6,7 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BoardSchema, BoardTaskSchema, PrRefSchema, RowSchema } from "../../../gen/f10/v1/board_pb";
+import { BoardSchema, BoardTaskSchema, BundleMemberSchema, PrRefSchema, ProgressSchema, RowSchema, SignOffSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { DayCandidateSchema, DayMovedSchema, DayOutSchema, DaySchema, DayTaskSchema, DayTaskState, type Day } from "../../../gen/f10/v1/day_pb";
 import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
@@ -223,6 +223,7 @@ describe("the Day's data for a template", () => {
           noteOutdated: false,
           takenOver: false,
           progress: null,
+          members: [],
         },
         {
           id: "FT-2",
@@ -246,6 +247,7 @@ describe("the Day's data for a template", () => {
           noteOutdated: false,
           takenOver: false,
           progress: null,
+          members: [],
         },
         {
           id: "FT-3",
@@ -269,6 +271,7 @@ describe("the Day's data for a template", () => {
           noteOutdated: false,
           takenOver: false,
           progress: null,
+          members: [],
         },
       ],
       leftOut: [{ id: "FT-6", title: "Rename the flag", reason: "checks red", yours: false }],
@@ -282,6 +285,30 @@ describe("the Day's data for a template", () => {
       earlier: "",
       later: "",
       actions: ["reorder"],
+    });
+  });
+
+  it("gives a bundle's members, each with its own bar, request and sign-off", () => {
+    const d = day();
+    d.tasks[0].members = [
+      create(BundleMemberSchema, { task: create(TaskRefSchema, { id: "FT-1", title: "The lead" }), progress: create(ProgressSchema, { step: "ready" }) }),
+      create(BundleMemberSchema, {
+        task: create(TaskRefSchema, { id: "FT-9", title: "Merged in", url: "https://example.com/issues/9" }),
+        pr: create(PrRefSchema, { number: 61, url: "https://example.com/pull/61" }),
+        signOff: create(SignOffSchema, { who: "Bo", viewer: true }),
+      }),
+    ];
+
+    const [lead, member] = dayData(P, d, []).tasks[0].members;
+    expect(lead).toMatchObject({ id: "FT-1", title: "The lead", pr: null, signOff: null });
+    expect(lead.progress?.step).toBe("ready");
+    expect(member).toEqual({
+      id: "FT-9",
+      title: "Merged in",
+      url: "https://example.com/issues/9",
+      pr: { number: 61, url: "https://example.com/pull/61" },
+      progress: null,
+      signOff: { who: "Bo", given: false, you: true },
     });
   });
 

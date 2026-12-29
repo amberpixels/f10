@@ -652,7 +652,7 @@ func (s *runService) Finish(
 
 	f := finish.Flags{
 		Yes: m.GetYes(), IgnoreChecks: m.GetIgnoreChecks(), Keep: m.GetKeep(), Discard: m.GetDiscard(),
-		IgnoreText:  m.GetIgnoreText(),
+		IgnoreText: m.GetIgnoreText(), IgnoreSignOffs: m.GetIgnoreSignoffs(),
 		WontDo:      wontDo,
 		CloseParent: m.GetParent() == f10v1.ParentMode_PARENT_MODE_CLOSE,
 		KeepParent:  m.GetParent() == f10v1.ParentMode_PARENT_MODE_KEEP,

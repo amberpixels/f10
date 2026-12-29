@@ -21,21 +21,35 @@ import (
 // writes only when no finish since the PR opened is on record; an empty
 // attempt at a task that landed before adds none, since that landing did.
 func recordFinish(ctx context.Context, in FinishInput, d finishDecision) {
-	if d.kind == landingLeftOpen || (d.kind == landingNothing && d.landedAt != "") {
+	// an absorbed task is not finished: its bundle's merge finishes it
+	if d.kind == landingLeftOpen || (d.kind == landingNothing && d.landedAt != "") || d.absorbed != "" {
 		return
 	}
 
 	merged := d.kind == landingGone || (d.kind == landingPull && d.pull.Status == forge.Merged)
-	if merged && finishedSince(ctx, in.Main, in.Task.ID, d.pull.CreatedAt) {
-		return
-	}
 
 	var reason WontDo
 	if d.kind == landingWontDo {
 		reason = in.Flags.WontDo
 	}
 
-	recordFinished(ctx, in.Main, finishedEvent(in.Task.ID, in.Caller.by(), reason, time.Now()))
+	// every member the landing closes is finished by it, not the lead alone
+	ids := []string{in.Task.ID}
+	if d.kind.landed() {
+		for _, id := range finishingIDs(in, d) {
+			if slices.Contains(in.Task.Riders(), id) && !slices.Contains(ids, id) {
+				ids = append(ids, id)
+			}
+		}
+	}
+
+	for _, id := range ids {
+		if merged && finishedSince(ctx, in.Main, id, d.pull.CreatedAt) {
+			continue
+		}
+
+		recordFinished(ctx, in.Main, finishedEvent(id, in.Caller.by(), reason, time.Now()))
+	}
 }
 
 // recordFinished puts a finish's row in the ledger; a test swaps it.
