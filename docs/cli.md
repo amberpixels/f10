@@ -3162,7 +3162,7 @@ So after such a write the issue is read back, and a property it does not hold is
 A read back that fails is warned about too, because the property is then not confirmed.
 The task the `After:` line names also becomes a linked issue there, of the type `relates_to`.
 A link that fails is a warning, and a base that is not an issue of the project is not linked.
-Local task files write `--assignee` and a `--set` key into the frontmatter, and drop `--milestone` with the same warning. GitLab nests tasks, not issues, under an issue, so there `--parent` always warns and the parent's body lists its subtasks.
+Local task files write `--assignee`, `--milestone`, the kind and a `--set` key into the frontmatter, and drop nothing. GitLab nests tasks, not issues, under an issue, so there `--parent` always warns and the parent's body lists its subtasks.
 It exits **3** when neither creates tasks here (no driver, or one declining `create`, on a tracker that is not the host's): the capture step then uses the project's Create adapter.
 A failed create is never retried, and its error says the task may exist already, unless the driver exited 4 to say it failed before writing ([driver contract](driver-contract.md#exit-codes)).
 On the host's issues, the new issue's title is then written through `tracker.title`, which defaults to `{id}: {title}` unless it is `none`.
@@ -3289,6 +3289,7 @@ On GitLab `--milestone` is written, and `--set` takes the keys `task create` tak
 `glab` cannot set an epic on an issue that exists, so `--set epic` on update is dropped with a warning that says so.
 Any key GitLab does not know is dropped with the usual warning.
 `--after` there also moves the linked issue: the link to the task the `After:` line named before comes off, and the new base is linked.
+A local task file writes each of them into its frontmatter, the kind too, so `--kind` alone is an update there ([Local file tracker](project-setup.md#local-file-tracker)).
 Both exit **3** on a tracker that is not the host's when no driver takes the verb, and a ship run then reports its shipment locally only.
 A failed comment is never retried, and its error says it may have posted.
 On the host's issues, unless `tracker.title` is `none`, an update also puts the prefix back on a title renamed by hand.

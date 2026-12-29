@@ -40,6 +40,8 @@ type ChildRow struct {
 	// Stated: State comes from the tracker, so an open one outranks a
 	// ledger finish
 	Stated bool `json:"-"`
+	// Kind is the kind the task itself states, which wins over its labels
+	Kind string `json:"-"`
 }
 
 // RawChildrenFor is the task's subtasks as the tracker holds them;
@@ -76,6 +78,7 @@ func ShapeChildren(
 			State:  c.State,
 			Labels: c.Labels,
 			Stated: c.Stated,
+			Kind:   c.Kind,
 		}
 		if row.Labels == nil {
 			row.Labels = []string{}

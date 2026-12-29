@@ -105,9 +105,9 @@ func TestTaskUpdateMilestoneThroughTheDriver(t *testing.T) {
 	}
 }
 
-// A kind that maps to no label is no write, so the driver never runs with
-// an update that sets nothing.
-func TestTaskUpdateKindWithNoLabelsCallsNoSource(t *testing.T) {
+// A kind that maps to no label is no write on a driver, which never runs
+// with an update that sets nothing. A local task file keeps it as a key.
+func TestTaskUpdateKindWithNoLabels(t *testing.T) {
 	repo := createRepo(t, "echo ok\n")
 
 	if _, _, err := runAppStdin(t, strings.NewReader(""), "-C", repo, "task", "update", "FT-12", "--kind",
@@ -117,6 +117,31 @@ func TestTaskUpdateKindWithNoLabelsCallsNoSource(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(repo, ".f10", "args")); err == nil {
 		t.Error("the driver ran for a kind with no labels")
+	}
+
+	testkit.IsolateEnv(t)
+
+	local := filepath.Join(testkit.Canonical(t, t.TempDir()), "winkle")
+	if err := os.MkdirAll(local, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	testkit.Git(t, local, "init", "-q")
+
+	for _, c := range []struct{ stdin, verb string }{{"# Base\n", "create"}, {"", "update"}} {
+		args := []string{"-C", local, "task", c.verb}
+		if c.verb == "update" {
+			args = append(args, "WIN-1", "--kind", "feature")
+		}
+
+		if _, warn, err := runAppStdin(t, strings.NewReader(c.stdin), args...).streams(); err != nil {
+			t.Fatalf("task %s: %v\n%s", c.verb, err, warn)
+		}
+	}
+
+	if file := readFile(t, filepath.Join(local, ".f10", "tasks", "001-base.md")); !strings.Contains(file,
+		"kind: feature") {
+		t.Errorf("task file = %q, want the kind as a key", file)
 	}
 }
 
@@ -180,8 +205,8 @@ func TestTaskUpdateDropsPropertiesOnHostIssues(t *testing.T) {
 	}
 }
 
-// Local files write the assignee and a --set key, and drop the milestone
-// with the warning, on create and on update.
+// Local files write the assignee, the milestone, the kind and a --set key.
+// Create and update both do, and neither warns.
 func TestTaskPropertiesOnLocalFiles(t *testing.T) {
 	testkit.IsolateEnv(t)
 
@@ -206,43 +231,40 @@ func TestTaskPropertiesOnLocalFiles(t *testing.T) {
 
 	run("# Base\n", "create")
 
-	warn := run("# Read files\n", "create", "--assignee", "ann", "--milestone", "v2", "--set", "Sprint=7", "--after",
-		"WIN-1")
-	if !strings.Contains(warn, "a local task file has no field for --milestone v2, so it was dropped; "+
-		"WIN-2 was still created") {
-		t.Errorf("create stderr = %q, want the milestone's drop", warn)
+	warn := run("# Read files\n", "create", "--assignee", "ann", "--milestone", "v2", "--kind", "bug", "--set",
+		"Sprint=7", "--after", "WIN-1")
+	if strings.Contains(warn, "dropped") {
+		t.Errorf("create stderr = %q, want nothing dropped", warn)
 	}
 
 	path := filepath.Join(repo, ".f10", "tasks", "002-read-files.md")
 
 	file := readFile(t, path)
-	for _, want := range []string{"assignee: ann", "Sprint: 7", "After: WIN-1"} {
+	for _, want := range []string{
+		"assignee: ann", "milestone: v2", "kind: bug", "labels: [bug]", "Sprint: 7", "After: WIN-1",
+	} {
 		if !strings.Contains(file, want) {
 			t.Errorf("task file = %q, want %q", file, want)
 		}
 	}
 
-	if strings.Contains(file, "v2") {
-		t.Errorf("task file = %q, want no milestone", file)
+	if warn := run("", "update", "WIN-2", "--milestone", "v3"); strings.Contains(warn, "dropped") ||
+		!strings.Contains(readFile(t, path), "milestone: v3") {
+		t.Errorf("update stderr = %q, want the milestone written alone", warn)
 	}
 
-	if warn := run(
-		"",
-		"update",
-		"WIN-2",
-		"--milestone",
-		"v3",
-	); !strings.Contains(
-		warn,
-		"the update set nothing else",
-	) ||
-		readFile(t, path) != file {
-		t.Errorf("update stderr = %q, want the drop and the file untouched", warn)
+	warn = run("", "update", "WIN-2", "--milestone", "v4", "--assignee", "bob", "--kind", "refactor")
+
+	file = readFile(t, path)
+	for _, want := range []string{"milestone: v4", "assignee: bob", "kind: refactor"} {
+		if strings.Contains(warn, "dropped") || !strings.Contains(file, want) {
+			t.Errorf("update stderr = %q, task file = %q, want %q", warn, file, want)
+		}
 	}
 
-	if warn := run("", "update", "WIN-2", "--milestone", "v3", "--assignee", "bob"); !strings.Contains(warn,
-		"the task was still updated") || !strings.Contains(readFile(t, path), "assignee: bob") {
-		t.Errorf("update stderr = %q, want the drop and the assignee written", warn)
+	out, _, err := runApp(t, "-C", repo, "task", "read", "WIN-2").streams()
+	if err != nil || !strings.Contains(out, " · kind: refactor · milestone: v4 · ") {
+		t.Errorf("read = %q, %v, want the kind and the milestone on the header", out, err)
 	}
 }
 
