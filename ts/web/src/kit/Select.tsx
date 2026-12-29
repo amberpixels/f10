@@ -74,7 +74,8 @@ export function Select(props: {
 
   const content = api.getContentProps();
   const trigger = api.getTriggerProps();
-  const list = long ? api.getListProps() : {};
+  // Zag gives the inner listbox no id, and Find has to name it
+  const list = long ? { ...api.getListProps(), id: `${id}-list` } : {};
   const active = (list as Record<string, string | undefined>)["aria-activedescendant"];
   const current = all.find((o) => o.value === props.value);
   const row = (o: Filled) => (
@@ -92,7 +93,7 @@ export function Select(props: {
         {props.label}
       </label>
       <div {...api.getControlProps()} class="f-select">
-        <button {...trigger} class="box">
+        <button {...trigger} class="box" aria-describedby={props.hint ? `${id}-note` : undefined}>
           <span class="v">{current?.label ?? props.value}</span>
           <Icon name="down" size={16} />
         </button>
@@ -108,7 +109,7 @@ export function Select(props: {
                   aria-label={`Find in ${props.label}`}
                   aria-expanded="true"
                   aria-autocomplete="list"
-                  aria-controls={(list as { id?: string }).id}
+                  aria-controls={`${id}-list`}
                   aria-activedescendant={active}
                   placeholder="Find"
                   value={find}
@@ -140,7 +141,11 @@ export function Select(props: {
           </div>
         </div>
       </div>
-      {props.hint && <small class="note">{props.hint}</small>}
+      {props.hint && (
+        <small id={`${id}-note`} class="note">
+          {props.hint}
+        </small>
+      )}
     </div>
   );
 }

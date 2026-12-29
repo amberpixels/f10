@@ -4,6 +4,8 @@
 }
 
 .f-list {
+  /* a fixed list cannot be scrolled into view, so it never outgrows the room Zag found for it */
+  max-height: var(--available-height);
   width: max(var(--reference-width, 200px), 200px);
   max-width: calc(100vw - 16px);
   padding: 4px;
@@ -23,10 +25,25 @@
   outline: none;
 }
 
-.f-list.opts,
+.f-list:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+
 .f-list .opts {
+  min-height: 0;
   max-height: 296px;
   overflow-y: auto;
+}
+
+.f-list.opts {
+  max-height: min(296px, var(--available-height));
+  overflow-y: auto;
+}
+
+.f-list.opts > *,
+.f-list > .f-search {
+  flex: none;
 }
 
 .f-list .f-search {

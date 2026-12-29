@@ -13,6 +13,8 @@
 }
 
 .f-cal {
+  max-height: var(--available-height);
+  overflow-y: auto;
   padding: 8px;
   border: 1px solid var(--text);
   border-radius: var(--radius-m);

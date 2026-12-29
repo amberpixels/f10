@@ -191,6 +191,33 @@ describe("DateField", () => {
     expect(committed).toEqual(["2026-12-30", ""]);
   });
 
+  it("keeps a saved day that is before min when it is only passed", async () => {
+    const el = await field("2020-05-05");
+    el.focus();
+    el.blur();
+    await settled();
+    expect(el.value).toBe("2020-05-05");
+    expect(committed).toEqual([]);
+  });
+
+  it("moves the calendar by week and month", async () => {
+    await field();
+    q<HTMLButtonElement>('button[aria-label="Pick a day for Day"]').click();
+    await settled(120);
+    const at = () => document.activeElement!.getAttribute("data-value");
+    for (const [k, day] of [
+      ["Home", "2027-01-01"],
+      ["End", "2027-01-31"],
+      ["PageDown", "2027-02-28"],
+      ["PageUp", "2027-01-28"],
+      ["ArrowUp", "2027-01-21"],
+      ["ArrowLeft", "2027-01-20"],
+    ]) {
+      await press(k);
+      expect(at(), k).toBe(day);
+    }
+  });
+
   it("does not take the emptied field until it is left", async () => {
     const el = await field();
     await type(el, "");

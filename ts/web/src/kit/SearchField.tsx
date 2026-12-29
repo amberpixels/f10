@@ -1,6 +1,6 @@
 import * as combobox from "@zag-js/combobox";
 import { normalizeProps, useMachine } from "@zag-js/preact";
-import { useId, useMemo, useState } from "preact/hooks";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import "./field.css";
 import { Icon } from "./Icon";
@@ -73,11 +73,10 @@ function Find(props: FindProps) {
     name: props.name,
     disabled: props.disabled,
     placeholder: props.placeholder ?? props.label,
-    // the first match is marked as one types, a pick empties the field, and other text may stay in it
-    inputBehavior: "autohighlight",
+    openOnClick: true,
+    // a pick empties the field, and other text may stay in it
     selectionBehavior: "clear",
     allowCustomValue: true,
-    openOnClick: true,
     value: [],
     positioning: { strategy: "fixed", placement: "bottom-start", gutter: 4 },
     onInputValueChange: ({ inputValue }) => {
@@ -90,6 +89,16 @@ function Find(props: FindProps) {
     },
   });
   const api = combobox.connect(service, normalizeProps);
+
+  // Zag's own autohighlight marks nothing when the text leaves the matches as they were, or after a click
+  const typed = useRef("");
+  useLayoutEffect(() => {
+    const kept = typed.current === text && shown.some((s) => s.id === api.highlightedValue);
+    if (!api.open || !text.trim() || kept) return;
+    typed.current = text;
+    if (shown[0]) api.setHighlightValue(shown[0].id);
+  }, [text, key, api.open]);
+
   return (
     <div {...api.getRootProps()} class="f-search">
       <div {...api.getControlProps()} class="in">

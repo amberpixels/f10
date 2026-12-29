@@ -125,6 +125,11 @@ describe("Select", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("ties its hint to its key", () => {
+    mount(<Select label="Flow" options={["a"]} value="a" hint="How far it goes" onChange={() => {}} />);
+    expect(document.getElementById(key().getAttribute("aria-describedby")!)!.textContent).toBe("How far it goes");
+  });
+
   const nine = ["Athens", "Berlin", "Cairo", "Dublin", "Kyiv", "Lisbon", "New York", "New Delhi", "Oslo"];
 
   it("has a Find field past eight options alone", () => {
@@ -148,6 +153,7 @@ describe("Select", () => {
     expect(marked()).toBe("Cairo");
     await type(find, "new");
     expect(marked()).toBe("New York");
+    expect(document.getElementById(find.getAttribute("aria-controls")!)!.getAttribute("role")).toBe("listbox");
     expect(document.getElementById(find.getAttribute("aria-activedescendant")!)!.textContent).toBe("New York");
     for (const k of [" ", "Home", "End"]) expect(await press(k)).toBe(false);
     expect(open()).toBe(true);
@@ -190,6 +196,28 @@ describe("SearchField with suggestions", () => {
     await type(el, "221");
     await press("Enter");
     expect(onPick).toHaveBeenCalledTimes(2);
+  });
+
+  it("marks the first match after a click opened the list too", async () => {
+    const onPick = vi.fn();
+    mount(<SearchField label="Add a task" suggestions={tasks} onPick={onPick} />);
+    await settled();
+    const el = q<HTMLInputElement>("input");
+    el.focus();
+    el.click();
+    await settled();
+    expect(el.getAttribute("aria-expanded")).toBe("true");
+    await type(el, "fare");
+    expect(marked()).toContain("HB-175");
+    await press("Enter");
+    expect(onPick.mock.calls).toEqual([[tasks[1]]]);
+    // text that every suggestion holds, which leaves the list as it was
+    el.click();
+    await settled();
+    await type(el, "hb");
+    expect(marked()).toContain("HB-221");
+    await press("ArrowDown");
+    expect(marked()).toContain("HB-175");
   });
 
   it("closes on Escape and keeps the text", async () => {

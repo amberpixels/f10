@@ -60,6 +60,8 @@ export function DateField(props: {
 
   const settle = (el: HTMLInputElement) => {
     const text = el.value.trim();
+    // left as it was: a saved day that has fallen behind min stays
+    if (text === value) return setDraft(undefined);
     const typed = parse(text);
     const next = !text ? "" : !typed ? value : min && typed.compare(min) < 0 ? min.toString() : typed.toString();
     // at once, for a form that reads the input as it is sent

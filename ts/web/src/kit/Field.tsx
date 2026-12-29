@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX, TargetedEvent } from "preact";
-import { useId, useState } from "preact/hooks";
+import { useId, useRef, useState } from "preact/hooks";
 
 import "./field.css";
 
@@ -45,20 +45,43 @@ export function Field(props: FieldProps) {
   const [draft, setDraft] = useState<string>();
   const drafting = value !== undefined && !onInput;
   const note = error || hint;
+  // the text as the field was entered, and whether anyone typed since
+  const entered = useRef("");
+  const typed = useRef(false);
+
+  // Not the change event: a time input sends one for each part typed.
+  const commit = (el: Box) => {
+    const from = drafting ? value : entered.current;
+    // half a time is no value, and leaving brings the last one back
+    if (!typed.current || el.value === from || el.validity?.badInput) return;
+    typed.current = false;
+    entered.current = el.value;
+    onCommit?.(el.value);
+  };
   const box = {
     ...native,
     id,
-    value: (drafting ? draft : undefined) ?? value,
+    // no value key without a value: beside defaultValue, preact/compat takes it for a controlled field
+    ...(value !== undefined && { value: (drafting ? draft : undefined) ?? value }),
     "aria-label": hideLabel ? label : undefined,
     "aria-invalid": error ? ("true" as const) : undefined,
     "aria-describedby": note ? `${id}-note` : undefined,
     onInput: (e: TargetedEvent<Box>) => {
+      typed.current = true;
       if (drafting) setDraft(e.currentTarget.value);
       onInput?.(e.currentTarget.value);
     },
-    // preact/compat, which the Zag controls load, turns onChange into input. The capture form it leaves alone.
-    onChangeCapture: (e: TargetedEvent<Box>) => onCommit?.(e.currentTarget.value),
-    onBlur: () => setDraft(undefined),
+    onFocus: (e: TargetedEvent<Box>) => {
+      entered.current = e.currentTarget.value;
+      typed.current = false;
+    },
+    onKeyDown: (e: TargetedEvent<Box, KeyboardEvent>) => {
+      if (e.key === "Enter" && !multiline && !e.isComposing) commit(e.currentTarget);
+    },
+    onBlur: (e: TargetedEvent<Box>) => {
+      commit(e.currentTarget);
+      setDraft(undefined);
+    },
   };
   return (
     <div class={`f-field${error ? " bad" : ""}${mono ? " mono" : ""}`}>

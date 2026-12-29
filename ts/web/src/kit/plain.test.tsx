@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Button, Checkbox, Field, Fold, Icon, OptionGroup, SearchField, Segmented } from ".";
 import { iconNames } from "./Icon";
-import { leave, mount, q, settled, type, unmountAll } from "./testing";
+import { leave, mount, press, q, settled, type, unmountAll } from "./testing";
 
 afterEach(unmountAll);
 
@@ -26,7 +26,9 @@ describe("Button", () => {
     idle.click();
     busy.click();
     expect(onClick).toHaveBeenCalledTimes(1);
-    expect(busy.disabled).toBe(true);
+    // it keeps the keyboard's focus
+    expect(busy.disabled).toBe(false);
+    expect(busy.getAttribute("aria-disabled")).toBe("true");
     expect(busy.getAttribute("aria-busy")).toBe("true");
     expect(busy.textContent).toBe("Sending");
     expect(q(".f-spin", busy)).not.toBeNull();
@@ -95,6 +97,47 @@ describe("Field", () => {
     expect(onCommit.mock.calls).toEqual([["a risk"]]);
     // a save that was refused leaves the caller's value, and the field shows it
     expect(el.value).toBe("saved");
+  });
+
+  it("keeps what is typed over a defaultValue when the page draws again", async () => {
+    let again = () => {};
+    const Page = () => {
+      const [n, set] = useState(0);
+      again = () => set(n + 1);
+      return <Field label={`Note ${n}`} defaultValue="start" />;
+    };
+    const root = mount(<Page />);
+    const el = q<HTMLInputElement>("input", root);
+    expect(el.value).toBe("start");
+    await type(el, "mine");
+    again();
+    await settled();
+    expect(root.textContent).toContain("Note 1");
+    expect(el.value).toBe("mine");
+  });
+
+  it("commits a time once, whatever change events its parts send, and Enter commits too", async () => {
+    const onCommit = vi.fn();
+    const root = mount(<Field label="By" type="time" value="04:00" onCommit={onCommit} />);
+    const el = q<HTMLInputElement>("input", root);
+    el.focus();
+    for (const t of ["01:00", "12:00", "12:03", "12:30"]) {
+      el.value = t;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    expect(onCommit).not.toHaveBeenCalled();
+    await leave(el);
+    expect(onCommit.mock.calls).toEqual([["12:30"]]);
+    await type(el, "05:15");
+    await press("Enter");
+    expect(onCommit.mock.calls).toEqual([["12:30"], ["05:15"]]);
+    // passing through commits nothing
+    onCommit.mockClear();
+    await leave(el);
+    el.focus();
+    await leave(el);
+    expect(onCommit).not.toHaveBeenCalled();
   });
 
   it("reports each keystroke to a caller that follows them", async () => {

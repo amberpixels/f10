@@ -20,14 +20,20 @@ export interface ButtonProps extends Rest {
   children?: ComponentChildren;
 }
 
-export function Button({ kind, size, icon, busy, busyLabel, disabled, children, ...rest }: ButtonProps) {
+/** hold stops a busy button's click, and the submit it would send. */
+const hold = (e: MouseEvent) => {
+  e.preventDefault();
+  e.stopPropagation();
+};
+
+export function Button({ kind, size, icon, busy, busyLabel, children, ...rest }: ButtonProps) {
   return (
     <button
       type="button"
       {...rest}
       class={cx("f-btn", kind, size)}
-      disabled={disabled || busy}
-      aria-busy={busy ? "true" : undefined}
+      // not disabled, which would drop the keyboard's focus to the page
+      {...(busy && { "aria-disabled": "true" as const, "aria-busy": "true" as const, onClick: hold })}
     >
       {busy ? <Icon name="run" class="f-spin" /> : icon && <Icon name={icon} />}
       {(busy && busyLabel) || children}

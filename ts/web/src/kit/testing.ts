@@ -39,9 +39,9 @@ export async function type(el: HTMLInputElement | HTMLTextAreaElement, text: str
   await settled();
 }
 
-/** leave is the focus going elsewhere: change comes only where the text did. */
-export async function leave(el: HTMLInputElement | HTMLTextAreaElement, changed = true) {
-  if (changed) el.dispatchEvent(new Event("change", { bubbles: true }));
+/** leave is the focus going elsewhere, after the change event of what was typed. */
+export async function leave(el: HTMLInputElement | HTMLTextAreaElement) {
+  el.dispatchEvent(new Event("change", { bubbles: true }));
   el.blur();
   await settled();
 }
