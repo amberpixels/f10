@@ -108,6 +108,43 @@ func TestResolveFieldsDropsAndRepeats(t *testing.T) {
 	}
 }
 
+// A multi select's option whose name holds a comma is matched whole before
+// the value is split.
+func TestResolveFieldsOptionWithComma(t *testing.T) {
+	t.Parallel()
+
+	fields := []forge.IssueField{{
+		ID: "F_crew", Name: "Crew", Type: forge.FieldMultiSelect,
+		Options: []forge.IssueFieldOption{{ID: "O_day", Name: "Day"}, {ID: "O_both", Name: "Day, weekends"}},
+	}}
+
+	for value, want := range map[string]string{"Day, weekends": "O_both", "day": "O_day"} {
+		got, err := hostops.ResolveFields([]string{"Crew=" + value}, fields, false)
+		if err != nil || len(got.Writes) != 1 || strings.Join(got.Writes[0].Options, "|") != want {
+			t.Errorf("%s: %+v, %v; want %s", value, got, err, want)
+		}
+	}
+}
+
+// A field write that fails after the status landed says so, with the
+// fields named.
+func TestHostUpdateFailedFieldWriteSaysWhatLanded(t *testing.T) {
+	f := testkit.NewFakes(t)
+	f.Script(testkit.GhFields, testkit.IssueFields)
+	f.Script("gh issue close 7", "")
+
+	write := forge.IssueFieldWrite{FieldID: "F_area", Option: "O_yard"}
+	f.ScriptIssueFields("7", write)
+	f.Fail(testkit.SetIssueFieldsCall("7", write), shell.Result{Code: 1, Stderr: "HTTP 403"})
+
+	err := hostops.NewHost("gh", "").Update(t.Context(), &bytes.Buffer{}, "7",
+		hostops.Props{Status: "closed", Set: []string{"Area=Yard"}}, nil)
+	if err == nil || !f.Called("gh issue close 7") ||
+		!strings.Contains(err.Error(), "the other properties were written, the fields Area were not: gh: HTTP 403") {
+		t.Errorf("update = %v, calls %q", err, f.Calls)
+	}
+}
+
 // --set alone writes the fields and neither reads nor renames the issue.
 func TestHostUpdateSetAlone(t *testing.T) {
 	f := testkit.NewFakes(t)

@@ -118,6 +118,13 @@ func fieldWrite(f forge.IssueField, kv, value string) (forge.IssueFieldWrite, er
 
 		w.Option = id
 	case forge.FieldMultiSelect:
+		// an option's own name may hold a comma, so the whole value is tried first
+		if id, err := optionID(f, kv, value); err == nil {
+			w.Options = []string{id}
+
+			break
+		}
+
 		for name := range strings.SplitSeq(value, ",") {
 			id, err := optionID(f, kv, strings.TrimSpace(name))
 			if err != nil {
@@ -175,6 +182,16 @@ func (h Host) WarnFieldDrops(w io.Writer, f FieldWrites, still string) {
 	for _, kv := range f.Unclearable {
 		ui.Warnf(w, "a new task has no value to clear, so --set %s was dropped; %s", kv, still)
 	}
+}
+
+// setFields writes the fields last, so a failure says the rest landed.
+func (h Host) setFields(ctx context.Context, number string, fields FieldWrites) error {
+	if err := h.SetIssueFields(ctx, number, fields.Writes); err != nil {
+		return fmt.Errorf("the other properties were written, the fields %s were not: %w",
+			strings.Join(fields.Keys, ", "), err)
+	}
+
+	return nil
 }
 
 // fieldsLine is the issue's fields as one line of a task's doc. It opens

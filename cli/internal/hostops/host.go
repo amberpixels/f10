@@ -94,6 +94,9 @@ func (h Host) IssueDoc(
 
 	iss, err := h.IssueWithComments(ctx, number)
 	if err != nil {
+		// the fields read ends before its caller does
+		<-fields
+
 		return "", forge.Issue{}, err
 	}
 
@@ -403,7 +406,7 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 			return err
 		}
 
-		return h.SetIssueFields(ctx, number, fields.Writes)
+		return h.setFields(ctx, number, fields)
 	}
 
 	iss, err := h.Issue(ctx, number)
@@ -441,7 +444,7 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 		return err
 	}
 
-	return h.SetIssueFields(ctx, number, fields.Writes)
+	return h.setFields(ctx, number, fields)
 }
 
 // statusCache holds each repository's issue statuses for statusTTL, since
