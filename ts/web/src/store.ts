@@ -12,10 +12,10 @@ import { mainOf, projectLabel, projectOf, sameProject, startOfToday } from "./fo
 import { debounced, runLive, type LiveState } from "./live";
 import { notifyAsk } from "./notify";
 import { href, projectIn, route } from "./router";
-import { caller, can, forgetToken, token } from "./session";
+import { caller, can, dropToken, token } from "./session";
 import { leave } from "./unsent";
 
-export const api: Clients = clients(() => token.value, forgetToken);
+export const api: Clients = clients(() => token.value, dropToken);
 
 export const runs = signal<RunStatus[] | null>(null);
 export const runsError = signal("");
@@ -390,7 +390,7 @@ export function start(): () => void {
         onState: (s) => {
           live.value = s;
         },
-        onRefused: forgetToken,
+        onRefused: dropToken,
         onReconnect: reload,
       },
       ctl.signal,

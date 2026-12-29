@@ -1,0 +1,115 @@
+.f-doc {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--text);
+  font: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+pre.f-doc {
+  font: var(--text-log);
+  white-space: pre-wrap;
+}
+
+/* under the page's own title, whatever level the document starts at */
+.f-doc :is(h1, h2) {
+  margin: 28px 0 8px;
+  font: var(--text-title-section);
+}
+
+.f-doc :is(h3, h4, h5, h6) {
+  margin: 20px 0 6px;
+  color: var(--text);
+  font: var(--text-row-title);
+}
+
+.f-doc > :first-child {
+  margin-top: 0;
+}
+
+.f-doc :is(p, ul, ol, blockquote, pre, table) {
+  margin: 0 0 14px;
+}
+
+.f-doc :is(ul, ol) {
+  padding-left: 24px;
+}
+
+.f-doc li > :is(ul, ol) {
+  margin-bottom: 0;
+}
+
+.f-doc blockquote {
+  padding-left: 14px;
+  border-left: 3px solid var(--line-strong);
+  color: var(--muted);
+}
+
+.f-doc code {
+  font-family: var(--font-mono);
+}
+
+/* a wide table or a long line of code scrolls by itself, and the page stays put */
+.f-doc pre {
+  padding: var(--space-3);
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  overflow-wrap: normal;
+}
+
+.f-doc table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  overflow-wrap: normal;
+}
+
+.f-doc :is(td, th) {
+  padding: 6px var(--space-3);
+  text-align: left;
+  vertical-align: top;
+}
+
+.f-doc th {
+  background: var(--raised);
+  font: var(--text-caption);
+  font-weight: 600;
+}
+
+.f-doc tr:nth-child(even) td {
+  background: var(--stripe);
+}
+
+.f-doc hr {
+  margin: 20px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.f-doc-page,
+.f-doc-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.f-doc-head {
+  gap: var(--space-2);
+}
+
+.f-doc-page > .ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  font: var(--text-small);
+}
+
+.f-doc-page > img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-m);
+}

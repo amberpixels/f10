@@ -1,0 +1,140 @@
+.f-pickpage,
+.f-standup,
+.f-offers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.f-pickpage > header > h1 {
+  font: var(--text-title-page);
+}
+
+.f-pickpage > header > p {
+  margin: 0;
+}
+
+.f-standup h2 {
+  font: var(--text-title-section);
+}
+
+/* the step takes the focus as it opens, which is no control to ring */
+.f-standup h2:focus {
+  outline: none;
+}
+
+.f-offers {
+  gap: var(--space-4);
+}
+
+.f-offers .project {
+  margin: 0;
+  color: var(--text);
+  font: var(--text-row-title);
+}
+
+.f-offers .head {
+  margin: 0;
+  padding: 6px var(--space-3);
+  background: var(--raised);
+  color: var(--text);
+  font: var(--text-caption);
+  font-weight: 700;
+}
+
+.f-offers ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-offer {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px 14px;
+  padding: var(--space-2) var(--space-3);
+}
+
+.f-offer:nth-child(even) {
+  background: var(--stripe);
+}
+
+.f-offer > .f-check {
+  padding: 0;
+}
+
+.f-offer > .f-task {
+  flex: 1 1 0;
+}
+
+.f-report {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.f-report > .preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.f-report > .preview > h3 {
+  margin: 0;
+  color: var(--text);
+  font: var(--text-small);
+  font-weight: 600;
+}
+
+.f-standup .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.f-standup .days {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.f-standup .kept {
+  margin: var(--space-2) 0 0;
+}
+
+@media (max-width: 600px) {
+  .f-report {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .f-offer {
+    flex-wrap: wrap;
+    padding: 10px;
+  }
+
+  /* its own padding gives a finger room, so the box still lines up with the title */
+  .f-offer > .f-check {
+    margin: -10px -12px -10px 0;
+    padding: 10px 0;
+  }
+
+  /* the request goes under the title, not beside it */
+  .f-offer > .f-check + .f-task {
+    flex-basis: calc(100% - 46px);
+  }
+
+  .f-offer > .f-task {
+    flex-basis: 100%;
+  }
+
+  .f-offer > .f-ext {
+    margin-left: 76px;
+  }
+
+  .f-offer > .f-check ~ .f-ext {
+    margin-left: 122px;
+  }
+}
