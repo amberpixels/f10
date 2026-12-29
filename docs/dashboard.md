@@ -334,7 +334,7 @@ The open log is in the page's address, so Back closes it on a phone and a link t
 A server started outside has its address, its pid and its folder, and no log and no action.
 A coding agent listens on a port too, and is left out. It is told by the program it runs, and a server that an agent started is listed.
 A server and its workers on one port are one line.
-A task's own page shows its servers with the same actions, and each Log there opens this page. A card of Today links to each server that is up.
+A task's own page shows its servers with the same actions, and each Log there opens this page. A card of Today links to each server that is ready, names one that is still starting, and marks one started outside f10.
 
 The page reads the list when a service changes state, and every five seconds while it is visible, which is how a server started outside appears.
 An address uses the host the page was loaded from, so on another device it names this machine. A server that listens on loopback alone does not answer there.
