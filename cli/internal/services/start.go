@@ -64,12 +64,25 @@ type TakenError struct {
 	Port    int
 	// Holder is what listens there, nil when it could not be read.
 	Holder *Listener
-	// Task is the task whose worktree the holder runs in, "" for none.
+	// Given is the service the port is already given to, when it does not
+	// listen there yet. Holder is nil then.
+	Given string
+	// Task is the task whose worktree the holder runs in, or the one Given
+	// runs for, "" for none.
 	Task string
 }
 
 func (e *TakenError) Error() string {
 	msg := fmt.Sprintf("%s: port %d is taken", e.Service, e.Port)
+
+	if e.Given != "" {
+		msg += " by the service " + e.Given
+		if e.Task != "" {
+			msg += " of " + e.Task
+		}
+
+		return msg + ", which has not opened it yet"
+	}
 
 	h := e.Holder
 	if h == nil {
@@ -293,7 +306,8 @@ func (s Supervisor) Restart(ctx context.Context, run Run, req StartRequest) (Run
 }
 
 // settlePort is the port the run takes: the one asked for, the declared
-// one, or a free one. A port something answers on is refused.
+// one, or a free one. A port something answers on is refused, and so is one
+// given to a run that is up and does not listen yet.
 func (s Supervisor) settlePort(ctx context.Context, req StartRequest) (int, error) {
 	port := req.Port
 
@@ -320,6 +334,17 @@ func (s Supervisor) settlePort(ctx context.Context, req StartRequest) (int, erro
 		}
 
 		return 0, e
+	}
+
+	runs, err := s.Reg.List()
+	if err != nil {
+		return 0, err
+	}
+
+	for _, r := range runs {
+		if r.Port == port && r.Up() {
+			return 0, &TakenError{Service: req.Service.Name, Port: port, Given: r.Service, Task: r.Task}
+		}
 	}
 
 	return port, nil

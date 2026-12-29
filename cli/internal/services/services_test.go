@@ -239,6 +239,30 @@ func TestTwoTasksRunSideBySideAndATakenPortNamesItsHolder(t *testing.T) {
 	}
 }
 
+// A server takes a moment to open its port, and until then nothing listens
+// on it. The port is taken all the same.
+func TestAPortGivenToARunThatDoesNotListenYetIsTaken(t *testing.T) {
+	sup, checkout := harness(t)
+
+	port, err := freePort(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	slow := facts.Service{Name: "web", Command: "exec sleep 60", PortKind: facts.PortFixed, Port: port}
+	start(t, sup, StartRequest{Service: slow, Task: "FT-1", Checkout: checkout})
+
+	next := slow
+	next.Name = "api"
+
+	_, _, err = sup.Start(t.Context(), StartRequest{Service: next, Task: "FT-1", Checkout: checkout})
+
+	want := fmt.Sprintf("api: port %d is taken by the service web of FT-1, which has not opened it yet", port)
+	if err == nil || err.Error() != want {
+		t.Errorf("err = %v; want %q", err, want)
+	}
+}
+
 // A listener nothing declared is taken too, and named without a task.
 func TestATakenPortWithNoReadableHolder(t *testing.T) {
 	sup, checkout := harness(t)
