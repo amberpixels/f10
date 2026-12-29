@@ -22,7 +22,7 @@ export function MergeRail(props: { day: Day; project: string; items?: Item[] }) 
   const { stops, brief } = stopsOf(items);
   const share = (stop: Item[]) => (stop.length === 1 ? SHARE[stop[0].size] : brief ? SHARED_STOP_BRIEF : SHARED_STOP);
   return (
-    <ol class={brief ? "f-line brief" : "f-line"} aria-label="Merge order">
+    <ol class="f-line" aria-label="Merge order">
       {done > 0 && (
         <li style={`--w:${MERGED_STOP}`}>
           <span class="rl">
@@ -45,7 +45,7 @@ export function MergeRail(props: { day: Day; project: string; items?: Item[] }) 
           {/* the key's own name says all of this */}
           <span class="lbs" aria-hidden="true">
             {stop.map((x) => (
-              <span key={x.id} class={stop.length > 1 ? "lb one" : x.size === "S" ? "lb small" : "lb"}>
+              <span key={x.id} class={stop.length > 1 ? "lb one" : "lb"}>
                 <i>{x.id}</i>
                 {!brief && x.size !== "S" && <b class="full">{titleOf(x, project)}</b>}
                 <b class="short">{shortOf(x, project)}</b>
