@@ -88,6 +88,8 @@ func endDrives(t *testing.T, s *Server, stopped <-chan struct{}) {
 	t.Helper()
 
 	t.Cleanup(func() {
+		var killed []int
+
 		s.mu.Lock()
 		for _, c := range s.runs {
 			_ = c.cmd.Process.Kill()
@@ -95,7 +97,8 @@ func endDrives(t *testing.T, s *Server, stopped <-chan struct{}) {
 
 		for _, w := range s.watches {
 			if w.cmd != nil {
-				_ = syscall.Kill(-w.cmd.Process.Pid, syscall.SIGKILL) // a pass leads its own group
+				killed = append(killed, w.cmd.Process.Pid) // a pass leads its own group
+				_ = syscall.Kill(-w.cmd.Process.Pid, syscall.SIGKILL)
 			}
 		}
 		s.mu.Unlock()
@@ -105,6 +108,8 @@ func endDrives(t *testing.T, s *Server, stopped <-chan struct{}) {
 		case <-time.After(30 * time.Second): // far past a drain on a busy machine
 			t.Error("the daemon was still serving 30s after the test ended and its drives were killed")
 		}
+
+		endGroups(killed, 5*time.Second)
 
 		for _, pgid := range survivingGroups(passGroupsPath(s.Dir), 5*time.Second) {
 			t.Errorf("a process of watch pass group %d outlived the test", pgid)
@@ -132,6 +137,21 @@ func recordPasses(s *Server) {
 
 		// exec keeps the pid, so the recorded one is the real pass's
 		return "/bin/sh", append([]string{"-c", `echo $$ >> "$0"; exec "$@"`, file, name}, args...)
+	}
+}
+
+// endGroups kills each group until it is empty or wait has passed. One kill
+// is not enough: a child the pass was forking when the signal arrived can
+// come up after it, still in the group.
+func endGroups(pgids []int, wait time.Duration) {
+	for deadline := time.Now().Add(wait); ; time.Sleep(10 * time.Millisecond) {
+		pgids = slices.DeleteFunc(pgids, func(pgid int) bool {
+			return errors.Is(syscall.Kill(-pgid, syscall.SIGKILL), syscall.ESRCH)
+		})
+
+		if len(pgids) == 0 || time.Now().After(deadline) {
+			return
+		}
 	}
 }
 
