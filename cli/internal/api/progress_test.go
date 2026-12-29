@@ -168,6 +168,19 @@ func TestDayReopensATaskItsFollowUpContinues(t *testing.T) {
 		t.Errorf("a declared part one: %v", declared)
 	}
 
+	// part two is being built with no request yet: the Day says so too
+	building := held
+	building.Progress = &lookaround.Progress{
+		Step: lookaround.StepBuilt, Mover: lookaround.MoverAgent, Move: "at implement",
+		Part: 2, Parts: []lookaround.Part{{Number: 11}},
+	}
+	src.saved = func() (lookaround.Board, bool) { return lookaround.Board{Rows: []lookaround.Row{building}}, true }
+
+	if p := mustDay(t, s, src, "2026-12-28").GetTasks()[0].GetProgress(); p.GetStep() != lookaround.StepBuilt ||
+		p.GetPart() != 2 {
+		t.Errorf("a later part in flight with no request: %v", p)
+	}
+
 	// a follow-up opens: the task is planned again, on the new request
 	follow := dayRow("FT-1", "First", 14)
 	follow.Progress = &lookaround.Progress{

@@ -7,6 +7,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/seriesend"
 )
 
 // A LandedHead reads the request that decides branch (forge.Deciding): the
@@ -41,7 +42,7 @@ func MergedRequestVia(h forge.Host, prefix string) MergedRequest {
 
 		for _, p := range found[id] {
 			if p.Status == forge.Merged && p.MergedAt.After(end.At) {
-				end = archive.SeriesEnd{PR: p.Number, Head: p.HeadSHA, At: p.MergedAt}
+				end = archive.SeriesEnd{PR: p.Number, Head: p.HeadSHA, At: p.MergedAt, Outcome: seriesend.Merged}
 			}
 		}
 

@@ -199,22 +199,11 @@ func readRoot(root storage.Root, l *Local) []string {
 		l.Archived[name] = true
 	}
 
-	// a finished task has no live rounds, so its series are found by name
-	for _, e := range dirEntries(storage.ArchiveOf(root.Reviews(""))) {
-		at := strings.LastIndex(e.Name(), ".")
-		if !e.IsDir() || at <= 0 {
-			continue
-		}
-
-		id := e.Name()[:at]
-		if _, seen := l.Series[id]; seen {
-			continue
-		}
-
-		l.Series[id] = []SeriesPart{}
-
-		for _, dir := range seriesend.ClosedPRs(root.Reviews(id)) {
-			if end := seriesend.Read(dir); end.PR > 0 {
+	// a finished task has no live rounds, so its series come from the
+	// archive, listed once. A PR closed unmerged was replaced, and is no part
+	for id, ends := range seriesend.All(root.Reviews("")) {
+		for _, end := range ends {
+			if end.PR > 0 && end.Outcome != seriesend.Closed {
 				l.Series[id] = append(l.Series[id], SeriesPart{PR: end.PR, At: end.At, Part: end.Part, Left: end.Left})
 			}
 		}
@@ -251,7 +240,11 @@ func readRoot(root storage.Root, l *Local) []string {
 		}
 
 		fd.Open = f.Tally().Open
-		fd.Reviewed, _, _ = strings.Cut(strings.TrimSpace(f.Reviewed), " ")
+		// a dirty round read the uncommitted tree, which its snapshot keeps
+		var mark string
+
+		fd.Reviewed, mark, _ = strings.Cut(strings.TrimSpace(f.Reviewed), " ")
+		fd.Dirty, fd.Snapshot = strings.Contains(mark, "dirty"), strings.TrimSpace(f.Snapshot)
 
 		if info, err := os.Stat(path); err == nil {
 			fd.At = info.ModTime()
@@ -374,31 +367,68 @@ func compareReviews(ctx context.Context, main, prefix string, l *Local) {
 			continue
 		}
 
+		// a branch rebased since the review no longer holds the reviewed
+		// commit, and counting from it would count the whole branch
+		if in, err := gitx.IsAncestor(ctx, main, fd.Reviewed, name); err != nil || !in {
+			continue
+		}
+
+		// the commit that carries a dirty round's tree is the reviewed work
+		// itself: new work starts after it, and with no snapshot to find it
+		// by the round stays uncompared
+		reviewedTree := ""
+
+		if fd.Dirty {
+			if fd.Snapshot == "" {
+				continue
+			}
+
+			tree, err := gitx.Exec(ctx, main, "rev-parse", "--verify", "--quiet", fd.Snapshot+"^{tree}")
+			if err != nil || strings.TrimSpace(tree) == "" {
+				continue
+			}
+
+			reviewedTree = strings.TrimSpace(tree)
+		}
+
 		// first parents only: a merge of the base brings the base's own commits
 		log, err := gitx.Exec(ctx, main, "log", "--no-show-signature", "--first-parent",
-			"--format=%H%x09%P%x09%(trailers:key=Step,valueonly,separator=%x2C)", fd.Reviewed+".."+name)
+			"--format=%H%x09%P%x09%T%x09%(trailers:key=Step,valueonly,separator=%x2C)", fd.Reviewed+".."+name)
 		if err != nil {
 			continue
 		}
 
-		fd.Compared, fd.Behind = true, 0
+		behind, found := 0, reviewedTree == ""
 
+		// newest first, so the count stops at the commit holding the reviewed tree
 		for line := range strings.SplitSeq(log, "\n") {
 			fields := strings.Split(line, "\t")
-			if len(fields) < 3 || fields[0] == "" {
+			if len(fields) < 4 || fields[0] == "" {
 				continue
+			}
+
+			if reviewedTree != "" && fields[2] == reviewedTree {
+				found = true
+
+				break
 			}
 
 			if len(strings.Fields(fields[1])) > 1 {
 				continue
 			}
 
-			step := flow.Parse(strings.TrimSpace(strings.Split(fields[2], ",")[0])).Step
+			step := flow.Parse(strings.TrimSpace(strings.Split(fields[3], ",")[0])).Step
 			if !slices.Contains(reviewKeeps, step) {
-				fd.Behind++
+				behind++
 			}
 		}
 
+		// the reviewed tree is in no commit yet, or was changed before it was committed
+		if !found {
+			continue
+		}
+
+		fd.Compared, fd.Behind = true, behind
 		l.Findings[id] = fd
 	}
 }

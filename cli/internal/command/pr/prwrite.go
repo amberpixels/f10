@@ -157,6 +157,12 @@ func runPREdit(ctx context.Context, cmd *cli.Command) error {
 
 	title = PullTitle(title, task, t.Effective.TitleTemplate)
 
+	// a body drafted again carries the closing keyword again: a request
+	// declared a part keeps its task open, so the keyword is turned here
+	if task != nil && t.HostCloses() {
+		body = prpart.Redraft(p, body, task.Head().Number)
+	}
+
 	body, err = StampedBody(p, title, body, cmd.Bool("over-edits"), cmd.Bool("patch"))
 	if err != nil {
 		return err

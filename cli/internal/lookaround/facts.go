@@ -151,6 +151,10 @@ type Findings struct {
 	Reviewed string
 	Compared bool
 	Behind   int
+	// Dirty says the round read uncommitted work, and Snapshot is the commit
+	// that keeps that tree, "" where the round kept none
+	Dirty    bool
+	Snapshot string
 }
 
 // A SeriesPart is one archived review series' end: the request it closed,

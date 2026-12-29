@@ -127,6 +127,62 @@ func TestCompareReviewsCountsNewWork(t *testing.T) {
 		t.Errorf("two commits of new work = %+v, want 2 behind", fd)
 	}
 
+	// a dirty round read uncommitted work: the commit that carries that tree
+	// is the reviewed work, and only what follows it is new
+	gitxtest.Run(t, dir, "checkout", "-q", "-b", "FT-2/slug", "main")
+	commit("two.txt", "started")
+
+	before := strings.TrimSpace(gitxtest.Run(t, dir, "rev-parse", "HEAD"))
+
+	commit("reviewed.txt", "the reviewed work\n\nStep: implement")
+
+	snapshot := strings.TrimSpace(gitxtest.Run(t, dir, "rev-parse", "HEAD"))
+	dirty := func(snap string) *Local {
+		return &Local{
+			Branches: map[string]Branch{"FT-2/slug": {}},
+			Findings: map[string]Findings{"FT-2": {Round: 1, Reviewed: before, Dirty: true, Snapshot: snap}},
+		}
+	}
+
+	got = dirty(snapshot)
+	compareReviews(t.Context(), dir, "FT", got)
+
+	if fd := got.Findings["FT-2"]; !fd.Compared || fd.Behind != 0 {
+		t.Errorf("a dirty round whose tree was committed = %+v, want compared with nothing behind", fd)
+	}
+
+	commit("after.txt", "more\n\nStep: implement")
+
+	got = dirty(snapshot)
+	compareReviews(t.Context(), dir, "FT", got)
+
+	if fd := got.Findings["FT-2"]; !fd.Compared || fd.Behind != 1 {
+		t.Errorf("one commit after a dirty round's work = %+v, want 1 behind", fd)
+	}
+
+	got = dirty("")
+	compareReviews(t.Context(), dir, "FT", got)
+
+	if fd := got.Findings["FT-2"]; fd.Compared {
+		t.Errorf("a dirty round with no snapshot read as compared: %+v", fd)
+	}
+
+	// a branch rebased since the review no longer holds the reviewed commit
+	gitxtest.Run(t, dir, "checkout", "-q", "main")
+	commit("main3.txt", "main moves again")
+	gitxtest.Run(t, dir, "checkout", "-q", "FT-2/slug")
+	gitxtest.Run(t, dir, "rebase", "-q", "main")
+
+	got = &Local{
+		Branches: map[string]Branch{"FT-2/slug": {}},
+		Findings: map[string]Findings{"FT-2": {Round: 1, Reviewed: snapshot}},
+	}
+	compareReviews(t.Context(), dir, "FT", got)
+
+	if fd := got.Findings["FT-2"]; fd.Compared {
+		t.Errorf("a rebased branch read as compared: %+v", fd)
+	}
+
 	// a sha this clone lacks leaves the round uncompared
 	got = l()
 	got.Findings["FT-1"] = Findings{Round: 1, Reviewed: "0123456789abcdef0123456789abcdef01234567"}
@@ -147,7 +203,8 @@ func TestReadRootReadsArchivedSeries(t *testing.T) {
 	for n, end := range []seriesend.End{
 		{PR: 10, Head: "a", Part: true, Left: "the CLI half"},
 		{Head: "b", Restart: true},
-		{PR: 12, Head: "c"},
+		{PR: 12, Head: "c", Outcome: seriesend.Merged},
+		{PR: 13, Head: "d", Outcome: seriesend.Closed},
 	} {
 		dir := filepath.Join(storage.ArchiveOf(root.Reviews("")), "FT-1."+strconv.Itoa(n+1))
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -167,6 +224,6 @@ func TestReadRootReadsArchivedSeries(t *testing.T) {
 
 	got := l.Series["FT-1"]
 	if len(got) != 2 || got[0].PR != 10 || !got[0].Part || got[0].Left != "the CLI half" || got[1].PR != 12 {
-		t.Errorf("series = %+v, want #10 declared and #12, the restart left out", got)
+		t.Errorf("series = %+v, want #10 declared and #12: the restart and the PR closed unmerged left out", got)
 	}
 }

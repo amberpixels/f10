@@ -26,6 +26,8 @@ type TaskFacts struct {
 	FinishedAt time.Time
 	// Series is the task's archived review series, oldest first
 	Series []SeriesPart
+	// Replaced are the task's requests the host lists as closed unmerged
+	Replaced []int
 	// Delivered: a batch or the watcher left this parent open with every subtask done
 	Delivered   bool
 	PR          *PR    // the request the stage reads: open, else the newest merged

@@ -145,6 +145,17 @@ describe("PartTick", () => {
 
     expect(send).toHaveBeenCalledWith({ project: P, task: "FT-2", undo: false, left: "the CLI half" });
     expect(done).toHaveBeenCalled();
+
+    // the card read again still says undeclared, and the tick stays
+    render(<PartTick card={card(false)} project={P} task="FT-2" done={done} />, root);
+    await new Promise((r) => setTimeout(r));
+    expect(root.querySelector<HTMLInputElement>("input[type=checkbox]")!.checked).toBe(true);
+    expect(root.querySelector("input[name=left]")).toBeNull();
+
+    // so a second click takes it back
+    root.querySelector<HTMLInputElement>("input[type=checkbox]")!.click();
+    await new Promise((r) => setTimeout(r));
+    expect(send).toHaveBeenLastCalledWith({ project: P, task: "FT-2", undo: true, left: "" });
   });
 
   it("takes a declaration back", async () => {

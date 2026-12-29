@@ -57,7 +57,9 @@
     "Archived": {},
     "Findings": {},
     "Verdicts": {},
-    "Finished": {},
+    "Finished": {
+      "FT-1": true
+    },
     "Workspaces": {},
     "Series": {
       "FT-1": [

@@ -30,7 +30,17 @@ type End struct {
 	// PR has left its window
 	Part bool
 	Left string
+	// Outcome is how the PR ended, Merged or Closed (unmerged): only a
+	// merged one is a part of its task. It is "" in a file older than the
+	// line, which is read as merged, as nearly every archived series was
+	Outcome string
 }
+
+// How a series' PR ended.
+const (
+	Merged = "merged"
+	Closed = "closed"
+)
 
 func (e End) Write(dir string) error {
 	at := e.At
@@ -46,6 +56,10 @@ func (e End) Write(dir string) error {
 	body := fmt.Sprintf("pr: %s\nhead: %s\nclosed: %s\n", pr, e.Head, at.UTC().Format(time.RFC3339))
 	if e.Restart {
 		body += "restart: yes\n"
+	}
+
+	if e.Outcome != "" {
+		body += "outcome: " + e.Outcome + "\n"
 	}
 
 	if e.Part {
@@ -100,6 +114,8 @@ func Read(dir string) End {
 			e.Part = value == "yes"
 		case "left":
 			e.Left = value
+		case "outcome":
+			e.Outcome = value
 		}
 	}
 
@@ -146,6 +162,50 @@ func ClosedPRs(dir string) []string {
 		path := filepath.Join(archived, Name(id, n))
 		if !Read(path).Restart {
 			out = append(out, path)
+		}
+	}
+
+	return out
+}
+
+// All is every task's archived series that ended a PR, oldest first, from
+// one listing of the archive beside dir's live rounds: a restart is left out.
+func All(reviews string) map[string][]End {
+	archived := storage.ArchiveOf(reviews)
+	entries, _ := os.ReadDir(archived)
+
+	type numbered struct {
+		n   int
+		end End
+	}
+
+	by := map[string][]numbered{}
+
+	for _, e := range entries {
+		at := strings.LastIndex(e.Name(), ".")
+		if !e.IsDir() || at <= 0 {
+			continue
+		}
+
+		id := e.Name()[:at]
+
+		n, ok := Number(e.Name(), id)
+		if !ok {
+			continue
+		}
+
+		if end := Read(filepath.Join(archived, e.Name())); !end.Restart {
+			by[id] = append(by[id], numbered{n, end})
+		}
+	}
+
+	out := map[string][]End{}
+
+	for id, list := range by {
+		slices.SortFunc(list, func(a, b numbered) int { return a.n - b.n })
+
+		for _, x := range list {
+			out[id] = append(out[id], x.end)
 		}
 	}
 

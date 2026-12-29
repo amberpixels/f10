@@ -20,6 +20,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/seriesend"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -274,6 +275,8 @@ type Sweeper struct {
 	Lines []string
 	login *string
 	prs   map[string]int // a removed branch's request, which closes its task's series
+	// ended is how each of those requests ended, merged or closed
+	ended map[string]string
 }
 
 // Request is the request that decides b: an open one when any is, else
@@ -364,6 +367,17 @@ func (j *Sweeper) sweep(ctx context.Context, b staleBranch) (time.Time, bool) {
 		}
 
 		j.prs[b.Name] = p.Number
+
+		if j.ended == nil {
+			j.ended = map[string]string{}
+		}
+
+		switch p.Status {
+		case forge.Merged:
+			j.ended[b.Name] = seriesend.Merged
+		case forge.Closed:
+			j.ended[b.Name] = seriesend.Closed
+		}
 
 		record()
 	}
@@ -556,7 +570,9 @@ func (j *Sweeper) archive(branches []staleBranch, removed map[string]time.Time) 
 		for _, id := range b.Ids {
 			if ok {
 				cleared[id] = laterOf(cleared[id], ended)
-				ends[id] = archive.SeriesEnd{PR: j.prs[b.Name], Head: cmp.Or(b.LocalSHA, b.originSHA)}
+				ends[id] = archive.SeriesEnd{
+					PR: j.prs[b.Name], Head: cmp.Or(b.LocalSHA, b.originSHA), Outcome: j.ended[b.Name],
+				}
 			} else {
 				left[id] = append(left[id], b.Name)
 			}
