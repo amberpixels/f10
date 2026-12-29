@@ -365,7 +365,7 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
    - A subtask takes its own properties, never the parent's by default, because the pieces of a split often differ in kind or owner.
    - A tracker with no place for a property drops it with a warning and still creates the task.
      The procedure sets a dropped property on the created task where the tracker's update takes it.
-     A milestone has no such update today on GitHub or GitLab issues or on local task files.
+     A milestone has no such update today on GitHub or GitLab issues.
      One that stays dropped is named in the report in one line, so the user knows the task was filed without it.
 4. A create failure that says the task may exist is never re-run.
    The user checks the tracker.

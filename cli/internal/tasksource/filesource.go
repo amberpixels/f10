@@ -19,6 +19,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/amberpixels/f10/cli/internal/archive"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flock"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
@@ -72,8 +73,8 @@ const CommentsHead = "## Comments"
 
 const (
 	filesOpen     = "open"
-	filesTracker  = "a local task file"
 	parentKey     = "Parent"
+	kindKey       = "Kind"
 	filesLockWait = 10 * time.Second
 	filesSlugMax  = 40
 	filesDigits   = 3 // a file name's number width when no file sets a wider one
@@ -190,11 +191,22 @@ func (s FilesSource) Read(_ context.Context, r ref.Ref) (string, ledger.TaskRef,
 		}
 	}
 
+	kind := hostops.KindShown(s.t.Effective.KindOf, f.labels())
+	if k := f.kind(); k != "" {
+		kind = "kind: " + k
+	}
+
+	var milestone string
+	if m := f.get("milestone"); m != "" {
+		milestone = "milestone: " + m
+	}
+
 	meta := slices.DeleteFunc(
 		[]string{
 			strings.ToUpper(f.status()),
 			strings.Join(f.labels(), ", "),
-			hostops.KindShown(s.t.Effective.KindOf, f.labels()),
+			kind,
+			milestone,
 			created,
 			f.url(),
 		},
@@ -226,7 +238,7 @@ func (s FilesSource) Info(_ context.Context, r ref.Ref) (TaskInfo, error) {
 		return TaskInfo{}, err
 	}
 
-	return TaskInfo{Body: f.text(), Closed: s.closed(f), Stated: true, Labels: f.labels()}, nil
+	return TaskInfo{Body: f.text(), Closed: s.closed(f), Stated: true, Labels: f.labels(), Kind: f.kind()}, nil
 }
 
 func (s FilesSource) URL(_ context.Context, r ref.Ref) (string, error) {
@@ -275,6 +287,7 @@ func (s FilesSource) Children(_ context.Context, r ref.Ref) ([]RawChild, error) 
 			Title:  f.title(),
 			State:  s.state(f),
 			Labels: f.labels(),
+			Kind:   f.kind(),
 			After:  hostops.AfterIn(f.fields()),
 			Body:   f.text(),
 			Stated: true,
@@ -322,23 +335,14 @@ func (s FilesSource) Comment(_ context.Context, _ io.Writer, r ref.Ref, body str
 	return f.url(), err
 }
 
-func (s FilesSource) Update(_ context.Context, warnTo io.Writer, r ref.Ref, p hostops.Props) error {
-	milestone := p.Milestone
-	p.Milestone = ""
-
-	if p.Empty() {
-		if milestone != "" {
-			hostops.WarnDropped(warnTo, filesTracker, "--milestone", milestone,
-				"the update set nothing else, so nothing was written")
-		}
-
+// Update writes a kind alone too: Props.Empty leaves the kind out, and here
+// it is a key of its own.
+func (s FilesSource) Update(_ context.Context, _ io.Writer, r ref.Ref, p hostops.Props) error {
+	if p.Empty() && p.Kind == "" {
 		return nil
 	}
 
 	_, err := s.edit(r, func(f *taskFile) error { return f.apply(p) })
-	if err == nil && milestone != "" {
-		hostops.WarnDropped(warnTo, filesTracker, "--milestone", milestone, "the task was still updated")
-	}
 
 	return err
 }
@@ -397,7 +401,7 @@ func (s FilesSource) SetBody(_ context.Context, r ref.Ref, was, body string) err
 
 // Create takes the next number under the lock. The file name pads it to the
 // widest existing name, at least three digits. The id is never padded.
-func (s FilesSource) Create(ctx context.Context, warnTo io.Writer, nt NewTask) (ref.Ref, string, error) {
+func (s FilesSource) Create(ctx context.Context, _ io.Writer, nt NewTask) (ref.Ref, string, error) {
 	title := hostops.TaskTitle(nt.Doc)
 	if title == "" {
 		return ref.Ref{}, "", errors.New("a task starts with `# <title>`; nothing was created")
@@ -473,10 +477,6 @@ func (s FilesSource) Create(ctx context.Context, warnTo io.Writer, nt NewTask) (
 	}
 
 	id := s.idOf(f.number)
-
-	if nt.Props.Milestone != "" {
-		hostops.WarnDropped(warnTo, filesTracker, "--milestone", nt.Props.Milestone, id+" was still created")
-	}
 
 	return ref.Ref{ID: id, Number: s.numberOf(f.number), Origin: ref.OriginExplicit}, "", nil
 }
@@ -735,6 +735,22 @@ func (f *taskFile) setLine(key, id string) {
 	f.body = head + tail
 }
 
+// dropKindLine drops the body's Kind: line. A line that stood as a paragraph
+// of its own takes one of its blank lines with it, so no gap is left.
+func (f *taskFile) dropKindLine() {
+	was := f.body
+	f.setLine(kindKey, "")
+
+	at := 0
+	for at < len(was) && at < len(f.body) && was[at] == f.body[at] {
+		at++
+	}
+
+	if at < len(was) && strings.HasSuffix(f.body[:at], "\n\n") && strings.HasPrefix(f.body[at:], "\n") {
+		f.body = f.body[:at] + f.body[at+1:]
+	}
+}
+
 // text is the body below the title line.
 func (f *taskFile) text() string {
 	_, rest, _ := strings.Cut(f.body, "\n")
@@ -752,6 +768,18 @@ func (f *taskFile) description() string {
 func (f *taskFile) get(key string) string {
 	if v := metaValue(f.meta, key); v != nil && v.Kind == yaml.ScalarNode {
 		return strings.TrimSpace(v.Value)
+	}
+
+	return ""
+}
+
+// kind is the kind the file itself states: the frontmatter's key first, then
+// a Kind: line above the comments. A word outside the four kinds states none.
+func (f *taskFile) kind() string {
+	for _, v := range []string{f.get("kind"), hostops.KeyIn(f.fields(), kindKey)} {
+		if k := strings.ToLower(v); slices.Contains(facts.TaskKinds, k) {
+			return k
+		}
 	}
 
 	return ""
@@ -825,7 +853,8 @@ func (f *taskFile) set(key string, value *yaml.Node) {
 }
 
 // apply writes p into the frontmatter: labels add to the list, --set k=v
-// writes key k.
+// writes key k. A kind it writes there drops the body's Kind: line, so the
+// file never states two.
 func (f *taskFile) apply(p hostops.Props) error {
 	sets := make([][2]string, 0, len(p.Set))
 
@@ -835,7 +864,22 @@ func (f *taskFile) apply(p hostops.Props) error {
 			return fmt.Errorf("--set %q: want key=value; nothing was written", kv)
 		}
 
-		sets = append(sets, [2]string{k, strings.TrimSpace(v)})
+		v = strings.TrimSpace(v)
+
+		// the kind key takes what --kind takes, so no file states a kind nothing reads
+		if k == "kind" && v != "" {
+			v = strings.ToLower(v)
+			if !slices.Contains(facts.TaskKinds, v) {
+				return fmt.Errorf("--set kind=%s: a kind is one of %s; nothing was written",
+					v, strings.Join(facts.TaskKinds, ", "))
+			}
+
+			if p.Kind != "" && p.Kind != v {
+				return fmt.Errorf("--kind %s and --set kind=%s name two kinds; nothing was written", p.Kind, v)
+			}
+		}
+
+		sets = append(sets, [2]string{k, v})
 	}
 
 	if p.Priority != "" {
@@ -845,9 +889,16 @@ func (f *taskFile) apply(p hostops.Props) error {
 		}
 	}
 
-	for key, v := range map[string]string{"status": p.Status, "priority": p.Priority, "assignee": p.Assignee} {
-		if v != "" {
-			f.set(key, scalar(v))
+	props := [][2]string{
+		{"status", p.Status},
+		{"priority", p.Priority},
+		{"assignee", p.Assignee},
+		{"milestone", p.Milestone},
+		{"kind", p.Kind},
+	}
+	for _, kv := range props {
+		if kv[1] != "" {
+			f.set(kv[0], scalar(kv[1]))
 		}
 	}
 
@@ -862,8 +913,15 @@ func (f *taskFile) apply(p hostops.Props) error {
 		f.set("labels", list(labels))
 	}
 
+	wroteKind := p.Kind != ""
+
 	for _, kv := range sets {
 		f.set(kv[0], scalar(kv[1]))
+		wroteKind = wroteKind || kv[0] == "kind"
+	}
+
+	if wroteKind && slices.Contains(facts.TaskKinds, strings.ToLower(f.get("kind"))) {
+		f.dropKindLine()
 	}
 
 	return nil

@@ -300,7 +300,7 @@ func TestResolveFacts(t *testing.T) {
 }
 
 func TestParseRead(t *testing.T) {
-	out := "# FT-1: First\n\nOPEN · bug, ui · kind: bug · created 2026-10-01 (stale: older than 3w) · https://x/1\n\n" +
+	out := "# FT-1: First\n\nOPEN · bug, ui · kind: bug · milestone: v2 · created 2026-10-01 (stale: older than 3w) · https://x/1\n\n" +
 		"Body with kind: spike in it.\n\nAfter: FT-9\n\n# FT-2: Second\n\nOPEN · https://x/2\n\nAfter: [FT-8: Base](https://x/8)\n"
 
 	got := ready.ParseRead(out, taskid.IsWord)
