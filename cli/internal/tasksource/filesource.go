@@ -734,6 +734,22 @@ func (f *taskFile) setLine(key, id string) {
 	f.body = head + tail
 }
 
+// dropKindLine drops the body's Kind: line. A line that stood as a paragraph
+// of its own takes one of its blank lines with it, so no gap is left.
+func (f *taskFile) dropKindLine() {
+	was := f.body
+	f.setLine(kindKey, "")
+
+	at := 0
+	for at < len(was) && at < len(f.body) && was[at] == f.body[at] {
+		at++
+	}
+
+	if at < len(was) && strings.HasSuffix(f.body[:at], "\n\n") && strings.HasPrefix(f.body[at:], "\n") {
+		f.body = f.body[:at] + f.body[at+1:]
+	}
+}
+
 // text is the body below the title line.
 func (f *taskFile) text() string {
 	_, rest, _ := strings.Cut(f.body, "\n")
@@ -847,7 +863,22 @@ func (f *taskFile) apply(p hostops.Props) error {
 			return fmt.Errorf("--set %q: want key=value; nothing was written", kv)
 		}
 
-		sets = append(sets, [2]string{k, strings.TrimSpace(v)})
+		v = strings.TrimSpace(v)
+
+		// the kind key takes what --kind takes, so no file states a kind nothing reads
+		if k == "kind" && v != "" {
+			v = strings.ToLower(v)
+			if !slices.Contains(facts.TaskKinds, v) {
+				return fmt.Errorf("--set kind=%s: a kind is one of %s; nothing was written",
+					v, strings.Join(facts.TaskKinds, ", "))
+			}
+
+			if p.Kind != "" && p.Kind != v {
+				return fmt.Errorf("--kind %s and --set kind=%s name two kinds; nothing was written", p.Kind, v)
+			}
+		}
+
+		sets = append(sets, [2]string{k, v})
 	}
 
 	if p.Priority != "" {
@@ -889,7 +920,7 @@ func (f *taskFile) apply(p hostops.Props) error {
 	}
 
 	if wroteKind && slices.Contains(facts.TaskKinds, strings.ToLower(f.get("kind"))) {
-		f.setLine(kindKey, "")
+		f.dropKindLine()
 	}
 
 	return nil

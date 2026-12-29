@@ -442,7 +442,6 @@ func TestFilesKindWriteDropsTheBodyLine(t *testing.T) {
 	}{
 		"--kind":            {hostops.Props{Kind: "bug"}, true, "kind: bug"},
 		"--set kind":        {hostops.Props{Set: []string{"kind=bug"}}, true, "kind: bug"},
-		"--set an unknown":  {hostops.Props{Set: []string{"kind=chore"}}, false, "kind: chore"},
 		"another property":  {hostops.Props{Status: "started"}, false, "status: started"},
 		"a milestone alone": {hostops.Props{Milestone: "v2"}, false, "milestone: v2"},
 	}
@@ -467,6 +466,78 @@ func TestFilesKindWriteDropsTheBodyLine(t *testing.T) {
 			if !strings.Contains(head, c.key) || !strings.Contains(head, "After: WIN-1\n\nBody.") ||
 				!strings.Contains(comments, "Kind: feature") {
 				t.Errorf("file after the update:\n%s", text)
+			}
+		})
+	}
+}
+
+// --set kind= takes what --kind takes: an unknown word, or a second kind
+// beside --kind, is refused before anything is written.
+func TestFilesSetKindIsRefusedLikeKind(t *testing.T) {
+	const file = "---\nstatus: open\n---\n# T\n\nKind: refactor\n"
+
+	cases := map[string]struct {
+		props hostops.Props
+		want  string
+	}{
+		"an unknown word": {hostops.Props{Set: []string{"kind=chore"}}, "a kind is one of"},
+		"two kinds":       {hostops.Props{Kind: "feature", Set: []string{"kind=bug"}}, "name two kinds"},
+		"beside a status": {hostops.Props{Status: "started", Set: []string{"kind=chore"}}, "nothing was written"},
+	}
+
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			tg := filesTarget(t)
+			writeTask(t, tg, "002-t.md", file)
+
+			err := tasksource.NewFilesSource(tg).Update(context.Background(), io.Discard, wref("2"), c.props)
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("err = %v, want %q", err, c.want)
+			}
+
+			if got := readTask(t, tg, "002-t.md"); got != file {
+				t.Errorf("the refused update wrote the file:\n%s", got)
+			}
+		})
+	}
+
+	tg := filesTarget(t)
+	writeTask(t, tg, "002-t.md", file)
+
+	// the same kind twice, in any case, is one kind
+	same := hostops.Props{Kind: "bug", Set: []string{"kind=Bug"}}
+	if err := tasksource.NewFilesSource(tg).Update(context.Background(), io.Discard, wref("2"), same); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := readTask(t, tg, "002-t.md"); !strings.Contains(got, "kind: bug") || strings.Contains(got, "Kind:") {
+		t.Errorf("after the update:\n%s", got)
+	}
+}
+
+// A Kind: line that stood as a paragraph of its own leaves one blank line
+// behind, not two.
+func TestFilesKindDropLeavesNoGap(t *testing.T) {
+	cases := map[string][2]string{
+		"a paragraph of its own": {"# T\n\nKind: bug\n\nSome text.\n", "# T\n\nSome text.\n"},
+		"beside another line":    {"# T\n\nKind: bug\nAfter: WIN-1\n\nText.\n", "# T\n\nAfter: WIN-1\n\nText.\n"},
+		"the last line":          {"# T\n\nText.\n\nKind: bug\n", "# T\n\nText.\n"},
+	}
+
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			tg := filesTarget(t)
+			writeTask(t, tg, "002-t.md", c[0])
+
+			err := tasksource.NewFilesSource(tg).
+				Update(context.Background(), io.Discard, wref("2"), hostops.Props{Kind: "spike"})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			_, body, _ := strings.Cut(readTask(t, tg, "002-t.md"), "---\n# T")
+			if got := "# T" + body; strings.TrimRight(got, "\n") != strings.TrimRight(c[1], "\n") {
+				t.Errorf("body = %q, want %q", got, c[1])
 			}
 		})
 	}

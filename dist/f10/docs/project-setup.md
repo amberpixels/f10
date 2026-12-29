@@ -809,6 +809,7 @@ A checkout no host CLI reaches (no origin remote, or one on a local path) uses i
 - **The file.** One task per file, named `<number>-<slug>.md` from its title, as in `003-first-cut.md`.
   An optional YAML frontmatter holds the properties: `status`, `priority`, `assignee`, `milestone`, `kind`, `labels`, `created` and any `--set` key.
   `kind` is one of the four kinds, and `milestone` is any name.
+  `f10 task read` shows both on the task's header line, as `kind: <kind>` and `milestone: <name>`.
   Then come `# <title>` and the body.
   A subtask's body carries a `Parent: <id>` line, and a stacked task's an `After: <id>` line.
   Comments go last, under `## Comments`.
