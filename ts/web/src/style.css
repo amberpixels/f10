@@ -381,25 +381,6 @@ pre.prose {
   border-radius: var(--radius-m);
 }
 
-.toggle {
-  display: flex;
-  gap: 4px;
-}
-
-.toggle button {
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--line);
-  min-height: 36px;
-  padding: 0 12px;
-}
-
-.toggle button.on {
-  background: var(--accent);
-  color: var(--accent-text);
-  border-color: var(--accent-text);
-}
-
 .done-fold > summary {
   font: var(--text-small);
   cursor: pointer;
@@ -428,66 +409,6 @@ pre.prose {
   margin-left: 0.4em;
   color: var(--muted);
   white-space: nowrap;
-}
-
-/* an entry is one line: the names give way first, and a phone may wrap it */
-.change-list {
-  list-style: none;
-  margin: 10px 0;
-  padding: 0;
-}
-
-.change-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.change-what,
-.change-who,
-.change-when {
-  flex: none;
-  white-space: nowrap;
-}
-
-.change-what {
-  max-width: 40%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.change-when {
-  margin-left: auto;
-}
-
-.change-row .ref-link,
-.change-row .ref {
-  display: flex;
-  align-items: baseline;
-  min-width: 0;
-}
-
-.change-row .ref-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (max-width: 640px) {
-  .change-row {
-    flex-wrap: wrap;
-  }
-
-  .change-what {
-    max-width: 100%;
-  }
-
-  .change-what,
-  .change-row .ref-name {
-    white-space: normal;
-  }
 }
 
 .between {
@@ -598,22 +519,6 @@ pre.prose {
 
 .day-candidate button.link {
   margin-left: 0.5rem;
-}
-
-/* the pool's rows: a list with no bullets, each row a card with its reason beside the name */
-ul.candidates {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.candidate-why a {
-  font-weight: 600;
-}
-
-.priority-urgent,
-.priority-high {
-  font-weight: 600;
 }
 
 [data-block="outside"] button.link {

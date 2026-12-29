@@ -125,8 +125,8 @@ It changes when the project switcher picks another project.
 
 - The home's place in the app is taken by the Candidates page, which lists the tasks that could be done today ([cli.md](cli.md#day)).
   The home's blocks are drawn under "Everything on the board" at that page's end.
-  `mine` and `others` are the board's open rows, yours and everyone else's.
-  Rows that share a request are one row that names its tasks.
+  `mine` and `others` are the board's open rows, yours and everyone else's, each grouped by whose move it is.
+  Tasks that share a request are one row, which names the others under "Ships with".
   Finished rows follow the blocks in one fold, yours first, whatever the layout declares.
 - `timeline` is the Day's open tasks as circles, each with its place and its short name under it and its group named above it. The finished ones are one mark with their count.
   The short name is the label the proposal gave the task, else its title cut to two lines.

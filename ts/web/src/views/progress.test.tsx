@@ -3,12 +3,12 @@ import { render } from "preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
-import { BoardTaskSchema, PrRefSchema, ProgressSchema, RowSchema, WhereSchema } from "../../../gen/f10/v1/board_pb";
+import { BoardSchema, BoardTaskSchema, PrRefSchema, ProgressSchema, RowSchema, WhereSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { caller } from "../session";
 import { api } from "../store";
-import { matches, RowCard } from "./Home";
+import { HomeList, matches } from "./Home";
 import { PartTick } from "./Task";
 
 const P = "github.com/acme/widgets";
@@ -38,23 +38,26 @@ describe("the home's row", () => {
       ...o,
     });
 
+  const draw = (r: ReturnType<typeof row>) => mount(<HomeList board={create(BoardSchema, { rows: [r] })} project={P} query="" found={[]} />);
+
   it("draws the steps in place of the stage word", () => {
     const r = row({ mine: true, progress: progress({ step: "reviewed", mover: "person", who: "ana", viewer: true, move: "settle 2 open findings" }) });
-    const root = mount(<RowCard row={r} project={P} />);
-    expect(root.querySelector(".f-progress")).not.toBeNull();
-    expect(root.querySelector(".tag")?.textContent).not.toBe("in-review");
-    expect(root.querySelector(".f-mover")!.textContent).toBe("You: settle 2 open findings");
+    const root = draw(r);
+    expect(root.querySelector(".f-stepbox")).not.toBeNull();
+    expect(root.textContent).not.toContain("In-review");
+    expect(root.querySelector("section section")!.getAttribute("aria-label")).toBe("Your move");
+    expect(root.querySelector(".m")!.textContent).toBe("You: Settle 2 open findings");
   });
 
   it("names a teammate whose move it is on the reader's own row", () => {
     const r = row({ mine: true, progress: progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }) });
-    expect(mount(<RowCard row={r} project={P} />).querySelector(".f-mover")!.textContent).toBe("Mara: approve it");
+    expect(draw(r).querySelector(".m")!.textContent).toBe("Mara: approve it");
   });
 
   it("keeps the stage word for a row with no progress", () => {
-    const root = mount(<RowCard row={row({})} project={P} />);
-    expect(root.querySelector(".f-progress")).toBeNull();
-    expect([...root.querySelectorAll(".tag")].map((t) => t.textContent)).toContain("in-review");
+    const root = draw(row({}));
+    expect(root.querySelector(".f-stepbox")).toBeNull();
+    expect(root.querySelector(".m")!.textContent).toBe("In-review");
   });
 
   it("is found by its step and its mover", () => {

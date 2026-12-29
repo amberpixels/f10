@@ -1,5 +1,6 @@
 import * as combobox from "@zag-js/combobox";
 import { normalizeProps, useMachine } from "@zag-js/preact";
+import type { Ref } from "preact";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import "./field.css";
@@ -24,6 +25,8 @@ interface Common {
 interface FilterProps extends Common {
   value: string;
   onInput: (value: string) => void;
+  /** The field itself, for a shortcut that puts the focus in it. */
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 interface FindProps extends Common {
@@ -42,12 +45,13 @@ export function SearchField(props: FilterProps | FindProps) {
   return "suggestions" in props ? <Find {...props} /> : <Filter {...props} />;
 }
 
-function Filter({ label, placeholder, onInput, ...native }: FilterProps) {
+function Filter({ label, placeholder, onInput, inputRef, ...native }: FilterProps) {
   return (
     <div class="f-search">
       <Icon name="search" size={16} />
       <input
         {...native}
+        ref={inputRef}
         type="text"
         role="searchbox"
         autocomplete="off"

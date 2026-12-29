@@ -1,0 +1,27 @@
+.f-change > .kind {
+  flex: none;
+  width: 76px;
+  font: var(--text-small);
+}
+
+.f-change > .f-when {
+  flex: none;
+  width: 92px;
+  text-align: right;
+}
+
+@media (max-width: 600px) {
+  .f-change > .kind {
+    width: auto;
+    margin-left: 76px;
+  }
+
+  .f-change > .links {
+    margin-left: 0;
+  }
+
+  .f-change > .f-when {
+    width: auto;
+    margin-left: auto;
+  }
+}

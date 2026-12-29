@@ -11,9 +11,9 @@ import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { clockTime } from "../format";
 import { caller, forgetToken } from "../session";
 import { api, boardChanged, follow, FOLLOW_MS, onEvent, setProject, sources, start } from "../store";
-import { SourceNotice, sourceLine } from "./common";
+import { SourceNotice, sourceLine, StaleTag } from "./common";
 import { DayView } from "./Day";
-import { Home, RowCard } from "./Home";
+import { Home } from "./Home";
 
 const P = "github.com/acme/widgets";
 
@@ -154,7 +154,7 @@ describe("a change the daemon recorded", () => {
     const root = mount(<Home project={P} />);
     await wait(350);
     await tick();
-    expect(root.querySelector(".row-card .tag")!.textContent).toBe("in review");
+    expect(root.querySelector(".f-row .m")!.textContent).toBe("In review");
 
     const opened = getBoard.mock.calls.length;
     getBoard.mockResolvedValue({ board: merged, saved: true } as never);
@@ -164,7 +164,7 @@ describe("a change the daemon recorded", () => {
 
     expect(getBoard.mock.calls.length).toBe(opened + 1);
     expect(getBoard.mock.calls[opened][0]).toMatchObject({ project: P, freshness: BoardFreshness.SAVED });
-    expect(root.querySelector(".row-card .tag")!.textContent).toBe("merged");
+    expect(root.querySelector(".f-row .m")!.textContent).toBe("Merged");
   });
 
   it("reads an open Day again with no host check, and the Day asks the host at no interval of its own", async () => {
@@ -197,16 +197,16 @@ describe("a change the daemon recorded", () => {
 });
 
 describe("how fresh a card is", () => {
-  it("is said on a card with a request while the host is failing, and not on one without", () => {
+  it("is said of a request while the host is failing, and not of a status", () => {
     sources.value = [
       create(FollowedSourceSchema, { name: "host", answeredAt: anHourAgo(), error: "gh: HTTP 502" }),
       create(FollowedSourceSchema, { name: "tracker", answeredAt: timestampFromDate(new Date()) }),
     ];
 
-    const withRequest = mount(<RowCard row={row("FT-2", "Three quick repairs", "in review", 34)} project={P} />);
-    expect(withRequest.querySelector(".stale")!.textContent).toBe("request read 1h ago");
+    const withRequest = mount(<StaleTag source="host" />);
+    expect(withRequest.querySelector(".stale")!.textContent).toBe("request read 1 h ago");
 
-    const without = mount(<RowCard row={row("FT-3", "A home page per project", "planned")} project={P} />);
+    const without = mount(<StaleTag source="tracker" />);
     expect(without.querySelector(".stale")).toBeNull();
   });
 
@@ -216,7 +216,7 @@ describe("how fresh a card is", () => {
       create(FollowedSourceSchema, { name: "tracker", error: "no answer" }),
     ];
 
-    const root = mount(<RowCard row={row("FT-3", "A home page per project", "planned")} project={P} />);
+    const root = mount(<StaleTag source="tracker" />);
     expect(root.querySelector(".stale")!.textContent).toBe("status not read yet");
   });
 
@@ -225,10 +225,10 @@ describe("how fresh a card is", () => {
     const limited = create(FollowedSourceSchema, { name: "host", answeredAt: anHourAgo(), error: "API rate limit exceeded", limitedUntil: until });
     sources.value = [limited, create(FollowedSourceSchema, { name: "tracker", answeredAt: timestampFromDate(new Date()) })];
 
-    expect(sourceLine(limited)).toBe(`host rate limited · reading resumes at ${clockTime(until)} · last read 1h ago`);
+    expect(sourceLine(limited)).toBe(`host rate limited · reading resumes at ${clockTime(until)} · last read 1 h ago`);
 
     const root = mount(<SourceNotice />);
-    expect(root.querySelectorAll(".source-notice").length).toBe(1);
+    expect(root.querySelectorAll(".f-notice").length).toBe(1);
     expect(root.textContent).toContain("rate limited");
   });
 
@@ -238,10 +238,10 @@ describe("how fresh a card is", () => {
     const root = mount(
       <>
         <SourceNotice />
-        <RowCard row={row("FT-2", "Three quick repairs", "in review", 34)} project={P} />
+        <StaleTag source="host" />
       </>,
     );
-    expect(root.querySelector(".source-notice")).toBeNull();
+    expect(root.querySelector(".f-notice")).toBeNull();
     expect(root.querySelector(".stale")).toBeNull();
   });
 });

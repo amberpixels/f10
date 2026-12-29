@@ -84,7 +84,7 @@ describe("TaskRow", () => {
     const ref = create(TaskRefSchema, { id: "FT-1", title: "One", url: "https://github.com/acme/widgets/issues/1" });
     const pr = create(PrRefSchema, { number: 34, url: "https://github.com/acme/widgets/pull/34", state: "open" });
     const day = mount(<TaskRow item={create(DayTaskSchema, { task: ref, pr })} project={P} />);
-    const board = rowTask(create(RowSchema, { key: "FT-1", mine: true, task: create(BoardTaskSchema, { ref }), where: create(WhereSchema, { pr }) }))!;
+    const board = rowTask(create(RowSchema, { key: "FT-1", mine: true, task: create(BoardTaskSchema, { ref }), where: create(WhereSchema, { pr }) }));
     expect(board.mine).toBe(true);
     for (const root of [day, mount(<TaskRow item={board} project={P} />)])
       expect([...root.querySelectorAll("a")].map((a) => a.getAttribute("aria-label") ?? a.textContent)).toEqual([
@@ -92,7 +92,15 @@ describe("TaskRow", () => {
         "PR #34 on GitHub, open, opens in a new tab",
         "FT-1 in GitHub, opens in a new tab",
       ]);
-    expect(rowTask(create(RowSchema, { key: "FT-8" }))!.task).toEqual({ id: "FT-8" });
-    expect(rowTask(create(RowSchema, { key: "#34" }))).toBeUndefined();
+    expect(rowTask(create(RowSchema, { key: "FT-8" })).task).toEqual({ id: "FT-8" });
+  });
+
+  it("goes by the request's title where no task is named", () => {
+    const pr = create(PrRefSchema, { number: 34, title: "Fix a typo", url: "https://github.com/acme/widgets/pull/34" });
+    const item = rowTask(create(RowSchema, { key: "#34", where: create(WhereSchema, { pr }) }));
+    const root = mount(<TaskList tasks={[item, { title: "Another" }]} project={P} />);
+    expect([...root.querySelectorAll("li .t")].map((t) => t.textContent)).toEqual(["Fix a typo", "Another"]);
+    expect([...root.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([pr.url]);
+    expect(rowTask(create(RowSchema, { key: "#35" })).title).toBe("#35");
   });
 });

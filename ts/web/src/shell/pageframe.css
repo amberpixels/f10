@@ -1,0 +1,11 @@
+/* a column and not a grid: a part that sticks to the foot moves within the whole page, and in a grid only within its row */
+.f-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.f-page > .f-head,
+.f-page > p {
+  margin: 0;
+}

@@ -5,13 +5,19 @@ import { BoardFreshness, BoardView, type Board as BoardMsg, type Row } from "../
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message, P } from "../api";
 import { blocksOf } from "../custom/dashboard";
-import { problems } from "../custom/theme";
 import { ago } from "../format";
 import { caller, can } from "../session";
 import { api, boardChanged, homeOrder, rememberTitles } from "../store";
-import { loadBoard, NextLine, staleLine } from "./Board";
-import { PrLink, Section, SourceNotice, StaleTag, TaskLink, TaskList, type TaskLike } from "./common";
-import { TaskProgress } from "../task/TaskProgress";
+import { EmptyState } from "../kit/EmptyState";
+import { Fold } from "../kit/Fold";
+import { Notice } from "../kit/Notice";
+import { SearchField } from "../kit/SearchField";
+import { PrLink, TaskLink } from "../task/links";
+import { cap, sideOf } from "../task/progress";
+import { SIDES, TaskList } from "../task/TaskList";
+import { type Line, rowTask, type TaskItem, TaskRow } from "../task/TaskRow";
+import { loadBoard, staleLine } from "./Board";
+import "./home.css";
 
 /** How many of the other people's rows show before the rest fold away. */
 export const OTHERS_SHOWN = 12;
@@ -79,18 +85,25 @@ export function entries(rows: Row[]): Entry[] {
   });
 }
 
+/** byMove is the entries by whose move their lead's is, as a TaskList groups them, in board order for each. */
+function byMove(list: Entry[]): Entry[] {
+  const at = (e: Entry) => SIDES.indexOf(sideOf(e.lead.progress, e.lead.mine));
+  return [...list].sort((a, b) => at(a) - at(b));
+}
+
 /**
- * split is the board's entries the search keeps, in three lists that each
- * keep board order. The open ones are the user's and the others'. The
- * finished ones are one list with the user's first.
+ * split is the board's entries the search keeps, in three lists. The open
+ * ones are the user's and the others', each in the order it is drawn, so a
+ * cut keeps the rows that wait for the user. The finished ones are one list
+ * in board order with the user's first.
  */
 export function split(rows: Row[], query: string): { mine: Entry[]; others: Entry[]; finished: Entry[] } {
   const kept = entries(rows).filter((e) => rowsOf(e).some((r) => matches(r, query)));
   const open = kept.filter((e) => !e.done);
   const done = kept.filter((e) => e.done);
   return {
-    mine: open.filter((e) => e.mine),
-    others: open.filter((e) => !e.mine),
+    mine: byMove(open.filter((e) => e.mine)),
+    others: byMove(open.filter((e) => !e.mine)),
     finished: [...done.filter((e) => e.mine), ...done.filter((e) => !e.mine)],
   };
 }
@@ -111,69 +124,84 @@ export function remember(proj: string, b: BoardMsg | null) {
   );
 }
 
-/** taskOf is the task a row is of, by its id alone where the board gave no more, undefined for a request's row. */
-function taskOf(r: Row): TaskLike | undefined {
-  if (r.task?.ref) return r.task.ref;
-  return r.key && !/^[#!]/.test(r.key) ? { id: r.key } : undefined;
+/** names is several tasks in a line, each a link. */
+function names(ids: { id: string; title?: string }[], project: string): ComponentChildren {
+  return ids.map((t, i) => (
+    <span key={t.id}>
+      {i > 0 && ", "}
+      <TaskLink task={t} project={project} inline />
+    </span>
+  ));
 }
 
-/** RowCard is one line of the home: row, with the riders that share its request named beside it. */
-export function RowCard({ row, riders, project }: { row: Row; riders?: Row[]; project: string }) {
-  const tasks = [row, ...(riders ?? [])].flatMap((r) => taskOf(r) ?? []);
-  const pr = row.where?.pr;
-  const named = tasks.length > 0;
-  const open = row.stage !== "done";
-  return (
-    <div class="card row-card">
-      <div class="run-head">
-        {/* each name is its own item of the row, so a long bundle wraps between names */}
-        {named ? tasks.map((t) => <TaskLink key={t.id} task={t} project={project} />) : pr ? <PrLink pr={pr} project={project} /> : <strong>{row.key}</strong>}
-        {/* a row an older daemon sent has no bar, and keeps its stage word */}
-        {!row.progress && <span class="tag">{row.stage}</span>}
-        {/* a finished row's name is the ledger's, so the tracker's age says nothing of it */}
-        {named && open && <StaleTag source="tracker" />}
-        {!named && pr && <StaleTag source="host" />}
-        <span class="muted small">{ago(row.lastActivity)}</span>
-      </div>
-      {named && pr && (
-        <div class="small">
-          <PrLink pr={pr} project={project} />
-          {pr.checks && <span class={`tag checks-${pr.checks}`}>checks {pr.checks}</span>}
-          <StaleTag source="host" />
-        </div>
-      )}
-      {/* a blocked move names what it waits on itself */}
-      {row.blockedBy.length > 0 && row.progress?.mover !== "blocked" && (
-        <p class="muted small">
-          blocked by <TaskList tasks={row.blockedBy.map((id) => ({ id }))} project={project} />
-        </p>
-      )}
-      <TaskProgress progress={row.progress} mine={row.mine} project={project} parts />
-      {/* the progress says the move, so only a command to run is left to show */}
-      {row.progress ? row.next?.command && <NextLine next={{ ...row.next, text: "" }} /> : <NextLine next={row.next} />}
-    </div>
-  );
+/** linesOf is what an entry says beside its move: what ships with it, what holds it, and what a part leaves. */
+function linesOf({ lead, riders }: Entry, project: string): Line[] {
+  const p = lead.progress;
+  const with_ = riders.flatMap((r) => rowTask(r).task ?? []);
+  const out: Line[] = [];
+  if (with_.length > 0) out.push({ text: <>Ships with {names(with_, project)}</> });
+  // a blocked move names what it waits on itself
+  if (lead.blockedBy.length > 0 && p?.mover !== "blocked") out.push({ text: <>Blocked by {names(lead.blockedBy.map((id) => ({ id })), project)}</> });
+  // a row an older daemon sent has no progress, and keeps its stage word
+  if (!p && lead.stage) out.push({ text: cap(lead.stage) });
+  if (p && p.parts.length > 0)
+    out.push({
+      text: (
+        <>
+          Merged before:{" "}
+          {p.parts.map((part) => (
+            <PrLink key={part.number} pr={{ number: part.number, url: part.url }} />
+          ))}
+        </>
+      ),
+    });
+  if (p?.left && p.move !== p.left) out.push({ text: `Left: ${p.left}` });
+  // the progress says the move, so only a command to run is left to show
+  if (!p && lead.next?.text) out.push({ text: `Next: ${lead.next.text}` });
+  else if (lead.next?.command)
+    out.push({
+      text: (
+        <>
+          Next: <code>{lead.next.command}</code>
+        </>
+      ),
+    });
+  return out;
 }
 
-export function Rows({ rows, project }: { rows: Entry[]; project: string }) {
+type EntryItem = TaskItem & { entry: Entry };
+
+const itemOf = (entry: Entry): EntryItem => ({ ...rowTask(entry.lead), entry });
+
+/** When is the row's last activity, which stands where a row's action would: the board has none. */
+function When({ row }: { row: Row }) {
+  return <span class="f-when">{ago(row.lastActivity)}</span>;
+}
+
+function Open({ rows, project }: { rows: Entry[]; project: string }) {
+  return <TaskList tasks={rows.map(itemOf)} project={project} lines={(t) => linesOf(t.entry, project)} action={(t) => <When row={t.entry.lead} />} />;
+}
+
+/** Finished is rows that owe no move, so nothing groups them. */
+function Finished({ rows, project }: { rows: Entry[]; project: string }) {
   return (
-    <div class="table">
+    <ul class="f-tasks">
       {rows.map((e) => (
-        <RowCard key={e.lead.key} row={e.lead} riders={e.riders} project={project} />
+        <TaskRow key={e.lead.key} item={itemOf(e)} project={project} lines={linesOf(e, project)} action={<When row={e.lead} />} />
       ))}
-    </div>
+    </ul>
   );
 }
 
-/**
- * HomeList is the home below its controls. The user's open rows come first,
- * then the others', then the finished ones in a fold. Last are the tasks the
- * ledger knows that the board does not hold.
- */
 /** The home's blocks as built in, and every block it can draw. */
 export const HOME_BLOCKS = ["mine", "others"];
 export const HOME_KNOWN = ["mine", "others"];
 
+/**
+ * HomeList is the board below its search. The user's open rows come first,
+ * then the others', then the finished ones in a fold. Last are the tasks the
+ * ledger knows that the board does not hold.
+ */
 export function HomeList(props: { board: BoardMsg; project: string; query: string; found: TaskRef[]; blocks?: string[] }) {
   const { board, project, query, found } = props;
   const blocks = props.blocks ?? HOME_BLOCKS;
@@ -187,59 +215,52 @@ export function HomeList(props: { board: BoardMsg; project: string; query: strin
   const fold = !query.trim() && marked && rest.length > 0;
   const parts: Record<string, ComponentChildren> = {
     mine: marked && (
-      <div class="group" key="mine" data-block="mine">
-        <h3>Yours</h3>
-        {mine.length === 0 && <p class="muted small">{query.trim() ? "None of yours match." : "Nothing of yours is open."}</p>}
-        <Rows rows={mine} project={project} />
-      </div>
+      <section class="f-board" key="mine" data-block="mine">
+        <h2>Yours</h2>
+        {mine.length === 0 && <p class="f-muted">{query.trim() ? "None of yours match." : "Nothing of yours is open."}</p>}
+        <Open rows={mine} project={project} />
+      </section>
     ),
     others: others.length > 0 && (
-      <div class="group" key="others" data-block="others">
-        {marked && <h3>Everyone else's</h3>}
-        <Rows rows={fold ? head : others} project={project} />
+      <section class="f-board" key="others" data-block="others">
+        {marked && <h2>Everyone else's</h2>}
+        <Open rows={fold ? head : others} project={project} />
         {fold && (
-          <details class="done-fold">
-            <summary>{rest.length} more</summary>
-            <Rows rows={rest} project={project} />
-          </details>
+          <Fold summary={`${rest.length} more`}>
+            <Open rows={rest} project={project} />
+          </Fold>
         )}
-      </div>
+      </section>
     ),
   };
+  if (query.trim() && mine.length + others.length + finished.length + off.length === 0) return <EmptyState title="Nothing matches" />;
   return (
     <>
-      {board.rows.length === 0 && <p class="muted">No open tasks.</p>}
+      {board.rows.length === 0 && <EmptyState title="No open tasks" />}
       {blocks.map((b) => parts[b])}
       {finished.length > 0 && (
-        <details class="done-fold" data-block="finished" open={!!query.trim()}>
-          <summary>{finished.length} finished</summary>
-          <Rows rows={finished} project={project} />
-        </details>
-      )}
-      {off.length > 0 && (
-        <div class="group">
-          <h3>Finished or not on the board</h3>
-          <ul class="list">
-            {off.map((t) => (
-              <li key={t.id}>
-                <TaskLink task={t} project={project} />
-              </li>
-            ))}
-          </ul>
+        <div data-block="finished">
+          <Fold summary={`${finished.length} finished`} open={!!query.trim()}>
+            <Finished rows={finished} project={project} />
+          </Fold>
         </div>
       )}
-      {query.trim() && mine.length + others.length + finished.length + off.length === 0 && <p class="muted">Nothing matches.</p>}
+      {off.length > 0 && (
+        <section class="f-board" data-block="off">
+          <h2>Finished or not on the board</h2>
+          <ul class="f-tasks">
+            {off.map((t) => (
+              <TaskRow key={t.id} item={{ task: t }} project={project} />
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
 
-/**
- * Home is the board's rows: the user's, everyone else's and the finished
- * ones. Embedded, it is drawn inside the Candidates page, with no title of
- * its own.
- */
-export function Home(props: { project: string; embedded?: boolean }) {
-  const { project } = props;
+/** Home is the whole board, in the fold at the end of the Candidates page: the user's rows, everyone else's and the finished ones. */
+export function Home({ project }: { project: string }) {
   const [board, setBoard] = useState<BoardMsg | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -336,44 +357,25 @@ export function Home(props: { project: string; embedded?: boolean }) {
 
   const failed = board?.sources.filter((s) => !s.ok && !s.skipped) ?? [];
 
-  const body = (
-    <>
-      <div class="card form">
-        <label>
-          Search
-          <input
-            type="search"
-            value={query}
-            onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-            placeholder="a title, an id, a step or a person"
-          />
-        </label>
-      </div>
-      {error && <p class="error">{error}</p>}
-      {busy && !board && <p class="muted">Loading…</p>}
-      {board && (
-        <p class="muted small">
-          As of {ago(board.generatedAt)}
-          {refreshing && " · refreshing…"}
-        </p>
-      )}
+  return (
+    <div class="f-home">
+      <SearchField label="Search the board" placeholder="A title, an id, a step or a person" value={query} onInput={setQuery} />
+      {error && <Notice tone="bad">{error}</Notice>}
+      {busy && !board && <p class="f-muted">Loading</p>}
       {failed.map((s) => (
-        <p key={s.name} class="error small">
+        <Notice key={s.name} tone="warn">
           {staleLine(s)}
-        </p>
+        </Notice>
       ))}
-      <SourceNotice />
-      {c?.local &&
-        !props.embedded &&
-        problems(project).map((p) => (
-          <p key={p} class="muted small" data-problem>
-            Dashboard: {p}
-          </p>
-        ))}
       {board && (
-        <HomeList board={board} project={project} query={query} found={found} blocks={blocksOf(project, "home", HOME_BLOCKS, HOME_KNOWN)} />
+        <>
+          <p class="f-muted">
+            As of {ago(board.generatedAt)}
+            {refreshing && ", reading it again"}
+          </p>
+          <HomeList board={board} project={project} query={query} found={found} blocks={blocksOf(project, "home", HOME_BLOCKS, HOME_KNOWN)} />
+        </>
       )}
-    </>
+    </div>
   );
-  return props.embedded ? body : <Section title="Home">{body}</Section>;
 }

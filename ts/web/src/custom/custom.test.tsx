@@ -25,7 +25,8 @@ import { scheme } from "../scheme";
 import { caller } from "../session";
 import { api, projects, runs, setProject } from "../store";
 import { DayBody, DayView } from "../views/Day";
-import { Home, HomeList } from "../views/Home";
+import { CandidatesView } from "../views/Candidates";
+import { HomeList } from "../views/Home";
 import { contrast } from "./contrast";
 import { blocksOf, dashboard, type ReadFile } from "./dashboard";
 import { dayCall, DAY_ACTIONS, type DayCall } from "./dayActions";
@@ -821,14 +822,14 @@ describe("a project's layout", () => {
     expect(blocksOf("github.com/acme/gadgets", "day", builtin, known)).toEqual(builtin);
   });
 
-  it("lists the dashboard's problems on the home for a local caller only", async () => {
+  it("lists the dashboard's problems on the Candidates page for a local caller only", async () => {
     dashboard.value = { project: P, value: dash({ problems: ["dashboard.theme.logo: gone.svg: file does not exist"] }) };
-    vi.spyOn(api.board, "getBoard").mockRejectedValue(new Error("offline"));
+    vi.spyOn(api.day, "getCandidates").mockRejectedValue(new Error("offline"));
     caller.value = create(CallerSchema, { local: true });
-    const local = mount(<Home project={P} />);
+    const local = mount(<CandidatesView project={P} />);
     expect(local.querySelector("[data-problem]")?.textContent).toBe("Dashboard: dashboard.theme.logo: gone.svg: file does not exist");
-    caller.value = create(CallerSchema, { token: "phone", procedures: [procs.board] });
-    const remote = mount(<Home project={P} />);
+    caller.value = create(CallerSchema, { token: "phone", procedures: [procs.candidates] });
+    const remote = mount(<CandidatesView project={P} />);
     expect(remote.querySelector("[data-problem]")).toBeNull();
     await settle();
   });
