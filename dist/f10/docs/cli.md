@@ -2371,7 +2371,7 @@ Checkouts of one repository are read once, from the first given; a repository na
   **Your tracker name** is learned where the map does not give it, so your own work is known with no map. It is the assignee of the open tasks whose requests your host login authored. The saved board keeps it once those requests merge, until something on the board contradicts it.
   A name another login authored a request under too is left out, and so is one the map gives to somebody else. With two names left none is taken, because a wrong one would make a teammate's whole backlog yours.
   Where nothing gives the name, the Candidates page and `f10 day candidates` say so, with the entry to write.
-  When your only request is on a teammate's task and they have none of their own, their name can be taken for yours, and stays so until they author a request under it. An entry that gives the name to them (`{name: ben, tracker: Ben Kay}`) corrects it.
+  When your only request is on a teammate's task and they have none of their own, their name can be taken for yours. It stays so until they author a request under it. An entry that gives the name to them (`{name: ben, tracker: Ben Kay}`) corrects it.
 
   ```yaml
   ---
@@ -2453,7 +2453,8 @@ It also holds what was put off, and lists the candidates to add.
 
 - **Whose work.** A Day holds the person's own tasks and the teammates' ones they took over by starting them on this machine.
   A proposal that places any other teammate's task is refused, naming the entry, unless the person added that task themselves, on the page or with `f10 day add`.
-  A teammate's task that an earlier proposal placed leaves the open Day on the next read, and one line on the page and in `f10 day` names it and whose it is. It stays when you added it, put it off to that date, or have a task in its bundle, when it is finished, and when the board cannot tell that it is somebody else's.
+  A teammate's task that an earlier proposal placed leaves the open Day on the next read. One line on the page and in `f10 day` names it and whose it is.
+  It stays when you added it, put it off to that date or have a task in its bundle. It also stays once it is finished, and while the board cannot tell that it is somebody else's.
   A task nobody is named on, with no assignee, no request and no commit, is nobody else's and counts as the reader's.
   A board that cannot tell who its reader is, with no host login and no git email, counts every row as theirs.
 - **The order comes from the facts.** For today and later dates the daemon orders the open tasks on every read, from the board as it stands:

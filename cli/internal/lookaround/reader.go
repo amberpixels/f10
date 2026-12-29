@@ -123,12 +123,12 @@ func authoredUnder(f Facts, rows []*row) []string {
 	return out
 }
 
-// learned is the one name of names that is the reader's beyond doubt. A name
-// the map claims, or one another login authored under too, is left out, and
-// with several left none is chosen: a wrong one would hand the reader a
-// teammate's whole backlog. With none learned now, the one an earlier read
-// learned holds while nothing speaks against it.
+// learned is the one name of names that is the reader's beyond doubt, else
+// the one an earlier read learned while nothing speaks against it. With
+// several left none is chosen, because a wrong one would hand the reader a
+// teammate's whole backlog.
 func learned(f Facts, rows []*row, names []string) string {
+	// the map claims it, or another login authored under it too
 	doubtful := func(name string) bool {
 		return claimedBy(f.People, name) != nil || slices.ContainsFunc(rows, func(r *row) bool {
 			// a name that is some author's login is no tracker name

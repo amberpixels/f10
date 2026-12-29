@@ -72,9 +72,9 @@ const RISE = 40;
 export type Col = { kind: "task"; task: DayTask; ordinal: number } | { kind: "done"; count: number } | { kind: "more"; count: number };
 
 /**
- * timelineCols is the timeline's columns, never more than TIMELINE_MAX: the
- * finished tasks as one mark, so the open ones get the width, then as many
- * open ones as fit and the count of the rest.
+ * timelineCols is the timeline's columns, never more than TIMELINE_MAX. The
+ * finished tasks are one mark, so the open ones get the width. Then come as
+ * many open ones as fit, and the count of the rest.
  */
 export function timelineCols(tasks: DayTask[]): Col[] {
   const done = tasks.filter(finished).length;
@@ -96,9 +96,10 @@ function openFinished() {
  * its place and its short name. A circle is sized by the task's change and
  * coloured by its group, named once above the first tasks in it. An arc
  * joins a task to one it waits on. The finished tasks are one filled mark
- * that opens their cards, and the next task is ringed. The columns share the box's width and never scroll sideways: past
- * TIMELINE_MAX the last column says how many more there are. The groups'
- * reasons are listed under the track, outside it.
+ * that opens their cards, and the next task is ringed. The columns share the
+ * box's width and never scroll sideways: past TIMELINE_MAX the last column
+ * says how many more there are. The groups' reasons are listed under the
+ * track, outside it.
  */
 export function Timeline({ day }: { day: Day }) {
   if (day.tasks.length === 0) return null;

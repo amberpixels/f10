@@ -144,9 +144,9 @@ func absorb(f Facts, absorbed []PR, find func(string) *row) {
 	}
 }
 
-// isViewer reports who naming the board's reader, by the name the people
-// map gives them, their host login, their tracker name, or an identity the
-// map joins to them.
+// isViewer reports who naming the board's reader. It takes their name in the
+// people map, their login, their tracker name and any identity the map
+// joins to them.
 func isViewer(f Facts, me Reader, who string) bool {
 	if who == "" {
 		return false
