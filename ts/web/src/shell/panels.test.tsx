@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
-import { DaySchema } from "../../../gen/f10/v1/day_pb";
+import { DayCandidateSchema, DaySchema } from "../../../gen/f10/v1/day_pb";
 import { KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
 import { StartMode } from "../../../gen/f10/v1/runs_pb";
 import { P } from "../api";
@@ -611,6 +611,39 @@ describe("Start tasks", () => {
     // the answer came, so there is nothing left to ask
     expect(question()).toBeUndefined();
     expect(said()).toEqual(["Batch 4 runs FT-1"]);
+  });
+
+  it("starts with the tasks ticked on Candidates and on the screen, in their order", async () => {
+    const row = (id: string, title: string, priority = "") => create(DayCandidateSchema, { task: { id, title }, priority });
+    vi.spyOn(api.day, "getCandidates").mockResolvedValue({
+      candidates: [row("FT-1", "Load the board", "high"), row("FT-2", "Tidy the repairs"), row("FT-3", "Rename the flag", "high")],
+      hidden: [],
+      notes: [],
+      more: 0,
+    } as never);
+    await open(to("/candidates"));
+    const box = (id: string) => q<HTMLInputElement>(`[data-task="${id}"] input[type=checkbox]`);
+    for (const id of ["FT-3", "FT-2", "FT-1"]) {
+      box(id).click();
+      await settled();
+    }
+    // the focus is still on the box, as after a click
+    await key("s", box("FT-1"));
+    expect(field("Tasks").value).toBe("FT-1 FT-2 FT-3");
+    await press("Escape");
+    expect(drawer()).toBeNull();
+
+    // a filter hides one: it stays ticked and is not started
+    await click("High priority", q(".f-main"));
+    await vi.waitFor(() => expect(box("FT-2")).toBeNull(), 3000);
+    await key("s");
+    expect(field("Tasks").value).toBe("FT-1 FT-3");
+    await press("Escape");
+
+    navigate(to("/inbox"));
+    await settled(120);
+    await key("s");
+    expect(field("Tasks").value).toBe("");
   });
 
   it("starts with the tasks selected on the page, which are not unsent", async () => {
