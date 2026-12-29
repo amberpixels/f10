@@ -16,8 +16,8 @@ const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
  * Panel is the one panel of every state before the app opens. A new title
- * takes the focus when nothing holds it, which is where a pressed button that
- * went with its state leaves it, so a screen reader hears the change.
+ * takes the focus when nothing holds it, as after a pressed button went with
+ * its state, so that a screen reader hears the change.
  */
 function Panel(props: { title: string; children: ComponentChildren }) {
   const title = useRef<HTMLHeadingElement>(null);

@@ -21,7 +21,7 @@
   overflow-wrap: anywhere;
 }
 
-/* the built-in light band's text is the panel's own ground, so the key needs an edge */
+/* in light the key is almost the panel's colour, so it needs an edge */
 .f-signin .f-brand {
   justify-self: start;
   border: 1px solid var(--line-strong);
