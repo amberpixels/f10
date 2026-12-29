@@ -27,6 +27,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/scope"
+	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
@@ -100,6 +101,28 @@ type daySources struct {
 	// bind adds what only a real target has: the tracker, the rate limit's
 	// reset and the watcher's nudge. Nil adds nothing
 	bind func(*follow.Project)
+	// under is these sources reading under another context: the poller
+	// reads after the call that made them ended. Nil is sources that hold
+	// no context, used as they are
+	under func(ctx context.Context) daySources
+	// env is the caller's environment, nil for the daemon's own
+	env []string
+}
+
+// caller is ctx running its commands in the caller's environment. The
+// poller gets this one, so the tracker and the host are asked as the caller
+// would ask them, after its call ended too.
+func (src daySources) caller(ctx context.Context) context.Context {
+	return shell.WithEnv(ctx, src.env)
+}
+
+// in is src reading under ctx.
+func (src daySources) in(ctx context.Context) daySources {
+	if src.under == nil {
+		return src
+	}
+
+	return src.under(ctx)
 }
 
 func (src daySources) today() string { return src.now.Format(time.DateOnly) }
@@ -287,7 +310,13 @@ func (s *dayService) sources(
 
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
 
-	return s.sourcesOf(ctx, ledger.Where(ctx, main), main, t), nil
+	place := ledger.Where(ctx, main)
+
+	src := s.sourcesOf(ctx, place, main, t)
+	src.env = shell.EnvOf(ctx)
+	src.under = func(ctx context.Context) daySources { return s.sourcesOf(ctx, place, main, t) }
+
+	return src, nil
 }
 
 // sourcesOf is the sources of the project at place, whose main checkout is
@@ -690,27 +719,24 @@ func move(src daySources, m *f10v1.MoveTaskRequest) (string, string, error) {
 // check reads the host once for the project when a read is due, through the
 // poller, which records what landed. A failure only leaves the Day as folded.
 func (s *dayService) check(ctx context.Context, src daySources) {
-	s.poll().Check(ctx, src.key, src.project(), src.now)
+	s.poll().Check(src.caller(ctx), src.key, src.project(), src.now)
 }
 
 // project binds the project to the poller: what to read, how, and the
-// Day's own record of what landed.
+// Day's own record of what landed. Each read runs under the context the
+// poller gives it, never the one src was made under.
 func (src daySources) project() follow.Project {
 	p := follow.Project{
-		Recorder: follow.Recorder{Place: src.place, Saved: src.facts, Events: src.changes, Write: src.record},
-		Requests: func(_ context.Context, now time.Time) ([]follow.Target, []follow.Target, error) {
-			return at(src, now).targets()
+		Recorder: func(ctx context.Context) follow.Recorder { return src.in(ctx).recorder() },
+		Requests: func(ctx context.Context, now time.Time) ([]follow.Target, []follow.Target, error) {
+			return at(src.in(ctx), now).targets()
 		},
-		States: func(_ context.Context, numbers []int) (map[int]forge.PullState, error) {
-			return src.states(numbers)
+		States: func(ctx context.Context, numbers []int) (map[int]forge.PullState, error) {
+			return src.in(ctx).states(numbers)
 		},
-		Landed: func(_ context.Context, now time.Time, states map[int]forge.PullState) error {
-			return at(src, now).landed(states)
+		Landed: func(ctx context.Context, now time.Time, states map[int]forge.PullState) error {
+			return at(src.in(ctx), now).landed(states)
 		},
-	}
-
-	if p.Recorder.Events == nil {
-		p.Recorder.Events = func() ([]ledger.Event, error) { return nil, nil }
 	}
 
 	if src.bind != nil {
@@ -718,6 +744,15 @@ func (src daySources) project() follow.Project {
 	}
 
 	return p
+}
+
+func (src daySources) recorder() follow.Recorder {
+	r := follow.Recorder{Place: src.place, Saved: src.facts, Events: src.changes, Write: src.record}
+	if r.Events == nil {
+		r.Events = func() ([]ledger.Event, error) { return nil, nil }
+	}
+
+	return r
 }
 
 // at is src read at another time.

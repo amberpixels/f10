@@ -51,10 +51,12 @@ type Target struct {
 }
 
 // A Project is what the poller needs of one followed project, bound anew by
-// each call that follows or checks it. Every func is called with the context
-// of the newest such caller, without its cancel, and with the poller's clock.
+// each call that follows or checks it. Every func must read under the context
+// it is given: the caller's while its call waits on the read, else the newest
+// caller's without its cancel. Both carry the poller's read timeout.
 type Project struct {
-	Recorder Recorder
+	// Recorder is the project's recorder reading under ctx.
+	Recorder func(ctx context.Context) Recorder
 
 	// Requests lists what to read: the Day's unfinished requests, and the
 	// board's other open ones.
@@ -142,7 +144,7 @@ func (s *source) limit(now, reset time.Time, err error) {
 }
 
 type followed struct {
-	//nolint:containedctx // the caller's edition and environment, kept for the reads made after its call ends
+	//nolint:containedctx // the newest caller's context without its cancel, for the loop's reads after its call ends
 	ctx     context.Context
 	project Project
 	until   time.Time
@@ -174,12 +176,13 @@ type Poller struct {
 
 // Follow marks the project at key followed for Hold. It reads the requests
 // at once when a read is due, so a page opened after a merge shows it, and
-// starts the loop. ctx's cancel is dropped: the reads outlive the call.
+// starts the loop. That first read ends with the call. The loop's reads
+// outlive it: they run under ctx without its cancel.
 func (p *Poller) Follow(ctx context.Context, key string, proj Project) Status {
 	now := p.now()
 	f := p.bound(ctx, key, proj, now.Add(Hold))
 
-	p.read(f, now, true, false)
+	p.read(ctx, f, now, true, false)
 	p.start()
 
 	return p.statusOf(f)
@@ -191,7 +194,7 @@ func (p *Poller) Follow(ctx context.Context, key string, proj Project) Status {
 func (p *Poller) Check(ctx context.Context, key string, proj Project, now time.Time) Status {
 	f := p.bound(ctx, key, proj, time.Time{})
 
-	p.read(f, now, false, false)
+	p.read(ctx, f, now, false, false)
 
 	return p.statusOf(f)
 }
@@ -241,11 +244,14 @@ func (p *Poller) Running() bool {
 func (p *Poller) Pass(now time.Time) bool {
 	p.mu.Lock()
 
-	var live []*followed
+	var (
+		live []*followed
+		ctxs []context.Context
+	)
 
 	for _, f := range p.projects {
 		if f.until.After(now) {
-			live = append(live, f)
+			live, ctxs = append(live, f), append(ctxs, f.ctx)
 		}
 	}
 
@@ -255,8 +261,8 @@ func (p *Poller) Pass(now time.Time) bool {
 
 	p.mu.Unlock()
 
-	for _, f := range live {
-		p.read(f, now, true, true)
+	for i, f := range live {
+		p.read(ctxs[i], f, now, true, true)
 	}
 
 	return len(live) > 0
@@ -331,17 +337,17 @@ func (p *Poller) start() {
 	}()
 }
 
-// read makes the project's reads that are due at now. A caller that finds
-// a read in flight leaves at once, so pages opening together ask once and
-// none waits on a slow host.
-func (p *Poller) read(f *followed, now time.Time, board, tracker bool) {
+// read makes the project's reads that are due at now, under caller. A
+// caller that finds a read in flight leaves at once, so pages opening
+// together ask once and none waits on a slow host.
+func (p *Poller) read(caller context.Context, f *followed, now time.Time, board, tracker bool) {
 	if !f.busy.TryLock() {
 		return
 	}
 	defer f.busy.Unlock()
 
 	p.mu.Lock()
-	proj, base := f.project, f.ctx
+	proj := f.project
 	hostDue := proj.Requests != nil && !now.Before(f.host.next)
 	trackerDue := tracker && !now.Before(f.tracker.next) && (proj.Changed != nil || proj.List != nil)
 	p.mu.Unlock()
@@ -354,15 +360,20 @@ func (p *Poller) read(f *followed, now time.Time, board, tracker bool) {
 		defer p.Work()()
 	}
 
-	ctx, cancel := context.WithTimeout(base, readTimeout)
+	ctx, cancel := context.WithTimeout(caller, readTimeout)
 	defer cancel()
 
+	// A caller that left is told by its context, never by the error: a host
+	// command killed by its context fails like any other. Such a read is not
+	// the source failing, so it stays due.
+	gone := func() bool { return caller.Err() != nil }
+
 	if hostDue {
-		p.readRequests(ctx, f, proj, now, board)
+		p.readRequests(ctx, f, proj, now, board, gone)
 	}
 
 	if trackerDue {
-		p.readTracker(ctx, f, proj, now)
+		p.readTracker(ctx, f, proj, now, gone)
 	}
 }
 
@@ -390,9 +401,15 @@ func numbersOf(targets ...[]Target) ([]int, map[int]string) {
 	return numbers, tasks
 }
 
-func (p *Poller) readRequests(ctx context.Context, f *followed, proj Project, now time.Time, withBoard bool) {
+func (p *Poller) readRequests(
+	ctx context.Context, f *followed, proj Project, now time.Time, withBoard bool, gone func() bool,
+) {
 	day, board, err := proj.Requests(ctx, now)
 	if err != nil {
+		if gone() {
+			return
+		}
+
 		p.mu.Lock()
 		f.host.failed(now, RequestsEvery, err)
 		p.mu.Unlock()
@@ -433,7 +450,7 @@ func (p *Poller) readRequests(ctx context.Context, f *followed, proj Project, no
 		}
 	}
 
-	changes, rerr := proj.Recorder.Requests(standings)
+	changes, rerr := proj.Recorder(ctx).Requests(standings)
 	err = errors.Join(err, rerr)
 
 	if proj.Landed != nil && len(states) > 0 {
@@ -467,6 +484,7 @@ func (p *Poller) readRequests(ctx context.Context, f *followed, proj Project, no
 	}
 
 	switch {
+	case err != nil && gone():
 	case errors.Is(err, forge.ErrRateLimited):
 		f.host.limit(now, reset, err)
 	case err != nil:
@@ -491,7 +509,7 @@ func nudgeFor(c Change) string {
 	}
 }
 
-func (p *Poller) readTracker(ctx context.Context, f *followed, proj Project, now time.Time) {
+func (p *Poller) readTracker(ctx context.Context, f *followed, proj Project, now time.Time, gone func() bool) {
 	p.mu.Lock()
 	slow, since := f.slow || proj.Changed == nil, f.since
 	p.mu.Unlock()
@@ -525,7 +543,7 @@ func (p *Poller) readTracker(ctx context.Context, f *followed, proj Project, now
 	}
 
 	if err == nil {
-		_, err = proj.Recorder.Tasks(tasks)
+		_, err = proj.Recorder(ctx).Tasks(tasks)
 	}
 
 	p.mu.Lock()
@@ -534,7 +552,9 @@ func (p *Poller) readTracker(ctx context.Context, f *followed, proj Project, now
 	f.slow = slow
 
 	if err != nil {
-		f.tracker.failed(now, every, err)
+		if !gone() {
+			f.tracker.failed(now, every, err)
+		}
 
 		return
 	}
@@ -566,7 +586,7 @@ func (p *Poller) listed(ctx context.Context, proj Project) ([]TaskStatus, error)
 
 	asked := 0
 
-	for _, t := range proj.Recorder.saved().Tasks {
+	for _, t := range proj.Recorder(ctx).saved().Tasks {
 		if named[upper(t.ID)] || t.Status == "" || lookaround.ClosedStatus(t.Status) || asked >= goneMax {
 			continue
 		}

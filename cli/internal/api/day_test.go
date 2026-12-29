@@ -496,6 +496,44 @@ func TestDayTaskTakesItsRequestFromTheBoard(t *testing.T) {
 	}
 }
 
+// A task whose request had merged before it was put in the Day, proposed or
+// added by an edit, is finished by the first check.
+func TestDayFinishesATaskMergedBeforeItWasAdded(t *testing.T) {
+	merged := func(id string, pr int) lookaround.Row {
+		r := dayRow(id, id, pr)
+		r.Stage, r.Where.PR.State = "done", forge.Merged
+
+		return r
+	}
+
+	src, host := daySrc(t, monday, merged("FT-1", 31), merged("FT-2", 32))
+	host.states[31] = forge.PullState{Status: forge.Merged, MergedAt: monday.Add(-time.Hour)}
+	host.states[32] = forge.PullState{Status: forge.Merged, MergedAt: monday.Add(-time.Hour)}
+	s := &dayService{}
+
+	if _, err := propose(src, proposal("FT-1")); err != nil {
+		t.Fatal(err)
+	}
+
+	added := &f10v1.DayEdited{Task: "FT-2", Change: &f10v1.DayEdited_Added{Added: &f10v1.DayItem{Group: "merge now"}}}
+	if _, err := edit(src, added); err != nil {
+		t.Fatal(err)
+	}
+
+	s.check(t.Context(), src)
+
+	d := mustDay(t, s, src, "2026-12-28")
+	if len(d.GetTasks()) != 2 {
+		t.Fatalf("the Day = %v", d)
+	}
+
+	for _, task := range d.GetTasks() {
+		if task.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_FINISHED || task.GetLandedAt() == nil {
+			t.Errorf("%s = %v", task.GetTask().GetId(), task)
+		}
+	}
+}
+
 // A window given as times of day is read on the day the task moves to.
 func TestMoveReadsClockTimesOnTheTargetDay(t *testing.T) {
 	src, _ := daySrc(t, monday, dayRow("FT-1", "First", 11))

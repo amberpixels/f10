@@ -248,7 +248,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 task create --kind <bug|refactor|spike> --priority <priority> --label <label> --set <key>=<value>
    $ f10 task open <id> --link
 4. A dropped --set is retried on the created task, never by creating again.
-   when: task create warned that a --set was dropped
+   when: task create passed on a driver's warning that a --set was dropped
    $ f10 task update <id> --set <key>=<value>
 5. A split: create the parent first, then each subtask with --parent, then check the links; exit 3 from children means the parent gets a checklist of its subtasks.
    when: the description splits into pieces that ship on their own

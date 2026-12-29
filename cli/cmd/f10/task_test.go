@@ -374,25 +374,6 @@ func TestTaskCreateOnHostIssues(t *testing.T) {
 	}
 }
 
-// Host issues have no named properties, so --set fails before an issue is
-// created, with no driver or past one declining create.
-func TestTaskCreateOnHostIssuesRefusesSet(t *testing.T) {
-	for name, script := range map[string]string{"no driver": "", "declined": "exit 3\n"} {
-		repo, calls := hostRepo(t, script)
-
-		_, _, err := runAppStdin(t, strings.NewReader("# A\n"), "-C", repo, "task", "create", "--set",
-			"Kind=Bug").streams()
-		if err == nil || !strings.Contains(err.Error(), "nothing was created") ||
-			strings.Contains(err.Error(), tasksource.MayExist) {
-			t.Errorf("%s: err = %v, want a refusal saying nothing was created", name, err)
-		}
-
-		if got, _ := os.ReadFile(calls); strings.Contains(string(got), "issue create") {
-			t.Errorf("%s: an issue was created: %q", name, got)
-		}
-	}
-}
-
 // With no host CLI to reach the issues, create answers exit 3 before stdin,
 // so capture falls back to its adapter.
 func TestTaskCreateNoHostCLI(t *testing.T) {

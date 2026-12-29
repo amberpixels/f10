@@ -849,4 +849,4 @@ An older one drops the property with a warning, and capture sets it with `f10 ta
   - `Scope`: `CLI`, `Docs` or `Infra`; the part of the project the _Areas_ note names first.
 ```
 
-Issues on GitHub or GitLab have no named properties, so `f10 task create --set` there fails before an issue is created.
+Issues on GitHub or GitLab have no field for a named property here, so `f10 task create --set` there drops it with a warning on stderr and still creates the issue.
