@@ -65,7 +65,10 @@ func NewFakes(t *testing.T) *Fakes {
 	// no branch is linked to a task, origin has no task branch, and finish
 	// measures an empty branch (so records no size), until a test says so
 	// a PR's head has no checks until a test says so
-	f.Defaults = map[string]string{GhChecks: NoChecks, GhStatuses: NoStatuses}
+	// an issue carries no fields, and a repository has none, until a test says so
+	f.Defaults = map[string]string{
+		GhChecks: NoChecks, GhStatuses: NoStatuses, GhFields: NoFields, GhFieldValues: NoFieldValues,
+	}
 	// statuses read by an earlier test stay out of this one
 	hostops.ForgetStatuses()
 	t.Cleanup(hostops.ForgetStatuses)
@@ -111,6 +114,18 @@ func NewFakes(t *testing.T) *Fakes {
 
 		return f.Answer(filepath.Base(name) + " " + strings.Join(args, " ")), nil
 	})
+
+	// a host CLI's stdin call is answered by its argv and its input, so no
+	// test reaches the real host; a driver's stays real until AnswerWrites
+	onStdin := shell.CaptureInput
+	seam.Swap(t, &shell.CaptureInput,
+		func(ctx context.Context, dir, input, name string, args ...string) (shell.Result, error) {
+			if base := filepath.Base(name); base == "gh" || base == "glab" {
+				return f.Answer(base + " " + strings.Join(args, " ") + " < " + input), nil
+			}
+
+			return onStdin(ctx, dir, input, name, args...)
+		})
 
 	seam.Swap(t, &shell.Has, func(name string) bool { return f.Has[name] })
 	t.Setenv("HERDR_ENV", "1")

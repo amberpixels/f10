@@ -42,9 +42,13 @@ func readProps(cmd *cli.Command) (hostops.Props, error) {
 		p.Priority = trackerdriver.Priorities[rank]
 	}
 
-	for _, l := range cmd.StringSlice("label") {
-		if l = strings.TrimSpace(l); l != "" {
-			p.Labels = append(p.Labels, l)
+	// --label still takes several joined by commas, as it did before the
+	// commands stopped splitting their flags for --set
+	for _, joined := range cmd.StringSlice("label") {
+		for l := range strings.SplitSeq(joined, ",") {
+			if l = strings.TrimSpace(l); l != "" {
+				p.Labels = append(p.Labels, l)
+			}
 		}
 	}
 

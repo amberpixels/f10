@@ -628,6 +628,7 @@ A name the repository's statuses do not list is refused before anything is creat
 A host whose issues are only open or closed creates the issue and warns that the status was not set.
 Reading works the same way in reverse.
 `f10 task read` prints a `kind:` item on the task's header line when a label names a kind.
+A GitHub issue that carries issue Fields gets one more line under it, `fields · Area: Docks · Estimate: 3`.
 It checks `tracker.kinds` first, then the built-in words: `bug`, `defect`, `regression`, `refactor`, `tech-debt`, `spike`, `research` and `investigation`.
 `f10 start --propose` reads kinds the same way.
 A kind outside the four, or a label listed under two kinds, is an error.
@@ -849,4 +850,6 @@ An older one drops the property with a warning, and capture sets it with `f10 ta
   - `Scope`: `CLI`, `Docs` or `Infra`; the part of the project the _Areas_ note names first.
 ```
 
-Issues on GitHub or GitLab have no field for a named property here, so `f10 task create --set` there drops it with a warning on stderr and still creates the issue.
+On GitHub issues with no driver, each property lands in the repository's issue Field of the same name, and a select takes an option's name.
+A key that names no field is dropped with a warning on stderr and the issue is still created, and a value that is not an option creates nothing.
+GitLab issues have no such fields, so `f10 task create --set` there drops each one with the warning.

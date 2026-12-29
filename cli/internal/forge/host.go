@@ -166,6 +166,27 @@ func (h Host) runOnce(ctx context.Context, args ...string) (string, error) {
 	return res.Stdout, nil
 }
 
+// runInput is runOnce with input on stdin. It is never retried, since a
+// write may have landed before it failed.
+func (h Host) runInput(ctx context.Context, input string, args ...string) (string, error) {
+	if h.Local {
+		return "", &Error{Host: "local", Code: 1, Stderr: "no origin remote", kind: ErrNotFound}
+	}
+
+	res, err := shell.CaptureInput(ctx, h.Dir, input, h.Name, h.named(args)...)
+	if err != nil {
+		return "", fmt.Errorf("running %s: %w", h.Name, err)
+	}
+
+	if res.Code != 0 {
+		msg := cmp.Or(res.Stderr, res.Stdout, fmt.Sprintf("exit %d", res.Code))
+
+		return "", &Error{Host: h.Name, Code: res.Code, Stderr: msg, kind: classify(msg)}
+	}
+
+	return res.Stdout, nil
+}
+
 // decode runs one host CLI command and reads its JSON stdout into v.
 func (h Host) decode(ctx context.Context, v any, args ...string) error {
 	out, err := h.run(ctx, args...)

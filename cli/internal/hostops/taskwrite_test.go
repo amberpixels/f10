@@ -113,8 +113,8 @@ func TestPropsMilestoneAndKind(t *testing.T) {
 	}
 }
 
-// An issue has no field for --set or a milestone: each is dropped with one
-// warning, and an update of nothing else calls the host for nothing.
+// A --set key that names no field and a milestone are each dropped with one
+// warning, and an update of nothing else only reads the repository's fields.
 func TestHostUpdateDrops(t *testing.T) {
 	f := testkit.NewFakes(t)
 
@@ -122,8 +122,13 @@ func TestHostUpdateDrops(t *testing.T) {
 
 	err := hostops.NewHost("gh", "").Update(t.Context(), &warn, "7",
 		hostops.Props{Set: []string{"Sprint=7", "Team=web"}, Milestone: "v2"}, nil)
-	if err != nil || strings.Count(warn.String(), "\n") != 3 || f.Called("gh") {
-		t.Errorf("update = %v, warn %q, calls %q; want three warnings and no call", err, warn.String(), f.Calls)
+	if err != nil || strings.Count(warn.String(), "\n") != 3 || len(f.Calls) != 1 || !f.Called(testkit.GhFields) {
+		t.Errorf("update = %v, warn %q, calls %q; want three warnings and the fields read alone",
+			err, warn.String(), f.Calls)
+	}
+
+	if !strings.Contains(warn.String(), "nothing was written") {
+		t.Errorf("warn = %q, want it to say nothing was written", warn.String())
 	}
 
 	for _, want := range []string{"--set Sprint=7", "--set Team=web", "--milestone v2"} {

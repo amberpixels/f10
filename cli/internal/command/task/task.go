@@ -138,6 +138,8 @@ func Command() *cli.Command {
 			},
 			{
 				Name: "create",
+				// a --set value may hold commas, such as a multi select's options
+				DisableSliceFlagSeparator: true,
 				Usage: "create a task through the driver, else as an issue on the host, from markdown on stdin, " +
 					"`# <title>` first, and print its id (exit 3: neither creates tasks here)",
 				Flags: []cli.Flag{
@@ -221,6 +223,8 @@ func Command() *cli.Command {
 			},
 			{
 				Name: "update",
+				// a --set value may hold commas, such as a multi select's options
+				DisableSliceFlagSeparator: true,
 				Usage: "set the task's status, priority, labels, assignee, milestone, parent, After: line or a named property " +
 					"(exit 3: this tracker takes no updates here)",
 				ArgsUsage: "[task-id]",

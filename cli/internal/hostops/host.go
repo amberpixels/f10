@@ -83,6 +83,15 @@ func (h Host) IssueDoc(
 	staleAfter facts.StaleAfter,
 	kindOf func(labels []string) string,
 ) (string, forge.Issue, error) {
+	// read beside the issue, so the fields add no time to a read; a failed
+	// read leaves them out, since the task's text matters more
+	fields := make(chan string, 1)
+
+	go func() {
+		values, _ := h.IssueFieldValues(ctx, number)
+		fields <- fieldsLine(values)
+	}()
+
 	iss, err := h.IssueWithComments(ctx, number)
 	if err != nil {
 		return "", forge.Issue{}, err
@@ -110,6 +119,10 @@ func (h Host) IssueDoc(
 	)
 	if len(meta) > 0 {
 		fmt.Fprintf(&b, "%s\n\n", strings.Join(meta, " · "))
+	}
+
+	if line := <-fields; line != "" {
+		fmt.Fprintf(&b, "%s\n\n", line)
 	}
 
 	b.WriteString(strings.TrimSpace(iss.Body))
@@ -315,33 +328,50 @@ func (h Host) Tracker() string {
 	return "a GitHub issue"
 }
 
-// Update: an issue has no field here for `--set` or a milestone, so each is
-// dropped with a warning, and an update of nothing else writes nothing.
+// Update: on GitHub a `--set` key names an issue field, resolved before
+// anything is written and written last; a key that names none is dropped
+// with a warning, as a milestone is, and an update of nothing else writes
+// nothing.
 // `--status` takes a GitHub repository's issue status name, looked up before
 // anything is written, else open or closed. The labels of every other
 // priority level come off, so the issue carries one. An assignee replaces
 // the issue's, as glab's flag does. A title renamed by hand gets its prefix
-// back. An update that carries a status alone is the exception: the status
-// moments write nothing else, so they neither read the issue nor rename it.
+// back. An update that carries only a status or `--set` is the exception:
+// the status moments write nothing else, so they neither read the issue nor
+// rename it.
 func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props, priorities map[string]string) error {
-	dropped := p
+	var fields FieldWrites
+
+	// read only for --set, so a status left alone still reads nothing
+	if len(p.Set) > 0 {
+		list, err := h.Fields(ctx)
+		if err != nil {
+			return err
+		}
+
+		if fields, err = ResolveFields(p.Set, list, false); err != nil {
+			return err
+		}
+	}
+
+	milestone := p.Milestone
 	p.Set, p.Milestone = nil, ""
 
+	// settled once the pairs are resolved: a known key is a write
+	nothing := p.Empty() && len(fields.Writes) == 0
+
 	still := "the task was still updated"
-	if p.Empty() {
+	if nothing {
 		still = "the update set nothing else, so nothing was written"
 	}
 
-	for _, kv := range dropped.Set {
-		WarnDropped(warn, h.Tracker(), "--set", kv, still)
+	h.WarnFieldDrops(warn, fields, still)
+
+	if milestone != "" {
+		WarnDropped(warn, h.Tracker(), "--milestone", milestone, still)
 	}
 
-	if dropped.Milestone != "" {
-		WarnDropped(warn, h.Tracker(), "--milestone", dropped.Milestone, still)
-	}
-
-	// the drops come out first, so a status left alone still reads nothing
-	if p.Empty() {
+	if nothing {
 		return nil
 	}
 
@@ -369,7 +399,11 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 	}
 
 	if len(p.Labels) == 0 && p.Priority == "" && p.Assignee == "" {
-		return h.setStatus(ctx, number, native, state)
+		if err := h.setStatus(ctx, number, native, state); err != nil {
+			return err
+		}
+
+		return h.SetIssueFields(ctx, number, fields.Writes)
 	}
 
 	iss, err := h.Issue(ctx, number)
@@ -403,7 +437,11 @@ func (h Host) Update(ctx context.Context, warn io.Writer, number string, p Props
 		return err
 	}
 
-	return h.setStatus(ctx, number, native, state)
+	if err := h.setStatus(ctx, number, native, state); err != nil {
+		return err
+	}
+
+	return h.SetIssueFields(ctx, number, fields.Writes)
 }
 
 // statusCache holds each repository's issue statuses for statusTTL, since
