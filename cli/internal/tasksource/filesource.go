@@ -347,6 +347,7 @@ func (s FilesSource) Update(_ context.Context, _ io.Writer, r ref.Ref, p hostops
 	return err
 }
 
+// Relink names the parent number on the Parent: line. An empty one drops it.
 func (s FilesSource) Relink(_ context.Context, _ io.Writer, r ref.Ref, parent, _ string) error {
 	id := ""
 	if parent != "" {
