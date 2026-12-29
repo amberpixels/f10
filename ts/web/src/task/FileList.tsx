@@ -1,5 +1,5 @@
 import { type Artifact, ArtifactKind, type TaskCard } from "../../../gen/f10/v1/artifacts_pb";
-import { when } from "../format";
+import { ago } from "../format";
 import { Fold } from "../kit/Fold";
 import { Icon } from "../kit/Icon";
 import "../kit/tone.css";
@@ -15,7 +15,7 @@ type FileRow = { file: Artifact; name: string; note: string };
 function filesOf(card: TaskCard): { now: FileRow[]; before: FileRow[] } {
   const now: FileRow[] = [];
   const before: FileRow[] = [];
-  const add = (to: FileRow[], file: Artifact | undefined, name: string, note = "") => file && to.push({ file, name, note: note || when(file.modified) });
+  const add = (to: FileRow[], file: Artifact | undefined, name: string, note = "") => file && to.push({ file, name, note: note || ago(file.modified) });
 
   const [verdict, ...verdicts] = [...card.verdicts].reverse();
   const { last, before: earlier, old } = roundsOf(card.rounds);

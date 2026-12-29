@@ -1,5 +1,5 @@
 import type { CardFinding, FindingsRound } from "../../../gen/f10/v1/artifacts_pb";
-import { when } from "../format";
+import { ago } from "../format";
 import { Fold } from "../kit/Fold";
 import "../kit/tone.css";
 import { cap } from "./progress";
@@ -41,7 +41,7 @@ export function roundsOf(rounds: FindingsRound[]): Rounds {
 }
 
 function Round({ round, href }: { round: FindingsRound; href: (r: FindingsRound) => string }) {
-  const said = [round.reviewer && `by ${round.reviewer}`, when(round.file?.modified)].filter(Boolean).join(", ");
+  const said = [round.reviewer && `by ${round.reviewer}`, ago(round.file?.modified)].filter(Boolean).join(", ");
   return (
     <div class="f-round" data-round={round.round}>
       <p class="f-small f-muted">

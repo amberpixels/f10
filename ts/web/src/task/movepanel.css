@@ -4,6 +4,11 @@
   min-width: 0;
 }
 
+/* with a question open and no key left */
+.f-move:empty {
+  display: none;
+}
+
 .f-move .f-panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

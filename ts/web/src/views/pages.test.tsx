@@ -25,7 +25,6 @@ import {
   BundleMemberSchema,
   BundleSchema,
   PrRefSchema,
-  ProgressSchema,
   ReviewFactsSchema,
   RowSchema,
   SignOffSchema,

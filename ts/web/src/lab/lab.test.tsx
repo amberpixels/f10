@@ -24,6 +24,9 @@ const paths = [
 
 const bytes = (s: string) => new TextEncoder().encode(s);
 
+/** Long enough for a busy machine, and it ends at once on a quiet one. */
+const WAIT = { timeout: 4000 };
+
 describe("rank", () => {
   it("finds a path by an abbreviation across its folders", () => {
     expect(rank(paths, "labapi")[0]!.path).toBe("cli/internal/lab/api.go");
@@ -331,9 +334,13 @@ describe("compare", () => {
       vi.stubGlobal("fetch", async () => new Response(text, { status }));
       const el = document.createElement("div");
       render(<Compare a="hi" b="other" />, el);
-      await new Promise((r) => setTimeout(r, 20));
+      const note = await vi.waitFor(() => {
+        const found = el.querySelector(".note.bad");
+        expect(found).not.toBeNull();
+        return found!;
+      }, WAIT);
       vi.unstubAllGlobals();
-      return el.querySelector(".note.bad")?.textContent;
+      return note.textContent;
     };
     expect(await shown(409, "the two runs cannot be compared: different scenarios, s and o\n")).toBe(
       "the two runs cannot be compared: different scenarios, s and o. back to the runs",
