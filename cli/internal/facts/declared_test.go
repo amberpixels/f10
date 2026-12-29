@@ -1107,6 +1107,47 @@ func TestServicesKey(t *testing.T) {
 	}
 }
 
+// port_base: 0 is the task's number as it is, and an absent base stays 3000.
+func TestServicesPortBaseZero(t *testing.T) {
+	t.Parallel()
+
+	eff := buildWith(t, "---\nservices:\n"+
+		"  web: {command: bin/dev, port: task, port_base: 0}\n"+
+		"  api: {command: bin/api, port: task}\n"+
+		"  low: {command: bin/low, port: task, port_base: 500}\n"+
+		"---\n# demo\n", "")
+
+	if len(eff.Problems) > 0 {
+		t.Fatalf("problems: %+v", eff.Problems)
+	}
+
+	for _, tc := range []struct {
+		service      string
+		number, port int
+		known        bool
+	}{
+		{"web", 5002, 5002, true},
+		{"web", 1024, 1024, true},
+		{"web", 65535, 65535, true},
+		{"web", 1023, 0, false},
+		{"web", 65536, 0, false},
+		{"web", 0, 0, false},
+		{"api", 5002, 3002, true},
+		{"low", 5002, 502, true},
+	} {
+		svc, _ := eff.ServiceNamed(tc.service)
+		if port, ok := svc.PortFor(tc.number); ok != tc.known || (ok && port != tc.port) {
+			t.Errorf("%s for task %d = %d, %v; want %d, %v", tc.service, tc.number, port, ok, tc.port, tc.known)
+		}
+	}
+
+	if !slices.ContainsFunc(eff.Facts, func(f Fact) bool {
+		return f.Key == "services.web" && f.Value == "bin/dev; port: task number; ready: port"
+	}) {
+		t.Errorf("no services.web fact naming the task number in %+v", eff.Facts)
+	}
+}
+
 // A worktree's layer replaces a service of the same name whole, and keeps
 // main's others.
 func TestServicesLayerReplacesAServiceWhole(t *testing.T) {
@@ -1145,6 +1186,8 @@ func TestServicesRefusals(t *testing.T) {
 		"shared task":    {"services:\n  web: {command: x, port: task, scope: shared}\n", "services.web: port: task needs a task"},
 		"ready, no port": {"services:\n  web: {command: x, ready: port}\n", "services.web: ready: port needs a port"},
 		"a stray base":   {"services:\n  web: {command: x, port: free, port_base: 4000}\n", "services.web: port_base: only"},
+		"a stray zero":   {"services:\n  web: {command: x, port: free, port_base: 0}\n", "services.web: port_base: only"},
+		"a minus base":   {"services:\n  web: {command: x, port: task, port_base: -1}\n", "services.web: port_base: -1 is not a base"},
 		"a dir outside":  {"services:\n  web: {command: x, dir: ../other}\n", `services.web: dir: "../other" leaves the checkout`},
 		"an env name":    {"services:\n  web: {command: x, env: {'A B': c}}\n", `services.web: env: "A B"`},
 		"one fixed port": {
@@ -1154,6 +1197,10 @@ func TestServicesRefusals(t *testing.T) {
 		"one task base": {
 			"services:\n  a: {command: x, port: task}\n  b: {command: y, port: task, port_base: 3500}\n",
 			"services: a and b would take the same port in every task: give each a port_base 1000 apart",
+		},
+		"two zero bases": {
+			"services:\n  a: {command: x, port: task, port_base: 0}\n  b: {command: y, port: task, port_base: 0}\n",
+			"services: a and b would both take the task's number as their port: only one may have port_base 0",
 		},
 	} {
 		var got string
