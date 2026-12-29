@@ -327,6 +327,23 @@ describe("the agents", () => {
     expect(q('[data-pane="seven"]').getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("waits for the asks before it settles on an agent", async () => {
+    open = [ask("FT-8", 1, REUSE)];
+    navigate("/agents");
+    mount(<Agents />);
+    await settled();
+    expect(shown()).toBe("FT-7 Sort the list");
+    await refreshAsks();
+    await settled();
+    expect(shown()).toBe("FT-8");
+  });
+
+  it("keeps an address that names the project in its other form", async () => {
+    await page(href("/agents", { p: "github.com/acme/f10" }));
+    await pick("main");
+    expect(route.value.q.get("p")).toBe("github.com/acme/f10");
+  });
+
   it("reads no flow for the main session", async () => {
     await page("/agents?a=main");
     expect(shown()).toBe("Main session of f10");
@@ -366,6 +383,37 @@ describe("the agents", () => {
     expect(box().value).toBe("look at");
     await read();
     expect(shown()).toBe("FT-8");
+    // the text has no box any more, so a notice holds it
+    expect(notices()[0]).toContain("The FT-7 agent is gone. Your message was not sent. You wrote: look at");
+    button("Dismiss").click();
+    await settled();
+    expect(notices()).toEqual([]);
+    leave("/start");
+    expect(leaving.value).toBe("");
+  });
+
+  it("moves the address on with the panel, so an agent that comes back does not take it", async () => {
+    await page("/agents?a=seven");
+    list = [agent("eight", "w8")];
+    await read();
+    await read();
+    expect(at()).toBe("eight");
+    list = [agent("eight", "w8"), agent("seven", "w7", AgentStatus.WORKING)];
+    await read();
+    expect(shown()).toBe("FT-8");
+  });
+
+  it("keeps what is typed on while a message is being sent", async () => {
+    let took!: (v: unknown) => void;
+    vi.spyOn(api.agents, "sendText").mockImplementation((() => new Promise((r) => (took = r))) as never);
+    await page();
+    await type(box(), "one");
+    button("Send").click();
+    await settled();
+    await type(box(), "one two");
+    took({});
+    await settled();
+    expect(box().value).toBe("one two");
   });
 
   it("keeps a message for each agent, and asks before leaving loses one", async () => {

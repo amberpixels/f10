@@ -21,8 +21,8 @@ import { agentName, flowOf, nowOf, titleOf } from "./words";
  * and a box to message it. An agent that asks shows its question in the box's
  * place, unless this device may only message it. The page holds the text.
  */
-export function AgentPanel(props: { row: AgentRow; text: string; onText: (text: string) => void }) {
-  const { row, text, onText } = props;
+export function AgentPanel(props: { row: AgentRow; text: string; onText: (text: string) => void; onSent: (text: string) => void }) {
+  const { row, text, onText, onSent } = props;
   const c = caller.value;
   const read = useRun(row.root, row.task);
   const steps = read?.status ? flowOf(read.status, !!row.ask) : [];
@@ -63,7 +63,7 @@ export function AgentPanel(props: { row: AgentRow; text: string; onText: (text: 
             onInput={onText}
             send={async (said) => {
               await api.agents.sendText({ name: row.name, text: said, submit: true });
-              onText("");
+              onSent(said);
               return "Sent.";
             }}
           />

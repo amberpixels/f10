@@ -5,14 +5,17 @@ import { AgentPanel } from "../agents/AgentPanel";
 import { LostDrafts } from "../agents/AskCards";
 import { useDrafts } from "../agents/drafts";
 import { type AgentRow, groupsOf, ourAgents } from "../agents/rows";
-import { countLine } from "../agents/words";
+import { agentName, countLine } from "../agents/words";
+import { P } from "../api";
 import { Button } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
 import { href, navigate, rename, route } from "../router";
+import { caller, can } from "../session";
 import { onPhone, useFull } from "../shell/full";
 import { PageHead } from "../shell/PageHead";
-import { agents, agentsError, askProject, ours, project, refreshAgents } from "../store";
+import { agents, agentsError, askProject, asksError, openAsks, ours, project, refreshAgents } from "../store";
+import { cap } from "../task/progress";
 import { useUnsent } from "../unsent";
 
 // an agent's idle or working status raises no event, so the screen polls
@@ -22,9 +25,10 @@ const pollMs = 10_000;
  * useChosen is the agent the panel shows: the one the address names, else the
  * one it showed last, else the first. A poll that reorders the list never
  * swaps it, and it is gone only once two reads in a row lack it, because the
- * host loses sight of an agent for a moment after an answer.
+ * host loses sight of an agent for a moment after an answer. Until ready, the
+ * first is not held yet: the asks may still move the one that needs you there.
  */
-function useChosen(rows: AgentRow[], addressed: string): AgentRow | undefined {
+function useChosen(rows: AgentRow[], addressed: string, ready: boolean): AgentRow | undefined {
   const last = useRef<AgentRow | undefined>(undefined);
   const seen = useRef<{ read: unknown; missed: number }>({ read: null, missed: 0 });
   if (seen.current.read !== agents.value) {
@@ -37,7 +41,9 @@ function useChosen(rows: AgentRow[], addressed: string): AgentRow | undefined {
     if (row) return row;
     return last.current?.pane === pane && seen.current.missed < 2 ? last.current : undefined;
   };
-  last.current = find(addressed) ?? find(last.current?.pane) ?? rows[0];
+  const held = find(addressed) ?? find(last.current?.pane);
+  if (!held && !ready) return rows[0];
+  last.current = held ?? rows[0];
   return last.current;
 }
 
@@ -47,16 +53,19 @@ export function Agents() {
     const t = setInterval(() => void refreshAgents(), pollMs);
     return () => clearInterval(t);
   }, []);
-  // the messages being written, by the pane of the agent each is for
-  const [texts, setTexts] = useState<Record<string, string>>({});
-  useUnsent(Object.values(texts).some((t) => t.trim()));
+  // the messages being written, by the pane of the agent each is for, with the agent as a notice names it
+  const [texts, setTexts] = useState<Record<string, { who: string; text: string }>>({});
+  const write = (pane: string, who: string, text: string) => setTexts((was) => ({ ...was, [pane]: { who, text } }));
+  const drop = (pane: string) => setTexts(({ [pane]: _, ...rest }) => rest);
+  useUnsent(Object.values(texts).some((t) => t.text.trim()));
   useDrafts();
 
   const all = ourAgents();
   const groups = all ? groupsOf(all, project.value) : [];
   const rows = groups.flatMap((g) => g.rows);
   const addressed = route.value.q.get("a") ?? "";
-  const chosen = useChosen(rows, addressed);
+  const ready = openAsks.value !== null || !!asksError.value || !can(caller.value, P.listAsks);
+  const chosen = useChosen(rows, addressed, ready);
   // on a phone the panel is up only for an agent the address names
   const one = !!chosen && chosen.pane === addressed;
   useFull(one);
@@ -73,7 +82,16 @@ export function Agents() {
     page.current?.querySelector<HTMLElement>(to)?.focus();
   }, [one]);
 
-  const at = (pane?: string) => href("/agents", { p: project.value, a: pane });
+  // the agent the address names is gone: it names the next one, or the panel would jump back under a new message
+  const gone = !!all && !!chosen && !!addressed && !one;
+  useEffect(() => {
+    if (gone && !onPhone()) rename(at(chosen.pane));
+  }, [gone, chosen?.pane]);
+  // text for an agent that left has no box to stand in
+  const orphans = all ? Object.entries(texts).filter(([pane, t]) => t.text.trim() && pane !== chosen?.pane && !rows.some((r) => r.pane === pane)) : [];
+
+  // the rest of the address stays as it came, so that a move between the list and a panel is told from leaving
+  const at = (pane = "") => href("/agents", { p: project.value, ...Object.fromEntries(route.value.q), a: pane });
   const choose = (pane: string) => {
     if (!onPhone()) return rename(at(pane));
     opened.current = pane;
@@ -93,6 +111,11 @@ export function Agents() {
       <div class="f-asks">
         {agentsError.value && <Notice tone="bad">The agents were not read: {agentsError.value}</Notice>}
         <LostDrafts of={(a) => ours(askProject(a))} />
+        {orphans.map(([pane, t]) => (
+          <Notice key={pane} tone="warn" fix={`You wrote: ${t.text.trim()}`} action={<Button onClick={() => drop(pane)}>Dismiss</Button>}>
+            {cap(t.who)} is gone. Your message was not sent.
+          </Notice>
+        ))}
       </div>
       {!all && !agentsError.value && <p class="f-muted">Loading</p>}
       {all && !chosen && (
@@ -112,8 +135,10 @@ export function Agents() {
             <AgentPanel
               key={chosen.pane}
               row={chosen}
-              text={texts[chosen.pane] ?? ""}
-              onText={(t) => setTexts((was) => ({ ...was, [chosen.pane]: t }))}
+              text={texts[chosen.pane]?.text ?? ""}
+              onText={(t) => write(chosen.pane, agentName(chosen), t)}
+              // what was typed on while it was being sent stays
+              onSent={(t) => setTexts((was) => (was[chosen.pane]?.text === t ? { ...was, [chosen.pane]: { ...was[chosen.pane], text: "" } } : was))}
             />
           </div>
         </div>
