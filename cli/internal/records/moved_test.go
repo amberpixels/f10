@@ -85,6 +85,17 @@ func TestMoved(t *testing.T) {
 		Moved{State: Counted, Commits: 1, Against: "topic"},
 	)
 
+	// a local branch left behind what was fetched
+	r.Git("branch", "-q", "topic", one)
+	check(
+		t,
+		r.Dir,
+		"ahead on origin",
+		Record{Branch: "topic", Commit: one},
+		Moved{State: Counted, Commits: 1, Against: "topic"},
+	)
+	r.Git("branch", "-q", "-D", "topic")
+
 	r.Git("push", "-q", "origin", "--delete", "topic")
 	check(
 		t,

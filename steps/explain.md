@@ -98,6 +98,7 @@ Then print the same text without the `## <n>` headings.
 - `--task`: the task a change belongs to.
 - `--change <PR | task-id>`: for a change that is not the branch checked out here, so its own branch and commit are saved.
 - `--path`, once per file or folder: the path explained, or for a concept or a symbol the files that define it.
+  Give it from the repository's root, and only for a file that is still there.
   Only commits that touch them later count as the code moving on, so a missing path makes the explanation look old too soon.
   A change takes none.
 
