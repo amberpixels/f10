@@ -2,6 +2,7 @@ import { signal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
 import { DayTaskState } from "../../../gen/f10/v1/day_pb";
+import { readNow } from "../now";
 import { ourAgents } from "../agents/rows";
 import { P } from "../api";
 import { up } from "../servers";
@@ -33,9 +34,9 @@ export function useCounts() {
           if (mine === asked) to.value = null;
         }
       };
-      if (can(c, P.day))
+      if (can(c, P.now))
         void keep(today, async () => {
-          const { day } = await api.day.getDay({ project: proj, date: "", check: false });
+          const day = await readNow(proj, false);
           return day?.tasks.filter((t) => t.state === DayTaskState.PLANNED).length ?? 0;
         });
       if (can(c, P.candidates))

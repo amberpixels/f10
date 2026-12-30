@@ -45,11 +45,18 @@ const (
 	BatchEnded = "batch_ended"
 
 	// DayProposed and the three below are the Day, a project's plan for one
-	// date, which is folded from them: this one is an agent's whole proposal
+	// date, which is folded from them. Nothing writes them since Now
 	DayProposed   = "day_proposed"
 	DayEdited     = "day_edited"      // one change a person made
 	DayTaskMoved  = "day_task_moved"  // a task put off to the next working day
 	DayTaskLanded = "day_task_landed" // the host says its request merged or closed
+
+	// NowProposed and the three below are Now, the tasks on a project's
+	// table, folded from them with no date
+	NowProposed = "now_proposed"
+	NowEdited   = "now_edited"  // one change a person made
+	NowPutOff   = "now_put_off" // a task a person put off
+	NowLanded   = "now_landed"  // the host says its request merged or closed
 
 	// RequestChanged and TaskStatusChanged are what a read of the host or the
 	// tracker found moved, written once per change and never once per read
@@ -57,7 +64,7 @@ const (
 	TaskStatusChanged = "task_status_changed"
 
 	// CandidateMarked is a person's word that a task is hidden from the
-	// day's candidates, or back among them
+	// candidates, or back among them
 	CandidateMarked = "candidate_marked"
 
 	// TaskSignoff is one change to who has to accept a task, or whether they did

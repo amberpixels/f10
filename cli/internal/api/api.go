@@ -44,13 +44,14 @@ func Handler(sup Supervisor) http.Handler {
 	mux.Handle(f10v1connect.NewRunServiceHandler(&runService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewTaskServiceHandler(&taskService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewBoardServiceHandler(&boardService{sup: sup}, opts...))
-	// one poller, so the Day's check and a followed page share a read
+	// one poller, so Now's check and a followed page share a read
 	days := &dayService{sup: sup, poller: &follow.Poller{Work: sup.Working}}
 
 	mux.Handle(f10v1connect.NewEventServiceHandler(&eventService{days: days}, opts...))
 	mux.Handle(f10v1connect.NewArtifactServiceHandler(&artifactService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewProjectServiceHandler(&projectService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewDayServiceHandler(days, opts...))
+	mux.Handle(f10v1connect.NewNowServiceHandler(days, opts...))
 	mux.Handle(f10v1connect.NewBundleServiceHandler(&bundleService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewServiceServiceHandler(&serviceService{sup: sup}, opts...))
 

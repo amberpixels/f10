@@ -16,7 +16,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/apiclient"
-	daycmd "github.com/amberpixels/f10/cli/internal/command/day"
+	nowcmd "github.com/amberpixels/f10/cli/internal/command/now"
 	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
@@ -194,7 +194,7 @@ func signoffCmd(ctx context.Context, cmd *cli.Command) error {
 		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
 	}
 
-	named := daycmd.Named(res.Msg.GetTask())
+	named := nowcmd.Named(res.Msg.GetTask())
 
 	switch {
 	case by != "":
@@ -233,7 +233,7 @@ func Render(w io.Writer, res *f10v1.EditBundleResponse) {
 
 	for _, m := range members {
 		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n",
-			m.GetTask().GetId(), m.GetProgress().GetStep(), daycmd.SignOffText(m.GetSignOff()), m.GetTask().GetTitle())
+			m.GetTask().GetId(), m.GetProgress().GetStep(), nowcmd.SignOffText(m.GetSignOff()), m.GetTask().GetTitle())
 	}
 
 	_ = tw.Flush()

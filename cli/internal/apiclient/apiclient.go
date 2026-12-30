@@ -41,6 +41,7 @@ type Clients struct {
 	Tasks  f10v1connect.TaskServiceClient
 	Board  f10v1connect.BoardServiceClient
 	Day    f10v1connect.DayServiceClient
+	Now    f10v1connect.NowServiceClient
 	Bundle f10v1connect.BundleServiceClient
 	// Services runs and lists the project's declared services
 	Services f10v1connect.ServiceServiceClient
@@ -103,6 +104,7 @@ func over(c *http.Client, base string, local bool) *Clients {
 		Tasks:     f10v1connect.NewTaskServiceClient(hc, base),
 		Board:     f10v1connect.NewBoardServiceClient(hc, base),
 		Day:       f10v1connect.NewDayServiceClient(hc, base),
+		Now:       f10v1connect.NewNowServiceClient(hc, base),
 		Bundle:    f10v1connect.NewBundleServiceClient(hc, base),
 		Services:  f10v1connect.NewServiceServiceClient(hc, base),
 		Agents:    agentsv1connect.NewAgentServiceClient(hc, base),

@@ -28,7 +28,6 @@ import (
 	bundlecmd "github.com/amberpixels/f10/cli/internal/command/bundle"
 	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
 	daemoncmd "github.com/amberpixels/f10/cli/internal/command/daemon"
-	daycmd "github.com/amberpixels/f10/cli/internal/command/day"
 	drivecmd "github.com/amberpixels/f10/cli/internal/command/drive"
 	explaincmd "github.com/amberpixels/f10/cli/internal/command/explain"
 	finishcmd "github.com/amberpixels/f10/cli/internal/command/finish"
@@ -39,6 +38,7 @@ import (
 	ledgercmd "github.com/amberpixels/f10/cli/internal/command/ledger"
 	lorecmd "github.com/amberpixels/f10/cli/internal/command/lore"
 	mcpcmd "github.com/amberpixels/f10/cli/internal/command/mcp"
+	nowcmd "github.com/amberpixels/f10/cli/internal/command/now"
 	panecmd "github.com/amberpixels/f10/cli/internal/command/pane"
 	prcmd "github.com/amberpixels/f10/cli/internal/command/pr"
 	preamblecmd "github.com/amberpixels/f10/cli/internal/command/preamble"
@@ -202,7 +202,7 @@ func buildApp() *cli.Command {
 			standupcmd.Command(),
 			boardcmd.Command(),
 			webcmd.Command(),
-			daycmd.Command(),
+			nowcmd.Command(),
 			bundlecmd.Command(),
 			atlascmd.Command(),
 			drivecmd.StartCommand(),

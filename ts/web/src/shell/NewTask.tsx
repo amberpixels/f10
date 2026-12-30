@@ -1,6 +1,7 @@
 import { useRef, useState } from "preact/hooks";
 
 import { StartMode } from "../../../gen/f10/v1/runs_pb";
+import { addToNow } from "../now";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { P, refusal, type Refusal } from "../api";
 import { Button } from "../kit/Button";
@@ -40,7 +41,7 @@ export function NewTask({ project }: { project: string }) {
     setBusy((b) => ({ step: "add", start: !!b?.start }));
     let added: Made["added"] = true;
     try {
-      await api.day.editDay({ project, edit: { task: task.id, change: { case: "added", value: { task: task.id } } } });
+      await addToNow(project, task.id);
       // for a token that may not follow events
       dayChanged.value++;
     } catch (e) {
@@ -128,7 +129,7 @@ export function NewTask({ project }: { project: string }) {
         }}
       />
       <Field label="What and why" multiline rows={9} value={body} onInput={setBody} hint="Markdown works. Plain words are fine: an agent plans from them." />
-      {can(c, P.editDay) && <Checkbox label="Add it to today" checked={today} onChange={setToday} />}
+      {can(c, P.editNow) && <Checkbox label="Add it to today" checked={today} onChange={setToday} />}
       <div class="keys">
         <Button type="submit" kind="primary" size="large" busy={!!busy && !busy.start} busyLabel="Creating" disabled={!!busy?.start}>
           Create task

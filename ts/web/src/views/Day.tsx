@@ -9,8 +9,9 @@ import { message, P, refusal, type Refusal } from "../api";
 import { blocksOf, dashboardOf, fileReader, templateOf } from "../custom/look";
 import type { DayCall, DayChange } from "../custom/dayActions";
 import { DayTemplate, type Link } from "../custom/host";
-import { anchor, dateIn, finished, longDate, moved, moveLabel, planned, shortDate, taskId as id, windowLine } from "../day";
+import { anchor, dateIn, finished, longDate, moved, planned, shortDate, taskId as id, windowLine } from "../day";
 import { sameProject } from "../format";
+import { editNow, putOff, readNow } from "../now";
 import { Button, KeyLink } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Fold } from "../kit/Fold";
@@ -67,12 +68,10 @@ export type DayActions = {
   resetOrder: () => Promise<unknown>;
   group: (task: string, name: string) => Promise<unknown>;
   note: (task: string, text: string) => Promise<unknown>;
-  /** must sets or clears the person's word that the task is for this date. */
-  must: (task: string, on: boolean) => Promise<unknown>;
   remove: (task: string, reason: string) => Promise<unknown>;
   add: (task: string) => Promise<unknown>;
-  /** move puts the task off to the date to, the next working day when it is empty, and answers the day it went to. */
-  move?: (task: string, reason: string, from: string, before: string, to?: string) => Promise<string>;
+  /** putOff takes the task off, to the top of the candidates. */
+  putOff?: (task: string, reason: string) => Promise<unknown>;
 };
 
 /** What a person can do with the Day's tasks themselves, each unset where they may not. */
@@ -343,14 +342,11 @@ export function DayBody(props: {
     return undefined;
   };
 
-  const moveTo = (task: string, at: "act" | "edit", ...how: [string, string, string, string?]) => {
-    let to = "";
-    void call(task, "move", at, async () => {
-      to = await actions!.move!(task, ...how);
-    }).then((taken) => {
+  const putOffNow = (task: string, at: "act" | "edit", reason = "") => {
+    void call(task, "put off", at, () => actions!.putOff!(task, reason)).then((taken) => {
       if (!taken) return;
       if (editing.current === task) setEdit(null);
-      tell(task, ` is moved to ${to ? longDate(to, date) : "the next working day"}.`);
+      tell(task, " is put off. It leads the candidates.");
     });
   };
 
@@ -390,12 +386,8 @@ export function DayBody(props: {
     return (
       <TaskEdit
         task={t}
-        must={t.yours.includes("must") && t.must}
         place={order.indexOf(task) + 1}
         of={order.length}
-        date={day.date}
-        zone={day.zone}
-        today={today}
         groups={day.groups}
         draft={draft}
         patch={(o) => editing.current === task && setDraft((d) => ({ ...d, ...o }))}
@@ -405,10 +397,9 @@ export function DayBody(props: {
         edits={{
           earlier: () => step(task, -1),
           later: () => step(task, 1),
-          must: (on) => void call(task, "must", "edit", () => actions.must(task, on)),
           group: (name) => void saveText(task, "group", name),
           note: (text) => void saveText(task, "note", text),
-          move: actions.move && ((reason, from, before, to) => moveTo(task, "edit", reason, from, before, to)),
+          putOff: actions.putOff && ((reason) => putOffNow(task, "edit", reason)),
           remove: (reason) =>
             void call(task, "remove", "edit", () => actions.remove(task, reason)).then((taken) => {
               if (!taken) return;
@@ -477,11 +468,11 @@ export function DayBody(props: {
             lines={lines(next, true)}
             action={keyFor(next)}
             later={
-              actions?.move &&
+              actions?.putOff &&
               !landed.includes(id(next)) &&
               !(looking && finishing!.task === id(next)) && (
-                <Button kind="quiet" size="large" busy={busy("move", id(next))} onClick={() => moveTo(id(next), "act", "", "", "")}>
-                  {moveLabel(day.date, date)}
+                <Button kind="quiet" size="large" busy={busy("put off", id(next))} onClick={() => putOffNow(id(next), "act")}>
+                  Put off
                 </Button>
               )
             }
@@ -517,7 +508,7 @@ export function DayBody(props: {
           </section>
         )}
         {done.length > 0 && (
-          <Fold id="day-finished" summary={`${done.length} merged${today === "today" ? " today" : ""}`}>
+          <Fold id="day-finished" summary={`${done.length} merged`}>
             <ul class="f-tasks">
               {done.map((t) => (
                 <TaskRow key={id(t)} id={anchor(id(t))} item={{ task: t.task, pr: t.pr, progress: t.progress, mine: true }} project={project} lines={lines(t)}>
@@ -678,13 +669,14 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
       wanted.current = null;
       const at = changed.current;
       try {
-        const res = await api.day.getDay({ project, date: props.date, check: ask.check });
+        // with no date it is Now, and with one a Day saved before it
+        const read = props.date ? (await api.day.getDay({ project, date: props.date, asSaved: true })).day : await readNow(project, ask.check);
         if (gone.current) break;
         if (at !== changed.current) {
           wanted.current ??= { check: false };
           continue;
         }
-        keep(res.day);
+        keep(read);
         setError("");
       } catch (e) {
         if (!gone.current) setError(message(e));
@@ -695,7 +687,7 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
   };
 
   // read with a host check on opening. After that the daemon reads the host
-  // while the page is followed, and a Day row or a recorded change from the
+  // while the page is followed, and a row of Now or a recorded change from the
   // stream reads the Day again with no check
   useEffect(() => {
     if (!project.trim()) return;
@@ -717,7 +709,7 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
     };
   }, []);
 
-  // whose move a task is follows its run, which moves with no Day row
+  // whose move a task is follows its run, which moves with no row of Now
   const moving = runsOf(day, project);
   const was = useRef<string | null>(null);
   useEffect(() => {
@@ -751,19 +743,15 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
     changed.current++;
     keep(d);
   };
-  const change = async (task: string, value: DayChange) => saved((await api.day.editDay({ project, edit: { day: date, task, change: value } })).day);
-  const move = async (task: string, reason: string, from: string, before: string, to = "") => {
-    const res = await api.day.moveTask({ project, date, task, reason, startClock: from, endClock: before, to });
-    saved(res.day);
-    return res.to;
-  };
+  const change = async (task: string, value: DayChange) => saved(await editNow(project, task, value));
+  const off = async (task: string, reason: string) => saved(await putOff(project, task, reason));
 
-  const mayChange = !!day?.editable && can(c, P.editDay);
+  const mayChange = !!day?.editable && can(c, P.editNow);
 
   /** perform makes one change a project's template asked for, with this page's project and date. */
   const perform = mayChange
     ? async (call: DayCall) => {
-        if (call.kind === "move") await move(call.task, call.reason, call.from, call.before, call.to);
+        if (call.kind === "putOff") await off(call.task, call.reason);
         else await change(call.task, call.change);
       }
     : undefined;
@@ -786,12 +774,11 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
             }
           },
           resetOrder: () => change("", { case: "order", value: { tasks: [] } }),
-          must: (task, on) => change(task, { case: "must", value: on }),
           group: (task, name) => change(task, { case: "group", value: name }),
           note: (task, text) => change(task, { case: "note", value: text }),
           remove: (task, reason) => change(task, { case: "removed", value: reason }),
           add: (task) => change(task, { case: "added", value: { task } }),
-          move: can(c, P.moveTask) ? move : undefined,
+          putOff: can(c, P.putOff) ? off : undefined,
         }
       : undefined;
 
@@ -819,7 +806,7 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
   useFind(adds ? () => document.querySelector<HTMLInputElement>(".f-day-add input") : undefined);
 
   const today = day ? dateIn(day.zone, now) : "";
-  const isToday = !props.date || day?.date === today;
+  const isToday = !props.date;
   const builtin = day && (
     <DayBody day={day} project={project} now={now} actions={actions} work={work} onFinished={() => void read(true)} blocks={blocks} />
   );

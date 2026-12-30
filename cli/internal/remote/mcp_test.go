@@ -101,7 +101,7 @@ func TestListenerServesMCPByTokenScope(t *testing.T) {
 	want := []string{
 		"find_tasks", "follow", "get_agent_status", "get_artifact", "get_board", "get_candidates", "get_daemon_status",
 		"get_dashboard",
-		"get_dashboard_file", "get_day",
+		"get_dashboard_file", "get_day", "get_finished", "get_now",
 		"get_pick", "get_run_status", "get_task", "get_task_card", "list_agents", "list_artifacts", "list_asks",
 		"list_batches", "list_projects", "list_services", "list_workspaces",
 	}

@@ -16,6 +16,7 @@ import { BoardService } from "../../gen/f10/v1/board_pb";
 import { BundleService } from "../../gen/f10/v1/bundle_pb";
 import { DaemonService } from "../../gen/f10/v1/daemon_pb";
 import { DayService } from "../../gen/f10/v1/day_pb";
+import { NowService } from "../../gen/f10/v1/now_pb";
 import { EventService } from "../../gen/f10/v1/events_pb";
 import { ProjectService } from "../../gen/f10/v1/projects_pb";
 import { RunService } from "../../gen/f10/v1/runs_pb";
@@ -46,8 +47,9 @@ export const P = {
   findTasks: proc(TaskService, "findTasks"),
   board: proc(BoardService, "getBoard"),
   day: proc(DayService, "getDay"),
-  editDay: proc(DayService, "editDay"),
-  moveTask: proc(DayService, "moveTask"),
+  now: proc(NowService, "getNow"),
+  editNow: proc(NowService, "editNow"),
+  putOff: proc(NowService, "putOff"),
   candidates: proc(DayService, "getCandidates"),
   markCandidate: proc(DayService, "markCandidate"),
   signOff: proc(BundleService, "signOff"),
@@ -96,6 +98,7 @@ export type Clients = {
   tasks: Client<typeof TaskService>;
   board: Client<typeof BoardService>;
   day: Client<typeof DayService>;
+  now: Client<typeof NowService>;
   bundle: Client<typeof BundleService>;
   events: Client<typeof EventService>;
   artifacts: Client<typeof ArtifactService>;
@@ -112,6 +115,7 @@ export function clientsOver(transport: Transport): Clients {
     tasks: createClient(TaskService, transport),
     board: createClient(BoardService, transport),
     day: createClient(DayService, transport),
+    now: createClient(NowService, transport),
     bundle: createClient(BundleService, transport),
     events: createClient(EventService, transport),
     artifacts: createClient(ArtifactService, transport),

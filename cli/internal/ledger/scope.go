@@ -20,6 +20,7 @@ const (
 	looseRows        = "SELECT id FROM events WHERE project = ? AND task IN (%s) AND session = ''"
 	tasksOfSessions  = "SELECT DISTINCT task FROM events WHERE session IN (%s) AND task != ''"
 	latestVerdictIDs = "SELECT max(id) FROM events WHERE task = ? AND kind = ? GROUP BY p_round, p_finding"
+	latestOfTasks    = "SELECT max(id) FROM events WHERE project = ? AND kind != ? AND task IN (%s) GROUP BY task"
 )
 
 // A Scope is the sessions a read covers. Step timing pairs each session's
@@ -159,6 +160,47 @@ func (l *Ledger) latestVerdicts(ctx context.Context, task string) ([]Event, erro
 	}
 
 	return l.List(ctx, Filter{IDs: ids})
+}
+
+// LastMoved is when each of the project's tasks last had a row, by the id the
+// row names. A watcher's report is no move: it repeats that a task stands
+// still. A missing database has none.
+func LastMoved(ctx context.Context, path, project string, tasks []string) (map[string]time.Time, error) {
+	if len(tasks) == 0 {
+		return nil, nil //nolint:nilnil // no task asked about
+	}
+
+	_ = SyncAt(ctx, path) // a failed replay still reads what the database holds
+
+	l, err := OpenRead(ctx, path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil //nolint:nilnil // nothing recorded yet
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer l.Close()
+
+	args := append([]any{project, WatchReported}, anys(tasks)...)
+
+	ids, err := l.strings(ctx, in(latestOfTasks, len(tasks)), args...)
+	if err != nil || len(ids) == 0 {
+		return nil, err
+	}
+
+	rows, err := l.List(ctx, Filter{IDs: ids})
+	if err != nil {
+		return nil, err
+	}
+
+	out := make(map[string]time.Time, len(rows))
+	for _, e := range rows {
+		out[e.Task] = e.At
+	}
+
+	return out, nil
 }
 
 func (l *Ledger) strings(ctx context.Context, query string, args ...any) ([]string, error) {

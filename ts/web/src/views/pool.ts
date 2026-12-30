@@ -41,7 +41,7 @@ const WORDS: Record<Filter, string[]> = { all: [], pr: ["open PR"], high: ["urge
 export function keeps(filter: Filter, c: DayCandidate): boolean {
   switch (filter) {
     case "pr":
-      return c.why?.rule === "open request";
+      return c.why?.rule === "open request" || (c.putOff && c.pr?.state === "open");
     case "high":
       return c.priority === "urgent" || c.priority === "high";
     case "follow":
@@ -88,7 +88,7 @@ export function keep(kept: Kept[], shown: DayCandidate[], added: string[]): Kept
   return [...kept, ...next];
 }
 
-/** withKept puts the added tasks back where they stood, since the pool drops a task once it is in the Day. */
+/** withKept puts the added tasks back where they stood, since the pool drops a task once it is in Now. */
 export function withKept(rows: DayCandidate[], kept: Kept[]): DayCandidate[] {
   const out = [...rows];
   for (const { c, before } of kept) {
@@ -104,16 +104,18 @@ export function started(c: DayCandidate): boolean {
   return keeps("pr", c) || (!!c.progress?.step && c.progress.step !== "idea");
 }
 
-/** groupsOf is the rows in the page's two groups, with no empty one. */
+/** groupsOf is the rows in the page's groups, what was put off first, with no empty one. */
 export function groupsOf(rows: DayCandidate[]): { name: string; rows: DayCandidate[] }[] {
+  const rest = rows.filter((c) => !c.putOff);
   return [
-    { name: "Already started", rows: rows.filter(started) },
-    { name: "Not started", rows: rows.filter((c) => !started(c)) },
+    { name: "Put off", rows: rows.filter((c) => c.putOff) },
+    { name: "Already started", rows: rest.filter(started) },
+    { name: "Not started", rows: rest.filter((c) => !started(c)) },
   ].filter((g) => g.rows.length > 0);
 }
 
 /** The reasons a row says already: by its request's link, its step or its group. */
-const SAID = ["open PR", "in progress", "backlog", "removed from Today"];
+const SAID = ["open PR", "in progress", "backlog", "removed from Today", "put off"];
 
 /** reasonOf is what a candidate's reason adds to its row, "" for nothing. A related task's name is left to its link. */
 export function reasonOf(c: DayCandidate): string {

@@ -33,7 +33,7 @@ const said = (text: string) => async () => {
 const [, next, delays, fares] = s.day.tasks;
 
 export function NextTaskUse() {
-  return <NextTask task={s.day.tasks[1]} project={s.P} first why="it touches sign-in" lines={[]} action={<Button kind="primary">Merge and finish</Button>} later={<Button>Move to tomorrow</Button>} />;
+  return <NextTask task={s.day.tasks[1]} project={s.P} first why="it touches sign-in" lines={[]} action={<Button kind="primary">Merge and finish</Button>} later={<Button>Put off</Button>} />;
 }
 
 export function MergeRailUse() {
@@ -51,17 +51,12 @@ export function ViewOptionsUse() {
 /** Editing holds what is typed and saved, as Today does. */
 function Editing({ task, busy = "", back }: { task: typeof next; busy?: string; back?: string }) {
   const [draft, setDraft] = useState<Draft>({ back });
-  const [must, setMust] = useState(task.must);
-  const edits: Edits = { earlier: none, later: none, must: setMust, group: none, note: none, move: none, remove: none };
+  const edits: Edits = { earlier: none, later: none, group: none, note: none, putOff: none, remove: none };
   return (
     <TaskEdit
       task={task}
-      must={must}
       place={2}
       of={6}
-      date={s.day.date}
-      zone={s.day.zone}
-      today="today"
       groups={s.day.groups}
       draft={draft}
       patch={(d) => setDraft({ ...draft, ...d })}
@@ -179,7 +174,7 @@ export const widgets: Page[] = [
     use: { NextTaskUse },
     sheets: ["today/nexttask.css", "kit/panel.css", "kit/tone.css"],
     samples: [
-      { name: "Not first in the order, with facts under its move", draw: () => <NextTask task={delays} project={s.P} first={false} lines={[{ text: "Must be done today", tone: "text" }, { text: "Closes in 25 min", tone: "warn" }]} onEdit={none} action={<Button kind="primary">Review again</Button>} /> },
+      { name: "Not first in the order, with facts under its move", draw: () => <NextTask task={delays} project={s.P} first={false} lines={[{ text: "Deploys alone", tone: "text" }, { text: "Closes in 25 min", tone: "warn" }]} onEdit={none} action={<Button kind="primary">Review again</Button>} /> },
       { name: "Read-only", draw: () => <NextTask task={fares} project={s.P} first lines={[]} /> },
     ],
   },

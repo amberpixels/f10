@@ -5,17 +5,20 @@ import (
 	"testing"
 )
 
-// f10 web has no alias: the command's old name fails as any unknown one does.
-func TestTheOldWebCommandIsUnknown(t *testing.T) {
-	_, old := runApp(t, "dashboard", "--link").outErr()
-	_, unknown := runApp(t, "nosuch", "--link").outErr()
+// f10 web and f10 now have no alias: each command's old name fails as any
+// unknown one does.
+func TestTheOldCommandsAreUnknown(t *testing.T) {
+	for _, name := range []string{"dashboard", "day"} {
+		_, old := runApp(t, name, "--json").outErr()
+		_, unknown := runApp(t, "nosuch", "--json").outErr()
 
-	if old == nil || unknown == nil {
-		t.Fatalf("dashboard: %v, nosuch: %v, want both refused", old, unknown)
-	}
+		if old == nil || unknown == nil {
+			t.Fatalf("%s: %v, nosuch: %v, want both refused", name, old, unknown)
+		}
 
-	if got, want := old.Error(), strings.ReplaceAll(unknown.Error(), "nosuch", "dashboard"); got != want {
-		t.Errorf("dashboard is refused with %q, an unknown command with %q", got, want)
+		if got, want := old.Error(), strings.ReplaceAll(unknown.Error(), "nosuch", name); got != want {
+			t.Errorf("%s is refused with %q, an unknown command with %q", name, got, want)
+		}
 	}
 }
 

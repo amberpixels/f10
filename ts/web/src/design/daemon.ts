@@ -9,11 +9,13 @@ import { BundleService } from "../../../gen/f10/v1/bundle_pb";
 import { type Caller, CallerSchema, DaemonService } from "../../../gen/f10/v1/daemon_pb";
 import { type Day, DaySchema, DayService } from "../../../gen/f10/v1/day_pb";
 import { EventService } from "../../../gen/f10/v1/events_pb";
+import { NowService } from "../../../gen/f10/v1/now_pb";
 import { ProjectService } from "../../../gen/f10/v1/projects_pb";
 import { RunService } from "../../../gen/f10/v1/runs_pb";
 import { ServiceService } from "../../../gen/f10/v1/services_pb";
 import { TaskService } from "../../../gen/f10/v1/tasks_pb";
 import { clientsOver, P as PROC } from "../api";
+import { nowOf } from "../nowOf";
 import { caller } from "../session";
 import { api, setProject } from "../store";
 import * as s from "./samples";
@@ -22,7 +24,7 @@ import * as s from "./samples";
 export type Mood = "full" | "empty" | "loading" | "failed" | "read-only";
 
 const READS = [
-  PROC.status, PROC.readTask, PROC.listAsks, PROC.artifacts, PROC.card, PROC.findTasks, PROC.board, PROC.day, PROC.candidates, PROC.pick,
+  PROC.status, PROC.readTask, PROC.listAsks, PROC.artifacts, PROC.card, PROC.findTasks, PROC.board, PROC.now, PROC.day, PROC.candidates, PROC.pick,
   PROC.projects, PROC.dashboard, PROC.dashboardFile, PROC.events, PROC.follow, PROC.listAgents, PROC.listWorkspaces, PROC.listServices,
 ];
 const everything = create(CallerSchema, { local: true });
@@ -51,8 +53,16 @@ function transport(mood: Mood) {
   return createRouterTransport(({ service: serve }) => {
     serve(DaemonService, { hello: () => read({ caller: everything }) });
     serve(DayService, {
-      getDay: (r) => read({ day: r.date && r.date !== s.today ? s.pastDay : day }),
-      editDay: async (r) => {
+      getDay: () => read({ day: s.pastDay }),
+      getCandidates: (r) =>
+        read({ candidates: has ? s.candidates.filter((c) => `${c.task?.id} ${c.task?.title}`.toLowerCase().includes(r.query.toLowerCase())) : [], hidden: has ? s.hiddenCandidates : [], readAt: s.min(4) }),
+      markCandidate: () => act({}),
+      getPick: () => read({ pick: has ? s.pick : undefined }),
+      answerPick: () => act({ pick: s.answeredPick, won: true }),
+    });
+    serve(NowService, {
+      getNow: () => read({ now: nowOf(day) }),
+      editNow: async (r) => {
         const c = r.edit?.change;
         const id = r.edit?.task ?? "";
         const patch = (o: Partial<Day["tasks"][number]>) => day.tasks.map((t) => (t.task?.id === id ? { ...t, ...o } : t));
@@ -60,22 +70,16 @@ function transport(mood: Mood) {
           order: () => (c?.case === "order" && c.value.tasks.length ? [...day.tasks.filter((t) => !c.value.tasks.includes(t.task!.id)), ...c.value.tasks.flatMap((i) => day.tasks.filter((t) => t.task?.id === i))] : day.tasks),
           group: () => patch({ group: String(c?.value) }),
           note: () => patch({ note: String(c?.value) }),
-          must: () => patch({ must: !!c?.value }),
           removed: () => day.tasks.filter((t) => t.task?.id !== id),
         };
         const change = c?.case as keyof typeof tasks | undefined;
         day = create(DaySchema, { ...day, handOrder: change === "order" ? c?.case === "order" && c.value.tasks.length > 0 : day.handOrder, tasks: change && tasks[change] ? tasks[change]() : day.tasks });
-        return act({ day });
+        return act({ now: nowOf(day) });
       },
-      moveTask: (r) => {
+      putOff: (r) => {
         day = create(DaySchema, { ...day, tasks: day.tasks.filter((t) => t.task?.id !== r.task) });
-        return act({ day, to: r.to || s.day.moved[0].to });
+        return act({ now: nowOf(day) });
       },
-      getCandidates: (r) =>
-        read({ candidates: has ? s.candidates.filter((c) => `${c.task?.id} ${c.task?.title}`.toLowerCase().includes(r.query.toLowerCase())) : [], hidden: has ? s.hiddenCandidates : [], readAt: s.min(4) }),
-      markCandidate: () => act({}),
-      getPick: () => read({ pick: has ? s.pick : undefined }),
-      answerPick: () => act({ pick: s.answeredPick, won: true }),
     });
     serve(BoardService, { getBoard: () => read({ board: has ? s.board : s.emptyBoard, saved: true }) });
     serve(BundleService, { signOff: () => act({}), editBundle: () => act({}) });

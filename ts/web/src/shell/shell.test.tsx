@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentSchema, WorkspaceSchema } from "../../../gen/agents/v1/agents_pb";
 import { AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
-import { DayCandidateSchema, DaySchema, DayTaskSchema, DayTaskState } from "../../../gen/f10/v1/day_pb";
+import { DayCandidateSchema, DayTaskSchema, DayTaskState } from "../../../gen/f10/v1/day_pb";
 import { FollowedSourceSchema } from "../../../gen/f10/v1/events_pb";
 import { KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
 import { ListServicesResponseSchema, ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb";
@@ -15,6 +15,7 @@ import { Shell } from "../app";
 import { mount, press, q, settled, type, unmountAll } from "../kit/testing";
 import { notifyState } from "../notify";
 import { navigate, rename, route } from "../router";
+import { nowOf } from "../nowOf";
 import { caller, token } from "../session";
 import { agents, api, openAsks, project, projects, projectsRead, servers, setProject, workspaces } from "../store";
 import { leaving } from "../unsent";
@@ -71,11 +72,8 @@ function daemon() {
     if (states instanceof Error) throw states;
     return create(ListServicesResponseSchema, { shared: states.map((s, i) => service(`s${i}`, s)) });
   }) as never);
-  vi.spyOn(api.day, "getDay").mockImplementation((async (req: { project: string }) => ({
-    day: create(DaySchema, {
-      date: "2026-12-29",
-      saved: true,
-      editable: true,
+  vi.spyOn(api.now, "getNow").mockImplementation((async (req: { project: string }) => ({
+    now: nowOf({
       tasks: (req.project === A ? [DayTaskState.PLANNED, DayTaskState.PLANNED, DayTaskState.FINISHED] : []).map((state) =>
         create(DayTaskSchema, { state }),
       ),
@@ -153,7 +151,7 @@ describe("the band", () => {
   it("carries no number over a switch, nor from a late answer or a failed read", async () => {
     await open();
     let answer = (_: unknown) => {};
-    vi.mocked(api.day.getDay).mockImplementation((() => new Promise((r) => (answer = r))) as never);
+    vi.mocked(api.now.getNow).mockImplementation((() => new Promise((r) => (answer = r))) as never);
     vi.mocked(api.day.getCandidates).mockRejectedValue(new Error("offline"));
     navigate(to("/inbox", B));
     await settled();
@@ -162,7 +160,7 @@ describe("the band", () => {
     navigate(to("/inbox", A));
     const late = answer;
     await settled();
-    late({ day: create(DaySchema, { tasks: [create(DayTaskSchema, { state: DayTaskState.PLANNED })] }) });
+    late({ now: nowOf({ tasks: [create(DayTaskSchema, { state: DayTaskState.PLANNED })] }) });
     await settled();
     // the first project's number is not taken for this one's
     expect(tabsShown()[0]).not.toContain("1 open");

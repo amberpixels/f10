@@ -55,19 +55,19 @@ func memberIDs(t *f10v1.DayTask) string {
 	return strings.Join(ids, " ")
 }
 
-// A Day that names a bundle's lead and two of its members reads as one
+// A list that names a bundle's lead and two of its members reads as one
 // task, the lead's, which opens to every member, each once.
-func TestDayFoldsABundleIntoOneTask(t *testing.T) {
+func TestNowFoldsABundleIntoOneTask(t *testing.T) {
 	src, _ := daySrc(t, monday, bundleRows("")...)
 	s := &dayService{}
 
-	if _, err := propose(src, proposal("FT-2", "FT-9", "FT-1", "FT-3")); err != nil {
+	if err := propose(src, proposal("FT-2", "FT-9", "FT-1", "FT-3")); err != nil {
 		t.Fatal(err)
 	}
 
-	d := mustDay(t, s, src, "2026-12-28")
+	d := mustNow(t, s, src)
 
-	if got := dayIDs(d); len(d.GetTasks()) != 2 || !strings.Contains(got, "FT-1") || !strings.Contains(got, "FT-9") {
+	if got := nowIDs(d); len(d.GetTasks()) != 2 || !strings.Contains(got, "FT-1") || !strings.Contains(got, "FT-9") {
 		t.Fatalf("tasks = %s, want the bundle once and the task shipped alone", got)
 	}
 
@@ -93,46 +93,49 @@ func TestDayFoldsABundleIntoOneTask(t *testing.T) {
 	}
 }
 
-// A Day that names only a member reads as the lead's task, which keeps
+// A list that names only a member reads as the lead's task, which keeps
 // that member's note, and an edit naming the lead lands on that entry.
-func TestDayNamingAMemberAloneReadsAsItsBundle(t *testing.T) {
+func TestNowNamingAMemberAloneReadsAsItsBundle(t *testing.T) {
 	src, _ := daySrc(t, monday, bundleRows("")...)
 	s := &dayService{}
 
 	p := proposal("FT-2")
 	p.Tasks[0].Note = "run the backfill after it lands"
 
-	if _, err := propose(src, p); err != nil {
+	if err := propose(src, p); err != nil {
 		t.Fatal(err)
 	}
 
-	d := mustDay(t, s, src, "2026-12-28")
+	d := mustNow(t, s, src)
 	if len(d.GetTasks()) != 1 || d.GetTasks()[0].GetTask().GetId() != "FT-1" ||
 		d.GetTasks()[0].GetNote() != "run the backfill after it lands" || memberIDs(d.GetTasks()[0]) != "FT-1 FT-2 FT-3" {
 		t.Fatalf("day = %v, want the lead's task with the member's note", d.GetTasks())
 	}
 
 	// the page names the bundle by its lead
-	if _, err := edit(src, &f10v1.DayEdited{Task: "FT-1", Change: &f10v1.DayEdited_Must{Must: true}}); err != nil {
+	if err := edit(
+		src,
+		&f10v1.NowEdited{Task: "FT-1", Change: &f10v1.NowEdited_Group{Group: "read closely"}},
+	); err != nil {
 		t.Fatalf("an edit naming the lead: %v", err)
 	}
 
-	if d = mustDay(t, s, src, "2026-12-28"); !d.GetTasks()[0].GetMust() {
+	if d = mustNow(t, s, src); d.GetTasks()[0].GetGroup() != "read closely" {
 		t.Errorf("the edit did not reach the entry that stands for the bundle: %v", d.GetTasks()[0])
 	}
 }
 
 // With one sign-off missing the bundle waits, and its move names the task
 // and the person.
-func TestDayBundleWaitsForASignOff(t *testing.T) {
+func TestNowBundleWaitsForASignOff(t *testing.T) {
 	src, _ := daySrc(t, monday, bundleRows("Bo")...)
 	s := &dayService{}
 
-	if _, err := propose(src, proposal("FT-1")); err != nil {
+	if err := propose(src, proposal("FT-1")); err != nil {
 		t.Fatal(err)
 	}
 
-	task := mustDay(t, s, src, "2026-12-28").GetTasks()[0]
+	task := mustNow(t, s, src).GetTasks()[0]
 
 	if task.GetGroup() != day.GroupWaiting || task.GetProgress().GetMove() != "waiting for Bo to sign off FT-3" {
 		t.Errorf("group %q, move %q; want waiting, naming FT-3 and Bo", task.GetGroup(), task.GetProgress().GetMove())
@@ -143,14 +146,14 @@ func TestDayBundleWaitsForASignOff(t *testing.T) {
 	}
 }
 
-// The bundle's request merging finishes the Day task and every member under
+// The bundle's request merging finishes the task and every member under
 // it. A member's own request, merged into the branch, is never asked about
 // and never lands its task.
-func TestDayBundleLandsWithItsRequest(t *testing.T) {
+func TestNowBundleLandsWithItsRequest(t *testing.T) {
 	src, host := daySrc(t, monday, bundleRows("")...)
 	s := &dayService{}
 
-	if _, err := propose(src, proposal("FT-3", "FT-2")); err != nil {
+	if err := propose(src, proposal("FT-3", "FT-2")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -166,7 +169,7 @@ func TestDayBundleLandsWithItsRequest(t *testing.T) {
 		}
 	}
 
-	d := mustDay(t, s, src, "2026-12-28")
+	d := mustNow(t, s, src)
 	if len(d.GetTasks()) != 1 || d.GetTasks()[0].GetState() != f10v1.DayTaskState_DAY_TASK_STATE_PLANNED {
 		t.Fatalf("before the merge = %v, want one planned task", d.GetTasks())
 	}
@@ -175,9 +178,13 @@ func TestDayBundleLandsWithItsRequest(t *testing.T) {
 
 	s.check(t.Context(), at(src, monday.Add(2*dayCheckEvery)))
 
-	d = mustDay(t, s, at(src, monday.Add(2*dayCheckEvery)), "2026-12-28")
+	d = mustNow(t, s, at(src, monday.Add(2*dayCheckEvery)))
 
-	task := d.GetTasks()[0]
+	if len(d.GetTasks()) != 0 || len(d.GetFinished()) != 1 {
+		t.Fatalf("after the merge = %v, finished %v", d.GetTasks(), d.GetFinished())
+	}
+
+	task := d.GetFinished()[0]
 	if task.GetTask().GetId() != "FT-1" || task.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_FINISHED {
 		t.Fatalf("after the merge = %v, want the bundle finished", task)
 	}
@@ -191,7 +198,7 @@ func TestDayBundleLandsWithItsRequest(t *testing.T) {
 
 // What must land first names bundles too: a member reads as its lead, and a
 // member never waits for its own bundle.
-func TestDayAfterNamesTheBundle(t *testing.T) {
+func TestNowAfterNamesTheBundle(t *testing.T) {
 	src, _ := daySrc(t, monday, bundleRows("")...)
 	s := &dayService{}
 
@@ -199,11 +206,11 @@ func TestDayAfterNamesTheBundle(t *testing.T) {
 	p.Tasks[0].After = []string{"FT-3"}
 	p.Tasks[1].After = []string{"FT-2", "FT-3"}
 
-	if _, err := propose(src, p); err != nil {
+	if err := propose(src, p); err != nil {
 		t.Fatal(err)
 	}
 
-	for _, task := range mustDay(t, s, src, "2026-12-28").GetTasks() {
+	for _, task := range mustNow(t, s, src).GetTasks() {
 		var after []string
 		for _, a := range task.GetAfter() {
 			after = append(after, a.GetId())
@@ -216,30 +223,16 @@ func TestDayAfterNamesTheBundle(t *testing.T) {
 	}
 }
 
-// A past Day reads as it stood: its tasks are not folded.
-func TestPastDayIsNotFolded(t *testing.T) {
-	src, _ := daySrc(t, monday, bundleRows("")...)
-	s := &dayService{}
-
-	if _, err := propose(src, proposal("FT-2", "FT-3")); err != nil {
-		t.Fatal(err)
-	}
-
-	if got := dayIDs(mustDay(t, s, at(src, monday.Add(24*time.Hour)), "2026-12-28")); got != "FT-2 FT-3" {
-		t.Errorf("yesterday's tasks = %s, want them as proposed", got)
-	}
-}
-
 // A member is no candidate: its lead stands for it.
 func TestCandidatesLeaveMembersOut(t *testing.T) {
 	src, _ := daySrc(t, monday, bundleRows("")...)
 	s := &dayService{}
 
-	if _, err := propose(src, proposal("FT-9")); err != nil {
+	if err := propose(src, proposal("FT-9")); err != nil {
 		t.Fatal(err)
 	}
 
-	for _, c := range mustDay(t, s, src, "2026-12-28").GetCandidates() {
+	for _, c := range mustNow(t, s, src).GetCandidates() {
 		if id := c.GetTask().GetId(); id == "FT-2" || id == "FT-3" {
 			t.Errorf("%s is listed as a candidate beside its bundle", id)
 		}
@@ -249,25 +242,73 @@ func TestCandidatesLeaveMembersOut(t *testing.T) {
 // A member's own request can land before its lead has any request. The
 // poller may have recorded that landing while the board still read the
 // member as a task of its own: the bundle is not finished by it.
-func TestDayBundleIsNotFinishedByAMembersOwnLanding(t *testing.T) {
+func TestNowBundleIsNotFinishedByAMembersOwnLanding(t *testing.T) {
 	rows := bundleRows("")
 	rows[0].Where.PR = nil
 
 	src, _ := daySrc(t, monday, rows...)
 	s := &dayService{}
 
-	if _, err := propose(src, proposal("FT-3")); err != nil {
+	if err := propose(src, proposal("FT-3")); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := src.write(ledger.DayTaskLanded, ledger.Observed, "FT-3", &f10v1.DayTaskLanded{
-		Day: "2026-12-28", Task: "FT-3", Pr: 31, State: day.Merged, At: timestamppb.New(monday),
+	if err := src.write(ledger.NowLanded, ledger.Observed, "FT-3", &f10v1.NowLanded{
+		Task: "FT-3", Pr: 31, State: day.Merged, At: timestamppb.New(monday),
 	}); err != nil {
 		t.Fatal(err)
 	}
 
-	task := mustDay(t, s, src, "2026-12-28").GetTasks()[0]
+	task := mustNow(t, s, src).GetTasks()[0]
 	if task.GetTask().GetId() != "FT-1" || task.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_PLANNED {
 		t.Errorf("task = %v, want the bundle still planned", task)
+	}
+}
+
+// A bundle Now names only through a member ends with its lead: a finish
+// with no merged request, such as a local merge, names the lead alone.
+func TestNowBundleEndsWithItsLeadsFinish(t *testing.T) {
+	for wontDo, landed := range map[string]int{"": 1, "superseded": 0} {
+		t.Run("wont do "+wontDo, func(t *testing.T) {
+			src, _ := daySrc(t, monday, bundleRows("")...)
+
+			if err := propose(src, proposal("FT-2", "FT-9")); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := src.write(ledger.TaskFinished, ledger.Observed, "FT-1", &f10v1.TaskFinished{
+				Args: []string{"FT-1"}, WontDo: wontDo,
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			n := mustNow(t, &dayService{}, src)
+			if nowIDs(n) != "FT-9" || len(n.GetFinished()) != landed {
+				t.Errorf("Now = %s, finished %v", nowIDs(n), n.GetFinished())
+			}
+		})
+	}
+}
+
+// A bundle put off by a member is off by its lead: it leads the candidates
+// under the lead's name, and a proposal naming the lead is refused.
+func TestABundlePutOffGoesByItsLead(t *testing.T) {
+	src, _ := daySrc(t, monday, bundleRows("")...)
+
+	if err := propose(src, proposal("FT-2", "FT-9")); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := putOff(src, "FT-1", "after the release"); err != nil {
+		t.Fatal(err)
+	}
+
+	n := mustNow(t, &dayService{}, src)
+	if nowIDs(n) != "FT-9" || candidateIDs(n) != "FT-1" || !n.GetCandidates()[0].GetPutOff() {
+		t.Errorf("Now = %s, candidates %v", nowIDs(n), n.GetCandidates())
+	}
+
+	if err := propose(src, proposal("FT-1")); err == nil || !strings.Contains(err.Error(), "put off FT-1") {
+		t.Errorf("a proposal naming the lead: %v", err)
 	}
 }

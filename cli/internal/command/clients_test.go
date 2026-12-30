@@ -22,7 +22,7 @@ var clientFiles = []string{
 	"board/board.go",
 	"task/taskclient.go",
 	"inbox/inbox.go",
-	"day/day.go",
+	"now/now.go",
 	"bundle/bundle.go",
 }
 

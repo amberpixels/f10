@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/day.proto.
  */
 export const file_f10_v1_day: GenFile = /*@__PURE__*/
-  fileDesc("ChBmMTAvdjEvZGF5LnByb3RvEgZmMTAudjEiuQMKA0RheRIMCgRkYXRlGAEgASgJEgwKBHpvbmUYAiABKAkSDQoFc2F2ZWQYAyABKAgSEAoIZWRpdGFibGUYBCABKAgSIAoGZ3JvdXBzGAUgAygLMhAuZjEwLnYxLkRheUdyb3VwEh4KBXRhc2tzGAYgAygLMg8uZjEwLnYxLkRheVRhc2sSIAoIbGVmdF9vdXQYByADKAsyDi5mMTAudjEuRGF5T3V0Eh8KBW1vdmVkGAggAygLMhAuZjEwLnYxLkRheU1vdmVkEgwKBG5leHQYCSABKAkSLgoKY2hlY2tlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLY2hlY2tfZXJyb3IYCyABKAkSDwoHZWFybGllchgMIAEoCRINCgVsYXRlchgNIAEoCRIoCgpjYW5kaWRhdGVzGA4gAygLMhQuZjEwLnYxLkRheUNhbmRpZGF0ZRIXCg9jYW5kaWRhdGVzX21vcmUYDyABKAUSEgoKaGFuZF9vcmRlchgQIAEoCBImCgl0ZWFtbWF0ZXMYESADKAsyEy5mMTAudjEuRGF5VGVhbW1hdGUiOQoLRGF5VGVhbW1hdGUSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEgsKA3dobxgCIAEoCSLiAQoMRGF5Q2FuZGlkYXRlEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIZCgJwchgCIAEoCzINLmYxMC52MS5QclJlZhIiCghwcm9ncmVzcxgDIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIPCgdyZW1vdmVkGAQgASgIEg4KBnJlYXNvbhgFIAEoCRIhCgN3aHkYBiABKAsyFC5mMTAudjEuQ2FuZGlkYXRlV2h5EhAKCHByaW9yaXR5GAcgASgJEg4KBnN0YXR1cxgIIAEoCRIOCgZoaWRkZW4YCSABKAgiTAoMQ2FuZGlkYXRlV2h5EgwKBHJ1bGUYASABKAkSDAoEdGV4dBgCIAEoCRIgCgdyZWxhdGVkGAMgASgLMg8uZjEwLnYxLlRhc2tSZWYiawoUR2V0Q2FuZGlkYXRlc1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRkYXRlGAIgASgJEg0KBXF1ZXJ5GAMgASgJEiUKBmNhbGxlchgEIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ir8BChVHZXRDYW5kaWRhdGVzUmVzcG9uc2USDAoEZGF0ZRgBIAEoCRIoCgpjYW5kaWRhdGVzGAIgAygLMhQuZjEwLnYxLkRheUNhbmRpZGF0ZRIMCgRtb3JlGAMgASgFEiQKBmhpZGRlbhgEIAMoCzIULmYxMC52MS5EYXlDYW5kaWRhdGUSKwoHcmVhZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFbm90ZXMYBiADKAkibAoUTWFya0NhbmRpZGF0ZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEg4KBmhpZGRlbhgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIXChVNYXJrQ2FuZGlkYXRlUmVzcG9uc2UirgQKB0RheVRhc2sSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEhkKAnByGAIgASgLMg0uZjEwLnYxLlByUmVmEg0KBWdyb3VwGAMgASgJEgwKBG5vdGUYBCABKAkSHgoFYWZ0ZXIYBSADKAsyDy5mMTAudjEuVGFza1JlZhIhCgZ3aW5kb3cYBiABKAsyES5mMTAudjEuRGF5V2luZG93EhEKCWFkZGl0aW9ucxgHIAEoBRIRCglkZWxldGlvbnMYCCABKAUSIwoFc3RhdGUYCSABKA4yFC5mMTAudjEuRGF5VGFza1N0YXRlEi0KCWxhbmRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASIwoHY2FycmllZBgLIAEoCzISLmYxMC52MS5EYXlDYXJyaWVkEg0KBXlvdXJzGAwgAygJEg0KBXN0YWdlGA0gASgJEhoKBG5leHQYDiABKAsyDC5mMTAudjEuTmV4dBINCgVsYWJlbBgPIAEoCRIiCghwcm9ncmVzcxgQIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIMCgRtdXN0GBEgASgIEg0KBWFsb25lGBIgASgIEhUKDW5vdGVfb3V0ZGF0ZWQYEyABKAgSEgoKdGFrZW5fb3ZlchgUIAEoCBIOCgZzZXR0bGUYFSABKAkSJQoHbWVtYmVycxgWIAMoCzIULmYxMC52MS5CdW5kbGVNZW1iZXIiRwoKRGF5Q2FycmllZBIMCgRmcm9tGAEgASgJEg4KBnJlYXNvbhgCIAEoCRINCgVzdGFnZRgDIAEoCRIMCgRuZXh0GAQgASgJIkYKBkRheU91dBIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSDgoGcmVhc29uGAIgASgJEg0KBXlvdXJzGAMgASgIIoUBCghEYXlNb3ZlZBIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSCgoCdG8YAiABKAkSDgoGcmVhc29uGAMgASgJEiEKBndpbmRvdxgEIAEoCzIRLmYxMC52MS5EYXlXaW5kb3cSDQoFc3RhZ2UYBSABKAkSDAoEbmV4dBgGIAEoCSJkCg1HZXREYXlSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEZGF0ZRgCIAEoCRINCgVjaGVjaxgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIqCg5HZXREYXlSZXNwb25zZRIYCgNkYXkYASABKAsyCy5mMTAudjEuRGF5InIKEVByb3Bvc2VEYXlSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSJQoIcHJvcG9zYWwYAiABKAsyEy5mMTAudjEuRGF5UHJvcG9zZWQSJQoGY2FsbGVyGAMgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiLgoSUHJvcG9zZURheVJlc3BvbnNlEhgKA2RheRgBIAEoCzILLmYxMC52MS5EYXkiaQoORWRpdERheVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIfCgRlZGl0GAIgASgLMhEuZjEwLnYxLkRheUVkaXRlZBIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIrCg9FZGl0RGF5UmVzcG9uc2USGAoDZGF5GAEgASgLMgsuZjEwLnYxLkRheSLaAQoPTW92ZVRhc2tSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEZGF0ZRgCIAEoCRIMCgR0YXNrGAMgASgJEg4KBnJlYXNvbhgEIAEoCRIhCgZ3aW5kb3cYBSABKAsyES5mMTAudjEuRGF5V2luZG93EiUKBmNhbGxlchgGIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0EhMKC3N0YXJ0X2Nsb2NrGAcgASgJEhEKCWVuZF9jbG9jaxgIIAEoCRIMCgR6b25lGAkgASgJEgoKAnRvGAogASgJIjgKEE1vdmVUYXNrUmVzcG9uc2USGAoDZGF5GAEgASgLMgsuZjEwLnYxLkRheRIKCgJ0bxgCIAEoCSKsAgoEUGljaxIKCgJpZBgBIAEoCRIgCgVzdGF0ZRgCIAEoDjIRLmYxMC52MS5QaWNrU3RhdGUSLQoJb3BlbmVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIMCgRkYXRlGAQgASgJEgwKBHpvbmUYBSABKAkSEAoIY2hlY2tvdXQYBiABKAkSJQoIcHJvamVjdHMYByADKAsyEy5mMTAudjEuUGlja1Byb2plY3QSDgoGcmVwb3J0GAggASgJEiIKBmFuc3dlchgJIAEoCzISLmYxMC52MS5QaWNrQW5zd2VyEi0KCXdhaXRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDwoHd2FpdGluZxgLIAEoCCJNCgtQaWNrUHJvamVjdBIMCgRuYW1lGAEgASgJEg8KB2hlYWRpbmcYAiABKAkSHwoFdGFza3MYAyADKAsyEC5mMTAudjEuUGlja1Rhc2sioQEKCFBpY2tUYXNrEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIZCgJwchgCIAEoCzINLmYxMC52MS5QclJlZhIQCghjaGVja291dBgDIAEoCRIPCgdzZWN0aW9uGAQgASgJEgsKA3doeRgFIAEoCRIMCgRsaW5lGAYgASgJEg4KBnRpY2tlZBgHIAEoCBINCgVmaXhlZBgIIAEoCCKUAQoKUGlja0Fuc3dlchIiCgZwaWNrZWQYASADKAsyEi5mMTAudjEuUGlja0Nob2ljZRIMCgR0ZXh0GAIgASgJEhwKA3dheRgDIAEoDjIPLmYxMC52MS5QaWNrV2F5EiYKAmF0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIOCgZmYWlsZWQYBSADKAkiLAoKUGlja0Nob2ljZRIPCgdwcm9qZWN0GAEgASgJEg0KBXRhc2tzGAIgAygJIlQKD09wZW5QaWNrUmVxdWVzdBIaCgRwaWNrGAEgASgLMgwuZjEwLnYxLlBpY2sSJQoGY2FsbGVyGAIgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiTgoQT3BlblBpY2tSZXNwb25zZRIaCgRwaWNrGAEgASgLMgwuZjEwLnYxLlBpY2sSHgoIYW5zd2VyZWQYAiABKAsyDC5mMTAudjEuUGljayJRCg5HZXRQaWNrUmVxdWVzdBIKCgJpZBgBIAEoCRIMCgR3YWl0GAIgASgIEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ii0KD0dldFBpY2tSZXNwb25zZRIaCgRwaWNrGAEgASgLMgwuZjEwLnYxLlBpY2silgEKEUFuc3dlclBpY2tSZXF1ZXN0EgoKAmlkGAEgASgJEiIKBnBpY2tlZBgCIAMoCzISLmYxMC52MS5QaWNrQ2hvaWNlEgwKBHRleHQYAyABKAkSHAoDd2F5GAQgASgOMg8uZjEwLnYxLlBpY2tXYXkSJQoGY2FsbGVyGAUgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiPQoSQW5zd2VyUGlja1Jlc3BvbnNlEhoKBHBpY2sYASABKAsyDC5mMTAudjEuUGljaxILCgN3b24YAiABKAgiRgoRQ2FuY2VsUGlja1JlcXVlc3QSCgoCaWQYASABKAkSJQoGY2FsbGVyGAIgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiMAoSQ2FuY2VsUGlja1Jlc3BvbnNlEhoKBHBpY2sYASABKAsyDC5mMTAudjEuUGljayJICg9MaXN0RGF5c1JlcXVlc3QSDgoGZ3JvdXBzGAEgAygJEiUKBmNhbGxlchgCIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0IpcBChBMaXN0RGF5c1Jlc3BvbnNlEgwKBGRhdGUYASABKAkSDAoEem9uZRgCIAEoCRIkCghwcm9qZWN0cxgDIAMoCzISLmYxMC52MS5Qcm9qZWN0RGF5EiIKBWxpbmtzGAQgAygLMhMuZjEwLnYxLlByb2plY3RMaW5rEg4KBmdyb3VwcxgFIAMoCRINCgVub3RlcxgGIAMoCSKdAQoKUHJvamVjdERheRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCGNoZWNrb3V0GAMgASgJEhgKA2RheRgEIAEoCzILLmYxMC52MS5EYXkSHAoEYXNrcxgFIAMoCzIOLmYxMC52MS5EYXlBc2sSDAoEcm9sZRgGIAEoCRIOCgZzdGF0dXMYByABKAkSDQoFZXJyb3IYCCABKAkiMAoGRGF5QXNrEgoKAmlkGAEgASgJEgwKBHRhc2sYAiABKAkSDAoEdGV4dBgDIAEoCSI5CgtQcm9qZWN0TGluaxIMCgRmcm9tGAEgASgJEgoKAnRvGAIgASgJEhAKCHJlbGF0aW9uGAMgASgJKoIBCgxEYXlUYXNrU3RhdGUSHgoaREFZX1RBU0tfU1RBVEVfVU5TUEVDSUZJRUQQABIaChZEQVlfVEFTS19TVEFURV9QTEFOTkVEEAESGwoXREFZX1RBU0tfU1RBVEVfRklOSVNIRUQQAhIZChVEQVlfVEFTS19TVEFURV9DTE9TRUQQAypvCglQaWNrU3RhdGUSGgoWUElDS19TVEFURV9VTlNQRUNJRklFRBAAEhMKD1BJQ0tfU1RBVEVfT1BFThABEhcKE1BJQ0tfU1RBVEVfQU5TV0VSRUQQAhIYChRQSUNLX1NUQVRFX0NBTkNFTExFRBADKkkKB1BpY2tXYXkSGAoUUElDS19XQVlfVU5TUEVDSUZJRUQQABIRCg1QSUNLX1dBWV9QQUdFEAESEQoNUElDS19XQVlfQ0hBVBACMuoFCgpEYXlTZXJ2aWNlEjcKBkdldERheRIVLmYxMC52MS5HZXREYXlSZXF1ZXN0GhYuZjEwLnYxLkdldERheVJlc3BvbnNlEkMKClByb3Bvc2VEYXkSGS5mMTAudjEuUHJvcG9zZURheVJlcXVlc3QaGi5mMTAudjEuUHJvcG9zZURheVJlc3BvbnNlEjoKB0VkaXREYXkSFi5mMTAudjEuRWRpdERheVJlcXVlc3QaFy5mMTAudjEuRWRpdERheVJlc3BvbnNlEj0KCE1vdmVUYXNrEhcuZjEwLnYxLk1vdmVUYXNrUmVxdWVzdBoYLmYxMC52MS5Nb3ZlVGFza1Jlc3BvbnNlEj0KCE9wZW5QaWNrEhcuZjEwLnYxLk9wZW5QaWNrUmVxdWVzdBoYLmYxMC52MS5PcGVuUGlja1Jlc3BvbnNlEjoKB0dldFBpY2sSFi5mMTAudjEuR2V0UGlja1JlcXVlc3QaFy5mMTAudjEuR2V0UGlja1Jlc3BvbnNlEkMKCkFuc3dlclBpY2sSGS5mMTAudjEuQW5zd2VyUGlja1JlcXVlc3QaGi5mMTAudjEuQW5zd2VyUGlja1Jlc3BvbnNlEkMKCkNhbmNlbFBpY2sSGS5mMTAudjEuQ2FuY2VsUGlja1JlcXVlc3QaGi5mMTAudjEuQ2FuY2VsUGlja1Jlc3BvbnNlEkwKDUdldENhbmRpZGF0ZXMSHC5mMTAudjEuR2V0Q2FuZGlkYXRlc1JlcXVlc3QaHS5mMTAudjEuR2V0Q2FuZGlkYXRlc1Jlc3BvbnNlEkwKDU1hcmtDYW5kaWRhdGUSHC5mMTAudjEuTWFya0NhbmRpZGF0ZVJlcXVlc3QaHS5mMTAudjEuTWFya0NhbmRpZGF0ZVJlc3BvbnNlEkIKCExpc3REYXlzEhcuZjEwLnYxLkxpc3REYXlzUmVxdWVzdBoYLmYxMC52MS5MaXN0RGF5c1Jlc3BvbnNlIgOIAgFCgAEKCmNvbS5mMTAudjFCCERheVByb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_board, file_f10_v1_caller, file_f10_v1_events, file_f10_v1_tasks, file_google_protobuf_timestamp]);
+  fileDesc("ChBmMTAvdjEvZGF5LnByb3RvEgZmMTAudjEiuQMKA0RheRIMCgRkYXRlGAEgASgJEgwKBHpvbmUYAiABKAkSDQoFc2F2ZWQYAyABKAgSEAoIZWRpdGFibGUYBCABKAgSIAoGZ3JvdXBzGAUgAygLMhAuZjEwLnYxLkRheUdyb3VwEh4KBXRhc2tzGAYgAygLMg8uZjEwLnYxLkRheVRhc2sSIAoIbGVmdF9vdXQYByADKAsyDi5mMTAudjEuRGF5T3V0Eh8KBW1vdmVkGAggAygLMhAuZjEwLnYxLkRheU1vdmVkEgwKBG5leHQYCSABKAkSLgoKY2hlY2tlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLY2hlY2tfZXJyb3IYCyABKAkSDwoHZWFybGllchgMIAEoCRINCgVsYXRlchgNIAEoCRIoCgpjYW5kaWRhdGVzGA4gAygLMhQuZjEwLnYxLkRheUNhbmRpZGF0ZRIXCg9jYW5kaWRhdGVzX21vcmUYDyABKAUSEgoKaGFuZF9vcmRlchgQIAEoCBImCgl0ZWFtbWF0ZXMYESADKAsyEy5mMTAudjEuRGF5VGVhbW1hdGUiOQoLRGF5VGVhbW1hdGUSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEgsKA3dobxgCIAEoCSKjAgoMRGF5Q2FuZGlkYXRlEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIZCgJwchgCIAEoCzINLmYxMC52MS5QclJlZhIiCghwcm9ncmVzcxgDIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIPCgdyZW1vdmVkGAQgASgIEg4KBnJlYXNvbhgFIAEoCRIhCgN3aHkYBiABKAsyFC5mMTAudjEuQ2FuZGlkYXRlV2h5EhAKCHByaW9yaXR5GAcgASgJEg4KBnN0YXR1cxgIIAEoCRIOCgZoaWRkZW4YCSABKAgSDwoHcHV0X29mZhgKIAEoCBIuCgpwdXRfb2ZmX2F0GAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJMCgxDYW5kaWRhdGVXaHkSDAoEcnVsZRgBIAEoCRIMCgR0ZXh0GAIgASgJEiAKB3JlbGF0ZWQYAyABKAsyDy5mMTAudjEuVGFza1JlZiJvChRHZXRDYW5kaWRhdGVzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEhAKBGRhdGUYAiABKAlCAhgBEg0KBXF1ZXJ5GAMgASgJEiUKBmNhbGxlchgEIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ir8BChVHZXRDYW5kaWRhdGVzUmVzcG9uc2USDAoEZGF0ZRgBIAEoCRIoCgpjYW5kaWRhdGVzGAIgAygLMhQuZjEwLnYxLkRheUNhbmRpZGF0ZRIMCgRtb3JlGAMgASgFEiQKBmhpZGRlbhgEIAMoCzIULmYxMC52MS5EYXlDYW5kaWRhdGUSKwoHcmVhZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFbm90ZXMYBiADKAkibAoUTWFya0NhbmRpZGF0ZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEg4KBmhpZGRlbhgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIXChVNYXJrQ2FuZGlkYXRlUmVzcG9uc2UingUKB0RheVRhc2sSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEhkKAnByGAIgASgLMg0uZjEwLnYxLlByUmVmEg0KBWdyb3VwGAMgASgJEgwKBG5vdGUYBCABKAkSHgoFYWZ0ZXIYBSADKAsyDy5mMTAudjEuVGFza1JlZhIhCgZ3aW5kb3cYBiABKAsyES5mMTAudjEuRGF5V2luZG93EhEKCWFkZGl0aW9ucxgHIAEoBRIRCglkZWxldGlvbnMYCCABKAUSIwoFc3RhdGUYCSABKA4yFC5mMTAudjEuRGF5VGFza1N0YXRlEi0KCWxhbmRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASIwoHY2FycmllZBgLIAEoCzISLmYxMC52MS5EYXlDYXJyaWVkEg0KBXlvdXJzGAwgAygJEg0KBXN0YWdlGA0gASgJEhoKBG5leHQYDiABKAsyDC5mMTAudjEuTmV4dBINCgVsYWJlbBgPIAEoCRIiCghwcm9ncmVzcxgQIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIMCgRtdXN0GBEgASgIEg0KBWFsb25lGBIgASgIEhUKDW5vdGVfb3V0ZGF0ZWQYEyABKAgSEgoKdGFrZW5fb3ZlchgUIAEoCBIOCgZzZXR0bGUYFSABKAkSJQoHbWVtYmVycxgWIAMoCzIULmYxMC52MS5CdW5kbGVNZW1iZXISLQoJam9pbmVkX2F0GBcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIsCghtb3ZlZF9hdBgYIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEQoJdW50b3VjaGVkGBkgASgIIkcKCkRheUNhcnJpZWQSDAoEZnJvbRgBIAEoCRIOCgZyZWFzb24YAiABKAkSDQoFc3RhZ2UYAyABKAkSDAoEbmV4dBgEIAEoCSJGCgZEYXlPdXQSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEg4KBnJlYXNvbhgCIAEoCRINCgV5b3VycxgDIAEoCCKFAQoIRGF5TW92ZWQSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEgoKAnRvGAIgASgJEg4KBnJlYXNvbhgDIAEoCRIhCgZ3aW5kb3cYBCABKAsyES5mMTAudjEuRGF5V2luZG93Eg0KBXN0YWdlGAUgASgJEgwKBG5leHQYBiABKAkiegoNR2V0RGF5UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBGRhdGUYAiABKAkSEQoFY2hlY2sYAyABKAhCAhgBEiUKBmNhbGxlchgEIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0EhAKCGFzX3NhdmVkGAUgASgIIioKDkdldERheVJlc3BvbnNlEhgKA2RheRgBIAEoCzILLmYxMC52MS5EYXkicgoRUHJvcG9zZURheVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIlCghwcm9wb3NhbBgCIAEoCzITLmYxMC52MS5EYXlQcm9wb3NlZBIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIuChJQcm9wb3NlRGF5UmVzcG9uc2USGAoDZGF5GAEgASgLMgsuZjEwLnYxLkRheSJpCg5FZGl0RGF5UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEh8KBGVkaXQYAiABKAsyES5mMTAudjEuRGF5RWRpdGVkEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0IisKD0VkaXREYXlSZXNwb25zZRIYCgNkYXkYASABKAsyCy5mMTAudjEuRGF5ItoBCg9Nb3ZlVGFza1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRkYXRlGAIgASgJEgwKBHRhc2sYAyABKAkSDgoGcmVhc29uGAQgASgJEiEKBndpbmRvdxgFIAEoCzIRLmYxMC52MS5EYXlXaW5kb3cSJQoGY2FsbGVyGAYgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQSEwoLc3RhcnRfY2xvY2sYByABKAkSEQoJZW5kX2Nsb2NrGAggASgJEgwKBHpvbmUYCSABKAkSCgoCdG8YCiABKAkiOAoQTW92ZVRhc2tSZXNwb25zZRIYCgNkYXkYASABKAsyCy5mMTAudjEuRGF5EgoKAnRvGAIgASgJIqwCCgRQaWNrEgoKAmlkGAEgASgJEiAKBXN0YXRlGAIgASgOMhEuZjEwLnYxLlBpY2tTdGF0ZRItCglvcGVuZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEgwKBGRhdGUYBCABKAkSDAoEem9uZRgFIAEoCRIQCghjaGVja291dBgGIAEoCRIlCghwcm9qZWN0cxgHIAMoCzITLmYxMC52MS5QaWNrUHJvamVjdBIOCgZyZXBvcnQYCCABKAkSIgoGYW5zd2VyGAkgASgLMhIuZjEwLnYxLlBpY2tBbnN3ZXISLQoJd2FpdGVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIPCgd3YWl0aW5nGAsgASgIIk0KC1BpY2tQcm9qZWN0EgwKBG5hbWUYASABKAkSDwoHaGVhZGluZxgCIAEoCRIfCgV0YXNrcxgDIAMoCzIQLmYxMC52MS5QaWNrVGFzayKhAQoIUGlja1Rhc2sSHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEhkKAnByGAIgASgLMg0uZjEwLnYxLlByUmVmEhAKCGNoZWNrb3V0GAMgASgJEg8KB3NlY3Rpb24YBCABKAkSCwoDd2h5GAUgASgJEgwKBGxpbmUYBiABKAkSDgoGdGlja2VkGAcgASgIEg0KBWZpeGVkGAggASgIIpQBCgpQaWNrQW5zd2VyEiIKBnBpY2tlZBgBIAMoCzISLmYxMC52MS5QaWNrQ2hvaWNlEgwKBHRleHQYAiABKAkSHAoDd2F5GAMgASgOMg8uZjEwLnYxLlBpY2tXYXkSJgoCYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBmZhaWxlZBgFIAMoCSIsCgpQaWNrQ2hvaWNlEg8KB3Byb2plY3QYASABKAkSDQoFdGFza3MYAiADKAkiVAoPT3BlblBpY2tSZXF1ZXN0EhoKBHBpY2sYASABKAsyDC5mMTAudjEuUGljaxIlCgZjYWxsZXIYAiABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCJOChBPcGVuUGlja1Jlc3BvbnNlEhoKBHBpY2sYASABKAsyDC5mMTAudjEuUGljaxIeCghhbnN3ZXJlZBgCIAEoCzIMLmYxMC52MS5QaWNrIlEKDkdldFBpY2tSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBHdhaXQYAiABKAgSJQoGY2FsbGVyGAMgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiLQoPR2V0UGlja1Jlc3BvbnNlEhoKBHBpY2sYASABKAsyDC5mMTAudjEuUGljayKWAQoRQW5zd2VyUGlja1JlcXVlc3QSCgoCaWQYASABKAkSIgoGcGlja2VkGAIgAygLMhIuZjEwLnYxLlBpY2tDaG9pY2USDAoEdGV4dBgDIAEoCRIcCgN3YXkYBCABKA4yDy5mMTAudjEuUGlja1dheRIlCgZjYWxsZXIYBSABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCI9ChJBbnN3ZXJQaWNrUmVzcG9uc2USGgoEcGljaxgBIAEoCzIMLmYxMC52MS5QaWNrEgsKA3dvbhgCIAEoCCJGChFDYW5jZWxQaWNrUmVxdWVzdBIKCgJpZBgBIAEoCRIlCgZjYWxsZXIYAiABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIwChJDYW5jZWxQaWNrUmVzcG9uc2USGgoEcGljaxgBIAEoCzIMLmYxMC52MS5QaWNrIkgKD0xpc3REYXlzUmVxdWVzdBIOCgZncm91cHMYASADKAkSJQoGY2FsbGVyGAIgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQilwEKEExpc3REYXlzUmVzcG9uc2USDAoEZGF0ZRgBIAEoCRIMCgR6b25lGAIgASgJEiQKCHByb2plY3RzGAMgAygLMhIuZjEwLnYxLlByb2plY3REYXkSIgoFbGlua3MYBCADKAsyEy5mMTAudjEuUHJvamVjdExpbmsSDgoGZ3JvdXBzGAUgAygJEg0KBW5vdGVzGAYgAygJIp0BCgpQcm9qZWN0RGF5EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEAoIY2hlY2tvdXQYAyABKAkSGAoDZGF5GAQgASgLMgsuZjEwLnYxLkRheRIcCgRhc2tzGAUgAygLMg4uZjEwLnYxLkRheUFzaxIMCgRyb2xlGAYgASgJEg4KBnN0YXR1cxgHIAEoCRINCgVlcnJvchgIIAEoCSIwCgZEYXlBc2sSCgoCaWQYASABKAkSDAoEdGFzaxgCIAEoCRIMCgR0ZXh0GAMgASgJIjkKC1Byb2plY3RMaW5rEgwKBGZyb20YASABKAkSCgoCdG8YAiABKAkSEAoIcmVsYXRpb24YAyABKAkqggEKDERheVRhc2tTdGF0ZRIeChpEQVlfVEFTS19TVEFURV9VTlNQRUNJRklFRBAAEhoKFkRBWV9UQVNLX1NUQVRFX1BMQU5ORUQQARIbChdEQVlfVEFTS19TVEFURV9GSU5JU0hFRBACEhkKFURBWV9UQVNLX1NUQVRFX0NMT1NFRBADKm8KCVBpY2tTdGF0ZRIaChZQSUNLX1NUQVRFX1VOU1BFQ0lGSUVEEAASEwoPUElDS19TVEFURV9PUEVOEAESFwoTUElDS19TVEFURV9BTlNXRVJFRBACEhgKFFBJQ0tfU1RBVEVfQ0FOQ0VMTEVEEAMqSQoHUGlja1dheRIYChRQSUNLX1dBWV9VTlNQRUNJRklFRBAAEhEKDVBJQ0tfV0FZX1BBR0UQARIRCg1QSUNLX1dBWV9DSEFUEAIy+QUKCkRheVNlcnZpY2USNwoGR2V0RGF5EhUuZjEwLnYxLkdldERheVJlcXVlc3QaFi5mMTAudjEuR2V0RGF5UmVzcG9uc2USSAoKUHJvcG9zZURheRIZLmYxMC52MS5Qcm9wb3NlRGF5UmVxdWVzdBoaLmYxMC52MS5Qcm9wb3NlRGF5UmVzcG9uc2UiA4gCARI/CgdFZGl0RGF5EhYuZjEwLnYxLkVkaXREYXlSZXF1ZXN0GhcuZjEwLnYxLkVkaXREYXlSZXNwb25zZSIDiAIBEkIKCE1vdmVUYXNrEhcuZjEwLnYxLk1vdmVUYXNrUmVxdWVzdBoYLmYxMC52MS5Nb3ZlVGFza1Jlc3BvbnNlIgOIAgESPQoIT3BlblBpY2sSFy5mMTAudjEuT3BlblBpY2tSZXF1ZXN0GhguZjEwLnYxLk9wZW5QaWNrUmVzcG9uc2USOgoHR2V0UGljaxIWLmYxMC52MS5HZXRQaWNrUmVxdWVzdBoXLmYxMC52MS5HZXRQaWNrUmVzcG9uc2USQwoKQW5zd2VyUGljaxIZLmYxMC52MS5BbnN3ZXJQaWNrUmVxdWVzdBoaLmYxMC52MS5BbnN3ZXJQaWNrUmVzcG9uc2USQwoKQ2FuY2VsUGljaxIZLmYxMC52MS5DYW5jZWxQaWNrUmVxdWVzdBoaLmYxMC52MS5DYW5jZWxQaWNrUmVzcG9uc2USTAoNR2V0Q2FuZGlkYXRlcxIcLmYxMC52MS5HZXRDYW5kaWRhdGVzUmVxdWVzdBodLmYxMC52MS5HZXRDYW5kaWRhdGVzUmVzcG9uc2USTAoNTWFya0NhbmRpZGF0ZRIcLmYxMC52MS5NYXJrQ2FuZGlkYXRlUmVxdWVzdBodLmYxMC52MS5NYXJrQ2FuZGlkYXRlUmVzcG9uc2USQgoITGlzdERheXMSFy5mMTAudjEuTGlzdERheXNSZXF1ZXN0GhguZjEwLnYxLkxpc3REYXlzUmVzcG9uc2UiA4gCAUKAAQoKY29tLmYxMC52MUIIRGF5UHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM", [file_f10_v1_board, file_f10_v1_caller, file_f10_v1_events, file_f10_v1_tasks, file_google_protobuf_timestamp]);
 
 /**
  * A Day is a project's plan for one date.
@@ -172,7 +172,7 @@ export const DayTeammateSchema: GenMessage<DayTeammate> = /*@__PURE__*/
   messageDesc(file_f10_v1_day, 1);
 
 /**
- * A DayCandidate is a task that is not in the Day and could be: the
+ * A DayCandidate is a task that is not in Now and could be: one put off, the
  * reader's open request or started work, a task of the tracker's backlog,
  * one of the deeper backlog tied to open work, or one the person removed.
  *
@@ -195,7 +195,7 @@ export type DayCandidate = Message<"f10.v1.DayCandidate"> & {
   progress?: Progress | undefined;
 
   /**
-   * removed marks a task the person took out of the Day, with their reason.
+   * removed marks a task the person sent back, with their reason.
    *
    * @generated from field: bool removed = 4;
    */
@@ -232,6 +232,19 @@ export type DayCandidate = Message<"f10.v1.DayCandidate"> & {
    * @generated from field: bool hidden = 9;
    */
   hidden: boolean;
+
+  /**
+   * put_off marks a task the person put off, with their reason, and
+   * put_off_at is when. Such tasks come first.
+   *
+   * @generated from field: bool put_off = 10;
+   */
+  putOff: boolean;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp put_off_at = 11;
+   */
+  putOffAt?: Timestamp | undefined;
 };
 
 /**
@@ -248,8 +261,8 @@ export const DayCandidateSchema: GenMessage<DayCandidate> = /*@__PURE__*/
  */
 export type CandidateWhy = Message<"f10.v1.CandidateWhy"> & {
   /**
-   * rule is the rule that admitted it: open request, started, backlog,
-   * related or removed.
+   * rule is the rule that admitted it: put off, open request, started,
+   * backlog, related or removed.
    *
    * @generated from field: string rule = 1;
    */
@@ -290,9 +303,10 @@ export type GetCandidatesRequest = Message<"f10.v1.GetCandidatesRequest"> & {
   project: string;
 
   /**
-   * date is the Day the pool is for, YYYY-MM-DD; empty is today.
+   * date is ignored: Now has none.
    *
-   * @generated from field: string date = 2;
+   * @generated from field: string date = 2 [deprecated = true];
+   * @deprecated
    */
   date: string;
 
@@ -323,7 +337,7 @@ export const GetCandidatesRequestSchema: GenMessage<GetCandidatesRequest> = /*@_
  */
 export type GetCandidatesResponse = Message<"f10.v1.GetCandidatesResponse"> & {
   /**
-   * date is the Day answered for.
+   * date is today, YYYY-MM-DD.
    *
    * @generated from field: string date = 1;
    */
@@ -565,6 +579,25 @@ export type DayTask = Message<"f10.v1.DayTask"> & {
    * @generated from field: repeated f10.v1.BundleMember members = 22;
    */
   members: BundleMember[];
+
+  /**
+   * joined_at is when the task joined Now, and moved_at when anything last
+   * happened to it. untouched says that was a week ago or more. All three
+   * are set for an open task of Now alone.
+   *
+   * @generated from field: google.protobuf.Timestamp joined_at = 23;
+   */
+  joinedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp moved_at = 24;
+   */
+  movedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: bool untouched = 25;
+   */
+  untouched: boolean;
 };
 
 /**
@@ -704,9 +737,10 @@ export type GetDayRequest = Message<"f10.v1.GetDayRequest"> & {
   date: string;
 
   /**
-   * check asks the host first.
+   * check is ignored: a saved Day asks no host.
    *
-   * @generated from field: bool check = 3;
+   * @generated from field: bool check = 3 [deprecated = true];
+   * @deprecated
    */
   check: boolean;
 
@@ -714,6 +748,13 @@ export type GetDayRequest = Message<"f10.v1.GetDayRequest"> & {
    * @generated from field: f10.v1.CallerContext caller = 4;
    */
   caller?: CallerContext | undefined;
+
+  /**
+   * as_saved asks for the Day as it was saved, whatever its date.
+   *
+   * @generated from field: bool as_saved = 5;
+   */
+  asSaved: boolean;
 };
 
 /**
@@ -934,7 +975,7 @@ export const MoveTaskResponseSchema: GenMessage<MoveTaskResponse> = /*@__PURE__*
 /**
  * A Pick is the morning's question of one standup run: which of the tasks
  * it offers come next. Its answer fills the report's Next section and adds
- * the ticked tasks to the Day.
+ * the ticked tasks to Now.
  *
  * @generated from message f10.v1.Pick
  */
@@ -955,7 +996,7 @@ export type Pick = Message<"f10.v1.Pick"> & {
   openedAt?: Timestamp | undefined;
 
   /**
-   * date is YYYY-MM-DD in zone, the Day the ticked tasks go to.
+   * date is YYYY-MM-DD in zone, the day the pick was opened.
    *
    * @generated from field: string date = 4;
    */
@@ -1069,7 +1110,7 @@ export type PickTask = Message<"f10.v1.PickTask"> & {
   pr?: PrRef | undefined;
 
   /**
-   * checkout is the main checkout of the repo whose Day the task goes to.
+   * checkout is the main checkout of the repo whose Now the task goes to.
    *
    * @generated from field: string checkout = 3;
    */
@@ -1104,7 +1145,7 @@ export type PickTask = Message<"f10.v1.PickTask"> & {
   ticked: boolean;
 
   /**
-   * fixed is a tick the person cannot clear here: a task put off to today.
+   * fixed is a tick the person cannot clear here. Nothing sets it any more.
    *
    * @generated from field: bool fixed = 8;
    */
@@ -1145,7 +1186,7 @@ export type PickAnswer = Message<"f10.v1.PickAnswer"> & {
   at?: Timestamp | undefined;
 
   /**
-   * failed names each ticked task its Day did not take, with why.
+   * failed names each ticked task Now did not take, with why.
    *
    * @generated from field: repeated string failed = 5;
    */
@@ -1689,16 +1730,17 @@ export const PickWaySchema: GenEnum<PickWay> = /*@__PURE__*/
   enumDesc(file_f10_v1_day, 2);
 
 /**
- * DayService is the Day: a project's plan for one date, folded from the
- * ledger's day_* rows, so every client reads the same one.
+ * DayService reads the Days saved before NowService replaced them: each was
+ * a project's plan for one date, folded from the ledger's day_* rows. It also
+ * serves the standup's pick and the pool of candidates for Now.
  *
  * @generated from service f10.v1.DayService
  */
 export const DayService: GenService<{
   /**
-   * GetDay reads the Day of a date. With check it first asks the host about
-   * the requests the Day and recent earlier Days left unfinished, and
-   * records each one that merged or closed.
+   * GetDay reads a saved Day as it stood. A past date is read as it is, and
+   * today's or a later one only with as_saved. Without it such a read is
+   * refused, because NowService.GetNow replaced it.
    *
    * @generated from rpc f10.v1.DayService.GetDay
    */
@@ -1708,10 +1750,10 @@ export const DayService: GenService<{
     output: typeof GetDayResponseSchema;
   },
   /**
-   * ProposeDay saves an agent's whole proposal. What a person changed
-   * stays as they changed it.
+   * ProposeDay is refused: NowService.ProposeNow replaced it.
    *
    * @generated from rpc f10.v1.DayService.ProposeDay
+   * @deprecated
    */
   proposeDay: {
     methodKind: "unary";
@@ -1719,9 +1761,10 @@ export const DayService: GenService<{
     output: typeof ProposeDayResponseSchema;
   },
   /**
-   * EditDay saves one change a person made.
+   * EditDay is refused: NowService.EditNow replaced it.
    *
    * @generated from rpc f10.v1.DayService.EditDay
+   * @deprecated
    */
   editDay: {
     methodKind: "unary";
@@ -1729,9 +1772,10 @@ export const DayService: GenService<{
     output: typeof EditDayResponseSchema;
   },
   /**
-   * MoveTask puts a task off to the next working day, or to a later date.
+   * MoveTask is refused: NowService.PutOff replaced it.
    *
    * @generated from rpc f10.v1.DayService.MoveTask
+   * @deprecated
    */
   moveTask: {
     methodKind: "unary";
@@ -1760,8 +1804,8 @@ export const DayService: GenService<{
     output: typeof GetPickResponseSchema;
   },
   /**
-   * AnswerPick answers an open pick, and adds each ticked task to today's
-   * Day of its repo as the person's own choice.
+   * AnswerPick answers an open pick, and adds each ticked task to
+   * Now of its repo as the person's own choice.
    *
    * @generated from rpc f10.v1.DayService.AnswerPick
    */
@@ -1781,8 +1825,8 @@ export const DayService: GenService<{
     output: typeof CancelPickResponseSchema;
   },
   /**
-   * GetCandidates reads the pool of tasks that could join the Day of a
-   * date, from saved data alone: no host and no tracker is asked.
+   * GetCandidates reads the pool of tasks that could join Now,
+   * from saved data alone: no host and no tracker is asked.
    *
    * @generated from rpc f10.v1.DayService.GetCandidates
    */

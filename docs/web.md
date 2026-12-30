@@ -49,7 +49,7 @@ The bar at the foot has the shortcuts, each a button too: `N` new task, `S` star
 The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
 The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
 Each task opens its page ([The pages](#the-pages)).
-The Today tab is the project's plan for the date ([the CLI reference](cli.md#day)), and `f10 web --today` opens the page there. `--day` is its older name and still works.
+The Today tab is Now, the tasks on the project's table ([the CLI reference](cli.md#now)), and `f10 web --today` opens the page there. `--day` is its older name and still works.
 
 - **One project.** Every page is about one project, which the browser tab holds, so two tabs can hold two. The address names it as `p`, and a new tab starts on the project last opened.
   The switcher lists the projects the daemon knows, each a link with the number of its agents waiting for an answer. It keeps the page, and goes to Today from a task, a file or a past day, and from Servers when the new project has none.
@@ -62,7 +62,7 @@ The Today tab is the project's plan for the date ([the CLI reference](cli.md#day
 ## The pages
 
 - **Candidates** (`/candidates`, also `/project`): the tasks that could be done today, read from saved data (`GetCandidates`). Those already started come first, and their rows say how far each is and whose move it is. A row says why it is there only where that adds something, such as "Follow-up of" another task.
-  **Add** puts a task into Today, and its row stays in place as "In today". The row's menu adds it as a task that must be done today, or marks it as not a candidate. With several rows ticked, a bar at the foot adds or marks all of them, one call after another. It counts only the ticked rows on the screen, and names each task that was refused.
+  **Add** puts a task into Today, and its row stays in place as "In today". The row's menu marks it as not a candidate. With several rows ticked, a bar at the foot adds or marks all of them, one call after another. It counts only the ticked rows on the screen, and names each task that was refused.
   A search filters the pool as you type, and **Search the tracker too** asks the tracker for a task this machine has never seen (`FindTasks` with `tracker`). The filters are All, Has a PR, High priority and Follow-ups. Has a PR means an open one, and High priority includes urgent. Follow-ups leaves out a follow-up that its backlog status already brings in, because the pool gives each task one reason. A filter also shows the tasks past the pool's limit. The tasks marked as not candidates sit in a fold, each with "Bring back".
   "Everything on the board" at its end is your own tasks, then everyone else's folded past the first dozen, then the finished ones. The first two lists are grouped by whose move it is. It reads the board only once opened.
 - **A task** (`/task`): whose move it is first, then everything else that hangs on the task.
@@ -90,7 +90,7 @@ The Today tab is the project's plan for the date ([the CLI reference](cli.md#day
   It shows your own tasks and the requests you took over, by the rule Today uses, and says how many more "Everyone" shows. "Everyone" names each one's person, and the browser keeps the choice. With no host login and no git email to know you by, it shows everyone's and says so.
   A request's title is shown only where it says something the task's name does not. `f10 board` in a terminal always shows everyone's.
 - **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The addresses `/capture` and `/start` open them over Today.
-  New task creates a task (`CreateTask`). On demand it also adds the task to Today (`EditDay`) and starts it (`Start`). If one of these two is refused, it can be tried again alone, so the task is created only once.
+  New task creates a task (`CreateTask`). On demand it also adds the task to Today (`EditNow`) and starts it (`Start`). If one of these two is refused, it can be tried again alone, so the task is created only once.
   Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes. It opens with the tasks ticked on Candidates filled in.
   Each panel shows what the daemon answered, its warnings included. Closing one with text not sent, or while a call runs, asks first. The browser's Back closes the panel and keeps the page.
 
@@ -118,9 +118,9 @@ Listing is `ServiceService.ListServices` under the `read` scope. The actions and
 ## How it stays current
 
 A visible page, whichever it is, tells the daemon so about every twenty seconds. The daemon reads the host and the tracker for the tab's project only while a page keeps telling it.
-It reads every open request on the board, and the Day's, in one batch every twenty seconds, and asks the tracker what changed every minute.
+It reads every open request on the board, and Now's, in one batch every twenty seconds, and asks the tracker what changed every minute.
 A tracker that cannot say is read whole every five minutes.
-On GitLab, whose query names ten requests, a board with more open requests than that is read every three minutes outside the Day.
+On GitLab, whose query names ten requests, a board with more open requests than that is read every three minutes outside Now.
 What moved is recorded as `request_changed` and `task_status_changed` rows ([ledger.md](ledger.md)).
 The page follows those rows, so a task in a list shows a merge, red checks, a review or a new status with no reload.
 A request that merged, closed or turned red also starts the project's watch pass at once, where the project is watched.
@@ -205,7 +205,7 @@ web:
 | `theme.fonts` | `body`, `heading` or `mono` to a font file (`.woff2`, `.woff`, `.ttf`, `.otf`) |
 | `theme.logo` | an image file (`.svg`, `.png`, `.jpg`, `.webp`, `.gif`), drawn in place of the F10 key at the start of the band, so it has to read on `frame` |
 | `pages.<page>.blocks` | the blocks the page shows, in order |
-| `pages.<page>.template` | the HTML file that replaces the page; the Day only |
+| `pages.<page>.template` | the HTML file that replaces the page; `day` only |
 
 A file is named by its path inside `web/`, with forward slashes.
 
@@ -282,17 +282,17 @@ It changes when the project switcher picks another project.
 | `home` | `mine`, `others` | `mine`, `others` |
 | `day` | `timeline`, `cards`, `moved`, `candidates` | `timeline`, `cards`, `moved`, `candidates` |
 
-- The home's place in the app is taken by the Candidates page, which lists the tasks that could be done today ([cli.md](cli.md#day)).
+- The home's place in the app is taken by the Candidates page, which lists the tasks that could be done today ([cli.md](cli.md#now)).
   The home's blocks are drawn under "Everything on the board" at that page's end.
   `mine` and `others` are the board's open rows, yours and everyone else's, each grouped by whose move it is.
   Tasks that share a request are one row, which names the others under "Ships with".
   Finished rows follow the blocks in one fold, yours first, whatever the layout declares.
-- `timeline` is the Day's planned tasks in merge order, as a line of keys or as blocks in steps. The reader chooses under View ([cli.md](cli.md#day)). The merged ones are one mark with their count.
+- `timeline` is the open tasks in merge order, as a line of keys or as blocks in steps. The reader chooses under View ([cli.md](cli.md#now)). The merged ones are one mark with their count.
   A task shows its title, or its short name where a title does not fit. The short name is the label the proposal gave the task, else its title cut short.
   A phone draws no timeline.
   `cards` is the first task on your move in a panel of its own, then the other open tasks by whose move they are, with the field at the top that adds a task.
   The other tasks can also be listed in merge order, under View. Each task's editing opens under it, one at a time. The merged tasks are folded under their count.
-- `moved` is the tasks put off, and `candidates` one line that counts the tasks that could join the Day and links to them.
+- `moved` is what a saved Day put off to a later one, and is empty on Today: a task put off now leads the candidates. `candidates` is one line that counts the tasks that could join and links to them.
   `left_out` is the candidates' older name: a layout that names it still loads and draws the candidates.
 - `runs` is gone with the Runs page: each row now draws the task's bar, which says what an agent is doing on it.
   A layout that still names `runs` loads, draws its other blocks, and is told so in one line on the Candidates page.
@@ -300,7 +300,7 @@ It changes when the project switcher picks another project.
 
 A block that is not listed is not drawn.
 
-### A template for the Day
+### A template for the Today page
 
 A template is one HTML file.
 It names its scripts, stylesheets and images by paths relative to itself, and says which version of the data it was written for:
@@ -337,15 +337,15 @@ A template's scripts get one global, `f10`:
 | member | what it is |
 |---|---|
 | `f10.version` | the version of the data, the one the template declared |
-| `f10.data` | the Day, as [below](#the-days-data-version-1) |
-| `f10.onData(fn)` | calls `fn(data)` with each new copy of the Day |
+| `f10.data` | the page's tasks, as [below](#the-days-data-version-1) |
+| `f10.onData(fn)` | calls `fn(data)` with each new copy of the data |
 | `f10.act(name, args)` | asks for one change; a promise that resolves when it is saved and rejects with the reason when it is refused |
-| `f10.open(task)` | opens the page of a task in the Day, by its id |
+| `f10.open(task)` | opens the page of a task on the page, by its id |
 | `f10.theme.colors` | the colour tokens as the page draws them now |
 | `f10.theme.scheme` | `light` or `dark`, the scheme the page is in |
 
-The Day's state lives in f10 web, not in the template.
-After a change, and whenever the Day changes on another device or on the host, `onData` brings the new Day.
+The state lives in f10 web, not in the template.
+After a change, and whenever the tasks change on another device or on the host, `onData` brings the new data.
 So a template draws from `f10.data` and draws again in `onData`, and keeps no copy of its own.
 
 ```js
@@ -367,20 +367,20 @@ It is empty for a device that may only read, and for a past Day.
 
 | action | arguments | what it does |
 |---|---|---|
-| `reorder` | `tasks`: every task id, in the new order | sets the Day's order |
+| `reorder` | `tasks`: every task id, in the new order | sets the person's order |
 | `group` | `task`, `group` | puts a task in a group, new or not |
 | `note` | `task`, `note` | sets a task's note; `""` clears it |
 | `after` | `task`, `after`: task ids | sets what must land before a task |
-| `window` | `task`, `start`, `end`: ISO times, `zone`: an IANA name | sets when a task should land; neither time clears it |
-| `add` | `task` | puts a task in the Day, or back in it |
+| `add` | `task` | puts a task on the list, or back on it |
 | `remove` | `task`, `reason` | takes a task out |
-| `move` | `task`, `reason`, `notBefore`, `landBy`: `HH:MM` | puts a task off to the next working day |
+| `move` | `task`, `reason` | puts a task off, to the top of the candidates |
 
-`reason`, `notBefore`, `landBy`, `start`, `end` and `zone` are optional.
+`reason` is optional.
+The list has no date, so there is no `window` action, and `move` is refused with `notBefore` or `landBy`.
 
-These are the changes the built-in Day makes, saved by the same calls.
-None asks for a confirmation, because each is one recorded change to the day's plan that a person can change back.
-The project and the date are the page's own: a template cannot name another.
+These are the changes the built-in page makes, saved by the same calls.
+None asks for a confirmation, because each is one recorded change that a person can change back.
+The project is the page's own: a template cannot name another.
 
 A template cannot finish, start, steer or answer.
 For those it opens the task's page with `f10.open`, where built-in code draws them.
@@ -390,21 +390,21 @@ For those it opens the task's page with `f10.open`, where built-in code draws th
 ```
 version    1
 project    the project's id
-date       YYYY-MM-DD, in zone
+date       YYYY-MM-DD, in zone: today, or the date of a saved Day
 zone       an IANA name
-saved      false for a date nobody proposed or changed a Day for
-editable   false for a date before today
+saved      false when nothing was ever put on the list
+editable   false for a saved Day
 next       the id of the first unfinished task nothing holds back, or ""
 groups     [{ name, reason }]
-tasks      [task], in the Day's order
+tasks      [task], in order, the ones finished since the newest proposal first
 leftOut    [{ id, title, reason, yours }], only what the person removed
-candidates [{ id, title, removed, reason, progress, why, priority, status }], the first tasks of the pool that could join the Day
+candidates [{ id, title, removed, reason, progress, why, priority, status }], the first tasks of the pool that could join
 candidatesMore  how many more candidates are not listed
 handOrder  true while the person's own order stands, so no fact moves a task
-moved      [{ id, title, to, reason, window, stage, next }]
+moved      [{ id, title, to, reason, window, stage, next }], in a saved Day alone
 checkedAt  when the host was last asked, an ISO time or null
 checkError why the last ask failed, or ""
-earlier    the nearest saved Day before this one, or ""
+earlier    the nearest saved Day before this one, or the last one of all, or ""
 later      the nearest saved Day after it, or ""
 actions    the actions this person may take
 ```
@@ -416,13 +416,13 @@ id, title, url
 pr         { number, title, url, state, checks } or null
 group, note
 after      [{ id, title }], the tasks that must land before it
-window     { start, end, zone } or null; start and end are ISO times or null
+window     { start, end, zone } or null, in a saved Day alone; start and end are ISO times or null
 additions, deletions
 state      "planned", "finished" or "closed"
 landedAt   an ISO time or null
-carried    { from, reason, stage, next } or null, for a task put off from an earlier Day
+carried    { from, reason, stage, next } or null, for a task put off from an earlier Day; in a saved Day alone
 yours      what a person set, which no proposal overwrites: group, note, after, window, added, must
-must       true for a task that must be done on this date
+must       true for a task that must be done on this date, in a saved Day alone
 alone      true for a change that deploys by itself
 noteOutdated  true once every fact the note was about has cleared
 takenOver  true for a teammate's task the reader started on this machine
@@ -436,7 +436,7 @@ A member's `pr` is `{ number, url }` for one that came in as a request of its ow
 Its `progress` is its own bar, in the shape below.
 Its `signOff` is `{ who, given, you }`, or null for a task nobody has to accept. `you` is true where the reader is the person asked.
 
-`progress` is what the built-in Day draws as the bar:
+`progress` is what the built-in page draws as the bar:
 
 ```
 step       "idea", "planned", "built", "reviewed", "ready" or "done"
@@ -455,7 +455,7 @@ holds      the facts that keep the task from merging, such as "conflict" or "rev
 So were `candidates`, `candidatesMore`, `handOrder`, a task's `must`, `alone`, `noteOutdated`, `takenOver` and `members`, and `progress.holds`.
 A candidate's `why`, `priority` and `status` were added the same way.
 `why` is the reason it is in the pool, such as "open PR", "backlog" or "follow-up of Three quick repairs".
-`tasks` is in the order the daemon gives it, from the board's facts, and `group` can be one the facts chose ([cli.md](cli.md#day)).
+`tasks` is in the order the daemon gives it, from the board's facts, and `group` can be one the facts chose ([cli.md](cli.md#now)).
 A carried or moved task's `stage` is the step it stood in then, or the board's stage word in a record made before the steps.
 
 The shape is versioned apart from the API.

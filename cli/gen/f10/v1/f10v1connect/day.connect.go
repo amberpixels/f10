@@ -61,29 +61,34 @@ const (
 
 // DayServiceClient is a client for the f10.v1.DayService service.
 type DayServiceClient interface {
-	// GetDay reads the Day of a date. With check it first asks the host about
-	// the requests the Day and recent earlier Days left unfinished, and
-	// records each one that merged or closed.
+	// GetDay reads a saved Day as it stood. A past date is read as it is, and
+	// today's or a later one only with as_saved. Without it such a read is
+	// refused, because NowService.GetNow replaced it.
 	GetDay(context.Context, *connect.Request[v1.GetDayRequest]) (*connect.Response[v1.GetDayResponse], error)
-	// ProposeDay saves an agent's whole proposal. What a person changed
-	// stays as they changed it.
+	// ProposeDay is refused: NowService.ProposeNow replaced it.
+	//
+	// Deprecated: do not use.
 	ProposeDay(context.Context, *connect.Request[v1.ProposeDayRequest]) (*connect.Response[v1.ProposeDayResponse], error)
-	// EditDay saves one change a person made.
+	// EditDay is refused: NowService.EditNow replaced it.
+	//
+	// Deprecated: do not use.
 	EditDay(context.Context, *connect.Request[v1.EditDayRequest]) (*connect.Response[v1.EditDayResponse], error)
-	// MoveTask puts a task off to the next working day, or to a later date.
+	// MoveTask is refused: NowService.PutOff replaced it.
+	//
+	// Deprecated: do not use.
 	MoveTask(context.Context, *connect.Request[v1.MoveTaskRequest]) (*connect.Response[v1.MoveTaskResponse], error)
 	// OpenPick saves the morning's question of one standup run: the tasks
 	// it offers and its report. The first answer from any way in closes it.
 	OpenPick(context.Context, *connect.Request[v1.OpenPickRequest]) (*connect.Response[v1.OpenPickResponse], error)
 	// GetPick reads a pick, open or closed.
 	GetPick(context.Context, *connect.Request[v1.GetPickRequest]) (*connect.Response[v1.GetPickResponse], error)
-	// AnswerPick answers an open pick, and adds each ticked task to today's
-	// Day of its repo as the person's own choice.
+	// AnswerPick answers an open pick, and adds each ticked task to
+	// Now of its repo as the person's own choice.
 	AnswerPick(context.Context, *connect.Request[v1.AnswerPickRequest]) (*connect.Response[v1.AnswerPickResponse], error)
 	// CancelPick closes an open pick with no answer.
 	CancelPick(context.Context, *connect.Request[v1.CancelPickRequest]) (*connect.Response[v1.CancelPickResponse], error)
-	// GetCandidates reads the pool of tasks that could join the Day of a
-	// date, from saved data alone: no host and no tracker is asked.
+	// GetCandidates reads the pool of tasks that could join Now,
+	// from saved data alone: no host and no tracker is asked.
 	GetCandidates(context.Context, *connect.Request[v1.GetCandidatesRequest]) (*connect.Response[v1.GetCandidatesResponse], error)
 	// MarkCandidate hides a task from the pool, or brings it back. Nothing is
 	// written to the tracker.
@@ -197,16 +202,22 @@ func (c *dayServiceClient) GetDay(ctx context.Context, req *connect.Request[v1.G
 }
 
 // ProposeDay calls f10.v1.DayService.ProposeDay.
+//
+// Deprecated: do not use.
 func (c *dayServiceClient) ProposeDay(ctx context.Context, req *connect.Request[v1.ProposeDayRequest]) (*connect.Response[v1.ProposeDayResponse], error) {
 	return c.proposeDay.CallUnary(ctx, req)
 }
 
 // EditDay calls f10.v1.DayService.EditDay.
+//
+// Deprecated: do not use.
 func (c *dayServiceClient) EditDay(ctx context.Context, req *connect.Request[v1.EditDayRequest]) (*connect.Response[v1.EditDayResponse], error) {
 	return c.editDay.CallUnary(ctx, req)
 }
 
 // MoveTask calls f10.v1.DayService.MoveTask.
+//
+// Deprecated: do not use.
 func (c *dayServiceClient) MoveTask(ctx context.Context, req *connect.Request[v1.MoveTaskRequest]) (*connect.Response[v1.MoveTaskResponse], error) {
 	return c.moveTask.CallUnary(ctx, req)
 }
@@ -250,29 +261,34 @@ func (c *dayServiceClient) ListDays(ctx context.Context, req *connect.Request[v1
 
 // DayServiceHandler is an implementation of the f10.v1.DayService service.
 type DayServiceHandler interface {
-	// GetDay reads the Day of a date. With check it first asks the host about
-	// the requests the Day and recent earlier Days left unfinished, and
-	// records each one that merged or closed.
+	// GetDay reads a saved Day as it stood. A past date is read as it is, and
+	// today's or a later one only with as_saved. Without it such a read is
+	// refused, because NowService.GetNow replaced it.
 	GetDay(context.Context, *connect.Request[v1.GetDayRequest]) (*connect.Response[v1.GetDayResponse], error)
-	// ProposeDay saves an agent's whole proposal. What a person changed
-	// stays as they changed it.
+	// ProposeDay is refused: NowService.ProposeNow replaced it.
+	//
+	// Deprecated: do not use.
 	ProposeDay(context.Context, *connect.Request[v1.ProposeDayRequest]) (*connect.Response[v1.ProposeDayResponse], error)
-	// EditDay saves one change a person made.
+	// EditDay is refused: NowService.EditNow replaced it.
+	//
+	// Deprecated: do not use.
 	EditDay(context.Context, *connect.Request[v1.EditDayRequest]) (*connect.Response[v1.EditDayResponse], error)
-	// MoveTask puts a task off to the next working day, or to a later date.
+	// MoveTask is refused: NowService.PutOff replaced it.
+	//
+	// Deprecated: do not use.
 	MoveTask(context.Context, *connect.Request[v1.MoveTaskRequest]) (*connect.Response[v1.MoveTaskResponse], error)
 	// OpenPick saves the morning's question of one standup run: the tasks
 	// it offers and its report. The first answer from any way in closes it.
 	OpenPick(context.Context, *connect.Request[v1.OpenPickRequest]) (*connect.Response[v1.OpenPickResponse], error)
 	// GetPick reads a pick, open or closed.
 	GetPick(context.Context, *connect.Request[v1.GetPickRequest]) (*connect.Response[v1.GetPickResponse], error)
-	// AnswerPick answers an open pick, and adds each ticked task to today's
-	// Day of its repo as the person's own choice.
+	// AnswerPick answers an open pick, and adds each ticked task to
+	// Now of its repo as the person's own choice.
 	AnswerPick(context.Context, *connect.Request[v1.AnswerPickRequest]) (*connect.Response[v1.AnswerPickResponse], error)
 	// CancelPick closes an open pick with no answer.
 	CancelPick(context.Context, *connect.Request[v1.CancelPickRequest]) (*connect.Response[v1.CancelPickResponse], error)
-	// GetCandidates reads the pool of tasks that could join the Day of a
-	// date, from saved data alone: no host and no tracker is asked.
+	// GetCandidates reads the pool of tasks that could join Now,
+	// from saved data alone: no host and no tracker is asked.
 	GetCandidates(context.Context, *connect.Request[v1.GetCandidatesRequest]) (*connect.Response[v1.GetCandidatesResponse], error)
 	// MarkCandidate hides a task from the pool, or brings it back. Nothing is
 	// written to the tracker.

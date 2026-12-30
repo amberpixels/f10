@@ -23,6 +23,7 @@ import { build, contentHeight, Refused, start, type Runner } from "../frame/page
 import { navigate, route } from "../router";
 import { scheme } from "../scheme";
 import { caller } from "../session";
+import { nowOf } from "../nowOf";
 import { keysNow } from "../shell/keys";
 import { api, projects, runs, setProject } from "../store";
 import { DayBody, DayView } from "../views/Day";
@@ -325,7 +326,7 @@ describe("the Day's data for a template", () => {
 });
 
 describe("a template's actions", () => {
-  it("are the Day's own changes, each read into one call", () => {
+  it("are the page's own changes, each read into one call", () => {
     expect(dayCall("reorder", { tasks: ["FT-2", "FT-1"] })).toEqual({
       kind: "edit",
       task: "",
@@ -344,24 +345,16 @@ describe("a template's actions", () => {
     });
     expect(dayCall("add", { task: "FT-9" })).toEqual({ kind: "edit", task: "FT-9", change: { case: "added", value: { task: "FT-9" } } });
     expect(dayCall("remove", { task: "FT-2" })).toEqual({ kind: "edit", task: "FT-2", change: { case: "removed", value: "" } });
-    expect(dayCall("move", { task: "FT-2", reason: "users are on", landBy: "07:00" })).toEqual({
-      kind: "move",
-      task: "FT-2",
-      reason: "users are on",
-      from: "",
-      before: "07:00",
-    });
-    const w = dayCall("window", { task: "FT-2", end: "2026-12-29T05:00:00Z", zone: "Europe/Berlin" });
-    expect(w).toMatchObject({ kind: "edit", task: "FT-2", change: { case: "window", value: { start: undefined, zone: "Europe/Berlin" } } });
-    // no start and no end clears the window
-    expect(dayCall("window", { task: "FT-2" })).toMatchObject({ change: { case: "window", value: { start: undefined, end: undefined } } });
+    expect(dayCall("move", { task: "FT-2", reason: "users are on" })).toEqual({ kind: "putOff", task: "FT-2", reason: "users are on" });
+    // a time needs a date, and the template is told so
+    expect(dayCall("move", { task: "FT-2", landBy: "07:00" })).toContain("takes no time");
   });
 
-  it("refuse a name outside the table, and nothing beyond the Day is in it", () => {
+  it("refuse a name outside the table, and nothing beyond the list is in it", () => {
     for (const name of ["finish", "start", "steer", "answer", "propose", "sendText", "constructor", "__proto__", ""]) {
       expect(dayCall(name, { task: "FT-2" })).toBeTypeOf("string");
     }
-    expect([...DAY_ACTIONS].sort()).toEqual(["add", "after", "group", "move", "note", "remove", "reorder", "window"]);
+    expect([...DAY_ACTIONS].sort()).toEqual(["add", "after", "group", "move", "note", "remove", "reorder"]);
   });
 
   it("refuse arguments of another shape", () => {
@@ -373,14 +366,13 @@ describe("a template's actions", () => {
       ["group", { group: "x" }],
       ["note", { task: "FT-2", note: 5 }],
       ["after", { task: "FT-2", after: "FT-1" }],
-      ["window", { task: "FT-2", end: "tomorrow" }],
-      ["window", { task: "FT-2", end: 5 }],
+      ["window", { task: "FT-2", end: "2026-12-29T05:00:00Z" }],
       ["add", {}],
       ["add", null],
       ["remove", { reason: "x" }],
       ["remove", { task: "FT-2", reason: {} }],
-      ["move", { task: "FT-2", landBy: "7am" }],
-      ["move", { task: "FT-2", notBefore: "25:00" }],
+      ["move", { task: "FT-2", landBy: "07:00" }],
+      ["move", { task: "FT-2", notBefore: "06:00" }],
       ["move", { task: { id: "FT-2" } }],
     ];
     for (const [name, args] of bad) expect(dayCall(name, args), `${name} ${JSON.stringify(args)}`).toBeTypeOf("string");
@@ -474,7 +466,7 @@ describe("the frame", () => {
     const { out, receive } = await boot(example(), dayData(P, day(), [...DAY_ACTIONS]));
     (document.querySelector('[data-task="FT-2"] [data-act="later"]') as HTMLElement).click();
     expect(out.at(-1)).toEqual({ kind: "act", id: 1, name: "reorder", args: { tasks: ["FT-1", "FT-3", "FT-2"] } });
-    (document.querySelector('[data-task="FT-3"] [data-act="tomorrow"]') as HTMLElement).click();
+    (document.querySelector('[data-task="FT-3"] [data-act="put-off"]') as HTMLElement).click();
     expect(out.at(-1)).toMatchObject({ kind: "act", id: 2, name: "move", args: { task: "FT-3" } });
     (document.querySelector('[data-task="FT-2"] .name') as HTMLElement).click();
     expect(out.at(-1)).toEqual({ kind: "open", task: "FT-2" });
@@ -634,7 +626,7 @@ describe("the built-in page around a template", () => {
     });
     await settle();
     expect(perform).toHaveBeenCalledTimes(1);
-    expect(perform).toHaveBeenCalledWith({ kind: "move", task: "FT-2", reason: "late", from: "", before: "" });
+    expect(perform).toHaveBeenCalledWith({ kind: "putOff", task: "FT-2", reason: "late" });
     expect(frame.of("result")).toEqual([{ kind: "result", id: 4, ok: true, error: undefined }]);
   });
 
@@ -728,13 +720,13 @@ describe("the Day page with a template", () => {
     caller.value = create(CallerSchema, { token: "phone", procedures });
   };
 
-  it("draws the project's page, saves a move through the Day's own call, and offers the built-in page", async () => {
-    signIn([procs.day, procs.editDay, procs.moveTask, procs.dashboard, procs.dashboardFile]);
+  it("draws the project's page, puts a task off through the page's own call, and offers the built-in page", async () => {
+    signIn([procs.now, procs.editNow, procs.putOff, procs.dashboard, procs.dashboardFile]);
     dashboard.value = { project: P, value: dash({ template: "day.html" }) };
-    vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
+    vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(day()) } as never);
     const moved = day();
     moved.tasks = moved.tasks.filter((t) => t.task?.id !== "FT-3");
-    const move = vi.spyOn(api.day, "moveTask").mockResolvedValue({ day: moved, to: "2026-12-30" } as never);
+    const putOff = vi.spyOn(api.now, "putOff").mockResolvedValue({ now: nowOf(moved) } as never);
     const read = example();
     vi.spyOn(api.projects, "getDashboardFile").mockImplementation((async (req: { name: string }) => {
       const f = await read(req.name);
@@ -752,27 +744,19 @@ describe("the Day page with a template", () => {
     expect(links).toContainEqual(["Built-in page", `/day?p=${encodeURIComponent(P)}&builtin=1`]);
 
     frame.say({ kind: "ready" });
-    frame.say({ kind: "act", id: 1, name: "move", args: { task: "FT-3", reason: "users are on", landBy: "07:00" } });
+    frame.say({ kind: "act", id: 1, name: "move", args: { task: "FT-3", reason: "users are on" } });
     await settle();
-    expect(move).toHaveBeenCalledWith({
-      project: P,
-      date: "2026-12-29",
-      task: "FT-3",
-      reason: "users are on",
-      startClock: "",
-      endClock: "07:00",
-      to: "",
-    });
+    expect(putOff).toHaveBeenCalledWith({ project: P, task: "FT-3", reason: "users are on" });
     expect(frame.of("result")).toEqual([{ kind: "result", id: 1, ok: true, error: undefined }]);
-    // the Day the call returned is the Day the template now has
+    // what the call returned is what the template now has
     const tasks = (frame.of("data").at(-1)!.data as { tasks: { id: string }[] }).tasks.map((t) => t.id);
     expect(tasks).toEqual(["FT-1", "FT-2"]);
   });
 
   it("stands in for a template of another version with the field that adds a task", async () => {
-    signIn([procs.day, procs.editDay, procs.dashboard, procs.dashboardFile]);
+    signIn([procs.now, procs.editNow, procs.dashboard, procs.dashboardFile]);
     dashboard.value = { project: P, value: dash({ template: "day.html" }) };
-    vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
+    vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(day()) } as never);
     const read = example({ "day.html": `<meta name="f10-data" content="2"><p>x</p>` });
     vi.spyOn(api.projects, "getDashboardFile").mockImplementation((async (req: { name: string }) => {
       const f = await read(req.name);
@@ -787,9 +771,9 @@ describe("the Day page with a template", () => {
   });
 
   it("draws the built-in page when the address asks for it", async () => {
-    signIn([procs.day, procs.dashboard, procs.dashboardFile]);
+    signIn([procs.now, procs.dashboard, procs.dashboardFile]);
     dashboard.value = { project: P, value: dash({ template: "day.html" }) };
-    vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
+    vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(day()) } as never);
     const file = vi.spyOn(api.projects, "getDashboardFile");
     const root = mount(<DayView project={P} date="" builtin />);
     await settle();
@@ -965,13 +949,13 @@ describe("a project's theme", () => {
   });
 
   it("follows the tab's project when the address names none", async () => {
-    caller.value = create(CallerSchema, { token: "phone", procedures: [procs.day, procs.dashboard] });
+    caller.value = create(CallerSchema, { token: "phone", procedures: [procs.now, procs.dashboard] });
     projects.value = [create(KnownProjectSchema, { id: P, name: "widgets" })];
     setProject(P);
     const get = vi
       .spyOn(api.projects, "getDashboard")
       .mockResolvedValue({ dashboard: dash({ theme: { colors: { accent: "#0b5cad" } }, day: ["cards"] }) } as never);
-    vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
+    vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(day()) } as never);
     navigate("/day");
     const root = mount(
       <>

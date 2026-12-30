@@ -2,6 +2,9 @@
 // which is the plan for that date. A Day holds its groups, its tasks in
 // order, what was left out and what was put off. Nothing stores a Day whole,
 // so every reader folds the same rows and every change stays on record.
+//
+// Nothing writes a Day any more. Now replaced it: the tasks on the table,
+// with no date, folded from the now_* rows and starting from the last Day.
 package day
 
 import (
@@ -72,6 +75,8 @@ type Task struct {
 	// MustToday and NoteOutdated are set by Arrange, with a facts group
 	MustToday    bool
 	NoteOutdated bool
+	// JoinedAt is when the task joined Now, zero in a Day
+	JoinedAt time.Time
 }
 
 // Carried is where a carried task came from and how ready it was then.
@@ -316,12 +321,7 @@ func (l Log) Day(date string) Day {
 	have := map[string]bool{}
 
 	add := func(it *f10v1.DayItem, front bool) {
-		t := Task{
-			ID: it.GetTask(), Label: it.GetLabel(), Group: it.GetGroup(), Note: it.GetNote(), After: it.GetAfter(),
-			Window: window(it.GetWindow()), PR: int(it.GetPr()),
-			Additions: int(it.GetAdditions()), Deletions: int(it.GetDeletions()), State: Planned,
-			Must: it.GetMust(), Alone: it.GetAlone(), NoteWhile: it.GetNoteWhile(),
-		}
+		t := itemTask(it)
 
 		have[key(t.ID)] = true
 

@@ -1,4 +1,4 @@
-package day
+package now
 
 import (
 	"bytes"
@@ -115,7 +115,7 @@ func runPick(t *testing.T, stdin string, args ...string) (string, error) {
 	cmd := Command()
 	cmd.Writer, cmd.ErrWriter, cmd.Reader = &out, &out, strings.NewReader(stdin)
 
-	err := cmd.Run(t.Context(), append([]string{"day", "pick"}, args...))
+	err := cmd.Run(t.Context(), append([]string{"now", "pick"}, args...))
 
 	return out.String(), err
 }

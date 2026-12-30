@@ -19,7 +19,7 @@ const (
 	ScopeSteer  Scope = "steer"  // send text to an agent
 	ScopeStart  Scope = "start"  // start, drive or cancel one, create a task
 	ScopeFinish Scope = "finish" // finish a task, close its workspace
-	ScopeDay    Scope = "day"    // change the Day, a bundle or a sign-off, and open or answer the morning's pick
+	ScopeDay    Scope = "day"    // change Now, a bundle or a sign-off, and open or answer the morning's pick
 	// ScopeServers runs a project's declared services on this machine and
 	// reads their logs, which may hold secrets, so no other scope implies it
 	ScopeServers Scope = "servers"
@@ -48,6 +48,8 @@ var procedures = map[string]Scope{
 	f10v1connect.TaskServiceFindTasksProcedure:         ScopeRead,
 	f10v1connect.DayServiceGetDayProcedure:             ScopeRead,
 	f10v1connect.DayServiceGetCandidatesProcedure:      ScopeRead,
+	f10v1connect.NowServiceGetNowProcedure:             ScopeRead,
+	f10v1connect.NowServiceGetFinishedProcedure:        ScopeRead,
 	f10v1connect.DayServiceGetPickProcedure:            ScopeRead,
 	f10v1connect.DayServiceListDaysProcedure:           ScopeRead,
 	f10v1connect.ProjectServiceListProjectsProcedure:   ScopeRead,
@@ -74,6 +76,9 @@ var procedures = map[string]Scope{
 	// it decides whether the merge closes the task, which is finish's call
 	f10v1connect.RunServiceDeclarePartProcedure:         ScopeFinish,
 	agentsv1connect.AgentServiceCloseWorkspaceProcedure: ScopeFinish,
+	f10v1connect.NowServiceProposeNowProcedure:          ScopeDay,
+	f10v1connect.NowServiceEditNowProcedure:             ScopeDay,
+	f10v1connect.NowServicePutOffProcedure:              ScopeDay,
 	f10v1connect.DayServiceProposeDayProcedure:          ScopeDay,
 	f10v1connect.DayServiceEditDayProcedure:             ScopeDay,
 	f10v1connect.DayServiceMoveTaskProcedure:            ScopeDay,
@@ -81,7 +86,7 @@ var procedures = map[string]Scope{
 	f10v1connect.DayServiceOpenPickProcedure:            ScopeDay,
 	f10v1connect.DayServiceAnswerPickProcedure:          ScopeDay,
 	f10v1connect.DayServiceCancelPickProcedure:          ScopeDay,
-	// a bundle and its sign-offs are part of what the Day shows
+	// a bundle and its sign-offs are part of what Now shows
 	f10v1connect.BundleServiceEditBundleProcedure: ScopeDay,
 	f10v1connect.BundleServiceSignOffProcedure:    ScopeDay,
 	// which servers are up is read like the board, and what they log is not

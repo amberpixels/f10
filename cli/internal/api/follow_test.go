@@ -234,12 +234,12 @@ func TestFollowShowsAMergeWithNoReload(t *testing.T) {
 	}
 }
 
-// With no page open nothing asks the host or the tracker: reading the Day
+// With no page open nothing asks the host or the tracker: reading Now
 // and the saved board makes no call, and no loop runs.
 func TestNoPageOpenAsksNothing(t *testing.T) {
 	f := followedAt(t)
 
-	if _, err := f.days.GetDay(t.Context(), connect.NewRequest(&f10v1.GetDayRequest{Project: f.dir})); err != nil {
+	if _, err := f.days.GetNow(t.Context(), connect.NewRequest(&f10v1.GetNowRequest{Project: f.dir})); err != nil {
 		t.Fatal(err)
 	}
 
@@ -253,20 +253,20 @@ func TestNoPageOpenAsksNothing(t *testing.T) {
 	}
 }
 
-// The Day's check goes through the same poller: it is spaced with a
-// followed page's reads, and a page reading the Day sees what a follow read.
-func TestDayCheckSharesThePollersRead(t *testing.T) {
+// Now's check goes through the same poller: it is spaced with a
+// followed page's reads, and a page reading Now sees what a follow read.
+func TestNowCheckSharesThePollersRead(t *testing.T) {
 	f := followedAt(t)
 
 	f.follow(t)
 
-	res, err := f.days.GetDay(t.Context(), connect.NewRequest(&f10v1.GetDayRequest{Project: f.dir, Check: true}))
+	res, err := f.days.GetNow(t.Context(), connect.NewRequest(&f10v1.GetNowRequest{Project: f.dir, Check: true}))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if len(f.asked) != 1 || res.Msg.GetDay().GetCheckedAt() == nil {
-		t.Errorf("asked %v, day checked at %v", f.asked, res.Msg.GetDay().GetCheckedAt())
+	if len(f.asked) != 1 || res.Msg.GetNow().GetCheckedAt() == nil {
+		t.Errorf("asked %v, checked at %v", f.asked, res.Msg.GetNow().GetCheckedAt())
 	}
 }
 
@@ -338,18 +338,18 @@ func TestFollowReadsInTheCallersEnvironmentAfterItsCallEnded(t *testing.T) {
 	}
 }
 
-// A task whose request merged before it was put in the Day is finished
+// A task whose request merged before it was put in Now is finished
 // once the host is read, with the page's call long ended.
-func TestFollowFinishesATaskMergedBeforeItsDay(t *testing.T) {
+func TestFollowFinishesATaskMergedBeforeItJoined(t *testing.T) {
 	f := followedAt(t)
 	f.states[11] = forge.PullState{
 		Status: forge.Merged, MergedAt: f.now.Add(-time.Hour), HeadSHA: "a1", Checks: forge.Green,
 	}
 	f.endedFollow(t, nil)
 
-	_, err := f.days.EditDay(t.Context(), connect.NewRequest(&f10v1.EditDayRequest{
+	_, err := f.days.EditNow(t.Context(), connect.NewRequest(&f10v1.EditNowRequest{
 		Project: f.dir,
-		Edit:    &f10v1.DayEdited{Task: "FT-1", Change: &f10v1.DayEdited_Added{Added: &f10v1.DayItem{}}},
+		Edit:    &f10v1.NowEdited{Task: "FT-1", Change: &f10v1.NowEdited_Added{Added: &f10v1.DayItem{}}},
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -358,15 +358,15 @@ func TestFollowFinishesATaskMergedBeforeItsDay(t *testing.T) {
 	f.now = f.now.Add(25 * time.Second)
 	f.days.poll().Pass(f.now)
 
-	res, err := f.days.GetDay(t.Context(), connect.NewRequest(&f10v1.GetDayRequest{Project: f.dir}))
+	res, err := f.days.GetNow(t.Context(), connect.NewRequest(&f10v1.GetNowRequest{Project: f.dir}))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	tasks := res.Msg.GetDay().GetTasks()
+	tasks := res.Msg.GetNow().GetFinished()
 	if len(tasks) != 1 || tasks[0].GetState() != f10v1.DayTaskState_DAY_TASK_STATE_FINISHED ||
-		res.Msg.GetDay().GetCheckError() != "" {
-		t.Errorf("the Day = %v", res.Msg.GetDay())
+		res.Msg.GetNow().GetCheckError() != "" {
+		t.Errorf("Now = %v", res.Msg.GetNow())
 	}
 }
 

@@ -701,6 +701,138 @@
       "required": [],
       "type": "object"
     },
+    "now_edited": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/now_edited.v1"
+        }
+      ]
+    },
+    "now_edited.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "added": {
+          "$ref": "#/$defs/f10.v1.DayItem"
+        },
+        "after": {
+          "$ref": "#/$defs/f10.v1.DayAfter"
+        },
+        "group": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "order": {
+          "$ref": "#/$defs/f10.v1.DayOrder"
+        },
+        "removed": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "now_landed": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/now_landed.v1"
+        }
+      ]
+    },
+    "now_landed.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "pr": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "now_proposed": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/now_proposed.v1"
+        }
+      ]
+    },
+    "now_proposed.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "groups": {
+          "items": {
+            "$ref": "#/$defs/f10.v1.DayGroup"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/$defs/f10.v1.DayItem"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "now_put_off": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/now_put_off.v1"
+        }
+      ]
+    },
+    "now_put_off.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "next": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "parent_delivered": {
       "oneOf": [
         {

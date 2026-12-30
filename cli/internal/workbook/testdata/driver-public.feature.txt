@@ -359,11 +359,11 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 f10 workbook · step dashboard - the Day proposed from the board, saved and opened
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
-1. Read what a proposal is made from: the board's rows with their requests and handoffs, and the standing Day.
-   $ f10 day inputs --json
-2. Save the whole proposal from a file; the binary keeps what the person changed and prints the Day as saved.
-   $ f10 day propose <file>
-3. Open the Day's page; a driven run prints the link and opens nothing.
+1. Read what a proposal is made from: the board's rows with their requests and handoffs, and Now as it stands.
+   $ f10 now inputs --json
+2. Save the proposal from a file; the binary takes nothing off, keeps what the person changed and prints Now as saved.
+   $ f10 now propose <file>
+3. Open the page; a driven run prints the link and opens nothing.
    $ f10 web --today
 
 f10 workbook · step debug - a report traced to its cause, then attributed
@@ -651,20 +651,20 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 2. Each task's url, and the title of a task the report left empty, from that project's checkout.
    $ f10 task open <id> --link
    $ f10 task read <id> --no-images
-3. Ask what is next on the page: read each repo's board and standing Day, with -C <its checkout>, for the offer's reasons.
+3. Ask what is next on the page: read each repo's board and Now, with -C <its checkout>, for the offer's reasons.
    when: the run has no --chat
-   $ f10 day inputs --json
+   $ f10 now inputs --json
 4. Open the pick from the offer's file. `page: none`, or a refused offer, means the questionnaire, with the reason under the report; `answered: <id>` means an answer already stands, so wait on that id in the foreground and ask nothing.
    when: the run has no --chat
-   $ f10 day pick open <file>
+   $ f10 now pick open <file>
 5. Print the link and the offer as a numbered list, start the wait in the background and end the turn. Its output is the answer; one whose way is chat is the answer this run already sent, so do nothing for it.
    when: a pick was opened
-   $ f10 day pick wait <id>
+   $ f10 now pick wait <id>
 6. A reply in the chat that chooses: stop the background wait first, then send the choice. `won: false` means the page answered first, and its answer stands.
    when: a pick is open and the person answered in the chat
-   $ f10 day pick answer <id> <file>
-7. Once the report is delivered, write the Day of each repo that had a task ticked, as the dashboard step's points 1 to 8 say, with -C <its checkout>; then each Day's link.
+   $ f10 now pick answer <id> <file>
+7. Once the report is delivered, propose Now for each repo that had a task ticked, as the dashboard step's points 1 to 8 say, with -C <its checkout>; then each one's link.
    when: a pick was answered, on the page or in the chat
-   $ f10 day propose <file>
+   $ f10 now propose <file>
    $ f10 web --today --link
 

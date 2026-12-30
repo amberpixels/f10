@@ -188,9 +188,9 @@ func (p *Poller) Follow(ctx context.Context, key string, proj Project) Status {
 	return p.statusOf(f)
 }
 
-// Check reads the Day's requests once, when a read is due at now, and
+// Check reads the requests of Now once, when a read is due at now, and
 // follows nothing. The board's other requests are left to a followed
-// project, so `f10 day` with no page open asks about the Day alone.
+// project, so `f10 now` with no page open asks about Now alone.
 func (p *Poller) Check(ctx context.Context, key string, proj Project, now time.Time) Status {
 	f := p.bound(ctx, key, proj, time.Time{})
 

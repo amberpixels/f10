@@ -98,7 +98,7 @@ export function MenuUse() {
     <Menu
       label="More for HB-221"
       items={[
-        { label: "Move to tomorrow", onSelect: () => {} },
+        { label: "Put off", onSelect: () => {} },
         { label: "Start again", disabled: true, onSelect: () => {} },
         { label: "Back to candidates", danger: true, onSelect: () => {} },
       ]}
@@ -384,7 +384,7 @@ export const controls: Page[] = [
     sheets: ["kit/menu.css"],
     keys: LIST_KEYS,
     samples: [
-      { name: "Its key", draw: keyStates(<Menu label="More" items={[{ label: "Move to tomorrow", onSelect: none }]} />) },
+      { name: "Its key", draw: keyStates(<Menu label="More" items={[{ label: "Put off", onSelect: none }]} />) },
       { name: "One action, with a long name", draw: () => <Menu label="More" items={[{ label: LONG, onSelect: none }]} /> },
     ],
   },

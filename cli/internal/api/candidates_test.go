@@ -45,7 +45,7 @@ func poolIDs(v poolView) string {
 func mustPool(t *testing.T, s *dayService, src daySources) poolView {
 	t.Helper()
 
-	v, _, err := s.todayPool(src, src.today())
+	v, _, err := s.nowPool(src)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,9 +54,9 @@ func mustPool(t *testing.T, s *dayService, src daySources) poolView {
 }
 
 // A backlog task the board never listed is found in the pool and goes into
-// the Day with no id typed. It stays there after a proposal that does not
+// Now with no id typed. It stays there after a proposal that does not
 // name it.
-func TestABacklogTaskJoinsTheDayAndStays(t *testing.T) {
+func TestABacklogTaskJoinsNowAndStays(t *testing.T) {
 	pool := []lookaround.PoolTask{
 		poolTask("FT-40", "Todo"), poolTask("FT-41", "Backlog"), poolTask("FT-42", "In progress"),
 	}
@@ -75,21 +75,21 @@ func TestABacklogTaskJoinsTheDayAndStays(t *testing.T) {
 		t.Errorf("the deeper task = %+v", c)
 	}
 
-	add := &f10v1.DayEdited{Task: "FT-40", Change: &f10v1.DayEdited_Added{Added: &f10v1.DayItem{Must: true}}}
-	if _, err := edit(src, add); err != nil {
+	add := &f10v1.NowEdited{Task: "FT-40", Change: &f10v1.NowEdited_Added{Added: &f10v1.DayItem{}}}
+	if err := edit(src, add); err != nil {
 		t.Fatalf("a backlog task the board does not list: %v", err)
 	}
 
-	if _, err := propose(src, proposal("FT-1")); err != nil {
+	if err := propose(src, proposal("FT-1")); err != nil {
 		t.Fatal(err)
 	}
 
-	d := mustDay(t, s, src, src.today())
-	if dayIDs(d) != "FT-40 FT-1" || !d.GetTasks()[0].GetMust() {
-		t.Errorf("day = %s, first %v", dayIDs(d), d.GetTasks()[0])
+	d := mustNow(t, s, src)
+	if !strings.Contains(nowIDs(d), "FT-40") || len(d.GetTasks()) != 2 {
+		t.Errorf("Now = %s", nowIDs(d))
 	}
 
-	// both are in the Day now, so neither is a candidate. The deeper one
+	// both are in Now, so neither is a candidate. The deeper one
 	// stays, tied to a task that is planned
 	if got := candidateIDs(d); got != "FT-41" {
 		t.Errorf("candidates = %s", got)
@@ -118,7 +118,7 @@ func TestAHiddenTaskStaysHiddenUntilSomethingChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := propose(src, proposal("FT-1")); err != nil {
+	if err := propose(src, proposal("FT-1")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -135,7 +135,7 @@ func TestAHiddenTaskStaysHiddenUntilSomethingChanges(t *testing.T) {
 	}
 
 	// a proposal cannot bring it in, whatever it was made from
-	if _, err := propose(src, proposal("FT-1", "FT-40")); err == nil ||
+	if err := propose(src, proposal("FT-1", "FT-40")); err == nil ||
 		!strings.Contains(err.Error(), "not a candidate") {
 		t.Errorf("a proposal naming a hidden task: %v", err)
 	}
@@ -156,42 +156,6 @@ func TestAHiddenTaskStaysHiddenUntilSomethingChanges(t *testing.T) {
 
 	if v := mustPool(t, s, src); poolIDs(v) != "FT-40 FT-43" || len(v.pool.Hidden) != 0 {
 		t.Errorf("after its priority rose: %s, hidden = %+v", poolIDs(v), v.pool.Hidden)
-	}
-}
-
-// A task moves to the date the person names, and is carried into that Day.
-func TestATaskMovesToANamedDate(t *testing.T) {
-	src, _ := daySrc(t, monday, factRow("FT-1", 11, lookaround.StepReviewed), factRow("FT-2", 12, lookaround.StepBuilt))
-
-	if _, err := propose(src, proposal("FT-1", "FT-2")); err != nil {
-		t.Fatal(err)
-	}
-
-	for _, bad := range []string{"2026-12-28", "2026-12-01", "friday"} {
-		if _, _, err := move(src, &f10v1.MoveTaskRequest{Task: "FT-2", To: bad}); err == nil {
-			t.Errorf("a move to %s was taken", bad)
-		}
-	}
-
-	_, to, err := move(src, &f10v1.MoveTaskRequest{Task: "FT-2", To: "2026-12-31", Reason: "after the release"})
-	if err != nil || to != "2026-12-31" {
-		t.Fatalf("to = %s, %v", to, err)
-	}
-
-	s := &dayService{}
-	if d := mustDay(t, s, src, src.today()); dayIDs(d) != "FT-1" || len(d.GetMoved()) != 1 {
-		t.Errorf("the Day it left = %s, moved %v", dayIDs(d), d.GetMoved())
-	}
-
-	// not the next day's, and the named day's
-	next := at(src, monday.AddDate(0, 0, 1))
-	if d := mustDay(t, s, next, next.today()); strings.Contains(dayIDs(d), "FT-2") {
-		t.Errorf("the next day = %s", dayIDs(d))
-	}
-
-	named := at(src, monday.AddDate(0, 0, 3))
-	if d := mustDay(t, s, named, named.today()); !strings.Contains(dayIDs(d), "FT-2") {
-		t.Errorf("the named day = %s", dayIDs(d))
 	}
 }
 
@@ -251,7 +215,7 @@ func BenchmarkPool(b *testing.B) {
 	s := &dayService{}
 
 	for b.Loop() {
-		if _, _, err := s.todayPool(src, src.today()); err != nil {
+		if _, _, err := s.nowPool(src); err != nil {
 			b.Fatal(err)
 		}
 	}

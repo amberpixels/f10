@@ -363,11 +363,11 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 f10 workbook · step dashboard - the Day proposed from the board, saved and opened
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
-1. Read what a proposal is made from: the board's rows with their requests and handoffs, and the standing Day.
-   $ f10 day inputs --json
-2. Save the whole proposal from a file; the binary keeps what the person changed and prints the Day as saved.
-   $ f10 day propose <file>
-3. Open the Day's page; a driven run prints the link and opens nothing.
+1. Read what a proposal is made from: the board's rows with their requests and handoffs, and Now as it stands.
+   $ f10 now inputs --json
+2. Save the proposal from a file; the binary takes nothing off, keeps what the person changed and prints Now as saved.
+   $ f10 now propose <file>
+3. Open the page; a driven run prints the link and opens nothing.
    $ f10 web --today --link
 
 f10 workbook · step debug - a report traced to its cause, then attributed

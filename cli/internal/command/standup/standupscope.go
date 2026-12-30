@@ -81,15 +81,17 @@ func readLedger(ctx context.Context, t *target.Target, main string, since time.T
 		return nil, fmt.Errorf("ledger: %w", err)
 	}
 
-	// the Day's rows are read whole: a task put off before the period can still be due
-	days, err := ledger.ReadEvents(ctx, path, ledger.Filter{Project: ledger.Where(ctx, main).Project, Kinds: day.Kinds})
+	// Now's rows are read whole: a task put off in the period can have joined long before
+	now, err := ledger.ReadEvents(ctx, path, ledger.Filter{
+		Project: ledger.Where(ctx, main).Project, Kinds: day.NowKinds,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("ledger: %w", err)
 	}
 
 	l := &standup.Ledger{
 		Events:     events,
-		Days:       days,
+		Now:        now,
 		Checkouts:  []string{main, t.Layout.CheckoutRoot},
 		WorktreeOf: func(branch string) string { return worktree.SiblingPath(main, branch) },
 		Until:      time.Now(),

@@ -1,4 +1,4 @@
-package day
+package now
 
 import (
 	"bytes"
@@ -25,116 +25,146 @@ func berlin(t *testing.T, hour int) *timestamppb.Timestamp {
 	return timestamppb.New(time.Date(2026, 12, 29, hour, 0, 0, 0, loc))
 }
 
-// The printed Day names each task title first and number second, marks the
-// next one, and lists what was put off and left out by name.
+// The printed list names each task title first and number second, marks the
+// next one, and lists the candidates with what was put off first. What
+// stands still and a long list are each said in a line.
 func TestRender(t *testing.T) {
 	t.Parallel()
 
-	d := &f10v1.Day{
-		Date: "2026-12-29", Zone: "Europe/Berlin", Saved: true, Next: "FT-2",
-		Groups: []*f10v1.DayGroup{{Name: "merge now", Reason: "green and reviewed"}, {Name: "waiting"}},
+	now := time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)
+	before := func(days int) *timestamppb.Timestamp { return timestamppb.New(now.AddDate(0, 0, -days)) }
+
+	n := &f10v1.Now{
+		Next: "FT-2", FinishedCount: 1, FinishedSince: before(1),
+		Finished: []*f10v1.DayTask{{Task: &f10v1.TaskRef{Id: "FT-1", Title: "First"}}},
+		Groups:   []*f10v1.DayGroup{{Name: "merge now", Reason: "green and reviewed"}, {Name: "waiting"}},
 		Tasks: []*f10v1.DayTask{
-			{
-				Task:  &f10v1.TaskRef{Id: "FT-1", Title: "First"},
-				Pr:    &f10v1.PrRef{Number: 11},
-				Group: "merge now", State: f10v1.DayTaskState_DAY_TASK_STATE_FINISHED,
-			},
 			{
 				Task:  &f10v1.TaskRef{Id: "FT-2", Title: "Second"},
 				Pr:    &f10v1.PrRef{Number: 12},
 				Group: "merge now", State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED,
-				Note:    "touches billing",
-				After:   []*f10v1.TaskRef{{Id: "FT-1", Title: "First"}},
-				Window:  &f10v1.DayWindow{End: berlin(t, 7), Zone: "Europe/Berlin"},
-				Carried: &f10v1.DayCarried{From: "2026-12-28", Reason: "users are on", Stage: "ready", Next: "merge"},
+				Note:  "touches billing",
+				After: []*f10v1.TaskRef{{Id: "FT-3"}},
 			},
 			{
 				Task: &f10v1.TaskRef{Id: "FT-3"}, Group: "waiting", State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED,
-				Must: true, Alone: true, Note: "conflicts with main", NoteOutdated: true,
+				Alone: true, Note: "conflicts with main", NoteOutdated: true, Untouched: true, MovedAt: before(9),
 			},
 		},
-		Moved: []*f10v1.DayMoved{{
-			Task: &f10v1.TaskRef{Id: "FT-4", Title: "Fourth"}, To: "2026-12-30", Reason: "deploy alone",
-			Window: &f10v1.DayWindow{Start: berlin(t, 6), End: berlin(t, 7), Zone: "Europe/Berlin"},
-		}},
 		Candidates: []*f10v1.DayCandidate{
+			{
+				Task:     &f10v1.TaskRef{Id: "FT-4", Title: "Fourth"},
+				PutOff:   true,
+				PutOffAt: before(2),
+				Reason:   "users are on",
+			},
 			{
 				Task:     &f10v1.TaskRef{Id: "FT-5", Title: "Fifth"},
 				Progress: &f10v1.Progress{Step: "built", Mover: "agent", Move: "at review"},
 			},
-			{Task: &f10v1.TaskRef{Id: "FT-6", Title: "Sixth"}, Removed: true, Reason: "not today"},
+			{Task: &f10v1.TaskRef{Id: "FT-6", Title: "Sixth"}, Removed: true, Reason: "not mine"},
 		},
-		CandidatesMore: 4,
+		CandidatesMore: 4, Many: true,
 	}
 
 	var buf bytes.Buffer
 
-	Render(&buf, d)
+	Render(&buf, n, now)
 
-	want := `the Day · 2026-12-29 · Europe/Berlin
-finished (1): FT-1
+	want := `Now · 2 open tasks
+finished since 2026-12-28 12:00 (1): FT-1
  1. Second (FT-2, PR #12)  [next · merge now]
-    moved from 2026-12-28: users are on
-    then: ready, merge
-    window: before 07:00 Europe/Berlin
     note: touches billing
-    after: First (FT-1)
- 2. FT-3  [must today · deploys alone · waiting]
-moved
-    Fourth (FT-4) to 2026-12-30: deploy alone, 06:00-07:00 Europe/Berlin
+    after: FT-3
+ 2. FT-3  [deploys alone · waiting]
 candidates
+    Fourth (FT-4): put off 2 days ago, users are on
     Fifth (FT-5)  [■■■□□□] Built · agent: at review
-    Sixth (FT-6): removed by you, not today
+    Sixth (FT-6): sent back by you, not mine
     and 4 more
 merge now: green and reviewed
+nothing happened for a week or more: FT-3 9 days ago
+2 tasks are open, and Now is meant for a few: put off what is not next
 `
 	if got := buf.String(); got != want {
 		t.Errorf("rendered:\n%s\nwant:\n%s", got, want)
 	}
 
 	buf.Reset()
-	Render(&buf, &f10v1.Day{Date: "2026-12-29", Zone: "UTC", CheckError: "HTTP 502"})
+	Render(&buf, &f10v1.Now{CheckError: "HTTP 502"}, now)
 
-	if got := buf.String(); !strings.Contains(got, "host  failed  HTTP 502") || !strings.Contains(got, "no Day saved") {
-		t.Errorf("an empty Day = %q", got)
+	if got := buf.String(); got != "Now · 0 open tasks\nhost  failed  HTTP 502\n" {
+		t.Errorf("an empty list = %q", got)
 	}
 }
 
-func TestWindowReadsTimesOnTheDayInItsZone(t *testing.T) {
+// A saved Day prints as it stood, with the windows and moves it had.
+func TestRenderASavedDay(t *testing.T) {
 	t.Parallel()
 
-	day := time.Date(2026, 12, 29, 0, 0, 0, 0, time.UTC)
+	var buf bytes.Buffer
 
-	w, err := Window("07:00", "", "Europe/Berlin", day)
-	if err != nil {
-		t.Fatal(err)
+	RenderDay(&buf, &f10v1.Day{
+		Date: "2026-12-29", Zone: "Europe/Berlin", Saved: true, Next: "FT-2",
+		Tasks: []*f10v1.DayTask{
+			{Task: &f10v1.TaskRef{Id: "FT-1", Title: "First"}, State: f10v1.DayTaskState_DAY_TASK_STATE_FINISHED},
+			{
+				Task:    &f10v1.TaskRef{Id: "FT-2", Title: "Second"},
+				Window:  &f10v1.DayWindow{End: berlin(t, 7), Zone: "Europe/Berlin"},
+				Carried: &f10v1.DayCarried{From: "2026-12-28", Reason: "users are on", Stage: "ready", Next: "merge"},
+			},
+		},
+		Moved: []*f10v1.DayMoved{{
+			Task: &f10v1.TaskRef{Id: "FT-4", Title: "Fourth"}, To: "2026-12-30", Reason: "deploy alone",
+			Window: &f10v1.DayWindow{Start: berlin(t, 6), End: berlin(t, 7), Zone: "Europe/Berlin"},
+		}},
+		LeftOut: []*f10v1.DayOut{{Task: &f10v1.TaskRef{Id: "FT-6", Title: "Sixth"}, Reason: "not today", Yours: true}},
+	})
+
+	want := `the Day · 2026-12-29 · Europe/Berlin
+finished (1): FT-1
+ 1. Second (FT-2)  [next]
+    moved from 2026-12-28: users are on
+    then: ready, merge
+    window: before 07:00 Europe/Berlin
+moved
+    Fourth (FT-4) to 2026-12-30: deploy alone, 06:00-07:00 Europe/Berlin
+removed
+    Sixth (FT-6): not today
+`
+	if got := buf.String(); got != want {
+		t.Errorf("rendered:\n%s\nwant:\n%s", got, want)
 	}
 
-	if w.GetStart() != nil || !w.GetEnd().AsTime().Equal(berlin(t, 7).AsTime()) || w.GetZone() != "Europe/Berlin" {
-		t.Errorf("--before = %v", w)
-	}
+	buf.Reset()
+	RenderDay(&buf, &f10v1.Day{Date: "2026-12-20", Zone: "UTC"})
 
-	w, err = Window("", "06:00-07:30", "Europe/Berlin", day)
-	if err != nil || !w.GetStart().AsTime().Equal(berlin(t, 6).AsTime()) ||
-		w.GetEnd().AsTime().Sub(w.GetStart().AsTime()) != 90*time.Minute {
-		t.Errorf("--window = %v, %v", w, err)
+	if !strings.Contains(buf.String(), "no Day saved") {
+		t.Errorf("a date with none = %q", buf.String())
 	}
+}
 
-	if w, err := Window("", "", "", day); w != nil || err != nil {
-		t.Errorf("no flag = %v, %v", w, err)
-	}
+func TestRenderFinished(t *testing.T) {
+	t.Parallel()
 
-	for name, c := range map[string][3]string{
-		"an end before its start": {"", "07:00-06:00", "Europe/Berlin"},
-		"both flags":              {"07:00", "06:00-07:00", ""},
-		"a time that is none":     {"7am", "", ""},
-		"one time as a window":    {"", "07:00", ""},
-		"an unknown zone":         {"07:00", "", "Mars/Olympus"},
-		"a zone with no time":     {"", "", "Europe/Berlin"},
-	} {
-		if _, err := Window(c[0], c[1], c[2], day); err == nil {
-			t.Errorf("%s was read", name)
-		}
+	var buf bytes.Buffer
+
+	RenderFinished(&buf, &f10v1.GetFinishedResponse{
+		From: "2026-12-28", To: "2026-12-29", Zone: "Europe/Berlin", Tasks: []*f10v1.FinishedTask{
+			{Task: &f10v1.TaskRef{Id: "FT-1", Title: "First"}, Pr: &f10v1.PrRef{Number: 11}, LandedAt: berlin(t, 9)},
+			{Task: &f10v1.TaskRef{Id: "FT-2"}, LandedAt: berlin(t, 10)},
+		},
+	})
+	RenderFinished(&buf, &f10v1.GetFinishedResponse{From: "2026-12-27", To: "2026-12-27", Zone: "UTC"})
+
+	want := `finished · 2026-12-28 to 2026-12-29 · Europe/Berlin
+    2026-12-29 09:00  First (FT-1, PR #11)
+    2026-12-29 10:00  FT-2
+finished · 2026-12-27 · UTC
+    none
+`
+	if got := buf.String(); got != want {
+		t.Errorf("rendered:\n%s\nwant:\n%s", got, want)
 	}
 }
 
@@ -143,16 +173,13 @@ func TestReadProposal(t *testing.T) {
 
 	p, err := ReadProposal([]byte(`{
 	  "groups": [{"name": "merge now", "reason": "green"}],
-	  "tasks": [{"task": "FT-1", "group": "merge now", "after": ["FT-2"],
-	    "window": {"end": "2026-12-29T07:00:00+02:00", "zone": "Europe/Berlin"}}],
-	  "left_out": [{"task": "FT-3", "reason": "not reviewed yet"}]
+	  "tasks": [{"task": "FT-1", "group": "merge now", "after": ["FT-2"]}]
 	}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if one := p.GetTasks()[0]; one.GetTask() != "FT-1" || one.GetAfter()[0] != "FT-2" ||
-		one.GetWindow().GetEnd().AsTime().UTC().Hour() != 5 || p.GetLeftOut()[0].GetReason() == "" {
+	if one := p.GetTasks()[0]; one.GetTask() != "FT-1" || one.GetAfter()[0] != "FT-2" {
 		t.Errorf("proposal = %v", p)
 	}
 
@@ -267,14 +294,13 @@ func TestBarText(t *testing.T) {
 	}
 }
 
-// The printed Day draws each task's bar and lists its merged parts.
+// The printed list draws each task's bar and lists its merged parts.
 func TestRenderDrawsTheBar(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
 
-	Render(&buf, &f10v1.Day{
-		Date: "2026-12-29", Zone: "Europe/Berlin",
+	Render(&buf, &f10v1.Now{
 		Tasks: []*f10v1.DayTask{{
 			Task: &f10v1.TaskRef{Id: "FT-1", Title: "First"}, Pr: &f10v1.PrRef{Number: 14},
 			Progress: &f10v1.Progress{
@@ -282,11 +308,11 @@ func TestRenderDrawsTheBar(t *testing.T) {
 				Parts: []*f10v1.Part{{Number: 11}},
 			},
 		}},
-	})
+	}, time.Now())
 
 	for _, want := range []string{"    [■■■□□□] Built · part 2 · ann: review it\n", "    merged parts: #11\n"} {
 		if !strings.Contains(buf.String(), want) {
-			t.Errorf("the Day lacks %q:\n%s", want, buf.String())
+			t.Errorf("Now lacks %q:\n%s", want, buf.String())
 		}
 	}
 }
@@ -317,13 +343,13 @@ func TestRenderCandidates(t *testing.T) {
 
 	var buf bytes.Buffer
 
-	RenderCandidates(&buf, res, false)
+	RenderCandidates(&buf, res, false, time.Now())
 
-	want := `candidates · 2026-12-29
+	want := `candidates
 note  no open task is in the status Selected
     Fifth (FT-5)  [■■■□□□] Built · agent: at review  (open PR)
     Eighth (FT-8)  (follow-up of Three quick repairs, high)
-    Sixth (FT-6): removed by you, not today
+    Sixth (FT-6): sent back by you, not today
     and 3 more
 1 hidden: --hidden lists them
 `
@@ -332,7 +358,7 @@ note  no open task is in the status Selected
 	}
 
 	buf.Reset()
-	RenderCandidates(&buf, res, true)
+	RenderCandidates(&buf, res, true, time.Now())
 
 	if got := buf.String(); !strings.Contains(got, "not candidates\n    FT-9  (backlog)\n") {
 		t.Errorf("with the hidden ones:\n%s", got)
@@ -340,6 +366,13 @@ note  no open task is in the status Selected
 
 	rows := MarkHidden([]InputRow{{Task: "ft-9"}, {Task: "FT-5"}}, res)
 	if !rows[0].NotCandidate || rows[1].NotCandidate {
+		t.Errorf("rows = %+v", rows)
+	}
+
+	rows = MarkOff([]InputRow{{Task: "ft-9"}, {Task: "FT-5"}, {Task: "FT-6"}}, &f10v1.Now{Held: []*f10v1.NowHeld{
+		{Task: &f10v1.TaskRef{Id: "FT-9"}, PutOff: true}, {Task: &f10v1.TaskRef{Id: "FT-5"}},
+	}})
+	if rows[0].Off != "put off" || rows[1].Off != "sent back" || rows[2].Off != "" {
 		t.Errorf("rows = %+v", rows)
 	}
 

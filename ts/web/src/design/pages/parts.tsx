@@ -219,7 +219,7 @@ export const parts: Page[] = [
             <TaskRow
               item={mine}
               project={s.P}
-              lines={[{ text: "After HB-207" }, { text: "Closes in 25 min: must land before 07:00", tone: "warn" }, { text: "Must be done today", tone: "text" }]}
+              lines={[{ text: "After HB-207" }, { text: "Closes in 25 min: must land before 07:00", tone: "warn" }, { text: "Deploys alone", tone: "text" }]}
               onEdit={() => {}}
             />
           </ul>
