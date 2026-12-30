@@ -75,6 +75,7 @@ type Finding struct {
 	Question string // what an ask asked, kept once it is answered
 	Answer   string
 	Commit   string // the commit that holds the fix, which the commit command records
+	Waiting  bool   // the fix was left in the working tree, for a later commit
 }
 
 // Part names one block of one reviewer's part file on a paired round.
@@ -277,9 +278,9 @@ func (fd Finding) Paths() []string {
 	var out []string
 
 	for _, word := range strings.FieldsFunc(fd.Where, func(r rune) bool {
-		return unicode.IsSpace(r) || strings.ContainsRune(",;()`", r)
+		return unicode.IsSpace(r) || strings.ContainsRune(",;`", r)
 	}) {
-		path, line, ok := strings.Cut(word, ":")
+		path, line, ok := strings.Cut(unwrap(word), ":")
 		path = strings.TrimRight(path, ".")
 
 		// a word is a path when it has a line, a folder or an extension
@@ -295,6 +296,23 @@ func (fd Finding) Paths() []string {
 	}
 
 	return out
+}
+
+// unwrap drops the parentheses around a word and keeps a path's own, as in
+// `app/(auth)/page.tsx`.
+func unwrap(word string) string {
+	if strings.HasPrefix(word, "(") && strings.HasSuffix(word, ")") {
+		return word[1 : len(word)-1]
+	}
+
+	switch opened, closed := strings.Count(word, "("), strings.Count(word, ")"); {
+	case opened > closed:
+		return strings.TrimPrefix(word, "(")
+	case closed > opened:
+		return strings.TrimSuffix(word, ")")
+	}
+
+	return word
 }
 
 // Halves is which reviewers the header names: `local`, a remote identity,
@@ -402,7 +420,11 @@ func readReviewed(fd *Finding, key, value string) bool {
 
 func readSettled(fd *Finding, key, value string, more **string) bool {
 	if key == commitKey {
-		fd.Commit, *more = value, nil
+		*more = nil
+
+		if fd.Waiting = value == waiting; !fd.Waiting {
+			fd.Commit = value
+		}
 
 		return true
 	}

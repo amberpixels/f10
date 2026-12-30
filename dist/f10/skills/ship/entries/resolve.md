@@ -128,7 +128,7 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
    - A `fix` is `--status fixed`, its resolution the fix's sha or "working tree", and its message what the fix changed.
    - A `skip` is `--status wontfix`, with the reason as both resolution and message.
      A skip of a repeat writes `--resolution 'as <the settled id>: <the reason>'`, so the next listing shows which verdict it followed.
-     It stays `wontfix`, not `duplicate`, because it was judged again rather than folded into another finding of the same review.
+     It stays `wontfix`, because it was judged again.
    - An `ask` writes nothing until it is answered.
 
    The new entry carries over the severity, source and anchors of the entry it supersedes.
@@ -147,6 +147,7 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
    Each skip carries its reason, written for someone reading the PR.
    An answered `ask` is listed under the verdict it became.
    With no open PR or MR, the fixes stay in the working tree, for the pipeline's next step (`pr`, `push`, `commit`) or for the user.
+   Under each fix left there that changed code, write `commit: working tree`, which the commit that takes it in replaces.
 10. **Leave the trace** on the PR or MR when all four conditions hold:
     - the frontmatter says `traces: on`;
     - the branch has an open PR or MR;
@@ -185,6 +186,5 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
 **On failure:** red verify after a fix, a findings file that names a task this checkout lacks, or a malformed file (`conventions/core.md`).
 Report and stop, keeping the verdicts written so far.
 A rejected push stops with the commits local.
-Never force-push to clear it.
 
 Overlay: a `--- overlay: resolve.md ---` section, printed apart from this text, extends this step and wins where the two differ.

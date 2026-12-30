@@ -23,7 +23,7 @@ function Sha({ sha, url }: { sha: string; url?: string }) {
 function Where({ fix }: { fix: GetFindingFixResponse }): ComponentChildren {
   const now = <Sha sha={fix.commit} url={fix.url} />;
   const was = fix.recorded && <Sha sha={fix.recorded} />;
-  const wait = fix.pushed ? "" : " It is not pushed yet.";
+  const wait = fix.pushed ? "" : " No branch on origin has it.";
   switch (fix.place) {
     case FixPlace.RECORDED:
       return (

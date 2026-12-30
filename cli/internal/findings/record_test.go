@@ -117,12 +117,15 @@ func TestFindingPaths(t *testing.T) {
 	t.Parallel()
 
 	for where, want := range map[string][]string{
-		"a/b.go:71-76, c.ts:158-160": {"a/b.go", "c.ts"},
-		"a.go:71-76,90":              {"a.go"},
-		"`justfile:7` and a.go":      {"justfile", "a.go"},
-		"a.go:1 (a.go:9)":            {"a.go"},
-		"the whole design":           nil,
-		"":                           nil,
+		"a/b.go:71-76, c.ts:158-160":      {"a/b.go", "c.ts"},
+		"a.go:71-76,90":                   {"a.go"},
+		"`justfile:7` and a.go":           {"justfile", "a.go"},
+		"a.go:1 (b.go:9)":                 {"a.go", "b.go"},
+		"a.go:1 (see b.go:9)":             {"a.go", "b.go"},
+		"app/(auth)/page.tsx:12":          {"app/(auth)/page.tsx"},
+		"(auth)/page.tsx, (b/(c)/d.ts:1)": {"(auth)/page.tsx", "b/(c)/d.ts"},
+		"the whole design":                nil,
+		"":                                nil,
 	} {
 		if got := (Finding{Where: where}).Paths(); !reflect.DeepEqual(got, want) {
 			t.Errorf("%q = %q, want %q", where, got, want)
@@ -161,5 +164,30 @@ func TestWithCommit(t *testing.T) {
 
 	if again.Findings[0].Commit != "abc1234" || again.Findings[1].Commit != "" || again.Unrecorded() != nil {
 		t.Errorf("read back = %+v", again.Findings)
+	}
+}
+
+// A fix left in the tree is marked, and its commit takes the mark's place.
+func TestWithCommitReplacesTheMark(t *testing.T) {
+	t.Parallel()
+
+	marked := strings.Replace(settledRound, "to the last one\n", "to the last one\ncommit: working tree\n", 1)
+
+	f, err := Parse(marked)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if fd := f.Findings[0]; !fd.Waiting || fd.Commit != "" || !reflect.DeepEqual(f.Unrecorded(), []int{0}) {
+		t.Errorf("marked = %+v", fd)
+	}
+
+	want := strings.Replace(settledRound, "to the last one\n", "to the last one\ncommit: abc1234\n", 1)
+	if got := WithCommit(marked, []int{0}, "abc1234"); got != want {
+		t.Errorf("text =\n%s", got)
+	}
+
+	if got := WithCommit(marked, nil, "abc1234"); got != marked {
+		t.Errorf("a block not named changed:\n%s", got)
 	}
 }

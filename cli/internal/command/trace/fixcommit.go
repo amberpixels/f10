@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/findings"
@@ -22,7 +23,7 @@ const resolveStep = "resolve"
 // recordFixes writes the commit just made under each finding it fixed, and
 // pins it, so a squash or a rebase cannot take the fix's diff away. The
 // commit stands whatever happens here, so a failure is only a warning.
-func recordFixes(ctx context.Context, t *target.Target, task, step string, warn io.Writer) {
+func recordFixes(ctx context.Context, t *target.Target, task, step string, round int, warn io.Writer) {
 	key, err := reviews.ReviewsKey(ctx, t, task)
 	if err != nil {
 		return
@@ -33,7 +34,7 @@ func recordFixes(ctx context.Context, t *target.Target, task, step string, warn 
 		return
 	}
 
-	if err := recordIn(ctx, t.Dir, step, rounds); err != nil {
+	if err := recordIn(ctx, t.Dir, step, round, rounds); err != nil {
 		ui.Warnf(warn, "the commit is made, but the findings it fixed do not name it: %v", err)
 	}
 }
@@ -63,7 +64,7 @@ func unrecordedRounds(paths []string) []openRound {
 	return out
 }
 
-func recordIn(ctx context.Context, dir, step string, rounds []openRound) error {
+func recordIn(ctx context.Context, dir, step string, round int, rounds []openRound) error {
 	line, err := gitx.Exec(ctx, dir, "rev-list", "--parents", "-n", "1", "HEAD")
 	if err != nil {
 		return err
@@ -100,21 +101,22 @@ func recordIn(ctx context.Context, dir, step string, rounds []openRound) error {
 	kept := false
 
 	for _, r := range rounds {
-		// with nothing left in the tree, a fix that waited there is in this commit
-		all := left == ""
-
-		if step != resolveStep {
-			if !waited(ctx, dir, shas[1:], r.file, rounds) {
-				continue
-			}
-
-			all = all && strings.HasSuffix(r.file.Reviewed, " dirty")
+		// a resolve commit holds the fixes of the round it settled. Those of
+		// another round only when nothing else can have taken them
+		own := step == resolveStep && r.file.Round == strconv.Itoa(round)
+		if !own && !waited(ctx, dir, shas[1:], r.file, rounds) {
+			continue
 		}
 
 		fixes := slices.DeleteFunc(slices.Clone(r.fixes), func(i int) bool {
-			return !all && !slices.ContainsFunc(r.file.Findings[i].Paths(), func(p string) bool {
-				return slices.Contains(touched, p)
-			})
+			fd := r.file.Findings[i]
+			// with nothing left in the tree, a fix that waited there is in this
+			// commit, whichever file it changed
+			if left == "" && (own || fd.Waiting || strings.HasSuffix(r.file.Reviewed, " dirty")) {
+				return false
+			}
+
+			return !slices.ContainsFunc(fd.Paths(), func(p string) bool { return slices.Contains(touched, p) })
 		})
 		if len(fixes) == 0 {
 			continue

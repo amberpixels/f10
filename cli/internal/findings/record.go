@@ -8,8 +8,13 @@ import (
 // commitKey is the line that names the commit holding a fix.
 const commitKey = "commit"
 
+// waiting stands in for the commit of a fix resolve left uncommitted. It
+// tells such a fix from one that changed no code.
+const waiting = "working tree"
+
 // WithCommit is a findings file's text with a commit line under each block in
-// blocks, which are positions in Findings. Everything else stays as written.
+// blocks, which are positions in Findings, in place of the mark of a fix that
+// waited. Everything else stays as written.
 func WithCommit(text string, blocks []int, sha string) string {
 	lines := strings.Split(text, "\n")
 	out := make([]string, 0, len(lines)+len(blocks))
@@ -38,6 +43,10 @@ func WithCommit(text string, blocks []int, sha string) string {
 
 			block++
 			in = true
+		}
+
+		if in && trimmed == commitKey+": "+waiting && slices.Contains(blocks, block) {
+			continue
 		}
 
 		out = append(out, line)

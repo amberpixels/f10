@@ -90,7 +90,7 @@ it("shows a question, and its answer once there is one", async () => {
 
 it.each([
   ["recorded", { place: FixPlace.RECORDED, commit: OLD, recorded: OLD, pushed: true }, "Fixed in abc1234."],
-  ["not pushed", { place: FixPlace.RECORDED, commit: OLD, recorded: OLD }, "Fixed in abc1234. It is not pushed yet."],
+  ["only here", { place: FixPlace.RECORDED, commit: OLD, recorded: OLD }, "Fixed in abc1234. No branch on origin has it."],
   ["rewritten", { place: FixPlace.REWRITTEN, commit: NEW, recorded: OLD, pushed: true }, "Fixed in fed4321, which replaced abc1234 when the branch was rewritten."],
   ["landed", { place: FixPlace.LANDED, commit: NEW, recorded: OLD, pushed: true }, "Fixed in abc1234, and landed with the whole task in fed4321."],
   ["landed, none recorded", { place: FixPlace.LANDED, commit: NEW, pushed: true }, "Its own commit was not recorded. The whole task landed in fed4321."],

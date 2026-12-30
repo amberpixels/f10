@@ -111,7 +111,7 @@ func runCommit(ctx context.Context, cmd *cli.Command) error {
 	recordCommit(ctx, t.Dir, before)
 
 	if revParse(ctx, t.Dir, "HEAD") != before {
-		recordFixes(ctx, t, cmd.String("task"), cmd.String("step"), errWriter(cmd))
+		recordFixes(ctx, t, cmd.String("task"), cmd.String("step"), cmd.Int("round"), errWriter(cmd))
 	}
 
 	return nil

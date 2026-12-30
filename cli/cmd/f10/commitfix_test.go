@@ -45,7 +45,7 @@ func (r fixRepo) round(path, mark string) {
 	}
 
 	body := fmt.Sprintf(`task: DM-7
-round: 1
+round: %s
 reviewed: %s%s
 reviewer: local
 verdict: findings
@@ -73,7 +73,7 @@ where: a.txt:1
 category: tests and docs
 verdict: ask
 question: which?
-`, r.base, mark)
+`, strings.TrimSuffix(filepath.Base(path), ".md"), r.base, mark)
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		r.t.Fatal(err)
 	}
@@ -98,7 +98,13 @@ func (r fixRepo) commit(step, name string) (string, string) {
 
 	testkit.Git(r.t, r.dir, "add", name)
 
-	_, errs, err := runApp(r.t, "-C", r.dir, "commit", "--step", step, "-m", "Change "+name).streams()
+	args := []string{"-C", r.dir, "commit", "--step", step, "-m", "Change " + name}
+	if step == "resolve" {
+		round := strings.TrimSuffix(filepath.Base(r.path), ".md")
+		args = append(args, "--round", round, "--fixed", "1", "--skipped", "0")
+	}
+
+	_, errs, err := runApp(r.t, args...).streams()
 	if err != nil {
 		r.t.Fatal(err)
 	}
@@ -259,4 +265,41 @@ func TestCommitMergeNamesNoFix(t *testing.T) {
 	r.edit("a.txt", "fixed\n")
 	sha, _ := r.commit("implement", "a.txt")
 	r.want(sha, sha, "", "")
+}
+
+// A fix can be in another file than the one its finding names. Resolve marks
+// the fixes it leaves uncommitted, so they are told from one with no code.
+func TestCommitOfALaterStepTakesAMarkedFix(t *testing.T) {
+	r := newFixRepo(t, "")
+
+	raw, err := os.ReadFile(r.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	marked := strings.Replace(string(raw), "verdict: fix\n", "verdict: fix\ncommit: working tree\n", 1)
+	if err := os.WriteFile(r.path, []byte(marked), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	r.edit("c.txt", "the fix\n")
+	sha, _ := r.commit("implement", "c.txt")
+	r.want(sha, "", "", "")
+}
+
+func TestCommitOfARoundTwoResolveClaimsNoHandMadeFix(t *testing.T) {
+	r := newFixRepo(t, "")
+	r.edit("a.txt", "fixed\n")
+	testkit.Git(t, r.dir, "commit", "-qam", "Fix by hand")
+
+	first := r.path
+	r.path = filepath.Join(filepath.Dir(first), "2.md")
+	r.round(r.path, "")
+
+	r.edit("c.txt", "fixed\n")
+	sha, _ := r.commit("resolve", "c.txt")
+	r.want(sha, sha, "", "")
+
+	r.path = first
+	r.want("", "", "", "")
 }
