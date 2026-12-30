@@ -17,9 +17,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/state"
 )
 
-// SettleAsks closes the open asks of the project at root, every project's when
-// empty, that no answer can reach any more: their agent went on without one,
-// or its pane is gone and no batch holds them.
+// SettleAsks closes the open asks no answer can reach any more. Their agent went
+// on without one, or its pane is gone and no batch holds them. root names the
+// project, and an empty one is every project.
 func SettleAsks(ctx context.Context, dir, root string) {
 	if open, err := asks.OpenIn(dir, root); err != nil || len(open) == 0 {
 		return

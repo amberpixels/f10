@@ -306,11 +306,10 @@ func overlaid(ctx context.Context, project string, snap boardsnap.Snapshot) (loo
 	return f, snap.At
 }
 
-// liveLocal lays what this machine holds now over the snapshot's local facts:
-// the open questions, the runs, the plans, the verdicts and the review
-// rounds. A question answered or a run ended since the full read would
-// otherwise stay a row's move until the next one. A question no answer can
-// reach any more is closed first, so the inbox drops it with the board.
+// liveLocal lays what this machine holds now over the snapshot's local facts.
+// A question answered or a run ended since the full read would otherwise stay
+// a row's move until the next one. A question no answer can reach any more is
+// closed first, so the inbox drops it with the board.
 func liveLocal(ctx context.Context, snap boardsnap.Snapshot, f *lookaround.Facts) {
 	main := f.Project.Checkout
 	if f.Local == nil || main == "" {

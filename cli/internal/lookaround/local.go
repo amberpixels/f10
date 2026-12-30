@@ -133,9 +133,9 @@ func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.T
 
 // worktreeOf is one checkout with the commits its branch holds past def.
 //
-// one log counts the commits past the base and who wrote them: the sha first
-// so a commit with no author email still counts after trimming, signatures
-// off so log.showSignature adds none
+// One log counts the commits past the base and who wrote them. The sha comes
+// first, so a commit with no author email still counts after trimming.
+// Signatures are off, so log.showSignature adds none.
 func worktreeOf(ctx context.Context, main, def string, wt gitx.Worktree) Worktree {
 	w := Worktree{Path: wt.Path, Branch: wt.Branch}
 	if wt.Branch != "" && def != "" && wt.Branch != strings.TrimPrefix(def, "origin/") {
@@ -256,10 +256,10 @@ func readAsks(dir, root string) map[string]Asked {
 	return out
 }
 
-// RefreshLocal is old with what this machine changes between two full reads
-// read again: the runs, the questions, the plans, the verdicts and the review
-// rounds, and a worktree a run stands in that old does not know. at is when
-// old was read. What failed to read stays as old has it.
+// RefreshLocal is old, read at at, with what changes here between two full reads
+// read again. That is the runs, the questions, the plans, the verdicts and the
+// review rounds. A worktree a run stands in is added where old lacks it. What
+// failed to read stays as old has it.
 //
 //nolint:lostfield // the rest of the inputs and of old belong to a full read
 func RefreshLocal(ctx context.Context, in LocalInputs, prefix string, old Local, at, now time.Time) *Local {

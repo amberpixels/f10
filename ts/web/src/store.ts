@@ -323,11 +323,9 @@ export async function refreshProjects() {
 export const dayChanged = signal(0);
 
 /**
- * boardChanged counts the rows that move what the saved board says: a
- * request or a tracker status the daemon read as changed, a watcher's
- * report, a sign-off somebody recorded, and a plan, a verdict or a review
- * written. A run and an ask count too, where the lists read them as moved.
- * A page showing board rows reads the saved board again on it.
+ * boardChanged counts what moves the saved board: the stream's rows of
+ * BOARD_KINDS, and a run or an ask the lists read as moved. A page showing
+ * board rows reads the saved board again on it.
  */
 export const boardChanged = signal(0);
 

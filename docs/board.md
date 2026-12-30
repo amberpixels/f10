@@ -111,7 +111,8 @@ The stage is the ask or the stop, and the place is what [Progress](#progress) re
    - one that **declared a part** ([Parts](#parts), below) of a task the tracker still lists, once its worktree is gone or the ledger holds it finished. The task goes on, so the row is usually `next`.
    - one **merged into a branch that has not landed** ([Bundles](#bundles), below). Its work ships with that branch's request, so the row is `in-review` (`guessed`) until that request merges, whatever the window.
    A done row whose local branch or host head branch is still there carries `where.branch_left`, drawn as a faint `branch left` on the row: a note, not a stage, and no next action.
-2. **Asks**: the inbox holds an open ask of the task (`local`); the state block's `asks` above zero (`trace`).
+2. **Asks**: the inbox holds an open ask of the task (`local`), or the state block's `asks` is above zero (`trace`).
+   The block does not count while an agent is at work or its question was answered since, because only a full read renews it.
    A run's own copy of its question decides nothing, because the run keeps it until its turn reports, after the answer.
    A run that stopped on a question answered since is not stopped: the row keeps the place its work reached.
 3. **Stopped**: a live run failed or blocked (`local`); the latest verdict file says rethink or stop, no run is live, and the task is still open or has a request (`local`).
@@ -241,7 +242,8 @@ They are in the order a move names them, and a reviewed part's move is the first
 Now orders its tasks by these ([cli.md](cli.md#now)): a part that waits for another person or a date is waiting, and one an agent can settle is not.
 The field is an optional addition, so the board's version does not move for it.
 
-A saved board is derived with this machine's facts as they are now ([Sources](#sources), below), so its moves are as fresh as the runs, the questions and the verdicts here.
+A saved board is derived with this machine's facts as they are now ([Sources](#sources), below).
+So its moves are as fresh as the runs, the questions and the verdicts here.
 
 ### Parts
 
