@@ -41,6 +41,13 @@ const (
 // and spikes too, since only f10 writes them, creating each on first use.
 var taskFileDirs = []string{plans, reviews, verdicts, handoffs, lore, images, demo, audits, explains, debug}
 
+// The dirs of the records about a project, which a reader opens under the
+// root rather than by a joined path.
+const (
+	AuditsDir   = audits
+	ExplainsDir = explains
+)
+
 // ArchiveDir is the subdir of plans, findings and handoffs that a finished
 // or replaced file moves to.
 const ArchiveDir = "archive"
@@ -127,7 +134,7 @@ func (r Root) Spike(id string) string { return r.join(spikes, id+".md") }
 // Handoffs is the dir holding handoff files.
 func (r Root) Handoffs() string { return r.join(handoffs) }
 
-// Explains is the dir holding the record of each paced explain.
+// Explains is the dir holding the record of each explain.
 func (r Root) Explains() string { return r.join(explains) }
 
 // Tasks is a files tracker's default task directory. start grants it only

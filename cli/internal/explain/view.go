@@ -30,6 +30,7 @@ type view struct {
 	cols, wrap int
 	md         *glamour.TermRenderer
 	waitShown  bool
+	saved      bool // a saved explain, which takes no question
 	// ticker drives the waiting line's seconds, and a test swaps in its own.
 	// stopWait stops the waiting line's goroutine and returns once it has.
 	ticker   func() (<-chan time.Time, func())
@@ -146,6 +147,13 @@ func (v *view) prompt(done bool) {
 	hint := "Enter next · type a question · q close"
 	if done {
 		hint = "the end · Enter close · type a question"
+	}
+
+	if v.saved {
+		hint = "Enter next · q close"
+		if done {
+			hint = "the end · Enter close"
+		}
 	}
 
 	fmt.Fprintln(v.w)
@@ -284,5 +292,13 @@ func (v *view) end(path string, unread int) {
 		fmt.Fprintln(v.w, v.faint.Render(strconv.Itoa(unread)+noun+" left unread"))
 	}
 
-	fmt.Fprintln(v.w, "record: "+path)
+	if path != "" {
+		fmt.Fprintln(v.w, "record: "+path)
+	}
+}
+
+func (v *view) settled(text string) {
+	fmt.Fprintln(v.w)
+	fmt.Fprintln(v.w, v.rule(v.answerRule, "Settled"))
+	fmt.Fprintln(v.w, v.markdown(text))
 }

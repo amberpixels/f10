@@ -11,23 +11,19 @@ The token **`--paced`** in an `/f10:explain` argument turns paced mode on.
 Strip the token, then read the rest of the argument as the subject.
 Only explain takes it.
 
-## The key and the files
+## The files
 
-The **key** names the run's files.
-It is the task id when the subject is a task, or a change whose PR or branch names one.
-Otherwise it is a short kebab slug of the subject, such as the branch name for `this branch` or the term for a concept.
-Every `/` in the key becomes `-`, so each file sits directly under `explains/`.
+- The **draft** is the whole explanation, written before the first beat.
+- The **record** is the saved explain: every beat, and each question under the beat it followed.
 
-- The **draft** is `<storage root>/explains/<key>.draft.md`, the whole explanation, written before the first beat.
-- The **record** is `<storage root>/explains/<key>.md`, what the reader saw, written at the end.
-
-Create `explains/` if it is missing.
-Take the storage root verbatim from the load's `storage root:` line.
+`f10 explain draft` names both, by the task or the subject and the time, so no run touches another's files.
+Use the path it prints, and never build one.
 
 ## The draft
 
-Write the whole explanation to the draft before printing anything, and never print the draft.
-A draft left by an abandoned run on the same key is stale, so remove it with `rm -f` before the `Write`.
+Write the whole explanation before printing anything, and pass it on stdin to `f10 explain draft`.
+It takes the flags the explain step's **Save it** gives, and prints `draft: <path>`.
+Never print the draft itself.
 The draft opens with a `# ` title line naming the subject, then the subject that the explain step reports first.
 That subject is the facts block for a task id or a PR url, else its one line of prose, such as the branch and base taken.
 Then come the **beats**, each under a `## <n>` heading, numbered from 1.
@@ -64,7 +60,7 @@ The settled note then waits for the next reply, which reads the record first.
 The settled note says what the read changed, so nobody has to ask in chat afterwards.
 
 - **No question**: a record with no `> Q:` line gets one line, `read to the end, no questions`.
-  A record that ends with `_Read <n> of <total> beats._` stopped early, so the line is `read <n> of <total>, no questions`.
+  The record's `read: <n> of <total>` line says how far the read got, so one that stopped early gets `read <n> of <total>, no questions`.
 - **Questions**: print a **Settled** note of two to four bullets:
   - what the answers changed in the original explanation
   - decisions the reader made in a question or a comment
@@ -99,23 +95,16 @@ The last printed `<n>` is the position in the draft, so read it back from the ch
 2. Edit the draft's beats after the last one printed.
    Cut what the answer made redundant, add a beat for what the question showed was missing, and rewrite what the answer changed.
    Renumber them after the last printed beat.
-   Leave the printed beats as they are, because the reader already read them.
-3. Keep the question and the answer for the record, placed after the beat they followed.
+   Leave the text of the printed beats as it is, because the reader already read them.
+3. In the same edit, add `> Q: <question>` with the answer under it to the end of the last printed beat, because the record is made from the draft.
 4. End the turn at the answer, and wait for `.` before the next beat, because the reader may ask a follow-up.
 
 ## The end
 
-After the last beat, or on `q`, write the record:
-
-- a `# ` title line naming the subject
-- the printed beats in order, without their `<n>/<total>` prefix
-- each question as `> Q: <question>` with its answer under it, after the beat it followed
-
-If `explains/<key>.md` already exists, move it to `explains/archive/` first, so a second paced run on a subject keeps the first.
-It takes the first free name of `<key>.md`, `<key>.1.md`, `<key>.2.md` and so on, the names `f10 explain read` uses too.
-Then delete the draft.
-Report with a facts block (`conventions/core.md`): the `task` and `title` rows when the key is a task id, then an `explain` row with the record's path.
-A beat left unprinted after `q` is dropped, and the report says how many.
+After the last beat, or on `q`, run `f10 explain save --draft <draft> --read <n>`, with `<n>` the beats printed.
+It writes the record with every beat, deletes the draft and prints `record: <path>`.
+Report with a facts block (`conventions/core.md`): the `task` and `title` rows when the explain is about a task, then an `explain` row with the record's path.
+A beat left unprinted after `q` stays in the record, and the report says how many there are.
 When any question was asked, the report ends with the settled note, and the record gets its `## Settled` section, as **The settled note** says.
 
 After the report, a reply is a normal follow-up again, as the skill's Exit says.

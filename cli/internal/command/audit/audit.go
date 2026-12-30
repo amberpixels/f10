@@ -16,6 +16,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	recordscmd "github.com/amberpixels/f10/cli/internal/command/records"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/history"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -39,8 +41,10 @@ const NoLedger = "No ledger history for this range."
 func Command() *cli.Command {
 	return &cli.Command{
 		Name:  "audit",
-		Usage: "the map an audit is partitioned from",
+		Usage: "list and open the audit reports, and the map an audit is partitioned from",
 		Commands: []*cli.Command{
+			recordscmd.List(f10v1.RecordKind_RECORD_KIND_AUDIT),
+			recordscmd.Show(f10v1.RecordKind_RECORD_KIND_AUDIT),
 			{
 				Name: "map",
 				Usage: "churn, tasks and pain per area over a range: review rounds, halts, replans, " +

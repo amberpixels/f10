@@ -24,6 +24,7 @@ var clientFiles = []string{
 	"inbox/inbox.go",
 	"day/day.go",
 	"bundle/bundle.go",
+	"records/records.go",
 }
 
 // controlPlane are the packages that read or change a project's state, which

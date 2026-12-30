@@ -113,7 +113,7 @@ A demo hunts no bugs and gives no verdict.
 Explain answers *what is this*, for a reader who knows the codebase.
 A change becomes two to five **pairs**, each saying what something was and what it is now.
 A concept, file, package or function gets three or four sentences from the code.
-It runs nothing and writes nothing.
+It runs nothing, and the one file it writes is its own record.
 It costs less than a demo, so run it first.
 
 ### Catchup
@@ -325,8 +325,9 @@ It holds the question, the answer, its evidence, the recommendation and the foll
 ### Audit report
 
 The audit report is `<storage root>/audits/<YYYY-MM-DD-HHMM>-<sha7>.md`, one per `/f10:audit`.
-Its header records the sha the audit ran at.
+Its header records the branch and the sha the audit ran at.
 The next audit with no window starts from that sha.
+`f10 audit list` and `f10 audit show` read the reports, and so does the API.
 
 ### Debug brief
 
@@ -344,17 +345,30 @@ A raw report's brief is saved under a short slug until `/f10:capture` makes its 
 
 ### Explain record
 
-The explain record is `<storage root>/explains/<key>.md`, one per `/f10:explain --paced`.
-It holds the beats the reader saw, in order, and each question with its answer under the beat it followed.
-A read that stopped early ends with `_Read <n> of <total> beats._`.
-After a read with questions, the session appends a `## Settled` section.
-It says what the answers changed, what was decided and what is still open.
-The key is the task id, else a slug of the subject.
-The draft beside it, `<key>.draft.md`, holds the whole explanation while the run is going.
-It opens with a `# ` title and the subject, then the beats under `## <n>` headings.
-It is deleted at the end.
+The explain record is `<storage root>/explains/<key>.<time>.md`, one per `/f10:explain`, plain or paced.
+The key is the task id, else a slug of the subject, and the time is UTC.
+A second explain of a subject gets a file of its own, and no record is ever replaced or deleted.
+
+It opens with header lines that f10 writes:
+
+- `subject`, `asked` (the words that framed the question), `task` and a `path` per file or folder explained
+- `branch` and `commit` it was written at, with `uncommitted: yes` when it read work no commit held
+- `written`, `session` and `agent`
+- `mode`, plain or paced, and for a paced one `read: <n> of <total>`
+
+Under them come a title, the subject and the **beats**, each under a `## <n>` heading.
+Each question a reader asked stands with its answer under the beat it followed, and `## Settled` says what the answers changed.
+So a saved explain reads whole or a beat at a time, and neither calls a model.
+A record from before the header existed is listed and read as plain text.
+
+`f10 explain list` and `f10 explain show` read the records, and so does the API.
+Each says how far the code has moved since: the commits on its branch, or only those that touched its paths.
+A branch that is gone is said to be gone.
+
+A paced run keeps `<key>.<time>.draft.md` while it goes on.
 Inside Herdr, `f10 explain read` runs in a split beside the chat, shows the beats and writes the record.
 Reading the next beat then costs no model turn, and the chat stays usable.
+A draft abandoned for a week becomes a record at the next paced run.
 
 ### Gap
 

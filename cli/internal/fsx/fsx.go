@@ -65,3 +65,25 @@ func write(tmp *os.File, data []byte, perm os.FileMode) error {
 
 	return tmp.Close()
 }
+
+// CreateFile writes a new file at path, whole or not at all, and fails with
+// fs.ErrExist when the name is taken. The link is what refuses a taken name:
+// a rename would replace another process's file.
+func CreateFile(path string, data []byte, perm os.FileMode) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return fmt.Errorf("creating %s: %w", path, err)
+	}
+
+	defer func() { _ = os.Remove(tmp.Name()) }()
+
+	if err := write(tmp, data, perm); err != nil {
+		return fmt.Errorf("creating %s: %w", path, err)
+	}
+
+	if err := os.Link(tmp.Name(), path); err != nil {
+		return fmt.Errorf("creating %s: %w", path, err)
+	}
+
+	return nil
+}
