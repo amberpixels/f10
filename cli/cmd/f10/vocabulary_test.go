@@ -293,8 +293,8 @@ func eachProseLine(t *testing.T, check func(rel string, n int, line string, code
 }
 
 // The UI in the browser is f10 web, and each page goes by its own name. The
-// API keeps the word dashboard, so what these tests refuse is the word where a
-// person reads it as the UI's name, or as the skill that is now called now.
+// API keeps the word dashboard. These tests refuse it where a person reads it
+// as the UI's name, or as the skill that is called now.
 
 var (
 	oldUIRe = regexp.MustCompile(`(?i)\bdashboards?\b|\bweb client\b`)

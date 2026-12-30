@@ -2520,7 +2520,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
   A check asks about these requests alone, so `f10 now` with no page open never reads the rest of the board.
   A task proposed before it had a request takes the one the board found since.
   A host that fails leaves Now as it was and names the failure.
-- **The page** (`/now`) is titled Now, with no date, and has one line that counts what needs you, what is with agents and what waits on others.
+- **The page** (`/now`) is titled Now, with no date. One line under the title counts what needs you, what is with agents and what waits on others.
   - **The timeline** is the planned tasks in merge order, numbered. Colour says whose move a task is. Yours is yellow and an agent's is blue. One that waits on others is dashed, and one with no known move is plain. The next task has a ring.
     A click opens the task's page. Hover or focus shows the whole title, the size and the move. The merged tasks are one mark with their count, and a click on it opens them.
     It wraps onto more rows, so it never scrolls sideways and leaves no task out. A task whose request closed without a merge is in the list alone. A phone draws no timeline.

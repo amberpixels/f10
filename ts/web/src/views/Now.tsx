@@ -107,9 +107,9 @@ type Pin = { task: DayTask; place: "next" | "list" };
 const pinnedTo = (pin: Pin | null, t: DayTask) => !!pin && id(pin.task) === id(t);
 
 /**
- * ListingBody is Now below its title, or a saved Day. What is open, typed, sent or refused
- * is held here by task and not in a row, because a live update draws rows
- * anew. With no actions and no work it is read-only, as a saved Day is.
+ * ListingBody is Now below its title, or a saved Day. What is open, typed,
+ * sent or refused is held here by task and not in a row, because a live update
+ * draws rows anew. With no actions and no work it is read-only, as a saved Day is.
  */
 export function ListingBody(props: {
   listing: Listing;

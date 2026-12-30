@@ -91,8 +91,8 @@ The Now tab is the tasks on the project's table ([the CLI reference](cli.md#now)
 - **Changes** (`/board`): what changed in the project today, the newest first. While today has nothing, it shows the last working day. Each row names its task and says what happened, the kind of change, the request and when. It opens the task's page. A request that names no task goes by its own title.
   It shows your own tasks and the requests you took over, by the rule Now uses, and says how many more "Everyone" shows. "Everyone" names each one's person, and the browser keeps the choice. With no host login and no git email to know you by, it shows everyone's and says so.
   A request's title is shown only where it says something the task's name does not. `f10 board` in a terminal always shows everyone's.
-- **What was finished** (`/finished`): what landed, by date, two weeks at a time and the newest first (`GetFinished`). A task finished with no request says "Finished" and not "Merged". Now links to it, and it is under Now's tab.
-  A date opens a page of its own (`/finished?d=2026-12-28`): what landed on it, then the Day that was saved for it before Now, as it stood. The list links the newest saved Day, and that page the ones before it. A saved link to a past Day leads there too. Dates are in the browser's time zone.
+- **What was finished** (`/finished`): what landed, by date (`GetFinished`). It lists two weeks at a time, the newest first. A task finished with no request says "Finished" and not "Merged". Now links to it, and it is under Now's tab.
+  A date opens a page of its own (`/finished?d=2026-12-28`). It has what landed on it, then the Day that was saved for it before Now, as it stood. The list links the newest saved Day, and that page the ones before it. A saved link to a past Day leads there too. Dates are in the browser's time zone.
 - **Records**: what was explained and audited, read again with no call to a model. The tab opens the explains, and a switch goes to the audits. Both lists search by subject, an audit's being its window, and the address keeps the search.
   - **Explains** (`/explains`): each explain's subject, its task and the words asked. A row also says when it was written and how far the code has moved since. A task's page links the ones about it.
   - **An explain** (`/explain`) reads **Whole** or **By beats**, and the browser keeps the choice. By beats, **Next**, `Enter` or the right arrow adds the next beat under the last, and **Back** or the left arrow takes it away. A question asked while it was first read stands under its beat, with its answer. An explain saved before beats were reads whole.
@@ -418,7 +418,8 @@ checkError why the last ask failed, or ""
 actions    the actions this person may take
 ```
 
-A task is as in version 1, without `window`, `must` and `carried`, which need a date, and with:
+A task is as in version 1, except for what needs a date: it has no `window`, `must` or `carried`.
+It also has:
 
 ```
 label      the short name the proposal gave it, or ""
@@ -433,7 +434,6 @@ A template of version 2 does not draw a saved Day, because that has a date. The 
 
 A template written for version 1 keeps getting it. For Now its `date` is the date it is, and it is sent again when that changes.
 It draws a saved Day too, in What was finished.
-
 
 ```
 version    1
