@@ -182,7 +182,12 @@ export function DayBody(props: {
   // A draw can take away or move what holds the focus. It goes where the last act says.
   const focus = useRef<{ to: () => HTMLElement | null | undefined; until: number } | null>(null);
   // a place that never comes is forgotten, or it would take the focus from something later
-  const focusOn = (to: () => HTMLElement | null | undefined) => (focus.current = { to, until: Date.now() + FOCUS_MS });
+  const [, askDraw] = useState(0);
+  const focusOn = (to: () => HTMLElement | null | undefined) => {
+    focus.current = { to, until: Date.now() + FOCUS_MS };
+    // only a draw takes the focus there, and the one for the change may be over already
+    askDraw((n) => n + 1);
+  };
   useLayoutEffect(() => {
     if (!focus.current) return;
     const to = Date.now() < focus.current.until ? focus.current.to() : null;

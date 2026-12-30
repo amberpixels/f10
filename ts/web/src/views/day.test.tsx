@@ -788,6 +788,27 @@ describe("changing the Day", () => {
     expect(document.activeElement).toBe(button("Earlier"));
   });
 
+  it("gives the focus back to the key when the refusal is slow", async () => {
+    const waits = create(ProgressSchema, { step: "built", mover: "blocked" });
+    await open(day({ tasks: ["FT-2", "FT-3"].map((i) => task(i, i, { progress: waits })) }));
+    let refuse = (_: Error) => {};
+    vi.spyOn(api.now, "editNow").mockImplementation((() => new Promise((_, no) => (refuse = no))) as never);
+
+    key("FT-3", "edit").click();
+    await settled();
+    button("Earlier").focus();
+    button("Earlier").click();
+    await settled();
+    expect(document.activeElement).toBe(button("Later"));
+
+    // longer than a place is waited for
+    const late = Date.now() + 5000;
+    vi.spyOn(Date, "now").mockImplementation(() => late);
+    refuse(new Error("the host is slow"));
+    await settled();
+    expect(document.activeElement).toBe(button("Earlier"));
+  });
+
   it("adds a task the field finds, and one only the tracker knows by its id", async () => {
     const pool = [...day().candidates, create(DayCandidateSchema, { task: ref("FT-990", "Rebuild it") })];
     const { root } = await open(day({ candidates: pool }));
