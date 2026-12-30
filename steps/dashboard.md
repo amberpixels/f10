@@ -87,7 +87,9 @@ Propose around it: a task the person moved first stays first in your reasoning, 
      Never use `after` for a preference.
    - `alone: true` goes on a change that must not share a deploy with another, as the handoff says.
      Such a task keeps the place you gave it in the list.
-   - Never write `window` or `must`: both need a date, and the binary refuses them. A time the handoff or the user gives goes in the note, such as "before users start at 07:00 Berlin time".
+   - Never write `window` or `must`: both need a date, and the binary refuses them.
+     A time goes in the note, such as "before users start at 07:00 Berlin time".
+     Write one only when the handoff or the user gives it, and never guess.
 6. **Write a note** for a task only when it carries something the person must know before merging it.
    That is a risk, a step to run by hand or a blocker, in one line.
    A note about a fact that can change names that fact in `note_while`, in the words of the row's `holds`, such as `"note_while": ["conflict"]`.
@@ -105,7 +107,9 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    Each entry of `tasks` has a `task` and a `label`.
    Where they apply, an entry also has a `group`, a `note` with its `note_while`, `after` and `alone`.
    The binary adds each task's request and the size of its change.
-   It refuses a task the project does not know and a teammate's task the person did not add, naming the entry, and prints Now as saved.
+   It refuses a task the project does not know and a teammate's task the person did not add, naming the entry.
+   It also refuses a task put off or sent back, and one that is finished or closed.
+   It prints Now as saved.
    That print is in the binary's order, after the person's changes were applied, so it differs from the proposal.
 9. **Open the page**: `f10 web --today`.
    It prints the link and opens it (`docs/web.md`).

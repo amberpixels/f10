@@ -130,15 +130,6 @@ type Day struct {
 	Later   string
 }
 
-// A Pending is a task whose request the host may still merge: a planned
-// one, or one whose request closed unmerged, which can be reopened.
-type Pending struct {
-	Day   string
-	Task  string
-	PR    int
-	State string
-}
-
 type row struct {
 	at       time.Time
 	proposed *ledger.DayProposedPayload
@@ -635,37 +626,6 @@ func nextWhere(tasks []Task, ok func(Task) bool) string {
 	}
 
 	return ""
-}
-
-// Pending is the tasks the host has not settled: every unfinished task of
-// today, and those of the saved Days in the days before it. A request stays
-// asked about only that long, so the read never grows with the history.
-func (l Log) Pending(today string, days int) []Pending {
-	t, err := time.Parse(time.DateOnly, today)
-	if err != nil {
-		return nil
-	}
-
-	from := t.AddDate(0, 0, -days).Format(time.DateOnly)
-	dates := []string{}
-
-	for _, s := range l.Saved() {
-		if s >= from && s < today {
-			dates = append(dates, s)
-		}
-	}
-
-	var out []Pending
-
-	for _, date := range append(dates, today) {
-		for _, task := range l.Day(date).Tasks {
-			if task.State != Finished && (task.PR > 0 || date == today) {
-				out = append(out, Pending{Day: date, Task: task.ID, PR: task.PR, State: task.State})
-			}
-		}
-	}
-
-	return out
 }
 
 // MovedOpen is the tasks put off and not settled since, by their newest

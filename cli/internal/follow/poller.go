@@ -21,8 +21,8 @@ const (
 	// RequestsEvery is short enough that a merge reaches an open page well
 	// inside a minute.
 	RequestsEvery = 20 * time.Second
-	// BoardEvery is the slower read of the board's requests outside the
-	// Day, used only where one query names few requests and the board
+	// BoardEvery is the slower read of the board's requests outside
+	// Now, used only where one query names few requests and the board
 	// holds more than that.
 	BoardEvery = 3 * time.Minute
 	// TrackerEvery is the read of what changed in the tracker, and
@@ -58,19 +58,19 @@ type Project struct {
 	// Recorder is the project's recorder reading under ctx.
 	Recorder func(ctx context.Context) Recorder
 
-	// Requests lists what to read: the Day's unfinished requests, and the
+	// Requests lists what to read: the unfinished requests of Now, and the
 	// board's other open ones.
 	Requests func(ctx context.Context, now time.Time) (day, board []Target, err error)
 	// States reads where requests stand in one batch. What it read before
 	// failing is still returned.
 	States func(ctx context.Context, numbers []int) (map[int]forge.PullState, error)
 	// Chunk is how many requests one host query names. A board holding more
-	// than that outside the Day is read at BoardEvery where SlowBoard is set.
+	// than that outside Now is read at BoardEvery where SlowBoard is set.
 	Chunk     int
 	SlowBoard bool
 	// Reset is when the host's rate limit resets, zero where it does not say.
 	Reset func(ctx context.Context) time.Time
-	// Landed is told every read, for the Day's own record of what landed.
+	// Landed is told every read, for Now's own record of what landed.
 	Landed func(ctx context.Context, now time.Time, states map[int]forge.PullState) error
 
 	// Changed lists the tasks the tracker changed since a time, or is
@@ -418,7 +418,7 @@ func (p *Poller) readRequests(
 	}
 
 	// a board too large for one query, on a host whose query is small, is
-	// read less often than the Day's requests
+	// read less often than the requests of Now
 	if withBoard && proj.SlowBoard && proj.Chunk > 0 && len(board) > proj.Chunk {
 		p.mu.Lock()
 		if withBoard = !now.Before(f.boardNext); withBoard {
