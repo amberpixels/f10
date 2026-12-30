@@ -12,8 +12,8 @@ import { AskCards } from "../agents/AskCards";
 import { Flow } from "../agents/Flow";
 import { flowOf } from "../agents/words";
 import { message, P } from "../api";
-import { sizeText, windowText } from "../day";
-import { readNow } from "../now";
+import { sizeText } from "../day";
+import { readNow } from "../now/read";
 import { ago, phaseWord } from "../format";
 import { Button } from "../kit/Button";
 import { Checkbox } from "../kit/Checkbox";
@@ -185,10 +185,10 @@ function runLine(r: Run): string {
     .join(", ");
 }
 
-/** A place is where the task stands in today's Day. */
+/** A place is where the task stands in Now. */
 type Place = { task: DayTask; at: number; of: number };
 
-/** placeIn is the task's place among the Day's open tasks, 0 for one that is finished there. */
+/** placeIn is the task's place among Now's open tasks, 0 for one that is finished there. */
 function placeIn(tasks: DayTask[], id: string): Place | null {
   const task = tasks.find((t) => t.task?.id.toLowerCase() === id.toLowerCase());
   const open = tasks.filter((t) => t.state !== DayTaskState.FINISHED);
@@ -214,8 +214,7 @@ function Details(props: { card: TaskCard | null; status: RunStatus | null; track
         ["Left after", p?.left],
         ["Earlier", !!card?.earlierPrs.length && links(card.earlierPrs)],
         ["Ships with", card?.inBundle && <TaskLink task={card.inBundle} project={project} inline />],
-        ["Today", place && place.at > 0 && `${place.at} of ${place.of}${day?.must ? ", must be done today" : ""}`],
-        ["Land it", day && cap(windowText(day.window))],
+        ["Now", place && place.at > 0 && `${place.at} of ${place.of}`],
         ["Size", day && sizeText(day.additions, day.deletions) && `${sizeText(day.additions, day.deletions)} lines`],
         ["Note", day && !day.noteOutdated && day.note],
         ["Run", status?.run && runLine(status.run)],
@@ -334,7 +333,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
     let gone = false;
     readNow(root, false)
       .then((now) => !gone && setPlace(placeIn(now?.tasks ?? [], task)))
-      // its place today is one fact among others, and the page stands without it
+      // its place in Now is one fact among others, and the page stands without it
       .catch(() => {});
     return () => {
       gone = true;

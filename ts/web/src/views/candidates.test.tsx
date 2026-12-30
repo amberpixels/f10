@@ -47,7 +47,7 @@ const pool = (o: MessageInitShape<typeof GetCandidatesResponseSchema> = {}) =>
         status: "Backlog",
         why: create(CandidateWhySchema, { rule: "related", text: "follow-up of Three quick repairs", related: ref("FT-2", "Three quick repairs") }),
       }),
-      candidate("FT-7", "Old idea", "removed", "removed from Today", { removed: true, reason: "not this week" }),
+      candidate("FT-7", "Old idea", "removed", "sent back", { removed: true, reason: "not this week" }),
     ],
     more: 12,
     readAt: timestampNow(),
@@ -95,7 +95,7 @@ describe("the candidates", () => {
     expect(second("FT-40")).toBe("");
     expect(second("FT-41")).toBe("Follow-up of FT-2 Three quick repairs");
     expect(rowOf(root, "FT-41").querySelector("[data-why] a")!.getAttribute("href")).toContain("FT-2");
-    expect(second("FT-7")).toBe("Removed from Today: not this week");
+    expect(second("FT-7")).toBe("Sent back: not this week");
     expect(rowOf(root, "FT-40").querySelector(".priority")!.textContent).toBe("High");
     // a read-only device gets no control and nothing in its place
     expect(root.querySelector("button, input, .act, .pick")).toBeNull();
@@ -117,7 +117,7 @@ describe("the candidates", () => {
   it("offers only what the token may do", () => {
     const only = (actions: CandidateActions) => {
       const root = mount(<CandidateGroups rows={pool().candidates} project={P} actions={actions} />);
-      return [!!labelled(root, "Add FT-2 to today"), [...rowOf(root, "FT-2").querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)];
+      return [!!labelled(root, "Add FT-2 to Now"), [...rowOf(root, "FT-2").querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)];
     };
     expect(only({ add: () => {} })).toEqual([true, []]);
     expect(only({ hide: () => {} })).toEqual([false, ["Not a candidate"]]);
@@ -150,12 +150,12 @@ describe("the Candidates page", () => {
     return { root, get, editNow, mark, gone };
   };
 
-  it("keeps an added task in its place as In today, with the focus on it", async () => {
+  it("keeps an added task in its place as In Now, with the focus on it", async () => {
     const { root, get, editNow, gone } = await open();
     expect(get).toHaveBeenCalledWith({ project: P, query: "" });
     expect(root.querySelector("h1")!.textContent).toBe("Candidates");
 
-    const add = labelled(root, "Add FT-40 to today");
+    const add = labelled(root, "Add FT-40 to Now");
     add.focus();
     add.click();
     await settled();
@@ -163,22 +163,22 @@ describe("the Candidates page", () => {
     expect(editNow).toHaveBeenCalledWith({ project: P, edit: { task: "FT-40", change: { case: "added", value: { task: "FT-40" } } } });
     expect(get).toHaveBeenCalledTimes(2);
     expect(tasks(root)).toEqual(["FT-2", "FT-40", "FT-41", "FT-7"]);
-    expect(rowOf(root, "FT-40").querySelector(".act")!.textContent).toBe("In today");
+    expect(rowOf(root, "FT-40").querySelector(".act")!.textContent).toBe("In Now");
     expect(rowOf(root, "FT-40").querySelector("input, button")).toBeNull();
     expect(document.activeElement).toBe(rowOf(root, "FT-40").querySelector(".in"));
-    expect(q("[data-said]", root).textContent).toContain("FT-40 is in Today.");
+    expect(q("[data-said]", root).textContent).toContain("FT-40 is in Now.");
 
-    // still there after another device's change, and a row like any other once it left Today
+    // still there after another device's change, and a row like any other once it left Now
     dayChanged.value++;
     await settled();
-    expect(rowOf(root, "FT-40").textContent).toContain("In today");
+    expect(rowOf(root, "FT-40").textContent).toContain("In Now");
     gone.clear();
     dayChanged.value++;
     await settled();
-    expect(labelled(root, "Add FT-40 to today")).not.toBeNull();
+    expect(labelled(root, "Add FT-40 to Now")).not.toBeNull();
 
     // a filter starts the list anew
-    labelled(root, "Add FT-40 to today").click();
+    labelled(root, "Add FT-40 to Now").click();
     await settled();
     button(root, "High priority").click();
     await settled();
@@ -206,11 +206,11 @@ describe("the Candidates page", () => {
 
   it("says under its row why a task was refused, and the row stays", async () => {
     const { root, get, editNow } = await open();
-    editNow.mockRejectedValueOnce(new Error("the Day is past\nfix: open today's"));
-    labelled(root, "Add FT-40 to today").click();
+    editNow.mockRejectedValueOnce(new Error("the Day is past\nfix: reload"));
+    labelled(root, "Add FT-40 to Now").click();
     await settled();
-    expect(rowOf(root, "FT-40").querySelector('[role="alert"]')!.textContent).toBe("the Day is past open today's");
-    expect(labelled(root, "Add FT-40 to today")).not.toBeNull();
+    expect(rowOf(root, "FT-40").querySelector('[role="alert"]')!.textContent).toBe("the Day is past reload");
+    expect(labelled(root, "Add FT-40 to Now")).not.toBeNull();
     expect(q("[data-said]", root)).toBeNull();
     expect(get).toHaveBeenCalledTimes(1);
   });
@@ -252,11 +252,11 @@ describe("the Candidates page", () => {
     let answer = () => {};
     editNow.mockImplementationOnce((() => new Promise((r) => (answer = () => r({})))) as never);
     editNow.mockRejectedValueOnce(new Error("no such task"));
-    button(root, "Add to today").click();
+    button(root, "Add to Now").click();
     await settled();
     // one call at a time, and nothing else starts meanwhile
     button(root, "Working").click();
-    labelled(root, "Add FT-41 to today").click();
+    labelled(root, "Add FT-41 to Now").click();
     await settled();
     expect(editNow).toHaveBeenCalledTimes(1);
     answer();
@@ -264,7 +264,7 @@ describe("the Candidates page", () => {
 
     expect(editNow.mock.calls.map((c) => (c[0] as { edit: { task: string } }).edit.task)).toEqual(["FT-2", "FT-40", "FT-7"]);
     expect(get).toHaveBeenCalledTimes(reads + 1);
-    expect(q("[data-said]", root).textContent).toContain("2 tasks are in Today.");
+    expect(q("[data-said]", root).textContent).toContain("2 tasks are in Now.");
     expect(root.querySelectorAll('[role="alert"]')).toHaveLength(1);
     expect(q('[role="alert"]', root).textContent).toBe("FT-40: no such task");
     expect(q("[data-picked] p", root).textContent).toBe("1 selected");
@@ -346,9 +346,9 @@ describe("the Candidates page", () => {
     expect(root.querySelector('[data-block="outside"]')!.textContent).toContain("Not in the pool");
 
     // the pool never lists it, so its own row says that it was added
-    labelled(root, "Add FT-90 to today").click();
+    labelled(root, "Add FT-90 to Now").click();
     await settled();
-    expect(rowOf(root, "FT-90").querySelector(".act")!.textContent).toBe("In today");
+    expect(rowOf(root, "FT-90").querySelector(".act")!.textContent).toBe("In Now");
     expect(document.activeElement).toBe(rowOf(root, "FT-90").querySelector(".in"));
   });
 

@@ -1,3 +1,3 @@
 # StandupPick
 
-What comes next this morning. Ticked tasks join the Day, and the next step shows the report to edit.
+What comes next. Ticked tasks join Now, and the next step shows the report to edit.

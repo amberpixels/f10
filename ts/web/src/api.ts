@@ -50,6 +50,7 @@ export const P = {
   board: proc(BoardService, "getBoard"),
   day: proc(DayService, "getDay"),
   now: proc(NowService, "getNow"),
+  finished: proc(NowService, "getFinished"),
   editNow: proc(NowService, "editNow"),
   putOff: proc(NowService, "putOff"),
   candidates: proc(DayService, "getCandidates"),

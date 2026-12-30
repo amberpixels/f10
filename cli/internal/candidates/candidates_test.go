@@ -57,7 +57,7 @@ func TestEachRuleAdmitsItsTasks(t *testing.T) {
 		"A-8":  "related|waits for Three quick repairs",
 		"A-9":  "related|subtask of A-3",
 		"A-10": "related|follow-up of A-20",
-		"A-30": "removed|removed from Today",
+		"A-30": "removed|sent back",
 	}
 
 	if len(p.All) != len(want) {

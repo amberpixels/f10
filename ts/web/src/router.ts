@@ -5,9 +5,19 @@ export type Route = { path: string; q: URLSearchParams };
 /** The addresses gone through, the open one last, where they are kept apart from the browser's. Null where they are the browser's own. */
 let kept: string[] | null = null;
 
+/** The page of Now was Today at /day, and with a date in d a past one. Saved links hold that address. */
+const OLD_NOW = "/day";
+
 function current(): Route {
-  const { pathname, search } = kept ? new URL(kept[kept.length - 1], location.origin) : location;
-  return { path: pathname, q: new URLSearchParams(search) };
+  const { pathname, search, hash } = kept ? new URL(kept[kept.length - 1], location.origin) : location;
+  const q = new URLSearchParams(search);
+  if (pathname !== OLD_NOW) return { path: pathname, q };
+  const path = q.get("d") ? "/finished" : "/now";
+  const to = path + search + hash;
+  // in place of the old one, so Back does not come here again
+  if (kept) kept[kept.length - 1] = to;
+  else history.replaceState(null, "", to);
+  return { path, q };
 }
 
 export const route = signal<Route>(current());

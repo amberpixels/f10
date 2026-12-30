@@ -17,23 +17,27 @@ import {
   KnownProjectSchema,
   type Dashboard,
 } from "../../../gen/f10/v1/projects_pb";
+import { NowHeldSchema } from "../../../gen/f10/v1/now_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
 import { build, contentHeight, Refused, start, type Runner } from "../frame/page";
+import { dateIn } from "../day";
 import { navigate, route } from "../router";
 import { scheme } from "../scheme";
 import { caller } from "../session";
 import { nowOf } from "../nowOf";
 import { keysNow } from "../shell/keys";
 import { api, projects, runs, setProject } from "../store";
-import { DayBody, DayView } from "../views/Day";
+import { ListingBody, NowView } from "../views/Now";
 import { CandidatesView } from "../views/Candidates";
 import { HomeList } from "../views/Home";
 import { contrast } from "./contrast";
 import { blocksOf, dashboard, type ReadFile } from "./look";
-import { dayCall, DAY_ACTIONS, type DayCall } from "./dayActions";
-import { dayData } from "./dayData";
-import { DayTemplate, loadTemplate, Mismatch, READY_MS, type Link } from "./host";
+import { actionsOf, templateCall, type TemplateCall } from "./actions";
+import { listingOf, listingOfDay } from "../now/read";
+import { dayData, dayOf } from "./dayData";
+import { nowData } from "./nowData";
+import { NowTemplate, loadTemplate, Mismatch, READY_MS, type Link } from "./host";
 import { cssRefs, cssWith, FRAME_PATH, normalize, type FromFrame, type ToFrame } from "./protocol";
 import { applyColors, drawn, fillIn, logo, Theme } from "./theme";
 
@@ -117,6 +121,9 @@ const day = (o: MessageInitShape<typeof DaySchema> = {}): Day =>
     ...o,
   });
 
+/** L is a day as the page holds it: Now, or a saved Day where it takes no change. */
+const L = (d: Day) => (d.editable ? listingOf(nowOf(d)) : listingOfDay(d));
+
 const dash = (
   o: {
     theme?: MessageInitShape<typeof DashboardThemeSchema>;
@@ -130,7 +137,7 @@ const dash = (
     theme: create(DashboardThemeSchema, o.theme ?? {}),
     pages: [
       create(DashboardPageSchema, { name: "home", blocks: o.home ?? ["mine", "others"] }),
-      create(DashboardPageSchema, { name: "day", blocks: o.day ?? ["timeline", "cards", "moved", "candidates"], template: o.template ?? "" }),
+      create(DashboardPageSchema, { name: "now", blocks: o.day ?? ["timeline", "cards", "moved", "candidates"], template: o.template ?? "" }),
     ],
     problems: o.problems ?? [],
   });
@@ -319,42 +326,119 @@ describe("the Day's data for a template", () => {
   });
 
   it("is plain data that crosses to the frame", () => {
-    const data = dayData(P, day(), [...DAY_ACTIONS]);
+    const data = dayData(P, day(), actionsOf(1));
     expect(structuredClone(data)).toEqual(data);
     expect(JSON.parse(JSON.stringify(data))).toEqual(data);
   });
 });
 
+describe("Now's data for a template", () => {
+  it("is version 2, field by field, with no date in it", () => {
+    const now = nowOf(day({ leftOut: [], candidates: [create(DayCandidateSchema, { task: ref("FT-8", "Rename the flag"), putOff: true, putOffAt: timestampFromDate(seven), reason: "users are on" })] }), {
+      finishedSince: timestampFromDate(seven),
+      many: true,
+      held: [create(NowHeldSchema, { task: ref("FT-8", "Rename the flag"), putOff: true, at: timestampFromDate(seven), reason: "users are on" })],
+    });
+    Object.assign(now.tasks[0], { label: "repairs", joinedAt: timestampFromDate(seven), movedAt: timestampFromDate(seven), untouched: true, must: true });
+    // this object is the published shape: a field that goes is a new version
+    const { tasks, ...rest } = nowData(P, listingOf(now), ["reorder"]);
+    expect(rest).toEqual({
+      version: 2,
+      project: P,
+      calendar: null,
+      groups: [
+        { name: "merge now", reason: "green" },
+        { name: "waiting", reason: "" },
+      ],
+      next: "FT-2",
+      handOrder: false,
+      finishedCount: 1,
+      finishedSince: "2026-12-29T05:00:00.000Z",
+      many: true,
+      held: [{ id: "FT-8", title: "Rename the flag", reason: "users are on", putOff: true, at: "2026-12-29T05:00:00.000Z" }],
+      candidates: [
+        { id: "FT-8", title: "Rename the flag", putOff: true, putOffAt: "2026-12-29T05:00:00.000Z", removed: false, reason: "users are on", progress: null, why: "", priority: "", status: "" },
+      ],
+      candidatesMore: 0,
+      checkedAt: null,
+      checkError: "",
+      actions: ["reorder"],
+    });
+    expect(tasks.map((t) => t.id)).toEqual(["FT-1", "FT-2", "FT-3"]);
+    expect(tasks[1]).toEqual({
+      id: "FT-2",
+      title: "Three quick repairs",
+      url: "",
+      pr: { number: 32, title: "Repair three things", url: "https://example.com/pull/32", state: "open", checks: "green" },
+      group: "merge now",
+      note: "touches billing",
+      label: "repairs",
+      after: [{ id: "FT-1", title: "Load the board at once" }],
+      additions: 0,
+      deletions: 0,
+      state: "planned",
+      landedAt: null,
+      joinedAt: "2026-12-29T05:00:00.000Z",
+      movedAt: "2026-12-29T05:00:00.000Z",
+      untouched: true,
+      yours: ["note"],
+      stage: "in review",
+      next: "",
+      alone: false,
+      noteOutdated: false,
+      takenOver: false,
+      progress: null,
+      members: [],
+    });
+    expect(structuredClone(tasks)).toEqual(tasks);
+  });
+
+  it("is, for version 1, a Day of the date the clock is at", () => {
+    const l = listingOf(nowOf(day({ earlier: "2026-12-28" })));
+    for (const at of [seven.getTime(), seven.getTime() + 8 * 24 * 3600_000]) {
+      const d = dayOf(l, at);
+      expect(d.date).toBe(dateIn(d.zone, at));
+      expect([d.editable, d.saved, d.earlier]).toEqual([true, true, "2026-12-28"]);
+    }
+    expect(dayOf(listingOf(nowOf({})), 0).saved).toBe(false);
+    const saved = day({ editable: false });
+    expect(dayOf(listingOfDay(saved), 0)).toBe(saved);
+  });
+});
+
 describe("a template's actions", () => {
   it("are the page's own changes, each read into one call", () => {
-    expect(dayCall("reorder", { tasks: ["FT-2", "FT-1"] })).toEqual({
+    expect(templateCall(1, "reorder", { tasks: ["FT-2", "FT-1"] })).toEqual({
       kind: "edit",
       task: "",
       change: { case: "order", value: { tasks: ["FT-2", "FT-1"] } },
     });
-    expect(dayCall("group", { task: "FT-2", group: " waiting " })).toEqual({
+    expect(templateCall(1, "group", { task: "FT-2", group: " waiting " })).toEqual({
       kind: "edit",
       task: "FT-2",
       change: { case: "group", value: "waiting" },
     });
-    expect(dayCall("note", { task: "FT-2", note: "" })).toEqual({ kind: "edit", task: "FT-2", change: { case: "note", value: "" } });
-    expect(dayCall("after", { task: "FT-2", after: ["FT-1"] })).toEqual({
+    expect(templateCall(1, "note", { task: "FT-2", note: "" })).toEqual({ kind: "edit", task: "FT-2", change: { case: "note", value: "" } });
+    expect(templateCall(1, "after", { task: "FT-2", after: ["FT-1"] })).toEqual({
       kind: "edit",
       task: "FT-2",
       change: { case: "after", value: { tasks: ["FT-1"] } },
     });
-    expect(dayCall("add", { task: "FT-9" })).toEqual({ kind: "edit", task: "FT-9", change: { case: "added", value: { task: "FT-9" } } });
-    expect(dayCall("remove", { task: "FT-2" })).toEqual({ kind: "edit", task: "FT-2", change: { case: "removed", value: "" } });
-    expect(dayCall("move", { task: "FT-2", reason: "users are on" })).toEqual({ kind: "putOff", task: "FT-2", reason: "users are on" });
+    expect(templateCall(1, "add", { task: "FT-9" })).toEqual({ kind: "edit", task: "FT-9", change: { case: "added", value: { task: "FT-9" } } });
+    expect(templateCall(1, "remove", { task: "FT-2" })).toEqual({ kind: "edit", task: "FT-2", change: { case: "removed", value: "" } });
+    expect(templateCall(1, "move", { task: "FT-2", reason: "users are on" })).toEqual({ kind: "putOff", task: "FT-2", reason: "users are on" });
     // a time needs a date, and the template is told so
-    expect(dayCall("move", { task: "FT-2", landBy: "07:00" })).toContain("takes no time");
+    expect(templateCall(1, "move", { task: "FT-2", landBy: "07:00" })).toContain("takes no time");
   });
 
   it("refuse a name outside the table, and nothing beyond the list is in it", () => {
     for (const name of ["finish", "start", "steer", "answer", "propose", "sendText", "constructor", "__proto__", ""]) {
-      expect(dayCall(name, { task: "FT-2" })).toBeTypeOf("string");
+      expect(templateCall(1, name, { task: "FT-2" })).toBeTypeOf("string");
     }
-    expect([...DAY_ACTIONS].sort()).toEqual(["add", "after", "group", "move", "note", "remove", "reorder"]);
+    expect(actionsOf(1).sort()).toEqual(["add", "after", "group", "move", "note", "remove", "reorder"]);
+    expect(actionsOf(2).sort()).toEqual(["add", "after", "group", "note", "putOff", "remove", "reorder"]);
+    expect(templateCall(2, "putOff", { task: "FT-2" })).toEqual({ kind: "putOff", task: "FT-2", reason: "" });
+    expect(templateCall(2, "move", { task: "FT-2" })).toBeTypeOf("string");
   });
 
   it("refuse arguments of another shape", () => {
@@ -375,47 +459,47 @@ describe("a template's actions", () => {
       ["move", { task: "FT-2", notBefore: "06:00" }],
       ["move", { task: { id: "FT-2" } }],
     ];
-    for (const [name, args] of bad) expect(dayCall(name, args), `${name} ${JSON.stringify(args)}`).toBeTypeOf("string");
+    for (const [name, args] of bad) expect(templateCall(1, name, args), `${name} ${JSON.stringify(args)}`).toBeTypeOf("string");
   });
 });
 
 describe("loading a template", () => {
   it("reads the page and every file it names", async () => {
     const read = example();
-    const b = await loadTemplate("day.html", read);
-    expect(b.version).toBe(1);
+    const b = await loadTemplate("now.html", read);
+    expect(b.version).toBe(2);
     expect(b.base).toBe("");
-    expect(Object.keys(b.files).sort()).toEqual(["day.css", "day.js", "lib/el.js"]);
-    expect(read.asked[0]).toBe("day.html");
+    expect(Object.keys(b.files).sort()).toEqual(["lib/el.js", "now.css", "now.js"]);
+    expect(read.asked[0]).toBe("now.html");
   });
 
   it("reads what a stylesheet names, from the stylesheet's own directory", async () => {
     const read = example({
-      "pages/day.html": `<meta name="f10-data" content="1"><link rel="stylesheet" href="../css/day.css"><img src="shot.png">`,
-      "css/day.css": `body{background:url(img/bg.svg)} @font-face{src:url("../fonts/a.svg")}`,
+      "pages/now.html": `<meta name="f10-data" content="1"><link rel="stylesheet" href="../css/now.css"><img src="shot.png">`,
+      "css/now.css": `body{background:url(img/bg.svg)} @font-face{src:url("../fonts/a.svg")}`,
       "css/img/bg.svg": "<svg/>",
       "fonts/a.svg": "<svg/>",
       "pages/shot.png": "png",
     });
-    const b = await loadTemplate("pages/day.html", read);
+    const b = await loadTemplate("pages/now.html", read);
     expect(b.base).toBe("pages");
-    expect(Object.keys(b.files).sort()).toEqual(["css/day.css", "css/img/bg.svg", "fonts/a.svg", "pages/shot.png"]);
+    expect(Object.keys(b.files).sort()).toEqual(["css/img/bg.svg", "css/now.css", "fonts/a.svg", "pages/shot.png"]);
   });
 
   it("says which version the template reads when this client cannot give it", async () => {
-    const none = loadTemplate("day.html", example({ "day.html": "<p>no version</p>" }));
+    const none = loadTemplate("now.html", example({ "now.html": "<p>no version</p>" }));
     await expect(none).rejects.toBeInstanceOf(Mismatch);
     await expect(none).rejects.toThrow("does not say which version");
-    const newer = loadTemplate("day.html", example({ "day.html": `<meta name="f10-data" content="7"><p>x</p>` }));
+    const newer = loadTemplate("now.html", example({ "now.html": `<meta name="f10-data" content="7"><p>x</p>` }));
     await expect(newer).rejects.toBeInstanceOf(Mismatch);
-    await expect(newer).rejects.toThrow("reads version 7 of the data, and this f10 web gives version 1");
+    await expect(newer).rejects.toThrow("reads version 7 of the data, and this f10 web gives version 1 or 2");
   });
 
   it("fails with the name of a file that is missing or outside the directory", async () => {
-    await expect(loadTemplate("day.html", example({ "lib/el.js": null }))).rejects.toThrow('no file named "lib/el.js"');
-    const out = example({ "day.html": `<meta name="f10-data" content="1"><script src="../../secret.js"></script>` });
-    await expect(loadTemplate("day.html", out)).rejects.toThrow("../../secret.js leads outside the web directory");
-    expect(out.asked).toEqual(["day.html"]);
+    await expect(loadTemplate("now.html", example({ "lib/el.js": null }))).rejects.toThrow('no file named "lib/el.js"');
+    const out = example({ "now.html": `<meta name="f10-data" content="1"><script src="../../secret.js"></script>` });
+    await expect(loadTemplate("now.html", out)).rejects.toThrow("../../secret.js leads outside the web directory");
+    expect(out.asked).toEqual(["now.html"]);
   });
 });
 
@@ -430,7 +514,7 @@ describe("the frame", () => {
   async function boot(read: ReadFile, data: unknown, run: Runner = runHere) {
     order.length = 0;
     const out: FromFrame[] = [];
-    const b = await loadTemplate("day.html", read);
+    const b = await loadTemplate("now.html", read);
     const receive = start(window, (m) => out.push(m), run);
     await receive({
       kind: "init",
@@ -449,25 +533,25 @@ describe("the frame", () => {
   }
 
   it("draws the example: its styles, its body, then its scripts in document order", async () => {
-    const { out, f10 } = await boot(example(), dayData(P, day(), [...DAY_ACTIONS]));
+    const { out, f10 } = await boot(example(), nowData(P, L(day()), actionsOf(2)));
     expect(out.filter((m) => m.kind === "error")).toEqual([]);
     expect(out.at(-1)).toEqual({ kind: "ready" });
-    expect(order).toEqual(["lib/el.js", "day.js"]);
-    expect(f10.version).toBe(1);
+    expect(order).toEqual(["lib/el.js", "now.js"]);
+    expect(f10.version).toBe(2);
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#0b5cad");
     expect(document.head.querySelector("style")?.textContent).toContain(".lanes");
-    expect(document.querySelector("h1")?.textContent).toBe("Today, 2026-12-29");
+    expect(document.querySelector(".sum")?.textContent).toBe("1 finished, 0 put off");
     expect([...document.querySelectorAll(".lane")].map((l) => l.getAttribute("data-group"))).toEqual(["merge now", "waiting"]);
     expect([...document.querySelectorAll(".task")].map((t) => t.getAttribute("data-task"))).toEqual(["FT-1", "FT-2", "FT-3"]);
     expect(document.querySelector("script")).toBeNull();
   });
 
   it("asks for a change and for a task's card, and draws each new copy of the data", async () => {
-    const { out, receive } = await boot(example(), dayData(P, day(), [...DAY_ACTIONS]));
+    const { out, receive } = await boot(example(), nowData(P, L(day()), actionsOf(2)));
     (document.querySelector('[data-task="FT-2"] [data-act="later"]') as HTMLElement).click();
     expect(out.at(-1)).toEqual({ kind: "act", id: 1, name: "reorder", args: { tasks: ["FT-1", "FT-3", "FT-2"] } });
     (document.querySelector('[data-task="FT-3"] [data-act="put-off"]') as HTMLElement).click();
-    expect(out.at(-1)).toMatchObject({ kind: "act", id: 2, name: "move", args: { task: "FT-3" } });
+    expect(out.at(-1)).toMatchObject({ kind: "act", id: 2, name: "putOff", args: { task: "FT-3" } });
     (document.querySelector('[data-task="FT-2"] .name') as HTMLElement).click();
     expect(out.at(-1)).toEqual({ kind: "open", task: "FT-2" });
 
@@ -476,18 +560,19 @@ describe("the frame", () => {
     expect(document.getElementById("status")?.textContent).toBe("the Day of a past date takes no change");
 
     const next = day();
-    next.tasks = [next.tasks[1], next.tasks[0], next.tasks[2]];
-    await receive({ kind: "data", data: dayData(P, next, [...DAY_ACTIONS]) });
-    expect([...document.querySelectorAll(".task")].map((t) => t.getAttribute("data-task"))).toEqual(["FT-2", "FT-1", "FT-3"]);
+    next.tasks[2].group = "merge now";
+    next.tasks = [next.tasks[0], next.tasks[2], next.tasks[1]];
+    await receive({ kind: "data", data: nowData(P, L(next), actionsOf(2)) });
+    expect([...document.querySelectorAll(".task")].map((t) => t.getAttribute("data-task"))).toEqual(["FT-1", "FT-3", "FT-2"]);
   });
 
   it("offers no change to a reader", async () => {
-    await boot(example(), dayData(P, day({ editable: false }), []));
+    await boot(example(), nowData(P, L(day()), []));
     expect(document.querySelectorAll("[data-act]").length).toBe(0);
   });
 
   it("resolves a change that was made and rejects one that was refused", async () => {
-    const { receive, f10 } = await boot(example(), dayData(P, day(), [...DAY_ACTIONS]));
+    const { receive, f10 } = await boot(example(), nowData(P, L(day()), actionsOf(2)));
     const made = f10.act("note", { task: "FT-2", note: "x" });
     const refused = f10.act("finish", { task: "FT-2" });
     await receive({ kind: "result", id: 1, ok: true });
@@ -498,18 +583,18 @@ describe("the frame", () => {
   });
 
   it("names an inline script and a module script instead of drawing a dead page", async () => {
-    const inline = await boot(example({ "day.html": `<meta name="f10-data" content="1"><p id="x">hi</p><script>alert(1)</script>` }), {});
+    const inline = await boot(example({ "now.html": `<meta name="f10-data" content="1"><p id="x">hi</p><script>alert(1)</script>` }), {});
     expect(inline.out).toEqual([{ kind: "error", message: expect.stringContaining("inline script") }]);
     expect(order).toEqual([]);
     expect(document.getElementById("x")).toBeNull();
 
-    const mod = await boot(example({ "day.html": `<meta name="f10-data" content="1"><script type="module" src="day.js"></script>` }), {});
-    expect(mod.out).toEqual([{ kind: "error", message: expect.stringContaining("day.js is a module script") }]);
+    const mod = await boot(example({ "now.html": `<meta name="f10-data" content="1"><script type="module" src="now.js"></script>` }), {});
+    expect(mod.out).toEqual([{ kind: "error", message: expect.stringContaining("now.js is a module script") }]);
     expect(order).toEqual([]);
   });
 
   it("reports a script that throws", async () => {
-    const { out } = await boot(example({ "day.js": "undefinedFunction()" }), {});
+    const { out } = await boot(example({ "now.js": "undefinedFunction()" }), {});
     expect(out.some((m) => m.kind === "ready")).toBe(false);
     expect(out.at(-1)).toMatchObject({ kind: "error", message: expect.stringContaining("undefinedFunction") });
   });
@@ -544,19 +629,20 @@ describe("the frame", () => {
 });
 
 describe("the built-in page around a template", () => {
-  function host(o: { day?: Day; perform?: ((c: DayCall) => Promise<void>) | null; read?: ReadFile } = {}) {
+  function host(o: { day?: Day; perform?: ((c: TemplateCall) => Promise<void>) | null; read?: ReadFile; now?: number } = {}) {
     const frame = fakeLink();
     const perform = o.perform === null ? undefined : (o.perform ?? vi.fn(async () => {}));
     const view = (d: Day) => (
-      <DayTemplate
+      <NowTemplate
         project={P}
-        template="day.html"
-        day={d}
+        template="now.html"
+        listing={L(d)}
+        now={o.now ?? 0}
         theme={create(DashboardThemeSchema, { colors: { accent: "#0b5cad" } })}
         read={o.read ?? example()}
         perform={perform}
         builtin={<p id="builtin">the built-in Day</p>}
-        builtinHref="/day?builtin=1"
+        builtinHref="/now?builtin=1"
         link={frame.link}
       />
     );
@@ -590,10 +676,10 @@ describe("the built-in page around a template", () => {
     // beside the daemon's policy on the frame's document, so a document the frame goes to next is held too
     expect(el?.getAttribute("sandbox")).toBe("allow-scripts");
     const [init] = frame.of("init");
-    expect(init.version).toBe(1);
-    expect(Object.keys(init.files).sort()).toEqual(["day.css", "day.js", "lib/el.js"]);
+    expect(init.version).toBe(2);
+    expect(Object.keys(init.files).sort()).toEqual(["lib/el.js", "now.css", "now.js"]);
     expect(init.theme.colors.accent).toBe("#0b5cad");
-    expect(init.data).toEqual(dayData(P, day(), [...DAY_ACTIONS]));
+    expect(init.data).toEqual(nowData(P, L(day()), actionsOf(2)));
     frame.say({ kind: "height", px: 640 });
     frame.say({ kind: "ready" });
     await settle();
@@ -621,7 +707,7 @@ describe("the built-in page around a template", () => {
     frame.say({
       kind: "act",
       id: 4,
-      name: "move",
+      name: "putOff",
       args: { task: "FT-2", reason: "late", project: "/other", date: "2020-01-01", day: "2020-01-01" },
     });
     await settle();
@@ -657,7 +743,7 @@ describe("the built-in page around a template", () => {
     frame.say({ kind: "ready" });
     frame.say({ kind: "act", id: 1, name: "note", args: { task: "FT-2", note: "x" } });
     await settle();
-    expect(frame.of("result")).toEqual([{ kind: "result", id: 1, ok: false, error: "This Day cannot be changed from here." }]);
+    expect(frame.of("result")).toEqual([{ kind: "result", id: 1, ok: false, error: "Nothing can be changed from here." }]);
   });
 
   it("opens the card of a task in the Day, and nothing else", async () => {
@@ -680,16 +766,16 @@ describe("the built-in page around a template", () => {
     frame.say({ kind: "error", message: "el is not defined" });
     await settle();
     expect(root.querySelector('[role="alert"]')?.textContent).toContain("el is not defined");
-    expect(root.querySelector("a")?.getAttribute("href")).toBe("/day?builtin=1");
+    expect(root.querySelector("a")?.getAttribute("href")).toBe("/now?builtin=1");
     expect(root.querySelector("iframe")).toBeNull();
     expect(frame.closed).toBe(true);
   });
 
   it("shows the same for a missing file, a frame that left and one that never answers", async () => {
-    const missing = host({ read: example({ "day.js": null }) });
+    const missing = host({ read: example({ "now.js": null }) });
     await settle();
-    expect(missing.root.querySelector('[role="alert"]')?.textContent).toContain('no file named "day.js"');
-    expect(missing.root.querySelector("a")?.getAttribute("href")).toBe("/day?builtin=1");
+    expect(missing.root.querySelector('[role="alert"]')?.textContent).toContain('no file named "now.js"');
+    expect(missing.root.querySelector("a")?.getAttribute("href")).toBe("/now?builtin=1");
 
     const gone = host();
     await settle();
@@ -706,23 +792,78 @@ describe("the built-in page around a template", () => {
   });
 
   it("draws the built-in page under a notice for a template of another version", async () => {
-    const { root, frame } = host({ read: example({ "day.html": `<meta name="f10-data" content="2"><p>x</p>` }) });
+    const { root, frame } = host({ read: example({ "now.html": `<meta name="f10-data" content="3"><p>x</p>` }) });
     await settle();
-    expect(root.querySelector('[role="status"]')?.textContent).toContain("reads version 2 of the data");
+    expect(root.querySelector('[role="status"]')?.textContent).toContain("reads version 3 of the data");
     expect(root.querySelector("#builtin")).not.toBeNull();
     expect(root.querySelector("iframe")).toBeNull();
     expect(frame.sent).toEqual([]);
   });
 });
 
-describe("the Day page with a template", () => {
+describe("a template of version 1", () => {
+  const v1 = (more: Record<string, string> = {}) => example({ "old.html": `<meta name="f10-data" content="1"><main></main>`, ...more });
+  const host = (d: Day, now: number) => {
+    const frame = fakeLink();
+    const view = (at: number) => (
+      <NowTemplate project={P} template="old.html" listing={L(d)} now={at} theme={undefined} read={v1()} perform={d.editable ? async () => {} : undefined} builtin={<p id="builtin" />} builtinHref="/now?builtin=1" link={frame.link} />
+    );
+    const root = mount(view(now));
+    return { root, frame, at: (t: number) => render(view(t), root) };
+  };
+
+  it("still gets the Day it was written for, and puts a task off as it did", async () => {
+    const { frame } = host(day(), seven.getTime());
+    await settle();
+    const [init] = frame.of("init");
+    expect(init.version).toBe(1);
+    expect(init.data).toMatchObject({ version: 1, saved: true, editable: true, actions: actionsOf(1) });
+    frame.say({ kind: "ready" });
+    frame.say({ kind: "act", id: 1, name: "move", args: { task: "FT-2" } });
+    await settle();
+    expect(frame.of("result")).toEqual([{ kind: "result", id: 1, ok: true, error: undefined }]);
+  });
+
+  it("gets the new date once midnight has passed, with nothing else changed", async () => {
+    const eve = new Date(2026, 11, 29, 23, 59).getTime();
+    const { frame, at } = host(day(), eve);
+    await settle();
+    frame.say({ kind: "ready" });
+    await settle();
+    const dates = () => frame.of("data").map((m) => (m.data as { date: string }).date);
+    const before = dates().length;
+    at(eve + 30_000);
+    await settle();
+    expect(dates().at(-1)).toBe("2026-12-29");
+    at(eve + 120_000);
+    await settle();
+    expect(dates().at(-1)).toBe("2026-12-30");
+    expect(dates().length).toBeGreaterThan(before);
+  });
+
+  it("draws a saved Day too, where one of version 2 leaves it to the built-in page with no word", async () => {
+    const { frame } = host(day({ editable: false }), 0);
+    await settle();
+    expect(frame.of("init")[0].data).toMatchObject({ date: "2026-12-29", editable: false, actions: [] });
+    const two = fakeLink();
+    const root = mount(
+      <NowTemplate project={P} template="now.html" listing={listingOfDay(day())} now={0} theme={undefined} read={example()} builtin={<p id="builtin" />} builtinHref="/finished?builtin=1" link={two.link} />,
+    );
+    await settle();
+    expect(root.querySelector("#builtin")).not.toBeNull();
+    expect(root.querySelector('iframe, [role="status"]')).toBeNull();
+    expect(two.sent).toEqual([]);
+  });
+});
+
+describe("the Now page with a template", () => {
   const signIn = (procedures: string[]) => {
     caller.value = create(CallerSchema, { token: "phone", procedures });
   };
 
   it("draws the project's page, puts a task off through the page's own call, and offers the built-in page", async () => {
     signIn([procs.now, procs.editNow, procs.putOff, procs.dashboard, procs.dashboardFile]);
-    dashboard.value = { project: P, value: dash({ template: "day.html" }) };
+    dashboard.value = { project: P, value: dash({ template: "now.html" }) };
     vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(day()) } as never);
     const moved = day();
     moved.tasks = moved.tasks.filter((t) => t.task?.id !== "FT-3");
@@ -734,17 +875,17 @@ describe("the Day page with a template", () => {
     }) as never);
 
     const frame = fakeLink();
-    const root = mount(<DayView project={P} date="" link={frame.link} />);
+    const root = mount(<NowView project={P} link={frame.link} />);
     await settle();
     expect(root.querySelector("iframe.f-template")).not.toBeNull();
     expect(root.querySelector(".f-line")).toBeNull();
     expect(root.querySelector(".f-viewkey")).toBeNull();
     expect(keysNow().some((k) => k.key === "V")).toBe(false);
-    const links = [...root.querySelectorAll(".f-day-head nav a")].map((a) => [a.textContent, a.getAttribute("href")]);
-    expect(links).toContainEqual(["Built-in page", `/day?p=${encodeURIComponent(P)}&builtin=1`]);
+    const links = [...root.querySelectorAll(".f-now-head nav a")].map((a) => [a.textContent, a.getAttribute("href")]);
+    expect(links).toContainEqual(["Built-in page", `/now?p=${encodeURIComponent(P)}&builtin=1`]);
 
     frame.say({ kind: "ready" });
-    frame.say({ kind: "act", id: 1, name: "move", args: { task: "FT-3", reason: "users are on" } });
+    frame.say({ kind: "act", id: 1, name: "putOff", args: { task: "FT-3", reason: "users are on" } });
     await settle();
     expect(putOff).toHaveBeenCalledWith({ project: P, task: "FT-3", reason: "users are on" });
     expect(frame.of("result")).toEqual([{ kind: "result", id: 1, ok: true, error: undefined }]);
@@ -755,51 +896,53 @@ describe("the Day page with a template", () => {
 
   it("stands in for a template of another version with the field that adds a task", async () => {
     signIn([procs.now, procs.editNow, procs.dashboard, procs.dashboardFile]);
-    dashboard.value = { project: P, value: dash({ template: "day.html" }) };
+    dashboard.value = { project: P, value: dash({ template: "now.html" }) };
     vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(day()) } as never);
-    const read = example({ "day.html": `<meta name="f10-data" content="2"><p>x</p>` });
+    const read = example({ "now.html": `<meta name="f10-data" content="3"><p>x</p>` });
     vi.spyOn(api.projects, "getDashboardFile").mockImplementation((async (req: { name: string }) => {
       const f = await read(req.name);
       return { name: req.name, contentType: f.type, content: f.bytes };
     }) as never);
-    const root = mount(<DayView project={P} date="" />);
+    const root = mount(<NowView project={P} />);
     await settle();
-    expect(root.textContent).toContain("reads version 2 of the data");
-    expect(root.querySelectorAll(".f-day-add").length).toBe(1);
+    expect(root.textContent).toContain("reads version 3 of the data");
+    expect(root.querySelectorAll(".f-now-add").length).toBe(1);
     expect(root.querySelectorAll(".f-viewkey").length).toBe(1);
     expect(root.querySelector('[data-block="cards"]')).not.toBeNull();
   });
 
   it("draws the built-in page when the address asks for it", async () => {
     signIn([procs.now, procs.dashboard, procs.dashboardFile]);
-    dashboard.value = { project: P, value: dash({ template: "day.html" }) };
+    dashboard.value = { project: P, value: dash({ template: "now.html" }) };
     vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(day()) } as never);
     const file = vi.spyOn(api.projects, "getDashboardFile");
-    const root = mount(<DayView project={P} date="" builtin />);
+    const root = mount(<NowView project={P} builtin />);
     await settle();
     expect(root.querySelector("iframe")).toBeNull();
     expect(root.querySelector(".f-line")).not.toBeNull();
     expect(file).not.toHaveBeenCalled();
-    expect([...root.querySelectorAll(".f-day-head nav a")].map((a) => a.textContent)).toContain("Project's page");
+    expect([...root.querySelectorAll(".f-now-head nav a")].map((a) => a.textContent)).toContain("Project's page");
   });
 });
 
 describe("a project's layout", () => {
   it("draws the Day's blocks in the declared order and leaves out the rest", () => {
     const d = day({ candidates: [create(DayCandidateSchema, { task: ref("FT-8", "Rename the flag") })] });
-    const all = mount(<DayBody day={d} project={P} now={seven.getTime()} />);
+    const all = mount(<ListingBody listing={listingOfDay(d)} project={P} now={seven.getTime()} />);
     expect(all.querySelector(".f-line")).not.toBeNull();
-    expect([...all.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["cards", "moved", "candidates"]);
+    expect([...all.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["cards", "moved"]);
+    const now = mount(<ListingBody listing={L(d)} project={P} now={seven.getTime()} />);
+    expect([...now.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["cards", "candidates"]);
 
     // left_out is the candidates' old name: a layout that still uses it draws them, once
-    const some = mount(<DayBody day={d} project={P} now={seven.getTime()} blocks={["left_out", "cards", "candidates"]} />);
+    const some = mount(<ListingBody listing={L(d)} project={P} now={seven.getTime()} blocks={["left_out", "cards", "candidates"]} />);
     expect(some.querySelector(".f-line")).toBeNull();
     expect([...some.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["candidates", "cards"]);
     expect(some.textContent).not.toContain("Split the store");
   });
 
   it("draws nothing for the runs block, which is gone", () => {
-    const root = mount(<DayBody day={day()} project={P} now={seven.getTime()} blocks={["runs", "cards"]} />);
+    const root = mount(<ListingBody listing={listingOfDay(day())} project={P} now={seven.getTime()} blocks={["runs", "cards"]} />);
     expect(root.querySelector('[data-block="runs"]')).toBeNull();
     expect([...root.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["cards"]);
   });
@@ -818,12 +961,12 @@ describe("a project's layout", () => {
   it("takes the project's list, skips a block this client does not draw, and falls back to the built-in one", () => {
     const builtin = ["timeline", "cards"];
     const known = ["timeline", "cards", "runs"];
-    expect(blocksOf(P, "day", builtin, known)).toEqual(builtin);
+    expect(blocksOf(P, "now", builtin, known)).toEqual(builtin);
     dashboard.value = { project: P, value: dash({ day: ["runs", "kanban", "cards"] }) };
-    expect(blocksOf(P, "day", builtin, known)).toEqual(["runs", "cards"]);
+    expect(blocksOf(P, "now", builtin, known)).toEqual(["runs", "cards"]);
     // a worktree's path names the same project
-    expect(blocksOf("/code/widgets", "day", builtin, known)).toEqual(["runs", "cards"]);
-    expect(blocksOf("github.com/acme/gadgets", "day", builtin, known)).toEqual(builtin);
+    expect(blocksOf("/code/widgets", "now", builtin, known)).toEqual(["runs", "cards"]);
+    expect(blocksOf("github.com/acme/gadgets", "now", builtin, known)).toEqual(builtin);
   });
 
   it("lists the problems of the project's look on the Candidates page for a local caller only", async () => {
@@ -929,7 +1072,7 @@ describe("a project's theme", () => {
       return { name: req.name, contentType: f.type, content: f.bytes };
     }) as never);
 
-    navigate(`/day?p=${encodeURIComponent(P)}`);
+    navigate(`/now?p=${encodeURIComponent(P)}`);
     mount(<Theme />);
     await settle();
     expect(get).toHaveBeenCalledWith({ project: P });
@@ -956,11 +1099,11 @@ describe("a project's theme", () => {
       .spyOn(api.projects, "getDashboard")
       .mockResolvedValue({ dashboard: dash({ theme: { colors: { accent: "#0b5cad" } }, day: ["cards"] }) } as never);
     vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(day()) } as never);
-    navigate("/day");
+    navigate("/now");
     const root = mount(
       <>
         <Theme />
-        <DayView project={P} date="" />
+        <NowView project={P} />
       </>,
     );
     await settle();
@@ -974,7 +1117,7 @@ describe("a project's theme", () => {
   it("keeps the built-in look for a caller who may not read it, and when the read fails", async () => {
     caller.value = create(CallerSchema, { token: "phone", procedures: [] });
     const get = vi.spyOn(api.projects, "getDashboard").mockRejectedValue(new Error("offline"));
-    navigate(`/day?p=${encodeURIComponent(P)}`);
+    navigate(`/now?p=${encodeURIComponent(P)}`);
     mount(<Theme />);
     await settle();
     expect(get).not.toHaveBeenCalled();

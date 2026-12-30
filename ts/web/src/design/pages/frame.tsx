@@ -79,7 +79,7 @@ export const frame: Page[] = [
     sheets: ["shell/pagetabs.css", "shell/shell.css", "kit/button.css", "kit/count.css"],
     frames: "all",
     samples: [
-      { name: "On Today", draw: inBand(PageTabs), at: at("/day"), height: 260 },
+      { name: "On Now", draw: inBand(PageTabs), at: at("/now"), height: 260 },
       { name: "On a project with no servers and no counts", draw: inBand(PageTabs), at: at("/inbox"), mood: "empty", height: 260 },
       { name: "Read-only", draw: inBand(PageTabs), at: at("/agents"), mood: "read-only", height: 260 },
     ],
@@ -97,9 +97,9 @@ export const frame: Page[] = [
     sheets: ["shell/projectswitcher.css", "task/mover.css", "shell/shell.css"],
     frames: "all",
     samples: [
-      { name: "A few projects", draw: switcher(s.projects), at: at("/day"), height: 340 },
-      { name: "Past seven, with a search", draw: switcher(s.manyProjects), at: at("/day"), height: 460 },
-      { name: "Only this one", draw: switcher(s.projects.slice(0, 1)), at: at("/day"), height: 120 },
+      { name: "A few projects", draw: switcher(s.projects), at: at("/now"), height: 340 },
+      { name: "Past seven, with a search", draw: switcher(s.manyProjects), at: at("/now"), height: 460 },
+      { name: "Only this one", draw: switcher(s.projects.slice(0, 1)), at: at("/now"), height: 120 },
     ],
   },
   {
@@ -112,9 +112,9 @@ export const frame: Page[] = [
     sheets: ["shell/keybar.css", "shell/shell.css"],
     frames: "all",
     samples: [
-      { name: "Every key", draw: atFoot(KeyBar), at: at("/day"), height: 420 },
-      { name: "A source that failed", draw: atFoot(KeyBar), at: at("/day"), mood: "failed", height: 120 },
-      { name: "Read-only", draw: atFoot(KeyBar), at: at("/day"), mood: "read-only", height: 120 },
+      { name: "Every key", draw: atFoot(KeyBar), at: at("/now"), height: 420 },
+      { name: "A source that failed", draw: atFoot(KeyBar), at: at("/now"), mood: "failed", height: 120 },
+      { name: "Read-only", draw: atFoot(KeyBar), at: at("/now"), mood: "read-only", height: 120 },
     ],
   },
   {
@@ -127,7 +127,7 @@ export const frame: Page[] = [
     frames: "all",
     phoneOnly: true,
     samples: [
-      { name: "On Today", draw: atFoot(TabBar), at: at("/day"), height: 520 },
+      { name: "On Now", draw: atFoot(TabBar), at: at("/now"), height: 520 },
       { name: "On a page under More", draw: atFoot(TabBar), at: at("/candidates"), height: 520 },
     ],
   },

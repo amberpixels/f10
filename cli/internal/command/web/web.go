@@ -30,8 +30,8 @@ func Command() *cli.Command {
 		Flags: []cli.Flag{
 			&cli.BoolFlag{Name: "link", Usage: "print the link and open nothing"},
 			&cli.BoolFlag{
-				Name: "today", Aliases: []string{"day"},
-				Usage: "open at Today, the project's plan for the date, instead of Candidates",
+				Name:  "now",
+				Usage: "open at Now, the tasks on the project's table, instead of Candidates",
 			},
 		},
 		Action: run,
@@ -60,7 +60,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 			cmp.Or(d.Reason, "no reason given"), edition.CLI())
 	}
 
-	link := Link(d.Addr, main, d.Code, cmd.Bool("today"))
+	link := Link(d.Addr, main, d.Code, cmd.Bool("now"))
 
 	if _, err := fmt.Fprintln(cmd.Writer, link); err != nil {
 		return err
@@ -91,16 +91,16 @@ func home(ctx context.Context, cmd *cli.Command) (string, error) {
 }
 
 // Link is the page's address for a project's main checkout: its home, or
-// its Today page with day. The code is in the fragment, which reaches no
+// its page of Now with now. The code is in the fragment, which reaches no
 // server and no Referer.
-func Link(addr, main, code string, day bool) string {
+func Link(addr, main, code string, now bool) string {
 	if main == "" {
 		return webui.Link(addr, "/", nil, code)
 	}
 
 	path := webui.ProjectPath
-	if day {
-		path = webui.DayPath
+	if now {
+		path = webui.NowPath
 	}
 
 	return webui.Link(addr, path, url.Values{"p": {main}}, code)

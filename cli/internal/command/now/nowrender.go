@@ -99,12 +99,12 @@ func Render(w io.Writer, n *f10v1.Now, now time.Time) {
 
 	for _, t := range n.GetTasks() {
 		if t.GetUntouched() {
-			still = append(still, t.GetTask().GetId()+" "+ago(now, t.GetMovedAt().AsTime()))
+			still = append(still, t.GetTask().GetId()+", since "+ago(now, t.GetMovedAt().AsTime()))
 		}
 	}
 
 	if len(still) > 0 {
-		fmt.Fprintf(w, "nothing happened for a week or more: %s\n", strings.Join(still, ", "))
+		fmt.Fprintf(w, "nothing happened for a week or more: %s\n", strings.Join(still, "; "))
 	}
 
 	if n.GetMany() {
@@ -112,14 +112,24 @@ func Render(w io.Writer, n *f10v1.Now, now time.Time) {
 	}
 }
 
-// ago is how long before now t was, in days.
+// ago is how long before now t was, as f10 web says it: within 24 hours the
+// time that passed, and the date after that.
 func ago(now, t time.Time) string {
-	days := int(now.Sub(t).Hours() / 24)
-	if days < 1 {
-		return "today"
+	switch since := now.Sub(t); {
+	case since < time.Minute:
+		return "just now"
+	case since < time.Hour:
+		return strconv.Itoa(int(since.Minutes())) + " min ago"
+	case since < 24*time.Hour:
+		return strconv.Itoa(int(since.Hours())) + " h ago"
 	}
 
-	return lookaround.Plural(days, "day") + " ago"
+	t = t.In(now.Location())
+	if t.Year() != now.Year() {
+		return t.Format("2 Jan 2006")
+	}
+
+	return t.Format("2 Jan")
 }
 
 // RenderDay prints a Day saved before Now, as it stood.

@@ -293,8 +293,8 @@ func eachProseLine(t *testing.T, check func(rel string, n int, line string, code
 }
 
 // The UI in the browser is f10 web, and each page goes by its own name. The
-// API, the skill and its step keep the word dashboard, so what these tests
-// refuse is the word where a person reads it as the UI's name.
+// API keeps the word dashboard. These tests refuse it where a person reads it
+// as the UI's name, or as the skill that is called now.
 
 var (
 	oldUIRe = regexp.MustCompile(`(?i)\bdashboards?\b|\bweb client\b`)
@@ -302,16 +302,15 @@ var (
 	// oldUISpellingRe matches the old command and settings inside code. The
 	// command may have flags between the binary and its name.
 	oldUISpellingRe = regexp.MustCompile(
-		`\bf10 (-C \S+( checkout>)? )?dashboard\b|(^|[^:\w-])dashboard --|` +
+		`/f10:dashboard\b|\bweb (-C \S+ )?--(today|day)\b|` +
+			`\bf10 (-C \S+( checkout>)? )?dashboard\b|(^|[^:\w-])dashboard --|` +
 			`dashboard_finish|^dashboard:|\x60dashboard\x60|\bdashboard/`)
 
-	// uiKeptRe matches the names that keep the word: the skill, its step and
-	// its overlay file, and the package that serves the API's Dashboard.
-	uiKeptRe = regexp.MustCompile(
-		`/f10:dashboard\b|f10 dashboard skill|f10 · dashboard|Step · dashboard|step:dashboard\b|(steps|skills)/dashboard\b|` +
-			`dashboard\.md|\*\*dashboard\*\* step|dashboard step|dashboard package|name: dashboard$|preamble .*dashboard|` +
-			`a dashboard of the day's merges|startedBy: "dashboard"|A Dashboard is how`,
-	)
+	// uiKeptRe matches the names that keep the word: the package that serves
+	// the API's Dashboard and what a record holds.
+	uiKeptRe = regexp.MustCompile(`dashboard package|startedBy: "dashboard"|A Dashboard is how|` +
+		// the retired overlay's name, where it is refused
+		`dashboard\.md`)
 )
 
 // storedUIWords are the string literals that keep the word because a record,
@@ -321,10 +320,6 @@ var storedUIWords = map[string]string{
 	"internal/command/service/service.go: dashboard":                                       "the same stored word, mapped where it is printed",
 	"internal/facts/declared.go: dashboard":                                                "a retired key",
 	"internal/facts/declared.go: rename it to `web`, and its dashboard/ directory to web/": "what replaced a retired key",
-	"internal/flow/flow.go: dashboard":                                                     "the step's name",
-	"internal/workbook/shared.go: dashboard":                                               "the step's name",
-	"internal/workbook/skills.go: dashboard":                                               "the skill's name",
-	"internal/workbook/steps_review.go: dashboard":                                         "the step's name",
 }
 
 func TestMessagesCallTheUIWeb(t *testing.T) {
@@ -351,15 +346,7 @@ func TestMessagesCallTheUIWeb(t *testing.T) {
 	}
 }
 
-// uiProseKept are the lines of prose and of the page's source that keep the
-// word on purpose, keyed `file: a piece of the line`.
-var uiProseKept = map[string]string{
-	"README.md: | `dashboard` | the tasks": "the skill's name",
-}
-
 func TestProseCallsTheUIWeb(t *testing.T) {
-	used := map[string]bool{}
-
 	eachProseLine(t, func(rel string, n int, line string, code bool) {
 		// a proto field or message is a wire name
 		if strings.HasPrefix(rel, "proto/") && filepath.Ext(rel) == ".proto" &&
@@ -385,21 +372,6 @@ func TestProseCallsTheUIWeb(t *testing.T) {
 			return
 		}
 
-		for key := range uiProseKept {
-			file, piece, _ := strings.Cut(key, ": ")
-			if file == rel && strings.Contains(line, piece) {
-				used[key] = true
-
-				return
-			}
-		}
-
 		t.Errorf("%s:%d says %q: the UI is f10 web, and a page goes by its own name", rel, n, strings.TrimSpace(line))
 	})
-
-	for key := range uiProseKept {
-		if !used[key] {
-			t.Errorf("the allowlist holds %q, which no line has: drop the entry", key)
-		}
-	}
 }

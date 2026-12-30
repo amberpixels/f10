@@ -101,7 +101,7 @@ export function PickView(props: { id: string }) {
   return (
     <div class="f-pickpage">
       <header>
-        <h1>Start the day</h1>
+        <h1>Standup</h1>
         {pick?.date && <p class="f-muted">{longDate(pick.date)}</p>}
       </header>
       {error && (
@@ -116,7 +116,7 @@ export function PickView(props: { id: string }) {
       )}
       {missing && (
         <EmptyState title="No standup is asking what comes next">
-          <p>Run /f10:standup to start the day.</p>
+          <p>Run /f10:standup to be asked.</p>
         </EmptyState>
       )}
       {!pick && gone && <Gone />}
@@ -127,7 +127,7 @@ export function PickView(props: { id: string }) {
   );
 }
 
-/** PickLine is the Day page's way back to an open pick, drawn only while one is open. */
+/** PickLine is the Now page's way back to an open pick, drawn only while one is open. */
 export function PickLine() {
   const [id, setId] = useState("");
   useEffect(() => {

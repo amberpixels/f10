@@ -33,9 +33,9 @@ function Offer(props: { task: PickTask; ticked: boolean; onTick?: (on: boolean) 
       )}
       <TaskLink task={t.task} project={t.checkout}>
         <span class="f-muted">
-          {t.fixed && "Put off to today, so it is next already. "}
+          {t.fixed && "In Now already. "}
           {/* with a checkbox its tick says this */}
-          {!onTick && t.ticked && !t.fixed && "In today's plan already. "}
+          {!onTick && t.ticked && !t.fixed && "In Now already. "}
           {t.why}
         </span>
       </TaskLink>
@@ -103,7 +103,7 @@ function Kept({ text }: { text: string }) {
 export function Gone() {
   return (
     <EmptyState title="This pick is gone">
-      <p>An open pick is kept for a day, and an answered one for a week. Run /f10:standup to start the day.</p>
+      <p>An open pick is kept for 24 hours, and an answered one for a week. Run /f10:standup for a new one.</p>
     </EmptyState>
   );
 }
@@ -114,10 +114,10 @@ function Closed({ pick }: { pick: Pick }) {
   }
   const a = pick.answer;
   const byPage = a?.way === PickWay.PAGE;
-  const days = new Set<string>();
+  const repos = new Set<string>();
   for (const c of a?.picked ?? []) {
     const proj = pick.projects.find((p) => p.name === c.project);
-    for (const t of proj?.tasks ?? []) if (c.tasks.includes(t.task?.id ?? "")) days.add(t.checkout);
+    for (const t of proj?.tasks ?? []) if (c.tasks.includes(t.task?.id ?? "")) repos.add(t.checkout);
   }
   return (
     <>
@@ -128,14 +128,14 @@ function Closed({ pick }: { pick: Pick }) {
       {byPage && <Waiting pick={pick} />}
       {(a?.failed ?? []).map((f) => (
         <Notice key={f} tone="bad">
-          Not added to Today: {f}
+          Not added to Now: {f}
         </Notice>
       ))}
-      {days.size > 0 && (
+      {repos.size > 0 && (
         <p class="days">
-          {[...days].map((d) => (
-            <a key={d} href={href("/day", { p: d })}>
-              Today in {d.split("/").pop()}
+          {[...repos].map((d) => (
+            <a key={d} href={href("/now", { p: d })}>
+              Now in {d.split("/").pop()}
             </a>
           ))}
         </p>

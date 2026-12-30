@@ -59,7 +59,7 @@ func TestGetDashboardUndeclared(t *testing.T) {
 		pages = append(pages, p.GetName()+":"+strings.Join(p.GetBlocks(), ",")+":"+p.GetTemplate())
 	}
 
-	if strings.Join(pages, " ") != "home:mine,others: day:timeline,cards,moved,candidates:" {
+	if strings.Join(pages, " ") != "home:mine,others: now:timeline,cards,moved,candidates:" {
 		t.Errorf("pages = %v", pages)
 	}
 }
@@ -93,7 +93,7 @@ func TestGetDashboardDeclared(t *testing.T) {
 	if _, kept := theme.GetColors()["ok"]; kept || len(d.GetProblems()) != 3 ||
 		!strings.Contains(d.GetProblems()[0], "web.theme.colors.ok") ||
 		!strings.Contains(d.GetProblems()[1], `web.pages.home.blocks: the "runs" block is gone`) ||
-		!strings.Contains(d.GetProblems()[2], `web.pages.day.blocks: the "runs" block is gone`) {
+		!strings.Contains(d.GetProblems()[2], `web.pages.now.blocks: the "runs" block is gone`) {
 		t.Errorf("problems %q, colors %v", d.GetProblems(), theme.GetColors())
 	}
 

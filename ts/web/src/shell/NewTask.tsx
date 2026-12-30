@@ -1,7 +1,7 @@
 import { useRef, useState } from "preact/hooks";
 
 import { StartMode } from "../../../gen/f10/v1/runs_pb";
-import { addToNow } from "../now";
+import { addToNow } from "../now/read";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { P, refusal, type Refusal } from "../api";
 import { Button } from "../kit/Button";
@@ -21,13 +21,13 @@ type Step = "create" | "add" | "start";
 type Made = { task: TaskRef; notes: string[]; added?: true | Refusal; started?: StartAnswer | Refusal };
 
 /**
- * NewTask makes a task, and on demand puts it in Today and starts it. The
+ * NewTask makes a task, and on demand puts it in Now and starts it. The
  * task is made once: a later step that is refused is tried again alone.
  */
 export function NewTask({ project }: { project: string }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [today, setToday] = useState(false);
+  const [toNow, setToNow] = useState(false);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState<{ step: Step; start: boolean } | null>(null);
   const [error, setError] = useState<Refusal | null>(null);
@@ -102,9 +102,9 @@ export function NewTask({ project }: { project: string }) {
       // what was typed while the call ran is the next task's
       setTitle((t) => (t === title ? "" : t));
       setBody((b) => (b === body ? "" : b));
-      setToday(false);
+      setToNow(false);
       if (!task) return;
-      if (today) await add(task);
+      if (toNow) await add(task);
       if (andStart) await start(task);
     });
   };
@@ -129,7 +129,7 @@ export function NewTask({ project }: { project: string }) {
         }}
       />
       <Field label="What and why" multiline rows={9} value={body} onInput={setBody} hint="Markdown works. Plain words are fine: an agent plans from them." />
-      {can(c, P.editNow) && <Checkbox label="Add it to today" checked={today} onChange={setToday} />}
+      {can(c, P.editNow) && <Checkbox label="Add it to Now" checked={toNow} onChange={setToNow} />}
       <div class="keys">
         <Button type="submit" kind="primary" size="large" busy={!!busy && !busy.start} busyLabel="Creating" disabled={!!busy?.start}>
           Create task
@@ -158,8 +158,8 @@ export function NewTask({ project }: { project: string }) {
             Created <TaskLink task={task} project={project} inline />
           </Notice>
           <Notes list={made.notes} project={project} />
-          {added === true && <Notice tone="ok">It is in Today.</Notice>}
-          {added && added !== true && <Refused what="Not added to Today." why={added} busy={busy?.step === "add"} again={() => void alone(() => add(task))} />}
+          {added === true && <Notice tone="ok">It is in Now.</Notice>}
+          {added && added !== true && <Refused what="Not added to Now." why={added} busy={busy?.step === "add"} again={() => void alone(() => add(task))} />}
           {started && "reply" in started && <StartSaid answer={started} project={project} />}
           {started && "reason" in started && <Refused what="Not started." why={started} busy={busy?.step === "start"} again={() => void alone(() => start(task))} />}
         </Answer>

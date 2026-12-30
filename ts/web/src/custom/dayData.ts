@@ -1,19 +1,17 @@
+import { create } from "@bufbuild/protobuf";
 import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
 
 import type { Progress } from "../../../gen/f10/v1/board_pb";
-import { DayTaskState, type Day } from "../../../gen/f10/v1/day_pb";
+import { DayOutSchema, DaySchema, DayTaskState, type Day, type DayTask } from "../../../gen/f10/v1/day_pb";
 import type { DayWindow } from "../../../gen/f10/v1/events_pb";
+import { dateIn } from "../day";
+import type { Listing } from "../now/read";
 
 /**
- * The Day as a project's template reads it. This shape is published: a
+ * The Day as a project's template reads it, version 1 of the data. This shape is published: a
  * template is written against it, so a change to it is a new version, and
  * the API's own messages may change without it.
  */
-export const DAY_DATA_VERSION = 1;
-
-/** The versions this client can still produce. */
-export const DAY_DATA_SUPPORTED = [1];
-
 export type WindowV1 = { start: string | null; end: string | null; zone: string };
 export type TaskRefV1 = { id: string; title: string };
 
@@ -122,7 +120,7 @@ const windowOf = (w: DayWindow | undefined): WindowV1 | null =>
 const stateOf = (s: DayTaskState): DayTaskV1["state"] =>
   s === DayTaskState.FINISHED ? "finished" : s === DayTaskState.CLOSED ? "closed" : "planned";
 
-const progressOf = (p: Progress | undefined): ProgressV1 | null =>
+export const progressOf = (p: Progress | undefined): ProgressV1 | null =>
   p
     ? {
         step: p.step,
@@ -138,6 +136,65 @@ const progressOf = (p: Progress | undefined): ProgressV1 | null =>
       }
     : null;
 
+/**
+ * dayOf is what version 1 shows: a saved Day, or Now as a Day of the date it
+ * is at, since that version has to name one.
+ */
+export function dayOf(l: Listing, at: number): Day {
+  if (l.saved) return l.saved;
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return create(DaySchema, {
+    date: dateIn(zone, at),
+    zone,
+    saved: l.tasks.length + l.held.length > 0,
+    editable: true,
+    groups: l.groups,
+    tasks: l.tasks,
+    leftOut: l.held.filter((h) => !h.putOff).map((h) => create(DayOutSchema, { task: h.task, reason: h.reason, yours: true })),
+    next: l.next,
+    checkedAt: l.checkedAt,
+    checkError: l.checkError,
+    earlier: l.lastDay,
+    candidates: l.candidates,
+    candidatesMore: l.candidatesMore,
+    handOrder: l.handOrder,
+    teammates: l.teammates,
+  });
+}
+
+/** dayTaskV1 is one task as both versions read it. */
+export const dayTaskV1 = (t: DayTask): DayTaskV1 => ({
+  id: t.task?.id ?? "",
+  title: t.task?.title ?? "",
+  url: t.task?.url ?? "",
+  pr: t.pr ? { number: t.pr.number, title: t.pr.title, url: t.pr.url, state: t.pr.state, checks: t.pr.checks } : null,
+  group: t.group,
+  note: t.note,
+  after: t.after.map((a) => ({ id: a.id, title: a.title })),
+  window: windowOf(t.window),
+  additions: t.additions,
+  deletions: t.deletions,
+  state: stateOf(t.state),
+  landedAt: iso(t.landedAt),
+  carried: t.carried ? { from: t.carried.from, reason: t.carried.reason, stage: t.carried.stage, next: t.carried.next } : null,
+  yours: [...t.yours],
+  stage: t.stage,
+  next: t.next?.text ?? "",
+  must: t.must,
+  alone: t.alone,
+  noteOutdated: t.noteOutdated,
+  takenOver: t.takenOver,
+  progress: progressOf(t.progress),
+  members: t.members.map((m) => ({
+    id: m.task?.id ?? "",
+    title: m.task?.title ?? "",
+    url: m.task?.url ?? "",
+    pr: m.pr ? { number: m.pr.number, url: m.pr.url } : null,
+    progress: progressOf(m.progress),
+    signOff: m.signOff?.who ? { who: m.signOff.who, given: m.signOff.given, you: m.signOff.viewer } : null,
+  })),
+});
+
 /** dayData is day as version 1 of a template's data. */
 export function dayData(project: string, day: Day, actions: string[]): DayDataV1 {
   return {
@@ -148,37 +205,7 @@ export function dayData(project: string, day: Day, actions: string[]): DayDataV1
     saved: day.saved,
     editable: day.editable,
     groups: day.groups.map((g) => ({ name: g.name, reason: g.reason })),
-    tasks: day.tasks.map((t) => ({
-      id: t.task?.id ?? "",
-      title: t.task?.title ?? "",
-      url: t.task?.url ?? "",
-      pr: t.pr ? { number: t.pr.number, title: t.pr.title, url: t.pr.url, state: t.pr.state, checks: t.pr.checks } : null,
-      group: t.group,
-      note: t.note,
-      after: t.after.map((a) => ({ id: a.id, title: a.title })),
-      window: windowOf(t.window),
-      additions: t.additions,
-      deletions: t.deletions,
-      state: stateOf(t.state),
-      landedAt: iso(t.landedAt),
-      carried: t.carried ? { from: t.carried.from, reason: t.carried.reason, stage: t.carried.stage, next: t.carried.next } : null,
-      yours: [...t.yours],
-      stage: t.stage,
-      next: t.next?.text ?? "",
-      must: t.must,
-      alone: t.alone,
-      noteOutdated: t.noteOutdated,
-      takenOver: t.takenOver,
-      progress: progressOf(t.progress),
-      members: t.members.map((m) => ({
-        id: m.task?.id ?? "",
-        title: m.task?.title ?? "",
-        url: m.task?.url ?? "",
-        pr: m.pr ? { number: m.pr.number, url: m.pr.url } : null,
-        progress: progressOf(m.progress),
-        signOff: m.signOff?.who ? { who: m.signOff.who, given: m.signOff.given, you: m.signOff.viewer } : null,
-      })),
-    })),
+    tasks: day.tasks.map(dayTaskV1),
     leftOut: day.leftOut.map((o) => ({ id: o.task?.id ?? "", title: o.task?.title ?? "", reason: o.reason, yours: o.yours })),
     candidates: day.candidates.map((c) => ({
       id: c.task?.id ?? "",

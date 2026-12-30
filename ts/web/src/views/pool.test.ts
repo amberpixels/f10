@@ -64,7 +64,7 @@ describe("the groups", () => {
 
 describe("a reason", () => {
   it("is left out where the row says it already", () => {
-    for (const said of ["open PR", "in progress", "backlog", "removed from Today"]) expect(reasonOf(c("A-1", "", said))).toBe("");
+    for (const said of ["open PR", "in progress", "backlog", "sent back"]) expect(reasonOf(c("A-1", "", said))).toBe("");
     expect(reasonOf(c("A-1", "open request", "open PR, taken over"))).toBe("taken over");
     expect(reasonOf(c("A-1", "related", "waits for High tide", { why: { text: "waits for High tide", related: { id: "A-2" } } }))).toBe("waits for");
     // a newer server's reason is shown as it came

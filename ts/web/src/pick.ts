@@ -6,7 +6,7 @@ export const NEXT_MARKER = "<!-- next -->";
 /** tickKey names one task of a pick: two projects may share an id. */
 export const tickKey = (project: string, id: string) => `${project}\n${id.toUpperCase()}`;
 
-/** initialTicks is the ticks a pick opens with: the fixed ones and the ones today's Day already holds. */
+/** initialTicks is the ticks a pick opens with: the fixed ones and the ones Now already holds. */
 export function initialTicks(pick: Pick): Set<string> {
   const out = new Set<string>();
   for (const p of pick.projects) {

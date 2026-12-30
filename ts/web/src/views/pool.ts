@@ -75,7 +75,7 @@ export function filtered(filter: Filter, pool: DayCandidate[], extra: DayCandida
   return out;
 }
 
-/** A Kept is a task added to Today from this page, with the ids that stood before it. */
+/** A Kept is a task added to Now from this page, with the ids that stood before it. */
 export type Kept = { c: DayCandidate; before: string[] };
 
 /** keep remembers the added tasks at the places they have in shown. */
@@ -115,7 +115,7 @@ export function groupsOf(rows: DayCandidate[]): { name: string; rows: DayCandida
 }
 
 /** The reasons a row says already: by its request's link, its step or its group. */
-const SAID = ["open PR", "in progress", "backlog", "removed from Today", "put off"];
+const SAID = ["open PR", "in progress", "backlog", "sent back", "put off"];
 
 /** reasonOf is what a candidate's reason adds to its row, "" for nothing. A related task's name is left to its link. */
 export function reasonOf(c: DayCandidate): string {

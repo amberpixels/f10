@@ -23,17 +23,6 @@ function clock(ts: Timestamp, zone: string): string {
   }
 }
 
-/** windowText is a window in its own zone, with the zone named, such as "before 07:00 Europe/Berlin". It is "" for none. */
-export function windowText(w: DayWindow | undefined): string {
-  if (!w || (!w.start && !w.end)) return "";
-  const text = !w.start
-    ? `before ${clock(w.end!, w.zone)}`
-    : !w.end
-      ? `from ${clock(w.start, w.zone)}`
-      : `${clock(w.start, w.zone)}-${clock(w.end, w.zone)}`;
-  return w.zone ? `${text} ${w.zone}` : text;
-}
-
 function minutes(ms: number): string {
   const m = Math.max(1, Math.round(ms / 60000));
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
@@ -108,4 +97,12 @@ export function dateIn(zone: string, now: number): string {
   } catch {
     return new Intl.DateTimeFormat("en-CA", opts).format(now);
   }
+}
+
+/** addDays is the date n days after a YYYY-MM-DD. */
+export function addDays(date: string, n: number): string {
+  const d = noon(date);
+  if (Number.isNaN(d.getTime())) return date;
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
 }

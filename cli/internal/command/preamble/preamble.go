@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -18,6 +19,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/fsx"
+	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/preamble"
 	"github.com/amberpixels/f10/cli/internal/projectload"
@@ -118,6 +121,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 		env.FlowByArea = len(t.Effective.FlowByArea) > 0
 		env.Storage = t.Layout.StorageRoot
 		env.Claimed = t.Effective.Edition
+		env.OldOverlay = oldOverlay(t.Layout)
 		env.StaleAfter, env.Debug = t.Effective.StaleAfter, t.Effective.Debug
 		env.IDPrefix, env.IDOf = t.Effective.IDPrefix, t.IDOf(ctx)
 		env.IDPrefixDerived = t.Effective.IDPrefixDerived
@@ -182,4 +186,16 @@ func execRun(ctx context.Context, dir, name string, args ...string) (string, int
 	}
 
 	return out.String(), 0, nil
+}
+
+// oldOverlay is an overlay of the step now under the name it had before,
+// "" for none.
+func oldOverlay(lay *layout.Layout) string {
+	for _, layer := range lay.ProjectLayers() {
+		if old := filepath.Join(layer.Dir, "dashboard.md"); fsx.IsFile(old) {
+			return old
+		}
+	}
+
+	return ""
 }

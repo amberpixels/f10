@@ -227,7 +227,72 @@ func FoldNow(events []ledger.Event) Now {
 		f.read(i+1, e)
 	}
 
+	if slices.ContainsFunc(events, proposedOldStart) {
+		f.renameStart()
+	}
+
 	return f.done()
+}
+
+// oldStart is what proposals called the group of tasks to begin with while
+// the list was about one date, and toStart what they call it now.
+const (
+	oldStart = "start today"
+	toStart  = "to start"
+)
+
+func isOldStart(group string) bool { return strings.EqualFold(strings.TrimSpace(group), oldStart) }
+
+// proposedOldStart reports whether e is a proposal, for Now or for a Day,
+// that used the old name.
+func proposedOldStart(e ledger.Event) bool {
+	var (
+		groups []*f10v1.DayGroup
+		tasks  []*f10v1.DayItem
+	)
+
+	switch e.Kind {
+	case ledger.NowProposed:
+		if p, err := ledger.Decode[*ledger.NowProposedPayload](e); err == nil {
+			groups, tasks = p.GetGroups(), p.GetTasks()
+		}
+	case ledger.DayProposed:
+		if p, err := ledger.Decode[*ledger.DayProposedPayload](e); err == nil {
+			groups, tasks = p.GetGroups(), p.GetTasks()
+		}
+	}
+
+	return slices.ContainsFunc(groups, func(g *f10v1.DayGroup) bool { return isOldStart(g.GetName()) }) ||
+		slices.ContainsFunc(tasks, func(t *f10v1.DayItem) bool { return isOldStart(t.GetGroup()) })
+}
+
+// renameStart gives the group its new name. A person who has it picked it
+// from a proposal's groups, so theirs is renamed too. With no proposal that
+// used the name it is a word they typed, and stays.
+func (f *folding) renameStart() {
+	for _, s := range f.tasks {
+		if isOldStart(s.task.Group) {
+			s.task.Group = toStart
+		}
+
+		if s.group != nil && isOldStart(*s.group) {
+			name := toStart
+			s.group = &name
+		}
+	}
+
+	newer := slices.ContainsFunc(f.now.Groups, func(g Group) bool { return g.Name == toStart })
+
+	f.now.Groups = slices.Clone(f.now.Groups)
+	if newer {
+		f.now.Groups = slices.DeleteFunc(f.now.Groups, func(g Group) bool { return isOldStart(g.Name) })
+	}
+
+	for i := range f.now.Groups {
+		if isOldStart(f.now.Groups[i].Name) {
+			f.now.Groups[i].Name = toStart
+		}
+	}
 }
 
 // read takes one row that is not the Day's. place is its place among them

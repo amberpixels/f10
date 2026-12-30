@@ -298,7 +298,7 @@ func removed(b *build) []Candidate {
 	var out []Candidate
 
 	for _, id := range slices.Sorted(maps.Keys(b.in.Removed)) {
-		out = append(out, Candidate{ID: id, Why: "removed from Today"})
+		out = append(out, Candidate{ID: id, Why: "sent back"})
 	}
 
 	return out

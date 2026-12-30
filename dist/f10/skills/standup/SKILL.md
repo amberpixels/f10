@@ -276,7 +276,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    Offer each with both in plain words, such as "put off: users are on. Ready, only the merge is left".
    They are offered and not taken as next, because only the person brings one back.
    A task put off that has an empty `title` gets its title as point 3 resolves one.
-6. **The page** asks the same question in the browser, and its answer also puts the ticked tasks into Now (`steps/dashboard.md`).
+6. **The page** asks the same question in the browser, and its answer also puts the ticked tasks into Now (`steps/now.md`).
    The question it opens is a **pick**: the tasks offered, the report, and one answer.
    The page and the chat can both answer it, and the first answer wins.
    - **Read each repo's board**: `f10 -C <checkout> now inputs --json` for every `repos[].checkout` of every project, which is the call point 5 takes the candidates from.
@@ -341,12 +341,12 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
      Retry and substitution follow the core's failure points 2 and 3, so a failed Gmail adapter is never retried through another mail tool.
      The badge stays as it was, and the period is still marked, because the report was printed and read.
 9. **Arrange Now**, only when a pick was answered, on the page or in the chat.
-   For each repo that had a task ticked, run the dashboard step's points 1 to 8 (`steps/dashboard.md`) with `f10 -C <its checkout>`.
+   For each repo that had a task ticked, run the now step's points 1 to 8 (`steps/now.md`) with `f10 -C <its checkout>`.
    The ticked tasks are already in Now as the person's own choice, so the proposal arranges them.
    It says what must land before what, and gives a note where a handoff calls for one. The binary orders them.
-   A ticked task with no request goes in the group `start today`.
-   An offered task the person left unticked is not proposed, unless the dashboard step's own rules put it in.
-   Then print each page's link, from `f10 -C <its checkout> web --today --link`, under the report.
+   A ticked task with no request goes in the group `to start`.
+   An offered task the person left unticked is not proposed, unless the now step's own rules put it in.
+   Then print each page's link, from `f10 -C <its checkout> web --now --link`, under the report.
    A proposal that fails to save does not fail the run, because the report is already printed and delivered.
    Name the failure under the report, with the command to run again.
    A run that asked with the questionnaire changes nothing in Now.
@@ -374,15 +374,14 @@ Say so, with its stderr, and say that the next standup starts where this one did
 
 Overlay: a `--- overlay: standup.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
-=== steps/dashboard.md ===
+=== steps/now.md ===
 
-# Step · dashboard - Now proposed, saved and opened
+# Step · now - Now proposed, saved and opened
 
 Role: a **senior engineer planning merges for a colleague**, who will follow the list in order.
-The page of Now is called **Today**.
 Input: the project, and any steering the user typed.
 Output: Now saved as data, printed, and its page opened.
-Its commands are in the procedure (`f10 workbook step:dashboard`), which the skill prints or names.
+Its commands are in the procedure (`f10 workbook step:now`), which the skill prints or names.
 
 **Now** is the few tasks on the project's table, in order, each in a group, with what must land before it.
 It is one standing list with no date: a task stays until it is finished, put off or sent back.
@@ -442,7 +441,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    Now is for what can land soon: a request that is open, reviewed or close to it, with checks green or a known fix.
    Choose them from the rows and the `candidates`, so the person and you pick from one list.
    A task with no request is left out, unless it is only waiting to be opened and the user's steering asks for it.
-   A `backlog` or `related` candidate is proposed only when the steering asks for it, by name or by what it is about, and then in `start today`.
+   A `backlog` or `related` candidate is proposed only when the steering asks for it, by name or by what it is about, and then in `to start`.
    A task the person put off or sent back is left out of the proposal too.
    Now is meant to be a few tasks. With `many` set, propose no new one unless the steering asks.
    A task whose `yours` names `added` is in Now by the person's choice, such as a tick in the morning's pick. Always name it, with or without a request, so it gets its label and its place.
@@ -456,7 +455,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    Use the groups already there before coining one, and at most three of your own.
    These cover most lists:
    - `read closely`: mergeable, but the change is large or touches something that fails badly, and deserves a real read first.
-   - `start today`: a task the person added that has no request yet, because they picked it to start.
+   - `to start`: a task the person added that has no request yet, because they picked it to start.
 5. **Say what holds a task's place.**
    The list is in the order you would work through it where nothing else decides, because that order breaks a tie.
    - `after` names the tasks that must land before one, and only where one change really depends on another landing.
@@ -489,7 +488,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    It also refuses a task put off or sent back, and one that is finished or closed.
    It prints Now as saved.
    That print is in the binary's order, after the person's changes were applied, so it differs from the proposal.
-9. **Open the page**: `f10 web --today`.
+9. **Open the page**: `f10 web --now`.
    It prints the link and opens it (`docs/web.md`).
 10. **Report** the printed list in a fenced block.
     Then add one line per thing the person should know that the block does not say, such as a time in a note that is close, or a task that looks ready to put off.
@@ -497,12 +496,12 @@ Propose around it: a task the person moved first stays first in your reasoning, 
 
 **Driven** (`modes/driven.md`): nothing is asked, and the proposal is made on the defaults above.
 The page is not opened.
-Run `f10 web --today --link` instead, and put the link in the report.
+Run `f10 web --now --link` instead, and put the link in the report.
 
 **On failure:** when `f10 now inputs` or `f10 now propose` fails, report its stderr verbatim in the core's failure block.
 A refused proposal is fixed and sent once more, because the refusal names the entry.
 A page that does not open is not a failure: the proposal is saved, and the report carries the link.
 
-Overlay: a `--- overlay: dashboard.md ---` section, printed apart from this text, extends this step and wins where the two differ.
+Overlay: a `--- overlay: now.md ---` section, printed apart from this text, extends this step and wins where the two differ.
 
-Overlay: a `--- overlay: dashboard.md ---` section, printed apart from this text, extends this step and wins where the two differ.
+Overlay: a `--- overlay: now.md ---` section, printed apart from this text, extends this step and wins where the two differ.

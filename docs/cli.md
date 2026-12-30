@@ -160,7 +160,7 @@ f10 status [id] [--all] [--json | --plain] | --batches [--all] [--json] | --foll
 f10 standup [--since <time> | --week] [-C <checkout>]... [--group <name>]... [--all] [--json]   # your commits and PRs since your last standup, grouped by project and task
 f10 standup mark --since <time> [--at <time>]      # record a standup as reported: the next one starts where it ended
 f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... [--group <name>]... [--all] [--detail] [--by person] [--json | --html] [--out <path>]   # what changed today (else the last working day); --state: where every task stands; one project or several
-f10 web [-C <checkout>] [--link] [--today]   # open f10 web in the browser at the project's Candidates page, signed in: its tasks, each opening a page with its plan, verdicts, findings, demo and PR; --today (or --day) opens at Today, the project's plan for the date, instead; --link prints the link and opens nothing
+f10 web [-C <checkout>] [--link] [--now]   # open f10 web in the browser at the project's Candidates page, signed in: its tasks, each opening a page with its plan, verdicts, findings, demo and PR; --now opens at Now, the tasks on the project's table, instead; --link prints the link and opens nothing
 f10 now [--json] | inputs --json | propose <file | -> | add <task> | put-off <task> [--reason <text>] | remove <task> [--reason <text>] | finished [<date> | <from>..<to>] [--day <date>] [--zone <name>] [--json] | candidates [<query>] [--hidden] [--json] | hide <task> | unhide <task> | pick <open|wait|answer|cancel>   # Now: the few tasks on the project's table, one standing list with no date; `finished --day` prints a Day saved before it
 f10 bundle [--of <task>]   # the tasks one request delivers, a line each: its id, how far it is by itself, who has to accept it and its title; --of names the bundle by its lead or any member, else it is the bundle of the branch checked out here
 f10 bundle add <task> [--of <task>]   # record a task as shipping with the bundle: run by the agent that brings its work into the branch, or by a person
@@ -2404,16 +2404,16 @@ Inside a session, `/f10:board` runs the command with the same flags and prints i
 ## Web
 
 `f10 web` opens the UI in the browser at the project's Candidates page, signed in as this machine's user.
-`--today` opens Today instead, and `--day` is its older name. `--link` prints the link and opens nothing.
+`--now` opens Now instead. `--link` prints the link and opens nothing.
 It needs no Tailscale and no device token.
 [f10 web](web.md) describes the listener, the link, the session and the pages.
 
 ## Now
 
-**Now** is the few tasks on a project's table, and f10 web's page of it is called **Today**.
+**Now** is the few tasks on a project's table, and f10 web has a page of it.
 It is one standing list with no date, so midnight, a week away or another time zone takes no task off it.
 It holds the tasks in order, each in a group, with what must land before it, and it lists the candidates to add.
-`/f10:dashboard` proposes tasks for it from the board, the requests and the handoffs, and the page lets a person change it.
+`/f10:now` proposes tasks for it from the board, the requests and the handoffs, and the page lets a person change it.
 
 - **How a task joins and leaves.** A task joins when a proposal or a person puts it in. It leaves in one of these ways:
   - It is finished: its request merged, or `f10 finish` closed it with no request.
@@ -2446,6 +2446,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
 - **The groups.** `merge now`, `settle first` and `waiting` are read from the same facts on every read, and a proposal that names one of them is read as having given no group.
   A task's group is the one the person chose. With none, it is `waiting` where the facts say so, and otherwise the proposal's own. With none of those, it is `merge now`, `settle first` or `in progress`.
   A task the board does not hold keeps its group as written.
+  `to start` is a proposal's group for tasks to begin with. Proposals once called it `start today`, and Now reads that name as the new one.
 - **A note that is no longer true.** A proposal can say which holds a note is about (`note_while`). Once none of them holds, the page folds the note away as no longer true and `f10 now` leaves it out. A note with no `note_while`, and one the person wrote, always shows.
 - **Candidates.** The candidates are the pool of tasks that could join Now, and Now is picked from them. They come from five places, and each one says which:
   - `put off`: a task you put off. These come first, the newest at the top.
@@ -2454,7 +2455,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
   - `backlog`: a task in a tracker status the project names as its backlog, when it is yours or nobody's.
   - `waits for`, `subtask of` or `follow-up of` a task: a task in a deeper backlog status that is tied to open work.
 
-  A task in Now, a finished one and a teammate's are left out. A task you sent back is among them again, marked as removed.
+  A task in Now, a finished one and a teammate's are left out. A task you sent back is among them again, marked as sent back.
   After the ones put off they come closest to done first, and among equal steps the higher priority leads. The pool lists 50 by default, with the count of the rest, and Now carries its first eight.
   `candidates` in `project.md` names the statuses, and a project that names none gets its tracker's default ([project-setup.md](project-setup.md#candidates)).
   The tracker's backlog is read with the board and kept with it, so the pool is built from saved data with no call to the host or the tracker.
@@ -2466,7 +2467,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
   It is one key or block on the timeline and one row, which opens to its members ([board.md](board.md#bundles)).
   Each member has its own bar and its own sign-off, and the row's line counts them, such as `11 tasks ship together: 9 accepted, 2 waiting`.
   A bundle is as far as its least advanced member, so with a sign-off missing it is in `waiting` and its move names the task and the person.
-  A sign-off is recorded with a tick, in the bundle's opened row on Today or on the lead's page. The same two places name who has to accept a task. A task is added to the bundle there too.
+  A sign-off is recorded with a tick, in the bundle's opened row on Now or on the lead's page. The same two places name who has to accept a task. A task is added to the bundle there too.
   A proposal names a bundle by its lead. One that names a member, or several, reads the same.
   The lead's own entry stands for the bundle, else the first member's.
   That entry keeps its note and what it lands after.
@@ -2486,7 +2487,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
 - **`f10 now`** prints Now. `--json` prints it as the API's `Now` message.
   Each task is named title first and id second, and the open ones are numbered from 1.
   What finished since the newest proposal is one line with its count.
-- **`f10 now add <task>`** puts a task in Now as the person's own choice, as the page's "Add to today" does. No proposal takes it out.
+- **`f10 now add <task>`** puts a task in Now as the person's own choice, as the page's "Add to Now" does. No proposal takes it out.
 - **`f10 now put-off <task>`** takes a task off, to the top of the candidates. `--reason` says why. How ready it was is kept with it.
 - **`f10 now remove <task>`** sends a task back to the candidates, with an optional `--reason`.
 - **`f10 now finished [<date> | <from>..<to>]`** lists what landed on a date or in a range, by when it landed, and today with neither. `--zone` names the zone the dates are in, this machine's by default.
@@ -2519,7 +2520,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
   A check asks about these requests alone, so `f10 now` with no page open never reads the rest of the board.
   A task proposed before it had a request takes the one the board found since.
   A host that fails leaves Now as it was and names the failure.
-- **The page** (`/day`) has today's date as its title, and one line that counts what needs you, what is with agents and what waits on others.
+- **The page** (`/now`) is titled Now, with no date. One line under the title counts what needs you, what is with agents and what waits on others.
   - **The timeline** is the planned tasks in merge order, numbered. Colour says whose move a task is. Yours is yellow and an agent's is blue. One that waits on others is dashed, and one with no known move is plain. The next task has a ring.
     A click opens the task's page. Hover or focus shows the whole title, the size and the move. The merged tasks are one mark with their count, and a click on it opens them.
     It wraps onto more rows, so it never scrolls sideways and leaves no task out. A task whose request closed without a merge is in the list alone. A phone draws no timeline.
@@ -2530,11 +2531,13 @@ It holds the tasks in order, each in a group, with what must land before it, and
   - **A size** is how big a task is, not how long it takes. A bundle is very large. Any other task is drawn as medium, and says "Size not known".
   - **View** (`V`) chooses Line or Blocks, and lists the tasks by whose move they are or in merge order. The browser remembers both choices, for every project. A project's own page has no View.
   - **The task on your move** is a panel: the first one in order whose move is yours, with its reason, its note and one key. Its tab says "Next: your move" when it is also the task marked next.
-  - **The rest** is listed by whose move it is or in merge order. By move, yours come first, then agents', then others'. The merged tasks are folded under their count. Then comes a line that links to the candidates.
+  - **The rest** is listed by whose move it is or in merge order. By move, yours come first, then agents', then others'. The merged tasks are folded under their count, with since when, such as "3 merged since 14:05". It says "finished" when one of them had no request. Then comes a line that links to the candidates.
   - **A task's key** is the one thing to do next. It merges and finishes, starts the task, sends its agent the next command, or has the agent fix what holds it. While its agent asks something the key is "Answer" and nothing is sent, because a command sent then would be taken as the answer.
   - **Finishing** shows what the finish would do, the request, its head and its checks first, and merges only on "Confirm and merge", as on the task's page. `M` opens it for the panel's task. Where only a person merges, the key opens the request.
   - **Editing** needs the `day` scope. It moves a task earlier or later, changes its group or note, puts it off with a reason, or sends it back to the candidates. The field beside the title adds a task by id or title.
-  A saved Day opens on the same page with its date in the address, and takes no change.
+  - **What stands still** has a line of its own on the task ("Nothing happened since 18 Dec"), and the page says when many tasks are open.
+
+  What was finished has a page by date ([f10 web](web.md#the-pages)), where a saved Day opens as it stood and takes no change.
   The page asks the host on opening, and the daemon reads it while the page is visible.
   It reads Now again when the event stream brings a row that can change it, and when a run of one of its tasks starts, moves on, asks or stops.
   So a merge on the host and a change on another device both show with no click.
@@ -2594,7 +2597,7 @@ The answer fills the report's Next section, and each ticked task goes into Now o
   `/pick` with no id opens the newest open pick and stays on it. Once that one is closed, a newer pick is offered as a link.
   When no standup has read an open pick for twenty seconds, the page says nobody is waiting. An answer given then is kept for the next `/f10:standup`.
   Once a standup has read the answer, the page says the standup has it, however long ago that was.
-  The Today page links an open pick.
+  The Now page links an open pick.
 - **Scopes.** Reading a pick needs `read`. Opening, answering and cancelling one need `day`.
 
 ## Bundle

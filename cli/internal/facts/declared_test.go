@@ -973,7 +973,7 @@ func TestDashboard(t *testing.T) {
 		t.Errorf("theme = %+v, want the worktree's accent over main's bg and logo", d.Theme)
 	}
 
-	if day := d.Pages["day"]; !slices.Equal(day.Blocks, []string{"cards"}) || day.Template != "day.html" {
+	if day := d.Pages["now"]; !slices.Equal(day.Blocks, []string{"cards"}) || day.Template != "day.html" {
 		t.Errorf("day = %+v, want the worktree's blocks and main's template", day)
 	}
 
@@ -981,8 +981,8 @@ func TestDashboard(t *testing.T) {
 		"web.theme.colors.accent": "declared (worktree, frontmatter)",
 		"web.theme.colors.bg":     "declared (main, frontmatter)",
 		"web.theme.logo":          "declared (main, frontmatter)",
-		"web.pages.day.blocks":    "declared (worktree, frontmatter)",
-		"web.pages.day.template":  "declared (main, frontmatter)",
+		"web.pages.now.blocks":    "declared (worktree, frontmatter)",
+		"web.pages.now.template":  "declared (main, frontmatter)",
 	} {
 		if f := factFor(t, layered, key); f.Origin.String() != origin {
 			t.Errorf("%s origin = %s, want %s", key, f.Origin, origin)
@@ -992,7 +992,7 @@ func TestDashboard(t *testing.T) {
 	for name, c := range map[string]struct{ yaml, want string }{
 		"token":     {"theme:\n    colors: {brand: \"#fff\"}", `web.theme.colors: "brand" is not one of`},
 		"font role": {"theme:\n    fonts: {title: a.woff2}", `web.theme.fonts: "title" is not one of`},
-		"page":      {"pages:\n    inbox:\n      blocks: [asks]", `web.pages: "inbox" is not one of home, day`},
+		"page":      {"pages:\n    inbox:\n      blocks: [asks]", `web.pages: "inbox" is not one of home, now`},
 		"block":     {"pages:\n    day:\n      blocks: [timeline, kanban]", `web.pages.day.blocks: "kanban" is not one of`},
 		"twice":     {"pages:\n    day:\n      blocks: [cards, cards]", `"cards" is listed twice`},
 		"template":  {"pages:\n    home:\n      template: home.html", "web.pages.home.template: this page takes no template"},

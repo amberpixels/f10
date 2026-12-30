@@ -125,7 +125,7 @@ describe("the stylebook", () => {
   };
 
   it("keeps the theme and the width from page to page, and drops the sample", () => {
-    navigate(addressOf(view({ page: "screens/today", theme: "both", phone: true, sample: "Empty" })));
+    navigate(addressOf(view({ page: "screens/now", theme: "both", phone: true, sample: "Empty" })));
     expect(link("/design/controls/button")).toBe(true);
     expect(viewOf(route.value)).toEqual(view({ page: "controls/button", theme: "both", phone: true }));
     expect(link("/design/foundations/colour?at=accent")).toBe(true);

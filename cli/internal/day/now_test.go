@@ -407,3 +407,48 @@ func TestWhatEndedSinceTheLastDayIsNotOnTheTable(t *testing.T) {
 		t.Errorf("Now = %s", got)
 	}
 }
+
+// A proposal used to call the tasks to begin with "start today". They read as
+// "to start", and so does a person's own pick of that group. The same words
+// typed where no proposal used them are the person's.
+func TestTheOldGroupToStartIsRenamed(t *testing.T) {
+	t.Parallel()
+
+	grouped := func(task, group string) ledger.Event {
+		return editedNow(task, func(e *f10v1.NowEdited) { e.Change = &f10v1.NowEdited_Group{Group: group} })
+	}
+	old := ledger.MustEvent(ledger.NowProposed, &ledger.NowProposedPayload{
+		Groups: []*f10v1.DayGroup{{Name: "start today", Reason: "picked this morning"}},
+		Tasks:  []*f10v1.DayItem{{Task: "FT-1", Group: "start today"}, {Task: "FT-2", Group: "read closely"}},
+	})
+	inDay := ledger.MustEvent(ledger.DayProposed, &ledger.DayProposedPayload{
+		Day: "2026-12-28", Zone: "UTC", Tasks: []*f10v1.DayItem{{Task: "FT-1", Group: "Start today"}, {Task: "FT-2"}},
+	})
+
+	for name, c := range map[string]struct {
+		events []ledger.Event
+		want   string
+	}{
+		"proposed, and picked":           {[]ledger.Event{old, grouped("FT-2", "start today")}, "to start, to start"},
+		"proposed for a Day":             {[]ledger.Event{inDay, grouped("FT-2", "start today")}, "to start, to start"},
+		"typed, and never in a proposal": {[]ledger.Event{proposedNow(&f10v1.DayItem{Task: "FT-1"}, &f10v1.DayItem{Task: "FT-2"}), grouped("FT-2", "start today")}, ", start today"},
+	} {
+		n := FoldNow(timed(c.events...))
+
+		var groups []string
+		for _, task := range n.Tasks {
+			groups = append(groups, task.Group)
+		}
+
+		if got := strings.Join(groups, ", "); got != c.want {
+			t.Errorf("%s: groups = %q, want %q", name, got, c.want)
+		}
+	}
+
+	if n := FoldNow(
+		timed(old),
+	); len(n.Groups) != 1 ||
+		n.Groups[0] != (Group{Name: "to start", Reason: "picked this morning"}) {
+		t.Errorf("groups = %+v, want the reason kept under the new name", n.Groups)
+	}
+}

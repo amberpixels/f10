@@ -59,12 +59,19 @@ type PageSpec struct {
 	Gone []string
 }
 
-// Pages is every page a project can shape. Only the Day takes a template,
+// nowPage is the page of Now, and oldNowPage its older name, which a project's
+// layout may still use.
+const (
+	nowPage    = "now"
+	oldNowPage = "day"
+)
+
+// Pages is every page a project can shape. Only Now takes a template,
 // because a template's data is a published shape per page.
 var Pages = []PageSpec{
 	{Name: "home", Blocks: []string{"mine", "others"}, Default: []string{"mine", "others"}, Gone: []string{"runs"}},
 	{
-		Name:     "day",
+		Name:     nowPage,
 		Blocks:   []string{"timeline", "cards", "moved", "candidates", "left_out"},
 		Default:  []string{"timeline", "cards", "moved", "candidates"},
 		Template: true,
@@ -72,7 +79,18 @@ var Pages = []PageSpec{
 	},
 }
 
+// pageName is a declared page's name as it is kept.
+func pageName(name string) string {
+	if name == oldNowPage {
+		return nowPage
+	}
+
+	return name
+}
+
 func pageNamed(name string) (PageSpec, bool) {
+	name = pageName(name)
+
 	for _, p := range Pages {
 		if p.Name == name {
 			return p, true
@@ -118,6 +136,12 @@ func (d Decl) Check() []string {
 				fmt.Sprintf("web.theme.fonts: %q is not one of %s", role, strings.Join(FontRoles, ", ")),
 			)
 		}
+	}
+
+	_, now := d.Pages[nowPage]
+	if _, old := d.Pages[oldNowPage]; now && old {
+		bad = append(bad, fmt.Sprintf(
+			"web.pages: %q is the older name of %q, so declare one of them", oldNowPage, nowPage))
 	}
 
 	for _, name := range slices.Sorted(maps.Keys(d.Pages)) {
@@ -178,7 +202,9 @@ func Merge(into *Decl, d Decl, set func(key string)) {
 	lay("dark", &into.Theme.Dark, d.Theme.Dark)
 	lay("fonts", &into.Theme.Fonts, d.Theme.Fonts)
 
-	for name, page := range d.Pages {
+	for declared, page := range d.Pages {
+		name := pageName(declared)
+
 		if into.Pages == nil {
 			into.Pages = map[string]PageDecl{}
 		}

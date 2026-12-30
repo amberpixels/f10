@@ -121,7 +121,7 @@ afterEach(async () => {
 });
 
 describe("the pick's helpers", () => {
-  it("start from the fixed ticks and the ones today's Day holds", () => {
+  it("start from the fixed ticks and the ones Now holds", () => {
     const p = pick({ projects: [create(PickProjectSchema, { ...widgets, tasks: [...widgets.tasks, offered("FT-5", "In the Day", { ticked: true })] })] });
     expect([...initialTicks(p)].sort()).toEqual([tickKey("widgets", "FT-5"), tickKey("widgets", "FT-9")].sort());
   });
@@ -184,12 +184,12 @@ describe("the pick's first step", () => {
     expect(text).not.toMatch(/#\d+/);
   });
 
-  it("gives a task put off to today a tick nobody can clear", () => {
+  it("gives a task that is in Now for certain a tick nobody can clear", () => {
     const root = mount(<StandupPick pick={pick()} onAnswer={async () => {}} />);
     expect(box(root, "Put off on Friday").checked).toBe(true);
     expect(box(root, "Put off on Friday").disabled).toBe(true);
     const fixed = root.querySelector(".f-offer")!;
-    expect(fixed.textContent).toContain("Put off to today, so it is next already.");
+    expect(fixed.textContent).toContain("In Now already.");
     expect(box(root, "Load the board at once").checked).toBe(false);
   });
 
@@ -197,7 +197,7 @@ describe("the pick's first step", () => {
     const planned = create(PickProjectSchema, { ...widgets, tasks: [...widgets.tasks, offered("FT-5", "In the Day", { ticked: true })] });
     const root = mount(<StandupPick pick={pick({ projects: [planned] })} />);
     expect(root.querySelector("input, button")).toBeNull();
-    expect(root.textContent).toContain("In today's plan already. why In the Day is offered");
+    expect(root.textContent).toContain("In Now already. why In the Day is offered");
     expect(button(root, "Write the report")).toBeUndefined();
   });
 });
@@ -307,8 +307,8 @@ describe("a pick that is no longer open", () => {
     expect(root.textContent).toContain("The standup has the answer");
     expect(root.querySelector(".f-notice .f-warn")).toBeNull();
     const day = root.querySelector(".days a")!;
-    expect(day.getAttribute("href")).toBe(`/day?p=${encodeURIComponent("/code/widgets")}`);
-    expect(day.textContent).toBe("Today in widgets");
+    expect(day.getAttribute("href")).toBe(`/now?p=${encodeURIComponent("/code/widgets")}`);
+    expect(day.textContent).toBe("Now in widgets");
   });
 
   it("names a tick the Day did not take", () => {
@@ -423,7 +423,7 @@ describe("the pick's page", () => {
 
     const root = mount(<PickView id="p1" />);
     await settle();
-    expect(root.querySelector("h1")!.textContent).toBe("Start the day");
+    expect(root.querySelector("h1")!.textContent).toBe("Standup");
     expect(root.textContent).toContain("Monday, 28 December");
 
     set(box(root, "Three quick repairs"), true);

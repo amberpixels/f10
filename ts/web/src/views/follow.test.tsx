@@ -13,7 +13,7 @@ import { nowOf } from "../nowOf";
 import { caller, forgetToken } from "../session";
 import { api, boardChanged, follow, FOLLOW_MS, onEvent, setProject, sources, start } from "../store";
 import { SourceNotice, sourceLine } from "./common";
-import { DayView } from "./Day";
+import { NowView } from "./Now";
 import { Home } from "./Home";
 
 const P = "github.com/acme/widgets";
@@ -176,7 +176,7 @@ describe("a change the daemon recorded", () => {
     });
     const getNow = vi.spyOn(api.now, "getNow").mockResolvedValue({ now } as never);
 
-    mount(<DayView project={P} date="" />);
+    mount(<NowView project={P} />);
     await tick();
     await tick();
     expect(getNow.mock.calls.map((c) => c[0])).toEqual([{ project: P, check: true }]);

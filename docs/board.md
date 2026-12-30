@@ -421,7 +421,7 @@ Its search for a task's earlier requests reads titles only.
 GitLab's notes give no ready-for-review or review-requested event, so there a request out of draft is not `started` by that alone and `owes` never names a requested reviewer; its commits are dated by their author date.
 On GitHub a commit counts by its committer date, since GitHub records no push time for a plain push: commits made before the window and pushed inside it do not count, and their request is quiet unless something else happened to it.
 The tracker collector reads open tasks through the driver's `list`, else the host's issues.
-Beside the list it reads the pool: the tracker's open tasks past the first page, which the candidates are drawn from ([cli.md](cli.md#day)).
+Beside the list it reads the pool: the tracker's open tasks past the first page, which the candidates are drawn from ([cli.md](cli.md#now)).
 On the host that is every open issue with its issue status and its parent, read a hundred at a time up to a thousand.
 Through a driver it is the tasks in the backlog statuses, read by its `in-status` verb.
 The pool is kept with the board's saved facts and makes no row, so the board's rows are the list's as before.

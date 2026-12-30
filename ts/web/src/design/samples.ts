@@ -39,12 +39,14 @@ import { CheckSchema, FinishPreviewSchema, GateSchema, HeadChecksSchema, PhaseSt
 import { ListServicesResponseSchema, OutsideServerSchema, ServiceDeclSchema, ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb";
 import { TaskRefSchema, TaskSchema } from "../../../gen/f10/v1/tasks_pb";
 import { dateIn } from "../day";
+import { nowOf } from "../nowOf";
+import { type Listing, listingOf } from "../now/read";
 import type { TaskItem } from "../task/TaskRow";
-import type { Finishing } from "../today/DayFinish";
-import { type Item, itemsOf, type Size } from "../today/order";
+import type { Finishing } from "../now/DayFinish";
+import { type Item, itemsOf, type Size } from "../now/order";
 
 // The one project every page is about: a ferry company's booking site, which
-// nobody has. Times are counted from now, so that a sample's today is today.
+// nobody has. Times are counted from now, so that a sample never grows old.
 
 export const P = "github.com/acme/harbor";
 const MAIN = "/code/harbor";
@@ -191,15 +193,29 @@ export const day = create(DaySchema, {
       note: "Tell support before it ships",
       members,
     }),
-    dayTask("HB-230", "A task nobody has started", { progress: you("idea", "start it"), next: next("f10 start HB-230") }),
+    dayTask("HB-230", "A task nobody has started", { progress: you("idea", "start it"), next: next("f10 start HB-230"), untouched: true, movedAt: min(9 * 24 * 60) }),
     dayTask("HB-219", T.dates, { pr: pr(384, "pending"), progress: progress({ step: "built", mover: "agent", move: "fixing 2 review findings" }), note: "Wait for the migration", noteOutdated: true }),
     dayTask("HB-207", T.mask, { pr: pr(379, "green"), progress: progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }) }),
     dayTask("HB-216", "Mask crew records in the dev database", { state: DayTaskState.CLOSED, pr: pr(382, "", "closed") }),
   ],
   moved: [create(DayMovedSchema, { task: ref("HB-240", "Crew rosters by port"), to: today, reason: "deploys alone" })],
-  candidates: [create(DayCandidateSchema, { task: ref("HB-250", "Rename the port field") })],
+  candidates: [
+    create(DayCandidateSchema, { task: ref("HB-240", "Crew rosters by port"), putOff: true, putOffAt: min(200), reason: "it deploys alone" }),
+    create(DayCandidateSchema, { task: ref("HB-250", "Rename the port field") }),
+  ],
   candidatesMore: 11,
 });
+/** A Now that has every kind of task. */
+export const nowFrom = (d: Partial<Day>) => nowOf(d, { finishedSince: d.tasks?.length ? min(180) : undefined, many: !!d.tasks?.length });
+export const listing = listingOf(nowFrom(day));
+
+/** What landed, for the page of what was finished. */
+export const landed = [
+  { task: ref("HB-190", "Ports load from one table"), pr: pr(351, "", "merged"), landedAt: min(50 * 60) },
+  { task: ref("HB-188", "Which ports still use the old sign?"), landedAt: min(26 * 60) },
+  { task: ref("HB-201", "Boarding passes load in one request"), pr: pr(370, "", "merged"), landedAt: min(120) },
+];
+
 export const emptyDay = create(DaySchema, { date: today, zone: ZONE, editable: true });
 export const pastDay = create(DaySchema, { ...day, date: yesterday, earlier: "", later: today, editable: false, handOrder: false, candidates: [], candidatesMore: 0 });
 
@@ -234,7 +250,7 @@ const CASES: [string, string, number][] = [
   ["Twenty large ones", Array(20).fill("L").join(" "), 0],
 ];
 
-export const timelines: { name: string; day: Day; items: Item[] }[] = CASES.map(([name, words, done]) => {
+export const timelines: { name: string; listing: Listing; items: Item[] }[] = CASES.map(([name, words, done]) => {
   const specs = words.split(" ").map((w) => /^(!?)([A-Z?]+)(?:<(\d+))?$/.exec(w)!);
   const id = (i: number) => `HB-${200 + i}`;
   const d = create(DaySchema, {
@@ -251,7 +267,7 @@ export const timelines: { name: string; day: Day; items: Item[] }[] = CASES.map(
       ),
     ],
   });
-  return { name, day: d, items: itemsOf(d).map((x, i) => (specs[i][2] === "?" ? x : { ...x, size: specs[i][2] as Size, known: true })) };
+  return { name, listing: listingOf(nowOf(d)), items: itemsOf(d).map((x, i) => (specs[i][2] === "?" ? x : { ...x, size: specs[i][2] as Size, known: true })) };
 });
 
 const finishing = (o: Partial<Finishing>): Finishing => ({ task: "HB-214", card: null, preview: null, looking: false, busy: false, error: null, ...o });
