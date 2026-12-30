@@ -395,8 +395,8 @@ func (in *DriveInput) resumeLine() string {
 const DrivesShown = 20
 
 // DriveList prints the records, newest first. finished reports a row's task
-// finished outside its drive, again one that runs since its halt; nil checks
-// nothing.
+// finished outside its drive, again one that runs since its halt. A nil one
+// checks nothing.
 func DriveList(
 	ctx context.Context,
 	w io.Writer,

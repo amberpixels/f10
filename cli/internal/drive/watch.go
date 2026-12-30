@@ -825,8 +825,8 @@ type WatchedTask struct {
 	Past    int
 	PastErr error
 	Run     *state.Run // the newest run reported from its worktree
-	// running is a phase of that run in progress, read for an owned task too,
-	// so a stop told before is dropped whoever sent the task on
+	// running is a phase of that run in progress. It is read for an owned task
+	// too, so a stop told before is dropped whoever sent the task on.
 	running bool
 	// released is a run whose wait on its base is over (runwait.Settled)
 	released bool

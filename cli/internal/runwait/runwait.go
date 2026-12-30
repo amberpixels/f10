@@ -18,9 +18,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
-// Settled is run as it stands now, a copy where its note and next say more: a
-// wait on a finished base is dropped, and a run its halted batch does not
-// finish says so. A task whose lease under root is held stays as read,
+// Settled is run as it stands now, a copy where that differs. A wait on a
+// finished base is dropped, and a run its halted batch does not finish says so
+// in its note and next. A task whose lease under root is held stays as read,
 // because its holder sends ship on and finishes it.
 func Settled(ctx context.Context, main string, root storage.Root, branch string, run *state.Run) *state.Run {
 	if root == "" {

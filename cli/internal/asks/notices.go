@@ -89,10 +89,10 @@ func ClearTaskNotice(dir, root string, batch int, task string) {
 	removeNotices(dir, noticePrefix(root, batch)+noticeHalt+"."+strings.ToUpper(task))
 }
 
-// ClearTaskHalts drops the halts of the work on branch, a bundle's by its
-// members, in every batch of the project at root: it runs again or is
-// finished, so the user has nothing left to act on. Another attempt's halt
-// stays, and so do the other tasks in a halted batch's end.
+// ClearTaskHalts drops the halts of the members' work on branch, in every
+// batch of the project at root. The work runs again or is finished, so nothing
+// is left to act on. Another attempt's halt stays, and so do the other tasks
+// in a halted batch's end.
 func ClearTaskHalts(dir, root, branch string, members ...string) {
 	if dir == "" {
 		return

@@ -93,7 +93,7 @@ type Router struct {
 	// Tell notifies the user of one event; nil sends none
 	Tell func(ctx context.Context, ev asknotify.Event) error
 	// RunsAgain reads whether a halted task of the project at main runs again
-	// since, so its halt is not shown once more; nil knows of none
+	// since, so its halt is not shown once more. A nil one knows of none
 	RunsAgain func(main string) func(row string, since time.Time) bool
 	Now       func() time.Time
 	Log       func(format string, args ...any)

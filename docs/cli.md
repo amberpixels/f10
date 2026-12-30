@@ -675,11 +675,12 @@ A batch is the tasks one `f10 start` started, kept as a record.
   Any other flag is refused, because a resume runs the batch's own tasks, flow and agent profiles.
   So is a second task id.
 - **A halted task that runs outside its batch** is still not finished by it.
-  `f10 status`, `f10 status --batches`, the board and f10 web show such a task as running, say that its batch does not finish it, and name `f10 resume <id>`, which takes it back in.
+  `f10 status`, `f10 status --batches`, the board and f10 web show such a task as running.
+  They also say that its batch does not finish it, and name `f10 resume <id>`, which takes it back in.
   Another attempt at the task (`<id>-b`) keeps its own halt.
 - **A ship that waited on a base finished since** goes on, at the entry it stopped at.
   A run that lost that entry goes on from where its branch stands.
-  Until then `f10 status`, the board and `f10 watch` say that the base is finished and name `f10 resume <id>`, in place of the wait.
+  Until then `f10 status`, the board, f10 web and `f10 watch` say that the base is finished and name `f10 resume <id>`, in place of the wait.
 - **A batch stopped for good** with `f10 stop` is never resumed: its `f10 start` line starts a new one.
 
 The exit codes are a start's (**Batches**, point 7).
@@ -1828,7 +1829,8 @@ A prompt starts a turn, and an idle pane with an empty input box is also how a p
   Your own status read in the main checkout clears the project's `✓` notices: `f10 status`, with or without `--plain` or a task id, and the hook's answer to `/f10:status`.
   `--next`, `--follow`, `--batches` and `--json` never clear, and neither does a read in a task's worktree, because agents and scripts run those.
   A task's halt stays until the task runs again or is finished, so a resume for another task's answer or a daemon handover leaves it showing.
-  A task runs again once its batch takes it up, a finish that waits for checks included, or once any session writes one of its phases as running (`f10 state set <phase> running`), a skill typed in its pane for one.
+  A task runs again once its batch takes it up, even for a finish that waits for checks.
+  It also runs again once any session writes one of its phases as running with `f10 state set <phase> running`, as a skill typed in its pane does.
   A catchup writes no phase, so a catchup alone leaves the halt.
   A batch's end leaves out a halted task that runs again by then.
   Anything left is dropped after a day, at the next session start.

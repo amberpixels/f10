@@ -301,8 +301,8 @@ func TestOutsideBaseOnlyOriginHolds(t *testing.T) {
 	}
 }
 
-// resumedAfterMerge is a drive opened on GH-2, whose ship parked on GH-1, once
-// GH-1 finished: the dependency swapped for landed, and GH-1's branch gone.
+// resumedAfterMerge is a drive opened on GH-2 once GH-1, which its ship parked
+// on, finished. The dependency is swapped for landed and GH-1's branch is gone.
 func resumedAfterMerge(t *testing.T) *driveFixture {
 	t.Helper()
 

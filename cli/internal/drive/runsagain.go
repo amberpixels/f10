@@ -72,5 +72,5 @@ func RunsAgainIn(ctx context.Context, main string) RunsAgain {
 	}
 }
 
-// again asks f about t's halt; a nil f knows of no run.
+// again asks f about row's halt. A nil f knows of no run.
 func (f RunsAgain) again(row string, halted time.Time) bool { return f != nil && f(row, halted) }
