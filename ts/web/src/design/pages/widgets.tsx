@@ -249,7 +249,7 @@ export const widgets: Page[] = [
     code: "Changes",
     file: "views/Board.tsx",
     use: { ChangeListUse },
-    sheets: ["views/changes.css", "views/home.css", "task/row.css"],
+    sheets: ["views/changes.css", "views/home.css", "task/row.css", "records/records.css"],
     samples: [
       { name: "The reader is not known", draw: () => <Changes board={{ ...s.board, readerKnown: false }} project={s.P} /> },
       { name: "Nothing changed", draw: () => <Changes board={s.emptyBoard} project={s.P} /> },
