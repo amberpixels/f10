@@ -79,6 +79,22 @@ func (r *row) next(ed edition.Edition) {
 		return
 	}
 
+	// a run in progress has a note only where its halted batch does not finish
+	// it (runwait.Settled), which is said at every stage it can be at
+	if r.running() && r.Run.Note != "" {
+		switch r.Stage {
+		case StagePlanning, StagePlanned, StageImplementing, StagePROpen, StageInReview:
+			r.Next = text(
+				"at " + cmp.Or(
+					r.Run.Leaf,
+					r.Run.Furthest(),
+				) + ": " + r.Run.Note + "; " + r.Run.Next + " takes it back in",
+			)
+
+			return
+		}
+	}
+
 	switch r.Stage {
 	case StageDone:
 		r.Next = Next{}
@@ -128,12 +144,7 @@ func (r *row) next(ed edition.Edition) {
 	case StageImplementing:
 		switch {
 		case r.running():
-			at := "at " + cmp.Or(r.Run.Leaf, "implement")
-			if r.Run.Note != "" {
-				at += ": " + r.Run.Note + ", " + r.Run.Next + " takes it back in"
-			}
-
-			r.Next = text(at)
+			r.Next = text("at " + cmp.Or(r.Run.Leaf, "implement"))
 		case r.Worktree != nil:
 			r.Next = command(cmdShip)
 		default:
