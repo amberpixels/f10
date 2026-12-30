@@ -61,7 +61,8 @@ export function MovePanel(props: {
   const { card, project, may, calls, run, here, asking, inbox, waits, handoff } = props;
   const p = card.progress;
   const move = p?.move || card.next?.text || "";
-  const question = !asking && (asksYou(p) || !!run?.ask);
+  // the board says so only while the inbox holds the question: the run keeps it after the answer
+  const question = !asking && asksYou(p);
   const { keys, review, openPr, byHand } = keysOf(card, may, { asking: asking || question, here });
 
   const [said, setSaid] = useState("");

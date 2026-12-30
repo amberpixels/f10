@@ -13,7 +13,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
-	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
@@ -82,53 +81,6 @@ func TestProgressIsTheSameOnEverySurface(t *testing.T) {
 				t.Errorf("progress differs:\nboard %v\nnow   %v\ncard  %v", onBoard, onNow, onCard)
 			}
 		})
-	}
-}
-
-// A saved board's run facts are old, so a live run is laid over the row:
-// a running agent takes the move, and a question hands it to the person.
-func TestProgressTakesTheLiveRun(t *testing.T) {
-	t.Parallel()
-
-	wt := t.TempDir()
-	row := lookaround.Row{
-		Key:   "FT-1",
-		Where: lookaround.Where{Worktree: wt},
-		Progress: &lookaround.Progress{
-			Step: lookaround.StepBuilt, Mover: lookaround.MoverPerson, Who: "ann", Move: "review it",
-			Part: 2, Parts: []lookaround.Part{{Number: 10}},
-		},
-	}
-
-	running := &state.Run{
-		Root: wt, Task: "FT-1", Ship: "running", Leaf: "review:local", At: 5,
-		Pipeline: []string{"plan", "judge", "implement", "pr", "review:local", "judge", "cleanup", "pr", "finish"},
-	}
-	elsewhere := &state.Run{Root: t.TempDir(), Task: "FT-1", Ship: "running", Leaf: "implement"}
-
-	p := progressOf(row, []*state.Run{elsewhere, running}, "github.com/acme/widgets", "")
-	if p.GetMover() != lookaround.MoverAgent || p.GetMove() != "at review:local (5 of 9)" || p.GetWho() != "" {
-		t.Errorf("a running agent: %v", p)
-	}
-
-	if p.GetParts()[0].GetUrl() != "https://github.com/acme/widgets/pull/10" {
-		t.Errorf("a part with no address got %q", p.GetParts()[0].GetUrl())
-	}
-
-	asking := *running
-	asking.Ship, asking.Ask = "blocked", "1. Merge now? [yes | no]"
-
-	p = progressOf(row, []*state.Run{&asking}, "", "")
-	if p.GetMover() != lookaround.MoverPerson || p.GetMove() != "answer the question" || p.GetWho() != "ann" {
-		t.Errorf("a run that asks: %v", p)
-	}
-
-	if p := progressOf(row, []*state.Run{elsewhere}, "", ""); p.GetMove() != "review it" {
-		t.Errorf("another checkout's run moved the row: %v", p)
-	}
-
-	if progressOf(lookaround.Row{Key: "FT-2"}, nil, "", "") != nil {
-		t.Error("a row with no progress got one")
 	}
 }
 

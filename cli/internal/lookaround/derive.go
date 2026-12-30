@@ -105,7 +105,9 @@ type row struct {
 	// place is the stage the row's own work reached, under any ask or block
 	// laid over it: the step is read from it. viewer is the board's reader
 	// as the people map names them
-	place       string
+	place string
+	// Asked is what the inbox holds of the task's question, nil for none
+	Asked       *Asked
 	viewer      string
 	viewerLogin string
 }
@@ -296,6 +298,12 @@ func local(f Facts, find func(string) *row, all func() []*row) {
 			if r.Run == nil || run.Updated.After(r.Run.Updated) {
 				r.Run = run
 			}
+		}
+	}
+
+	for id, asked := range l.Asks {
+		for _, r := range append([]*row{find(id)}, ridersOf(all(), id)...) {
+			r.Asked = &asked
 		}
 	}
 
@@ -593,6 +601,23 @@ func (r *row) stopped() bool {
 	return r.live() && (state.Stopped(r.Run.Ship) || state.Stopped(r.Run.Plan) || state.Stopped(r.Run.Capture))
 }
 
+// asks reports a question the inbox holds open for the task. The run's own
+// copy says less: it stays after the answer, and after the run is gone.
+func (r *row) asks() bool { return r.Asked != nil && r.Asked.Open }
+
+// answered reports the task's question answered and its agent not on yet:
+// the run still stands at that question, or finish still waits for the word.
+func (r *row) answered() bool {
+	switch {
+	case r.Asked == nil || r.Asked.Open:
+		return false
+	case r.Asked.Finish:
+		return r.Asked.Waiting
+	}
+
+	return r.live() && r.Run.Ask != "" && (r.Run.AskAt.Equal(r.Asked.At) || r.Run.Ask == r.Asked.Text)
+}
+
 func (r *row) tracked() bool { return r.Task != nil && !closed(r.Task.Status) }
 
 func (r *row) open() bool { return r.PR != nil && r.PR.Status == forge.Open }
@@ -660,10 +685,14 @@ func (r *row) stage(withLocal bool, since time.Time) {
 	case place == StageDone || place == StageMergedUnfinished:
 		set(place, from)
 
-	case r.live() && r.Run.Ask != "":
+	case r.asks():
 		set(StageAsksWaiting, FromLocal)
 	case blockAsks(r):
 		set(StageAsksWaiting, FromTrace)
+
+	// the stop was for the question, which is answered
+	case r.answered() && place != "":
+		set(place, from)
 
 	case r.stopped():
 		set(StageBlocked, FromLocal)

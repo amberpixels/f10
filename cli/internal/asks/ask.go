@@ -62,6 +62,7 @@ const (
 	ByDrive     = "drive"     // f10 start --answer
 	ByCancelled = "cancelled" // its drive was cancelled
 	ByAPI       = "api"       // a client of the control-plane API
+	ByGone      = "gone"      // nobody: its agent went on without an answer, or is gone
 )
 
 // A Question is one numbered question of an ask; Options[0] is the default.

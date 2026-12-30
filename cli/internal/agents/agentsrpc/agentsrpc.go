@@ -254,6 +254,8 @@ func (s inboxService) ListAsks(
 ) (*connect.Response[agentsv1.ListAsksResponse], error) {
 	dir, project := s.o.InboxDir(ctx), req.Msg.GetProject()
 
+	agents.SettleAsks(ctx, dir, project)
+
 	open, err := asks.OpenIn(dir, project)
 	if err != nil {
 		return nil, err
@@ -267,7 +269,7 @@ func (s inboxService) ListAsks(
 	}
 
 	if since := req.Msg.GetAnsweredSince(); since != nil {
-		answered, err := asks.AnsweredIn(dir, project, since.AsTime())
+		answered, err := asks.History(dir, project, since.AsTime())
 		if err != nil {
 			return nil, err
 		}

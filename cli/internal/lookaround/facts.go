@@ -155,6 +155,25 @@ type Local struct {
 	// bundle.Key
 	SignOffs   map[string]bundle.SignOff
 	Workspaces map[string]Workspace // worktree path to the Herdr workspace on it
+	// Asks is what the inbox holds of each task's question, by the task's id
+	// in upper case. It alone says whether a task asks: a run keeps its
+	// question until its turn reports, after the answer
+	Asks map[string]Asked `json:",omitempty"`
+	// Root is the storage root these were read from
+	Root string `json:",omitempty"`
+}
+
+// Asked is a task's question as the inbox holds it: open, or answered last.
+type Asked struct {
+	Open bool
+	At   time.Time // when it was asked
+	Text string
+	// Finish marks finish's own question, which no run holds
+	Finish bool
+	// Waiting is an answer its agent has not got yet, and Stopped says that
+	// the batch that would send it does not run
+	Waiting bool
+	Stopped bool
 }
 
 // A Tip is a local branch's last commit, what a checkout with no host

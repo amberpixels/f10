@@ -241,26 +241,47 @@ export function nextTask(proj: string, id: string): string {
   return i >= 0 ? (o.ids[i + 1] ?? "") : "";
 }
 
-export async function refreshRuns() {
+/** runsKey is what the runs of this tab's project are at, which is what a row's move is read from. */
+const runsKey = (list: RunStatus[]) =>
+  list
+    .flatMap(({ run: r }) => (r && ours(r.root) ? [[r.root, r.task, r.capture, r.plan, r.ship, r.leaf, r.at, r.ask].join(" ")] : []))
+    .sort()
+    .join("\n");
+
+const asksKey = (list: Ask[]) =>
+  (ourAsks(list) ?? [])
+    .map((a) => `${a.id} ${a.askedAt?.seconds}`)
+    .sort()
+    .join("\n");
+
+/**
+ * refreshRuns reads the runs. A run that went on or ended moves its task on
+ * the saved board, whether or not an event told of it. quiet keeps the list
+ * that is shown when nothing moved, since the pages read again with it.
+ */
+export async function refreshRuns(quiet = false) {
   if (!can(caller.value, P.status)) return;
   try {
     const list = (await api.runs.getRunStatus({ all: true })).runs;
     for (const s of list) {
       if (s.shipment?.task) rememberTitles(s.run?.root ?? "", [{ id: s.shipment.task, title: s.shipment.title }]);
     }
-    runs.value = list;
+    const moved = runs.value !== null && runsKey(runs.value) !== runsKey(list);
+    if (moved) later("board");
+    if (moved || !quiet || runs.value === null) runs.value = list;
     runsError.value = "";
   } catch (e) {
     runsError.value = message(e);
   }
 }
 
-/** refreshAsks reads the asks, and answers whether it could. */
+/** refreshAsks reads the asks, and answers whether it could. One that opened or closed moves its task on the saved board. */
 export async function refreshAsks(): Promise<boolean> {
   if (!can(caller.value, P.listAsks)) return false;
   try {
     const since = timestampFromDate(startOfToday());
     const res = await api.asks.listAsks({ answeredSince: since });
+    if (openAsks.value !== null && asksKey(openAsks.value) !== asksKey(res.open)) later("board");
     openAsks.value = res.open;
     answeredAsks.value = res.answered;
     asksError.value = "";
@@ -304,7 +325,9 @@ export const dayChanged = signal(0);
 /**
  * boardChanged counts the rows that move what the saved board says: a
  * request or a tracker status the daemon read as changed, a watcher's
- * report, and a sign-off somebody recorded. A page showing board rows reads the saved board again on it.
+ * report, a sign-off somebody recorded, and a plan, a verdict or a review
+ * written. A run and an ask count too, where the lists read them as moved.
+ * A page showing board rows reads the saved board again on it.
  */
 export const boardChanged = signal(0);
 
@@ -312,7 +335,16 @@ export const boardChanged = signal(0);
 export const explainsChanged = signal(0);
 
 /** The kinds that count for boardChanged. */
-const BOARD_KINDS = new Set(["request_changed", "task_status_changed", "watch_reported", "task_signoff"]);
+const BOARD_KINDS = new Set([
+  "request_changed",
+  "task_status_changed",
+  "watch_reported",
+  "task_signoff",
+  "plan_saved",
+  "judge_verdict",
+  "review_round_opened",
+  "finding_verdict",
+]);
 
 /** How fresh the daemon's reads of the tab's project are, host then tracker. */
 export const sources = signal<FollowedSource[]>([]);
@@ -433,7 +465,13 @@ export function start(): () => void {
   });
   // the Servers tab and the Day's chips read the project's services once it is known
   const unserve = project.subscribe(() => void refreshServers());
-  const beat = setInterval(() => void follow(), FOLLOW_MS);
+  const beat = setInterval(() => {
+    void follow();
+    // a run that timed out or an ask that was dropped may write no event
+    if (document.visibilityState !== "visible") return;
+    void refreshAsks();
+    void refreshRuns(true);
+  }, FOLLOW_MS);
   return () => {
     ctl.abort();
     unfollow();

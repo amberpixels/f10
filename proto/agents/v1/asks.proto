@@ -30,6 +30,8 @@ enum AnswerSource {
   ANSWER_SOURCE_CANCELLED = 5;
   // a client of this API
   ANSWER_SOURCE_API = 6;
+  // nobody: the agent went on without an answer, or is gone
+  ANSWER_SOURCE_GONE = 7;
 }
 
 // A Question is one numbered question of an ask.
@@ -38,6 +40,9 @@ message Question {
   string text = 2;
   // options lists the choices, the default first; empty for free text.
   repeated string options = 3;
+  // answer is what was given to this question. It is empty while the ask is
+  // open, and for a reply in the person's own words, which Ask.answer holds.
+  string answer = 4;
 }
 
 // An Ask is one set of questions an agent stopped on.

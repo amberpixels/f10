@@ -74,7 +74,7 @@ Rows are listed in this order:
 
 | stage | meaning |
 |---|---|
-| `asks-waiting` | a question waits on a person: a driven ask, or `asks` above zero in the state block |
+| `asks-waiting` | a question waits on a person: an ask the inbox holds open, or `asks` above zero in the state block |
 | `blocked` | a run stopped (failed or blocked), a judge said rethink or stop, or the base task is not done |
 | `ready` | an open request with nothing left: reviewed with no finding open, checks not red, mergeable; or a parent whose subtasks all finished |
 | `in-review` | reviewed or being reviewed, something still open |
@@ -111,7 +111,9 @@ The stage is the ask or the stop, and the place is what [Progress](#progress) re
    - one that **declared a part** ([Parts](#parts), below) of a task the tracker still lists, once its worktree is gone or the ledger holds it finished. The task goes on, so the row is usually `next`.
    - one **merged into a branch that has not landed** ([Bundles](#bundles), below). Its work ships with that branch's request, so the row is `in-review` (`guessed`) until that request merges, whatever the window.
    A done row whose local branch or host head branch is still there carries `where.branch_left`, drawn as a faint `branch left` on the row: a note, not a stage, and no next action.
-2. **Asks**: a live run holding an ask (`local`); the state block's `asks` above zero (`trace`).
+2. **Asks**: the inbox holds an open ask of the task (`local`); the state block's `asks` above zero (`trace`).
+   A run's own copy of its question decides nothing, because the run keeps it until its turn reports, after the answer.
+   A run that stopped on a question answered since is not stopped: the row keeps the place its work reached.
 3. **Stopped**: a live run failed or blocked (`local`); the latest verdict file says rethink or stop, no run is live, and the task is still open or has a request (`local`).
 4. **Ready**: an open request, not a draft, mergeable, checks not red, and the state block says a review round ran with nothing open (`trace`), or, with no block, the host's review decision is approved (`guessed`).
    A request that reads so is `in-review` (`local`) while somebody still has to accept a task it delivers.
@@ -195,7 +197,10 @@ That happens in four cases:
 |---|---|---|
 | a batch holds its finish | `agent` | `its batch finishes it`, or the batch's own word |
 | `merged-unfinished` | `person` | `clean up the worktree` |
-| `asks-waiting` | `person` | `answer the question` |
+| `asks-waiting`, an ask in the inbox | `person` | `answer the question` |
+| `asks-waiting`, from the state block | `person` | `answer the review's <n> questions` |
+| its question is answered and its agent not on yet | `agent` | `takes your answer` |
+| the same, with its batch stopped | `person` | `resume its batch: it stopped before it took your answer` |
 | `blocked` by its base | `blocked` | `waiting on <base>` |
 | `blocked` by a stopped run | `person` | the run's phase, status, step and note |
 | `blocked` by a verdict | `person` after rethink, `blocked` after stop | `plan it again: judged rethink`; `judged stop` |
@@ -236,9 +241,7 @@ They are in the order a move names them, and a reviewed part's move is the first
 Now orders its tasks by these ([cli.md](cli.md#now)): a part that waits for another person or a date is waiting, and one an agent can settle is not.
 The field is an optional addition, so the board's version does not move for it.
 
-A board answered from the saved snapshot holds run facts as old as its last full read.
-So the API lays each task's live run over the row's progress before it answers the board, Now or the task card.
-A run that asks is the person's move, and a running one is the agent's.
+A saved board is derived with this machine's facts as they are now ([Sources](#sources), below), so its moves are as fresh as the runs, the questions and the verdicts here.
 
 ### Parts
 
@@ -316,7 +319,7 @@ Sign-offs are this machine's ([ledger.md](ledger.md)), so a board read on anothe
 |---|---|
 | `done` | none |
 | `merged-unfinished`, `ready` | `f10 finish <id>` |
-| `asks-waiting` | `/f10:status <id>` for a local ask; `waiting on an answer` for a traced one |
+| `asks-waiting` | `/f10:status <id>` for a local ask; `answer the review's <n> questions` for a traced one; once it is answered, the move's own words |
 | `blocked` | `waiting on <base>`; the run's phase, status, step and note; `/f10:plan <id>` after rethink; `judged stop` |
 | `in-review` | `/f10:resolve <id> ci` with a remote review unhandled; `/f10:resolve <id>` with findings open; `changes requested`; `at <step>` for a live run; else `waiting on review` |
 | `pr-open` | `/f10:review <id>` |
@@ -413,6 +416,9 @@ A source that fails in a later read keeps the data it last read.
 Its entry stays `ok: false` with the error, and gains `stale: true` and `read_at`.
 With nothing saved for it, it contributes nothing.
 So a reader looks at `stale` before acting on a row's next move.
+This machine's own facts are read again each time a saved state board is derived: the open questions, the live runs, the plans, the verdicts, the review rounds, the sign-offs and the bundles.
+A worktree a run stands in is added when the snapshot does not know it.
+What only a full read knows waits for one: a request's state block, an open remote review, and commits made after a review round that did not change.
 A named window, `--remote` and a repository with no checkout are read as before and save nothing.
 Two reads of one project asked for at the same time share one read, so `generated_at` may be a few seconds before the call.
 In the feed, on GitHub, it reads the requests updated since the window's start with their newest 100 timeline events since then in one paged query, the count of open requests nobody touched, and, for the tasks a request was opened, merged or closed for there, their other requests by title and head branch, a query for every five tasks, six at a time; nothing per request.

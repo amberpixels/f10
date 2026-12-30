@@ -31,7 +31,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/shell"
-	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
@@ -85,11 +84,6 @@ type daySources struct {
 	now   time.Time
 	zone  string
 	saved func() (lookaround.Board, bool)
-	// live is the machine's live runs, laid over each row's progress. A nil
-	// one lays none. checkout is the main checkout, which matches a run
-	// with no worktree
-	live     func() []*state.Run
-	checkout string
 	// own is the saved board's rows that are the reader's, by key in upper
 	// case, and whether the reader is known. Nil is a reader not known
 	own func() (map[string]bool, bool)
@@ -323,13 +317,11 @@ func (s *dayService) sourcesOf(ctx context.Context, place ledger.Place, main str
 				Project: place.Project, Kinds: follow.Kinds, Since: time.Now().Add(-follow.Known),
 			})
 		},
-		place:    place,
-		now:      time.Now(),
-		zone:     day.LocalZone(),
-		live:     func() []*state.Run { return liveRuns(ctx) },
-		checkout: main,
-		ed:       edition.From(ctx),
-		saved:    saved,
+		place: place,
+		now:   time.Now(),
+		zone:  day.LocalZone(),
+		ed:    edition.From(ctx),
+		saved: saved,
 		own: func() (map[string]bool, bool) {
 			b, _ := saved()
 			mine, known := board.Owned(ctx, b)
@@ -735,7 +727,6 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 	}
 
 	ref := src.namer(rows, ids)
-	runs := src.liveRuns()
 	states := s.poll().StatusOf(src.key).States
 
 	out := &f10v1.Day{
@@ -751,7 +742,7 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 
 	for _, t := range d.Tasks {
 		row, held := rows[strings.ToUpper(t.ID)]
-		task := dayTask(src, t, row, states, ref, runs)
+		task := dayTask(src, t, row, states, ref)
 
 		if held {
 			_, task.TakenOver = whose(row)
@@ -777,7 +768,6 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 //nolint:lostfield // the request is the board's own ref where the board holds it, converted by prRefOf
 func dayTask(
 	src daySources, t day.Task, row lookaround.Row, states map[int]forge.PullState, ref func(string) *f10v1.TaskRef,
-	runs []*state.Run,
 ) *f10v1.DayTask {
 	out := &f10v1.DayTask{
 		Task: ref(t.ID), Label: t.Label, Group: t.Group, Note: t.Note, Window: t.Window, Yours: t.Yours,
@@ -799,7 +789,7 @@ func dayTask(
 		out.Carried = &f10v1.DayCarried{From: c.From, Reason: c.Reason, Stage: c.Stage, Next: c.Next}
 	}
 
-	out.Progress = progressOf(row, runs, src.place.Project, src.checkout)
+	out.Progress = progressOf(row, src.place.Project)
 	out.Members = bundleOf(row, src.place.Project, func(m lookaround.Member) *f10v1.TaskRef { return ref(m.Key) }).
 		GetMembers()
 
@@ -869,17 +859,9 @@ func prNumber(n int) int32 {
 	return int32(n) //nolint:gosec // a request number
 }
 
-// progress is the row's progress with the machine's live runs over it.
+// progress is the row's progress as the messages carry it.
 func (src daySources) progress(row lookaround.Row) *f10v1.Progress {
-	return progressOf(row, src.liveRuns(), src.place.Project, src.checkout)
-}
-
-func (src daySources) liveRuns() []*state.Run {
-	if src.live == nil {
-		return nil
-	}
-
-	return src.live()
+	return progressOf(row, src.place.Project)
 }
 
 // laterPart reports a task the Day recorded as merged whose board row has
@@ -926,7 +908,7 @@ func stepText(p *f10v1.Progress) string {
 // tasks and every other row, by the fold's key. A change's size is the
 // host's last word where the poller has one.
 func (src daySources) factsOf(
-	tasks []day.Task, rows map[string]lookaround.Row, states map[int]forge.PullState, runs []*state.Run,
+	tasks []day.Task, rows map[string]lookaround.Row, states map[int]forge.PullState,
 ) map[string]day.Fact {
 	out := map[string]day.Fact{}
 
@@ -941,7 +923,7 @@ func (src daySources) factsOf(
 	}
 
 	for k, row := range rows {
-		p := progressOf(row, runs, src.place.Project, src.checkout)
+		p := progressOf(row, src.place.Project)
 		if p == nil {
 			continue
 		}

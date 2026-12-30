@@ -8,7 +8,9 @@ import { type DayTask, DayTaskState } from "../../../gen/f10/v1/day_pb";
 import { type Run, type RunStatus, StartMode, type Subtask } from "../../../gen/f10/v1/runs_pb";
 import type { Task as TrackerTask } from "../../../gen/f10/v1/tasks_pb";
 import { useAction } from "../action";
+import { AnsweredRows } from "../agents/AnsweredRows";
 import { AskCards } from "../agents/AskCards";
+import { askKey } from "../agents/drafts";
 import { Flow } from "../agents/Flow";
 import { flowOf } from "../agents/words";
 import { message, P } from "../api";
@@ -280,6 +282,8 @@ function TaskPage({ root, task }: { root: string; task: string }) {
 
   // the run list moves with live events; the task's own read follows it
   const tick = runs.value;
+  // a question that closed with no run moving is no longer the task's move
+  const asked = (openAsks.value ?? []).filter(asksOf(task)).map(askKey).join("\n");
 
   useEffect(() => {
     if (!can(c, P.card)) return;
@@ -304,7 +308,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
     return () => {
       gone = true;
     };
-  }, [tick, acted]);
+  }, [tick, acted, asked]);
 
   const read = useRun(root, task, acted);
   const card = got?.card ?? null;
@@ -368,7 +372,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
   };
 
   const asking = listAsks && !!openAsks.value?.some(asksOf(task));
-  const question = asking || !!run?.ask || asksYou(card?.progress);
+  const question = asking || asksYou(card?.progress);
   const file = (a: Artifact) => fileHref(root, task, a);
   const send = async (text: string) => {
     const r = await api.runs.forward({ project: root, task, text });
@@ -475,6 +479,11 @@ function TaskPage({ root, task }: { root: string; task: string }) {
                   </li>
                 ))}
               </ul>
+            </Part>
+          )}
+          {!!card?.questions.length && (
+            <Part title="Questions">
+              <AnsweredRows asks={card.questions} />
             </Part>
           )}
           {tracker && got && <TaskText read={tracker} open={!card?.plan} again={changed} />}

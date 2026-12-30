@@ -6,7 +6,7 @@ import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v
 import { AnswerSource, AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { GateSchema, PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
 import { type AgentRow, agentRows, groupsOf } from "./rows";
-import { answeredWhere, choice, countLine, flowOf, nowOf, said, titleOf } from "./words";
+import { answeredWhere, choice, chosen, countLine, firstQuestion, flowOf, nowOf, said, titleOf } from "./words";
 
 type RunInit = Partial<{
   task: string; root: string; at: number; plan: PhaseStatus; ship: PhaseStatus; capture: PhaseStatus;
@@ -246,5 +246,22 @@ describe("an ask in words", () => {
     expect(choice("merge now - the app reads an empty volume - for a while")).toEqual({ label: "merge now", hint: "the app reads an empty volume - for a while" });
     expect(choice("re-plan")).toEqual({ label: "re-plan", hint: "" });
     expect(choice(" - odd")).toEqual({ label: " - odd", hint: "" });
+  });
+});
+
+describe("an answered question", () => {
+  it("knows the choice that was taken, and that own words are none", () => {
+    const q = (answer: string) => create(QuestionSchema, { n: 1, options: ["merge now - it deploys", "wait"], answer });
+    expect(chosen(q("Wait"))).toBe("wait");
+    expect(chosen(q("merge now - it deploys"))).toBe("merge now - it deploys");
+    expect(chosen(q("later"))).toBe("");
+    expect(chosen(q(""))).toBe("");
+  });
+
+  it("is one line that counts the questions after the first", () => {
+    const qs = ["Merge?", "Which port?", "Why?"].map((text, i) => create(QuestionSchema, { n: i + 1, text }));
+    expect(firstQuestion(create(AskSchema, { questions: qs.slice(0, 1) }))).toBe("Merge?");
+    expect(firstQuestion(create(AskSchema, { questions: qs }))).toBe("Merge? and 2 more");
+    expect(firstQuestion(create(AskSchema, { text: "Odd" }))).toBe("Odd");
   });
 });

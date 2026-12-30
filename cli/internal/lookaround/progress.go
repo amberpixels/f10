@@ -196,24 +196,6 @@ func AgentMove(run *state.Run) string {
 	return out
 }
 
-// WithRun lays a live run over a progress read from a saved board, whose
-// run facts are as old as its last full read. A question the run asks is
-// the person's move, and a running one is the agent's.
-func (p Progress) WithRun(run *state.Run) Progress {
-	if run == nil || p.Step == StepDone {
-		return p
-	}
-
-	switch {
-	case run.Ask != "":
-		p.Mover, p.Move, p.Viewer = MoverPerson, moveAnswer, false
-	case run.Ship == "running" || run.Plan == "running" || run.Capture == "running":
-		p.Mover, p.Who, p.Viewer, p.Move = MoverAgent, "", false, AgentMove(run)
-	}
-
-	return p
-}
-
 // viewerName is the board's reader as the people map names them, else
 // their host login.
 func viewerName(f Facts) string {

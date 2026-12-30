@@ -39,6 +39,8 @@ const (
 	AnswerSource_ANSWER_SOURCE_CANCELLED AnswerSource = 5
 	// a client of this API
 	AnswerSource_ANSWER_SOURCE_API AnswerSource = 6
+	// nobody: the agent went on without an answer, or is gone
+	AnswerSource_ANSWER_SOURCE_GONE AnswerSource = 7
 )
 
 // Enum value maps for AnswerSource.
@@ -51,6 +53,7 @@ var (
 		4: "ANSWER_SOURCE_DRIVE",
 		5: "ANSWER_SOURCE_CANCELLED",
 		6: "ANSWER_SOURCE_API",
+		7: "ANSWER_SOURCE_GONE",
 	}
 	AnswerSource_value = map[string]int32{
 		"ANSWER_SOURCE_UNSPECIFIED": 0,
@@ -60,6 +63,7 @@ var (
 		"ANSWER_SOURCE_DRIVE":       4,
 		"ANSWER_SOURCE_CANCELLED":   5,
 		"ANSWER_SOURCE_API":         6,
+		"ANSWER_SOURCE_GONE":        7,
 	}
 )
 
@@ -96,7 +100,10 @@ type Question struct {
 	N     int32                  `protobuf:"varint,1,opt,name=n,proto3" json:"n,omitempty"`
 	Text  string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	// options lists the choices, the default first; empty for free text.
-	Options       []string `protobuf:"bytes,3,rep,name=options,proto3" json:"options,omitempty"`
+	Options []string `protobuf:"bytes,3,rep,name=options,proto3" json:"options,omitempty"`
+	// answer is what was given to this question. It is empty while the ask is
+	// open, and for a reply in the person's own words, which Ask.answer holds.
+	Answer        string `protobuf:"bytes,4,opt,name=answer,proto3" json:"answer,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -150,6 +157,13 @@ func (x *Question) GetOptions() []string {
 		return x.Options
 	}
 	return nil
+}
+
+func (x *Question) GetAnswer() string {
+	if x != nil {
+		return x.Answer
+	}
+	return ""
 }
 
 // An Ask is one set of questions an agent stopped on.
@@ -797,11 +811,12 @@ var File_agents_v1_asks_proto protoreflect.FileDescriptor
 
 const file_agents_v1_asks_proto_rawDesc = "" +
 	"\n" +
-	"\x14agents/v1/asks.proto\x12\tagents.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"F\n" +
+	"\x14agents/v1/asks.proto\x12\tagents.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"^\n" +
 	"\bQuestion\x12\f\n" +
 	"\x01n\x18\x01 \x01(\x05R\x01n\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
-	"\aoptions\x18\x03 \x03(\tR\aoptions\"\x89\x04\n" +
+	"\aoptions\x18\x03 \x03(\tR\aoptions\x12\x16\n" +
+	"\x06answer\x18\x04 \x01(\tR\x06answer\"\x89\x04\n" +
 	"\x03Ask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05agent\x18\x02 \x01(\tR\x05agent\x12!\n" +
@@ -857,7 +872,7 @@ const file_agents_v1_asks_proto_rawDesc = "" +
 	"\x06labels\x18\x05 \x03(\v2\".agents.v1.AskAnswered.LabelsEntryR\x06labels\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xc3\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*\xdb\x01\n" +
 	"\fAnswerSource\x12\x1d\n" +
 	"\x19ANSWER_SOURCE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12ANSWER_SOURCE_PANE\x10\x01\x12\x16\n" +
@@ -865,7 +880,8 @@ const file_agents_v1_asks_proto_rawDesc = "" +
 	"\x13ANSWER_SOURCE_SKILL\x10\x03\x12\x17\n" +
 	"\x13ANSWER_SOURCE_DRIVE\x10\x04\x12\x1b\n" +
 	"\x17ANSWER_SOURCE_CANCELLED\x10\x05\x12\x15\n" +
-	"\x11ANSWER_SOURCE_API\x10\x062\x9b\x01\n" +
+	"\x11ANSWER_SOURCE_API\x10\x06\x12\x16\n" +
+	"\x12ANSWER_SOURCE_GONE\x10\a2\x9b\x01\n" +
 	"\fInboxService\x12C\n" +
 	"\bListAsks\x12\x1a.agents.v1.ListAsksRequest\x1a\x1b.agents.v1.ListAsksResponse\x12F\n" +
 	"\tAnswerAsk\x12\x1b.agents.v1.AnswerAskRequest\x1a\x1c.agents.v1.AnswerAskResponseB\x96\x01\n" +

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -17,6 +18,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/boardsnap"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/bundle"
@@ -26,6 +28,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -33,6 +36,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
@@ -266,6 +270,7 @@ func poolFor(
 // change, because a recorded merge is later than the file.
 func overlaid(ctx context.Context, project string, snap boardsnap.Snapshot) (lookaround.Facts, time.Time) {
 	f := snap.Facts
+	liveLocal(ctx, snap, &f)
 	liveBundles(ctx, project, &f)
 	hostAt, trackerAt := snap.ReadAt[lookaround.SourceHost], snap.ReadAt[lookaround.SourceTracker]
 
@@ -299,6 +304,38 @@ func overlaid(ctx context.Context, project string, snap boardsnap.Snapshot) (loo
 	}
 
 	return f, snap.At
+}
+
+// liveLocal lays what this machine holds now over the snapshot's local facts:
+// the open questions, the runs, the plans, the verdicts and the review
+// rounds. A question answered or a run ended since the full read would
+// otherwise stay a row's move until the next one. A question no answer can
+// reach any more is closed first, so the inbox drops it with the board.
+func liveLocal(ctx context.Context, snap boardsnap.Snapshot, f *lookaround.Facts) {
+	main := f.Project.Checkout
+	if f.Local == nil || main == "" {
+		return
+	}
+
+	root := f.Local.Root
+	// a snapshot from before the root was kept, or a storage that moved
+	if _, err := os.Stat(root); root == "" || err != nil {
+		root = layout.Locate(ctx, main).StorageRoot.Path()
+	}
+
+	if root == "" {
+		return
+	}
+
+	agents.SettleAsks(ctx, asks.Dir(ctx), root)
+
+	f.Local = lookaround.RefreshLocal(ctx, lookaround.LocalInputs{
+		Main:       main,
+		StateDir:   state.Dir(ctx),
+		InboxDir:   asks.Dir(ctx),
+		TTL:        state.TTL(),
+		SharedRoot: storage.Root(root),
+	}, f.Prefix, *f.Local, snap.ReadAt[lookaround.SourceLocal], time.Now())
 }
 
 // liveBundles lays the sign-offs and each branch's bundle over the
@@ -621,6 +658,7 @@ func inputs(
 		in.Local = &lookaround.LocalInputs{
 			Main:       main,
 			StateDir:   state.Dir(ctx),
+			InboxDir:   asks.Dir(ctx),
 			TTL:        state.TTL(),
 			LedgerPath: ledger.Path(ctx),
 			ProjectID:  place.Project,

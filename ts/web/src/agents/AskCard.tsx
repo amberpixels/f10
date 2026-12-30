@@ -35,8 +35,8 @@ export function AskTask({ ask, children }: { ask: Ask; children?: preact.Compone
   );
 }
 
-/** options is a question's choices with the hint the agent wrote into each. The whole text is what is sent. */
-function options(all: string[]) {
+/** optionsOf is a question's choices with the hint the agent wrote into each. The whole text is what is sent. */
+export function optionsOf(all: string[]) {
   return all.map((value, i) => {
     const { label, hint } = choice(value);
     const start = i === 0 && all.length > 1 ? "Default" : "";
@@ -80,7 +80,7 @@ export function AskCard({ ask }: { ask: Ask }) {
             <OptionGroup
               key={q.n}
               legend={text}
-              options={options(q.options)}
+              options={optionsOf(q.options)}
               value={values[q.n]}
               disabled={off}
               onChange={(v) => setAnswer(ask, q.n, v)}

@@ -57,13 +57,3 @@
   color: var(--text);
   font: var(--text-title-section);
 }
-
-.f-answered .where {
-  color: var(--muted);
-  font: var(--text-small);
-}
-
-/* a long answer keeps the lines it was written in */
-.f-answered .said {
-  white-space: pre-line;
-}

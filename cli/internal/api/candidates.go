@@ -20,7 +20,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/scope"
-	"github.com/amberpixels/f10/cli/internal/state"
 )
 
 // poolView is the pool of Now's candidates beside what its candidates are drawn as.
@@ -259,14 +258,14 @@ func (v poolView) ref(id string, other func(string) *f10v1.TaskRef) *f10v1.TaskR
 
 // message is one candidate as the API gives it.
 func (src daySources) message(
-	v poolView, c candidates.Candidate, other func(string) *f10v1.TaskRef, runs []*state.Run,
+	v poolView, c candidates.Candidate, other func(string) *f10v1.TaskRef,
 ) *f10v1.DayCandidate {
 	row := v.rows[strings.ToUpper(c.ID)]
 	out := &f10v1.DayCandidate{
 		Task: v.ref(c.ID, other), Removed: c.Removed, Reason: c.Reason, Hidden: c.Hidden,
 		Priority: c.Priority, Status: c.Status,
 		Why:      &f10v1.CandidateWhy{Rule: c.Rule, Text: c.Why},
-		Progress: progressOf(row, runs, src.place.Project, src.checkout),
+		Progress: progressOf(row, src.place.Project),
 		PutOff:   c.PutOff,
 	}
 
@@ -293,7 +292,7 @@ const candidatesMax = 8
 // count of the rest: the same list GetCandidates reads.
 func (src daySources) candidates(
 	n onTable, rows map[string]lookaround.Row, facts map[string]day.Fact,
-	ref func(string) *f10v1.TaskRef, runs []*state.Run,
+	ref func(string) *f10v1.TaskRef,
 ) ([]*f10v1.DayCandidate, int32) {
 	v := src.poolOf(n, rows, facts)
 
@@ -304,25 +303,24 @@ func (src daySources) candidates(
 
 	out := make([]*f10v1.DayCandidate, 0, len(head))
 	for _, c := range head {
-		out = append(out, src.message(v, c, ref, runs))
+		out = append(out, src.message(v, c, ref))
 	}
 
 	return out, int32(len(v.pool.All) - len(head)) //nolint:gosec // a count of tasks
 }
 
 // nowPool is the pool of what could join Now, with what draws it.
-func (s *dayService) nowPool(src daySources) (poolView, []*state.Run, error) {
+func (s *dayService) nowPool(src daySources) (poolView, error) {
 	rows := src.rows()
 
 	n, err := src.table(rows)
 	if err != nil {
-		return poolView{}, nil, err
+		return poolView{}, err
 	}
 
-	runs := src.liveRuns()
-	facts := src.factsOf(n.tasks, rows, s.poll().StatusOf(src.key).States, runs)
+	facts := src.factsOf(n.tasks, rows, s.poll().StatusOf(src.key).States)
 
-	return src.poolOf(n, rows, facts), runs, nil
+	return src.poolOf(n, rows, facts), nil
 }
 
 func (s *dayService) GetCandidates(
@@ -335,7 +333,7 @@ func (s *dayService) GetCandidates(
 		return nil, err
 	}
 
-	v, runs, err := s.nowPool(src)
+	v, err := s.nowPool(src)
 	if err != nil {
 		return nil, err
 	}
@@ -364,11 +362,11 @@ func (s *dayService) GetCandidates(
 	ref := src.namer(v.rows, ids)
 
 	for _, c := range listed {
-		out.Candidates = append(out.Candidates, src.message(v, c, ref, runs))
+		out.Candidates = append(out.Candidates, src.message(v, c, ref))
 	}
 
 	for _, c := range v.pool.Hidden {
-		out.Hidden = append(out.Hidden, src.message(v, c, ref, runs))
+		out.Hidden = append(out.Hidden, src.message(v, c, ref))
 	}
 
 	return connect.NewResponse(out), nil
@@ -394,7 +392,7 @@ func (s *dayService) MarkCandidate(
 // mark records the person's word that task is hidden from the pool, or is
 // back in it, with what is true of the task now.
 func (s *dayService) mark(src daySources, task string, hidden bool) error {
-	v, _, err := s.nowPool(src)
+	v, err := s.nowPool(src)
 	if err != nil {
 		return err
 	}
@@ -413,7 +411,7 @@ func (s *dayService) mark(src daySources, task string, hidden bool) error {
 // candidate, unless they added it to Now themselves since. So a hidden task
 // stays out of Now whatever the proposal was made from.
 func (src daySources) hidden(n onTable, rows map[string]lookaround.Row, items []*f10v1.DayItem) error {
-	v := src.poolOf(n, rows, src.factsOf(n.tasks, rows, nil, nil))
+	v := src.poolOf(n, rows, src.factsOf(n.tasks, rows, nil))
 
 	for i, it := range items {
 		c, held := v.pool.Holds(it.GetTask())

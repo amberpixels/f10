@@ -70,6 +70,15 @@ func (r *row) next(ed edition.Edition) {
 		return
 	}
 
+	if r.answered() && r.Stage != StageDone && r.Stage != StageMergedUnfinished {
+		r.Next = text(moveTakes)
+		if r.Asked.Stopped {
+			r.Next = text(moveResume)
+		}
+
+		return
+	}
+
 	switch r.Stage {
 	case StageDone:
 		r.Next = Next{}
@@ -88,7 +97,7 @@ func (r *row) next(ed edition.Edition) {
 		if r.StageFrom == FromLocal {
 			r.Next = command(cmdStatus)
 		} else {
-			r.Next = text("waiting on an answer")
+			r.Next = text(r.reviewAsks())
 		}
 	case StageBlocked:
 		switch {
@@ -199,6 +208,8 @@ func AgentFor(id, branch, path string) string {
 // The move lines more than one rule writes.
 const (
 	moveAnswer = "answer the question"
+	moveTakes  = "takes your answer"
+	moveResume = "resume its batch: it stopped before it took your answer"
 	moveStart  = "start it"
 )
 
@@ -224,10 +235,26 @@ func (r *row) move(p *Progress, behind int) {
 
 		return
 	case StageAsksWaiting:
-		person(moveAnswer)
+		if r.asks() {
+			person(moveAnswer)
+		} else {
+			person(r.reviewAsks())
+		}
 
 		return
-	case StageBlocked:
+	}
+
+	if r.answered() {
+		if r.Asked.Stopped {
+			person(moveResume)
+		} else {
+			agent(moveTakes)
+		}
+
+		return
+	}
+
+	if r.Stage == StageBlocked {
 		switch {
 		case len(r.BlockedBy) > 0:
 			blocked("waiting on " + strings.Join(r.BlockedBy, ", "))
@@ -299,6 +326,16 @@ func (r *row) move(p *Progress, behind int) {
 			person("sanity check and merge")
 		}
 	}
+}
+
+// reviewAsks is the move of review findings left for a person to decide,
+// counted by the request's state block. The inbox holds none of them.
+func (r *row) reviewAsks() string {
+	if b, _ := r.block(); b.Asks > 1 {
+		return "answer the review's " + Plural(b.Asks, "question")
+	}
+
+	return "answer the review's question"
 }
 
 // reviewMove is a request waiting on a review: the reader's own move where

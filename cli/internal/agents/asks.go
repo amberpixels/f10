@@ -14,7 +14,35 @@ import (
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/render"
+	"github.com/amberpixels/f10/cli/internal/state"
 )
+
+// SettleAsks closes the open asks of the project at root, every project's when
+// empty, that no answer can reach any more: their agent went on without one,
+// or its pane is gone and no batch holds them.
+func SettleAsks(ctx context.Context, dir, root string) {
+	if open, err := asks.OpenIn(dir, root); err != nil || len(open) == 0 {
+		return
+	}
+
+	now := time.Now()
+
+	runs, err := state.List(state.Dir(ctx), now, state.TTL())
+	if err != nil {
+		return
+	}
+
+	asks.Settle(dir, root, runs, func(a asks.Ask) (bool, bool) {
+		p, ok := ReachableAgents(a.Worktree).(agentctl.PaneChecker)
+		if !ok || a.Pane == "" {
+			return false, false
+		}
+
+		exists, err := p.PaneExists(ctx, a.Pane)
+
+		return exists, err == nil
+	}, now)
+}
 
 // FindOpen is the open ask a token names. The token is a task id or a run's
 // skill, as project:task where two projects share one.

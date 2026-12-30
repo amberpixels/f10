@@ -201,6 +201,7 @@ func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision,
 			return fmt.Errorf("%s, but archiving the spike report failed: %w", l.ended, err)
 		}
 
+		closeAsks(ctx, in, d)
 		finishRecords(w, in, d.name)
 		in.sweepNow(ctx)
 
@@ -212,6 +213,7 @@ func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision,
 		_ = errs.check("deleting branch "+d.name, err)
 		errs.deleted = err == nil
 
+		closeAsks(ctx, in, d)
 		finishRecords(w, in, d.name)
 		in.sweepNow(ctx)
 
@@ -220,6 +222,12 @@ func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision,
 	}
 
 	return removeWorktree(ctx, w, in, d, l, errs, archiveLate)
+}
+
+// closeAsks closes the finished tasks' open questions: their agent goes with
+// the checkout, and the inbox would list them until a session starts.
+func closeAsks(ctx context.Context, in FinishInput, d finishDecision) {
+	asks.CloseTasks(asks.Dir(ctx), in.Storage.Path(), finishingIDs(in, d), time.Now())
 }
 
 // keepForRerun keeps the branch after a failed step: a rerun finds the task
@@ -247,6 +255,10 @@ func removeWorktree(ctx context.Context, w io.Writer, in FinishInput, d finishDe
 
 	if err := errs.check("archiving the spike report", archiveLate()); err != nil {
 		return fmt.Errorf("%s, but archiving the spike report failed: %w", l.ended, err)
+	}
+
+	if errs.removed {
+		closeAsks(ctx, in, d)
 	}
 
 	// before the close, which ends the process on the self-close path

@@ -1,0 +1,86 @@
+.f-answeredrows > .f-row {
+  padding: 0;
+}
+
+.f-answeredrows button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: var(--text-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.f-answeredrows b {
+  overflow: hidden;
+  font: var(--text-row-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.f-answeredrows .where {
+  color: var(--muted);
+}
+
+/* a long answer keeps the lines it was written in */
+.f-answeredrows .said,
+.f-answeredask .said p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.f-answeredask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.f-answeredask p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.f-answeredask h3 {
+  margin: 0;
+  padding-bottom: var(--space-1);
+  color: var(--text);
+  font: var(--text-title-focus);
+  overflow-wrap: anywhere;
+}
+
+.f-answeredask ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* nothing here is to press */
+.f-answeredask .f-opt {
+  justify-content: space-between;
+  cursor: default;
+}
+
+.f-answeredask .f-opt > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.f-answeredask .f-opt > .f-tag {
+  flex: none;
+}
+
+.f-answeredask .said {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--text);
+  border-radius: var(--radius-m);
+}
