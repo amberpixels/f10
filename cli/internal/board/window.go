@@ -14,7 +14,7 @@ import (
 type Span struct {
 	Named              *lookaround.Window
 	Today, LastWorkday lookaround.Window
-	// Default is the state view with no window named: the one read whose
+	// Default is a view with no window named: the one read of it whose
 	// facts are saved, since any other covers another span
 	Default bool
 }
@@ -97,5 +97,5 @@ func ResolveSpan(
 		return Span{}, err
 	}
 
-	return Span{Today: today, LastWorkday: last}, nil
+	return Span{Today: today, LastWorkday: last, Default: true}, nil
 }

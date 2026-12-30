@@ -1138,8 +1138,8 @@ export enum BoardFreshness {
   /**
    * the board as last read and saved, returned at once with the time of
    * that read in generated_at; with none saved, a full read. Only a
-   * checkout's state view over its default window is saved, so any other
-   * board is read in full.
+   * checkout's own two views over their default window are saved, so any
+   * other board is read in full.
    *
    * @generated from enum value: BOARD_FRESHNESS_SAVED = 1;
    */

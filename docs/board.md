@@ -406,16 +406,16 @@ A check reviewer's jobs are read per request, eight at a time, because a job's t
 A batch that fails is read once more in two halves.
 A GitLab batch that still fails reads its requests alone, and a GitHub one is a note naming its requests.
 
-**The saved board.** A checkout's state view over its default window is saved after every read, as the collectors' facts.
+**The saved board.** Both views of a checkout, where its tasks stand and what changed, are saved after every read over their default window, as the collectors' facts.
 It is saved in `cache/boards/` under the user's f10 dir (`~/.f10`, or `F10_USER_DIR`).
-There is one file per project, main checkout and edition, readable by the user alone.
+There is one file per view, project, main checkout and edition, readable by the user alone.
 A source that fails in a later read keeps the data it last read.
 Its entry stays `ok: false` with the error, and gains `stale: true` and `read_at`.
 With nothing saved for it, it contributes nothing.
 So a reader looks at `stale` before acting on a row's next move.
-A named window, `--remote`, a repository with no checkout and the feed are read as before and save nothing.
+A named window, `--remote` and a repository with no checkout are read as before and save nothing.
 Two reads of one project asked for at the same time share one read, so `generated_at` may be a few seconds before the call.
-In the feed, on GitHub, it reads the requests updated since the window's start with their newest 100 timeline events since then in one paged query, the count of open requests nobody touched, and, for the tasks a request was opened, merged or closed for there, their other requests by title and head branch in one more; nothing per request.
+In the feed, on GitHub, it reads the requests updated since the window's start with their newest 100 timeline events since then in one paged query, the count of open requests nobody touched, and, for the tasks a request was opened, merged or closed for there, their other requests by title and head branch, a query for every five tasks, six at a time; nothing per request.
 On GitLab, it lists the merge requests updated since the window's start and the open ones nobody touched, then reads each touched one's commits, notes and versions, eight at a time, and lists each task's other requests, one call per task opened, merged or closed there; the version whose head is among the request's commits while the previous one's is not is a force push, so only the latest rewrite counts.
 Its search for a task's earlier requests reads titles only.
 GitLab's notes give no ready-for-review or review-requested event, so there a request out of draft is not `started` by that alone and `owes` never names a requested reviewer; its commits are dated by their author date.

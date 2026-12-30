@@ -49,7 +49,7 @@ func People(people []scope.Person) []lookaround.Person {
 // a board whose sources all failed, so the others still render. The feed's
 // span is chosen once every entry's facts are in: the day is the person's.
 //
-// A checkout's state view over its default window is kept as a snapshot.
+// Either view of a checkout over its default window is kept as a snapshot.
 // With saved, such an entry answers from its snapshot when it has one, with
 // no read. Its board is then as of the time the snapshot was read, and the
 // second result says so for that entry.
@@ -84,8 +84,8 @@ func Collect(
 			sem <- struct{}{}
 			defer func() { <-sem }()
 
-			if stateView && span.Default && !remote && e.Repo == nil {
-				r, err := snapshot(ctx, e.Target, now, span.From(), saved)
+			if span.Default && !remote && e.Repo == nil {
+				r, err := snapshot(ctx, e.Target, now, span.From(), !stateView, saved)
 				if err != nil {
 					failed[i] = err
 
@@ -98,7 +98,11 @@ func Collect(
 
 				// the found are shared with every caller of the read, so
 				// what is the caller's own is set on a copy
-				f, at := overlaid(ctx, r.project, r.snap)
+				f, at := r.snap.Facts, r.snap.At
+				if stateView {
+					f, at = overlaid(ctx, r.project, r.snap)
+				}
+
 				f.People, f.Edition = people, edition.From(ctx)
 				f.Email = readerEmail(ctx, f)
 				found[i], asOf[i], fromFile[i] = &f, at, r.saved
@@ -153,7 +157,7 @@ func Collect(
 		case stateView:
 			boards[i] = lookaround.Derive(*found[i], asOf[i], w.Since)
 		default:
-			boards[i] = lookaround.DeriveFeed(*found[i], now, w)
+			boards[i] = lookaround.DeriveFeed(*found[i], asOf[i], w)
 		}
 	}
 
@@ -479,13 +483,22 @@ const refreshTimeout = 2 * time.Minute
 // snapshot is the target's facts: the saved ones when saved asks for them
 // and a file holds them, else a read, shared with whoever asks for the same
 // project meanwhile. A source that fails in it keeps its last good data.
-func snapshot(ctx context.Context, t *target.Target, now, since time.Time, saved bool) (read, error) {
+// feed reads the project's changes, which have a file of their own.
+func snapshot(ctx context.Context, t *target.Target, now, since time.Time, feed, saved bool) (read, error) {
 	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
 	project := ledger.Where(ctx, main).Project
 
-	r, err := shared(ctx, boardsnap.Key(ctx, project, main), now, saved,
+	key := boardsnap.Key(ctx, project, main)
+	if feed {
+		key = boardsnap.FeedKey(ctx, project, main)
+	}
+
+	r, err := shared(ctx, key, now, saved,
 		func(ctx context.Context, warn io.Writer) lookaround.Facts {
-			return lookaround.Collect(ctx, inputs(ctx, t, warn, since, false))
+			in := inputs(ctx, t, warn, since, false)
+			in.Feed = feed
+
+			return lookaround.Collect(ctx, in)
 		})
 	r.project = project
 

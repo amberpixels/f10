@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/url"
 	"slices"
 	"strconv"
@@ -362,8 +363,9 @@ func (h Host) mrRewrites(ctx context.Context, iid int, since time.Time, commits 
 }
 
 // EarlierRequests is every request that may name each id, to tell a task's
-// first request from a follow-up: one GraphQL call for every id on GitHub,
-// one list per id on GitLab. The searches only narrow; the caller matches.
+// first request from a follow-up: a GraphQL call per earlierBatch ids on
+// GitHub, one list per id on GitLab, several at once. The searches only
+// narrow; the caller matches.
 func (h Host) EarlierRequests(ctx context.Context, ids []string) (map[string][]PR, error) {
 	out := map[string][]PR{}
 	if len(ids) == 0 {
@@ -399,7 +401,46 @@ func (h Host) EarlierRequests(ctx context.Context, ids []string) (map[string][]P
 		return out, nil
 	}
 
+	batches := slices.Collect(slices.Chunk(ids, earlierBatch))
+	found := make([]map[string][]PR, len(batches))
+	errs := make([]error, len(batches))
+	sem := make(chan struct{}, earlierParallel)
+
+	var wg sync.WaitGroup
+
+	for i, batch := range batches {
+		wg.Go(func() {
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			found[i], errs[i] = h.earlierPulls(ctx, batch)
+		})
+	}
+
+	wg.Wait()
+
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
+	}
+
+	for _, f := range found {
+		maps.Copy(out, f)
+	}
+
+	return out, nil
+}
+
+// GitHub runs the searches of one call in turn, so many ids in one call
+// took seconds and could pass its time limit.
+const (
+	earlierBatch    = 5
+	earlierParallel = 6
+)
+
+// earlierPulls is EarlierRequests for a few ids on GitHub, in one call.
+func (h Host) earlierPulls(ctx context.Context, ids []string) (map[string][]PR, error) {
 	var (
+		out    = map[string][]PR{}
 		decl   []string
 		fields []string
 		args   = []string{"api", "graphql"}

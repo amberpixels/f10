@@ -3,12 +3,15 @@ package boardsnap_test
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/boardsnap"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
 var (
@@ -172,5 +175,46 @@ func TestMergeKeepsAPoolTheReadDidNotAnswer(t *testing.T) {
 
 	if got := boardsnap.Merge(empty, second, good, true); len(got.Facts.Pool) != 0 {
 		t.Errorf("a pool read as empty kept the old one: %+v", got.Facts.Pool)
+	}
+}
+
+// The changes have a file of their own, come back from it as read, and keep
+// what the host last said when it fails.
+func TestSavedChanges(t *testing.T) {
+	t.Setenv(storage.UserDirEnv, t.TempDir())
+
+	key := boardsnap.FeedKey(t.Context(), "github.com/acme/widgets", "/code/widgets")
+	if key == boardsnap.Key(t.Context(), "github.com/acme/widgets", "/code/widgets") {
+		t.Fatal("the changes would replace the saved board")
+	}
+
+	then := time.Date(2026, 12, 29, 9, 0, 0, 0, time.UTC)
+
+	var touched forge.Touched
+
+	touched.Events = []forge.Event{{Kind: forge.EventMerged, At: then, Actor: "ana"}}
+	touched.PR = forge.PR{Number: 7, Title: "FT-1: Add the index", Status: forge.Merged, MergedAt: then}
+
+	fresh := lookaround.Facts{
+		Activity: &forge.Activity{Requests: []forge.Touched{touched}, QuietCount: 3, QuietOldest: then},
+		Earlier:  map[string][]forge.PR{"FT-1": {{Number: 4}}},
+		Sources:  []lookaround.Source{{Name: lookaround.SourceHost, OK: true}},
+	}
+
+	if err := boardsnap.Merge(fresh, then, boardsnap.Snapshot{}, false).Save(boardsnap.Path(key)); err != nil {
+		t.Fatal(err)
+	}
+
+	old, ok := boardsnap.Load(boardsnap.Path(key))
+	if !ok || !reflect.DeepEqual(old.Facts.Activity, fresh.Activity) ||
+		!reflect.DeepEqual(old.Facts.Earlier, fresh.Earlier) {
+		t.Fatalf("read back %+v, %+v, %v", old.Facts.Activity, old.Facts.Earlier, ok)
+	}
+
+	down := lookaround.Facts{Sources: []lookaround.Source{{Name: lookaround.SourceHost, Error: "HTTP 502"}}}
+
+	got := boardsnap.Merge(down, then.Add(time.Hour), old, true)
+	if got.Facts.Activity == nil || len(got.Facts.Earlier) != 1 || !got.Facts.Sources[0].Stale {
+		t.Errorf("a failed read kept %+v, sources %+v", got.Facts.Activity, got.Facts.Sources)
 	}
 }

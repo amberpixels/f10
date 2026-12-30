@@ -172,8 +172,8 @@ func prRank(p PR) int {
 	}
 }
 
-// TaskRequests is every request naming one of ids, by id, read in one host
-// query: the requests of a few tasks, whatever their age. A request counts
+// TaskRequests is every request naming one of ids, by id, read in a host
+// query per few tasks: their requests, whatever their age. A request counts
 // for an id its branch or title names, so a search hit on a longer id does not.
 func TaskRequests(ctx context.Context, h *forge.Host, prefix string, ids []string) (map[string][]PR, error) {
 	found, err := h.EarlierRequests(ctx, ids)

@@ -1,6 +1,7 @@
 package forge
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -102,6 +103,52 @@ func TestEarlierRequestsOneCall(t *testing.T) {
 
 	if none, err := (Host{Name: "gh"}).EarlierRequests(t.Context(), nil); err != nil || len(none) != 0 {
 		t.Errorf("no ids made a call: %v, %v", none, err)
+	}
+}
+
+// Many ids are asked for a few at a time, and every one gets its answer.
+func TestEarlierRequestsInBatches(t *testing.T) {
+	var (
+		ids  []string
+		args = map[string]string{}
+	)
+
+	for i := range 2*earlierBatch + 1 {
+		ids = append(ids, fmt.Sprintf("FT-%d", i+1))
+	}
+
+	const nodes = "{ nodes { ... on PullRequest { number title url state headRefName createdAt mergedAt closedAt " +
+		"commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } } } }"
+
+	for batch := range slices.Chunk(ids, earlierBatch) {
+		var decl, fields, vars, data []string
+
+		for i, id := range batch {
+			for _, q := range [][2]string{{"t", id}, {"h", "head:" + id}} {
+				v := fmt.Sprintf("%s%d", q[0], i)
+				decl = append(decl, "$"+v+": String!")
+				fields = append(fields, v+": search(query: $"+v+", type: ISSUE, first: 50) "+nodes)
+				vars = append(vars, "-F "+v+"=repo:{owner}/{repo} is:pr "+q[1])
+			}
+
+			data = append(data, fmt.Sprintf(`"t%d":{"nodes":[{"number":%s}]}`, i, strings.TrimPrefix(id, "FT-")))
+		}
+
+		args["gh api graphql -f query=query("+strings.Join(decl, ", ")+") { "+strings.Join(fields, " ")+" } "+
+			strings.Join(vars, " ")] = `{"data":{` + strings.Join(data, ",") + `}}`
+	}
+
+	script(t, args)
+
+	got, err := Host{Name: "gh"}.EarlierRequests(t.Context(), ids)
+	if err != nil || len(got) != len(ids) {
+		t.Fatalf("got %d ids, %v; want %d", len(got), err, len(ids))
+	}
+
+	for i, id := range ids {
+		if len(got[id]) != 1 || got[id][0].Number != i+1 {
+			t.Errorf("%s = %+v, want request %d", id, got[id], i+1)
+		}
 	}
 }
 

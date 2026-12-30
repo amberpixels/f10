@@ -54,12 +54,14 @@ func TestStatusParentWorld(t *testing.T) {
 		Leaf: "review", Pipeline: []string{"implement", "pr", "review"}, At: 3, Final: "review", Updated: at(50),
 	})
 
-	// one search reads every child's requests; FT-4's names no id, so the
+	// two searches read every child's requests, five to a call; FT-4's names no id, so the
 	// url the ledger kept reads it, and a hit on a longer id is not FT-1's
-	f.Script(searchKey("FT-2", "FT-7", "FT-3", "FT-6", "FT-9", "FT-4", "FT-5", "FT-8", "FT-10"), `{"data":{
-		"h2":{"nodes":[{"number":30,"title":"Review","url":"https://github.com/a/b/pull/30","state":"OPEN","headRefName":"FT-3/review"}]},
-		"t5":{"nodes":[{"number":40,"title":"hotfix","url":"https://github.com/a/b/pull/40","state":"MERGED","headRefName":"hotfix"}]},
-		"t8":{"nodes":[{"number":41,"title":"FT-100: other","url":"https://github.com/a/b/pull/41","state":"OPEN","headRefName":"FT-100/x"}]}
+	f.Script(searchKey("FT-2", "FT-7", "FT-3", "FT-6", "FT-9"), `{"data":{
+		"h2":{"nodes":[{"number":30,"title":"Review","url":"https://github.com/a/b/pull/30","state":"OPEN","headRefName":"FT-3/review"}]}
+	}}`)
+	f.Script(searchKey("FT-4", "FT-5", "FT-8", "FT-10"), `{"data":{
+		"t0":{"nodes":[{"number":40,"title":"hotfix","url":"https://github.com/a/b/pull/40","state":"MERGED","headRefName":"hotfix"}]},
+		"t3":{"nodes":[{"number":41,"title":"FT-100: other","url":"https://github.com/a/b/pull/41","state":"OPEN","headRefName":"FT-100/x"}]}
 	}}`)
 	f.Script("gh pr view https://github.com/a/b/pull/40 --json "+prFieldsArg(),
 		`{"number":40,"url":"https://github.com/a/b/pull/40","state":"MERGED","headRefName":"hotfix"}`)
@@ -192,7 +194,7 @@ func prFieldsArg() string {
 		"isCrossRepository,mergeStateStatus,mergeCommit,createdAt,mergedAt,mergedBy,closedAt"
 }
 
-// searchKey is the one GraphQL search forge sends for the requests of ids.
+// searchKey is the GraphQL search forge sends for the requests of ids, at most five of them.
 func searchKey(ids ...string) string {
 	const nodes = "{ nodes { ... on PullRequest { number title url state headRefName createdAt mergedAt closedAt " +
 		"commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } } } }"

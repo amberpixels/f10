@@ -42,6 +42,12 @@ func Key(ctx context.Context, project, main string) string {
 	return hex.EncodeToString(sum[:8])
 }
 
+// FeedKey is Key for the project's changes, which are read over another
+// span and hold other facts than where its tasks stand.
+func FeedKey(ctx context.Context, project, main string) string {
+	return Key(ctx, project, main) + "-changes"
+}
+
 // Path is the file key names, under the user's f10 dir, or "" with no home.
 func Path(key string) string {
 	home, err := os.UserHomeDir()
@@ -115,6 +121,7 @@ func Merge(fresh lookaround.Facts, at time.Time, old Snapshot, kept bool) Snapsh
 			switch src.Name {
 			case lookaround.SourceHost:
 				s.Facts.PRs = old.Facts.PRs
+				s.Facts.Activity, s.Facts.Earlier = old.Facts.Activity, old.Facts.Earlier
 			case lookaround.SourceTracker:
 				s.Facts.Tasks = old.Facts.Tasks
 			case lookaround.SourceLocal:
