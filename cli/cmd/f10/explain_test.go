@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -129,5 +130,69 @@ func TestExplainDraftSavedFromChat(t *testing.T) {
 
 	if _, err := os.Stat(draft); !os.IsNotExist(err) {
 		t.Error("the draft is still there")
+	}
+}
+
+// A path is found from a subfolder however it is spelled, one that names
+// nothing is left out aloud, a bare task number is the task, and text that
+// looks like a header stays text.
+func TestExplainSaveReadsWhatWasMeant(t *testing.T) {
+	repo := testkit.TracedRepo(t, "DM-1/retry", "")
+	sub := filepath.Join(repo, "cli")
+
+	if err := os.MkdirAll(sub, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(sub, "a.go"), []byte("package a\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Chdir(sub)
+
+	for spelled, want := range map[string]string{"cli/a.go": "path: cli/a.go\n", "a.go": "path: cli/a.go\n", "nope.go": ""} {
+		r := runAppStdin(t, strings.NewReader("subject: this branch\n"+beats),
+			"explain", "save", "--subject", "a", "--task", "7", "--path", spelled)
+
+		saved, err := os.ReadFile(savedAt(t, r.must(t), "record"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		text := string(saved)
+		if want == "" && (strings.Contains(text, "path:") || !strings.Contains(r.errOut, "nope.go")) ||
+			!strings.Contains(text, want) {
+			t.Errorf("--path %s saved (%s):\n%s", spelled, r.errOut, text)
+		}
+
+		if !strings.Contains(text, "task: DM-7\n") || !strings.Contains(text, "\nsubject: this branch\n\n## 1\n") {
+			t.Errorf("task or opening line lost:\n%s", text)
+		}
+	}
+
+	if out := runApp(t, "explain", "list", "--task", "7").must(t); strings.Count(out, "DM-7.") != 3 {
+		t.Errorf("list --task 7:\n%s", out)
+	}
+}
+
+// In a repository f10 was never set up in, the folder a save creates stays
+// out of git, so the save is not what makes the work read as uncommitted.
+func TestExplainSaveStaysUntracked(t *testing.T) {
+	testkit.IsolateEnv(t)
+
+	repo := testkit.MkRepo(t)
+	testkit.Git(t, repo, "commit", "-q", "--allow-empty", "-m", "init")
+	t.Chdir(repo)
+
+	path := savedAt(t, runAppStdin(t, strings.NewReader(beats), "explain", "save", "--subject", "x").must(t), "record")
+
+	if text, err := os.ReadFile(path); err != nil || strings.Contains(string(text), "uncommitted") {
+		t.Errorf("saved %q, %v", text, err)
+	}
+
+	if out, err := exec.CommandContext(t.Context(), "git", "status", "--porcelain").
+		Output(); err != nil ||
+		len(out) > 0 {
+		t.Errorf("git status after a save = %q, %v, want a clean tree", out, err)
 	}
 }

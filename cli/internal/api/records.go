@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -57,9 +58,12 @@ func (s *recordService) ListRecords(
 		return nil, err
 	}
 
-	recs, err := records.List(t.Layout.StorageRoot, records.Filter{
-		Kind: kind, Task: m.GetTask(), Subject: m.GetSubject(),
-	})
+	task := strings.TrimSpace(m.GetTask())
+	if task != "" {
+		task = t.IDOf(ctx)(task)
+	}
+
+	recs, err := records.List(t.Layout.StorageRoot, records.Filter{Kind: kind, Task: task, Subject: m.GetSubject()})
 	if err != nil {
 		return nil, err
 	}

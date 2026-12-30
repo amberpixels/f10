@@ -151,15 +151,27 @@ func (m *Mover) count(ctx context.Context, r Record, branch string, gone bool) M
 
 	tips := m.tips(branch)
 
+	var since *Moved
+
+	// the local branch and origin's may each be ahead, so the larger count
+	// stands: a commit fetched and not pulled has moved the code too
 	for _, tip := range tips {
 		on, err := gitx.IsAncestor(ctx, m.dir, r.Commit, tip)
 		if err != nil {
 			return unknown("git could not compare the commits: " + firstLine(err))
 		}
 
-		if on {
-			return m.commits(ctx, r, tip)
+		if !on {
+			continue
 		}
+
+		if got := m.commits(ctx, r, tip); since == nil || got.Commits > since.Commits {
+			since = &got
+		}
+	}
+
+	if since != nil {
+		return *since
 	}
 
 	if len(r.Paths) > 0 {
