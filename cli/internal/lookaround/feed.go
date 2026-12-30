@@ -44,11 +44,24 @@ func DeriveFeed(f Facts, now time.Time, w Window) Board {
 		b.Feed.Quiet = Quiet{Count: a.QuietCount, Oldest: a.QuietOldest}
 
 		byTask := map[string][]requestRow{}
+		requests := requestsOf(f)
 
 		var order []string
 
 		for _, t := range a.Requests {
 			if r, ok := feedRow(f, t, w, tasks); ok {
+				at := requests.Standing(t.PR)
+				r.PR.HeldBy, r.PR.LandedOn = at.HeldBy, at.LandedOn
+
+				// the plain word says delivered
+				if rest, ok := strings.CutPrefix(
+					r.Summary,
+					"merged",
+				); ok && at.HeldBy != "" &&
+					r.Group == GroupFinished {
+					r.Summary = "merged into " + at.HeldBy + rest
+				}
+
 				members := membersOf(f.Prefix, feedPR(t))
 				if len(members) == 0 {
 					b.Feed.Rows = append(b.Feed.Rows, r)
@@ -412,7 +425,7 @@ func taskRow(f Facts, reqs []requestRow) FeedRow {
 		}
 	}
 
-	mergedInParts := len(parts) > 0 && allMerged
+	mergedInParts := len(parts) > 0 && allMerged && r.PR.HeldBy == ""
 
 	switch {
 	case mergedInParts:

@@ -16,22 +16,10 @@
   flex: 1 1 220px;
 }
 
-.f-candidate > .pick {
-  flex: none;
-  width: 18px;
-}
-
 .f-candidate > .priority {
   flex: none;
   width: 64px;
   font: var(--text-small);
-}
-
-.f-candidate > .act {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
 }
 
 /* above the tab bar on a phone. The key bar of a wide screen does not stick, so there the foot is the window's */
@@ -43,31 +31,30 @@
   gap: var(--space-2);
 }
 
-@media (max-width: 600px) {
-  .f-candidate > .pick {
-    width: 44px;
-    align-self: flex-start;
-  }
-
-  .f-candidate > .f-task {
-    flex: 1 1 calc(100% - 54px);
-  }
-
+@media (max-width: 1023px) {
   .f-candidate > .priority {
     width: auto;
-    margin-left: 54px;
+    margin-left: 76px;
+    /* as tall as the links beside it */
+    line-height: 28px;
   }
 
   .f-candidate > .priority:empty {
     display: none;
   }
 
-  .f-candidate > .links {
-    margin-left: 54px;
+  .f-candidate > .pick ~ .priority {
+    margin-left: 104px;
   }
 
   .f-candidate > .priority:not(:empty) + .links {
     margin-left: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .f-candidate > .pick ~ .priority {
+    margin-left: 54px;
   }
 
   .f-candidates-foot {

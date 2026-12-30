@@ -4681,7 +4681,10 @@ type NowLanded struct {
 	At    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=at,proto3" json:"at,omitempty"`
 	// bundle is the lead of the bundle the task ended with, empty for a task
 	// shipped alone.
-	Bundle        string `protobuf:"bytes,5,opt,name=bundle,proto3" json:"bundle,omitempty"`
+	Bundle string `protobuf:"bytes,5,opt,name=bundle,proto3" json:"bundle,omitempty"`
+	// held_by is what a merged request still waited in when this was written:
+	// its base was closed without a merge. Empty for one that was delivered.
+	HeldBy        string `protobuf:"bytes,6,opt,name=held_by,json=heldBy,proto3" json:"held_by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4747,6 +4750,13 @@ func (x *NowLanded) GetAt() *timestamppb.Timestamp {
 func (x *NowLanded) GetBundle() string {
 	if x != nil {
 		return x.Bundle
+	}
+	return ""
+}
+
+func (x *NowLanded) GetHeldBy() string {
+	if x != nil {
+		return x.HeldBy
 	}
 	return ""
 }
@@ -5774,13 +5784,14 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x04next\x18\x04 \x01(\tR\x04next\x12\x17\n" +
 	"\aback_on\x18\x05 \x01(\tR\x06backOn\x12\x1b\n" +
 	"\tday_named\x18\x06 \x01(\bR\bdayNamed\x12)\n" +
-	"\x06window\x18\a \x01(\v2\x11.f10.v1.DayWindowR\x06window\"\x89\x01\n" +
+	"\x06window\x18\a \x01(\v2\x11.f10.v1.DayWindowR\x06window\"\xa2\x01\n" +
 	"\tNowLanded\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x0e\n" +
 	"\x02pr\x18\x02 \x01(\x05R\x02pr\x12\x14\n" +
 	"\x05state\x18\x03 \x01(\tR\x05state\x12*\n" +
 	"\x02at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x16\n" +
-	"\x06bundle\x18\x05 \x01(\tR\x06bundle\"\x9b\x04\n" +
+	"\x06bundle\x18\x05 \x01(\tR\x06bundle\x12\x17\n" +
+	"\aheld_by\x18\x06 \x01(\tR\x06heldBy\"\x9b\x04\n" +
 	"\x0eRequestChanged\x12\x0e\n" +
 	"\x02pr\x18\x01 \x01(\x05R\x02pr\x12\x18\n" +
 	"\achanged\x18\x02 \x03(\tR\achanged\x12\x14\n" +

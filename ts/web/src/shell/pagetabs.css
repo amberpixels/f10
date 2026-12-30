@@ -1,7 +1,8 @@
 .f-pages {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  /* the project's name and the tabs are read as one line */
+  align-items: baseline;
   gap: 2px;
   padding: calc(env(safe-area-inset-top) + 10px) 16px 0;
 }
@@ -37,13 +38,15 @@
   text-decoration: none;
 }
 
-.f-pages > nav > a:hover {
-  background: color-mix(in srgb, var(--frame-text) 12%, transparent);
-}
-
+.f-pages > nav > a:hover,
 .f-pages > nav > a[aria-current] {
   background: var(--bg);
   color: var(--text);
+}
+
+/* a hovered tab looks chosen, so the chosen one has a mark of its own */
+.f-pages > nav > a[aria-current] {
+  box-shadow: inset 0 3px 0 var(--text);
 }
 
 .f-pages > .end {

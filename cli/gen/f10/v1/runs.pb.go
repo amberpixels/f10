@@ -1453,8 +1453,12 @@ type Subtask struct {
 	Stage string `protobuf:"bytes,4,opt,name=stage,proto3" json:"stage,omitempty"`
 	Step  string `protobuf:"bytes,5,opt,name=step,proto3" json:"step,omitempty"`
 	// pr is the address of the task's PR or MR, empty with none.
-	Pr            string `protobuf:"bytes,6,opt,name=pr,proto3" json:"pr,omitempty"`
-	PrState       string `protobuf:"bytes,7,opt,name=pr_state,json=prState,proto3" json:"pr_state,omitempty"`
+	Pr      string `protobuf:"bytes,6,opt,name=pr,proto3" json:"pr,omitempty"`
+	PrState string `protobuf:"bytes,7,opt,name=pr_state,json=prState,proto3" json:"pr_state,omitempty"`
+	// pr_held_by and pr_landed_on are PrRef's held_by and landed_on, as the
+	// saved board has them.
+	PrHeldBy      string `protobuf:"bytes,8,opt,name=pr_held_by,json=prHeldBy,proto3" json:"pr_held_by,omitempty"`
+	PrLandedOn    string `protobuf:"bytes,9,opt,name=pr_landed_on,json=prLandedOn,proto3" json:"pr_landed_on,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1534,6 +1538,20 @@ func (x *Subtask) GetPr() string {
 func (x *Subtask) GetPrState() string {
 	if x != nil {
 		return x.PrState
+	}
+	return ""
+}
+
+func (x *Subtask) GetPrHeldBy() string {
+	if x != nil {
+		return x.PrHeldBy
+	}
+	return ""
+}
+
+func (x *Subtask) GetPrLandedOn() string {
+	if x != nil {
+		return x.PrLandedOn
 	}
 	return ""
 }
@@ -4409,7 +4427,7 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x04runs\x18\x01 \x03(\v2\x11.f10.v1.RunStatusR\x04runs\x12\x12\n" +
 	"\x04view\x18\x02 \x01(\fR\x04view\x12)\n" +
 	"\aprinted\x18\x03 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\x12+\n" +
-	"\bsubtasks\x18\x04 \x03(\v2\x0f.f10.v1.SubtaskR\bsubtasks\"\x96\x01\n" +
+	"\bsubtasks\x18\x04 \x03(\v2\x0f.f10.v1.SubtaskR\bsubtasks\"\xd6\x01\n" +
 	"\aSubtask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x10\n" +
@@ -4417,7 +4435,11 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x05stage\x18\x04 \x01(\tR\x05stage\x12\x12\n" +
 	"\x04step\x18\x05 \x01(\tR\x04step\x12\x0e\n" +
 	"\x02pr\x18\x06 \x01(\tR\x02pr\x12\x19\n" +
-	"\bpr_state\x18\a \x01(\tR\aprState\"\x99\x01\n" +
+	"\bpr_state\x18\a \x01(\tR\aprState\x12\x1c\n" +
+	"\n" +
+	"pr_held_by\x18\b \x01(\tR\bprHeldBy\x12 \n" +
+	"\fpr_landed_on\x18\t \x01(\tR\n" +
+	"prLandedOn\"\x99\x01\n" +
 	"\x12DeclarePartRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x12\n" +

@@ -3,6 +3,7 @@ import { normalizeProps, useMachine } from "@zag-js/preact";
 import { useId } from "preact/hooks";
 
 import { IconButton } from "./Button";
+import { GAP } from "./gap";
 import "./menu.css";
 import { tabOut } from "./tabout";
 
@@ -18,7 +19,7 @@ export interface MenuItem {
 export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   const service = useMachine(menu.machine, {
     id: useId(),
-    positioning: { strategy: "fixed", placement: "bottom-end", gutter: 4 },
+    positioning: { strategy: "fixed", placement: "bottom-end", gutter: GAP },
     // two actions may share a label, never a place
     onSelect: ({ value }) => items[Number(value)]?.onSelect(),
   });

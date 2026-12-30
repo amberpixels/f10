@@ -4,6 +4,7 @@ import type { ComponentChildren } from "preact";
 import { useId, useLayoutEffect, useMemo, useState } from "preact/hooks";
 
 import "./field.css";
+import { GAP } from "./gap";
 import { Icon } from "./Icon";
 import "./list.css";
 import { type Choice, matches, type Option, option } from "./options";
@@ -58,7 +59,7 @@ export function Select(props: {
     composite: !long,
     disabled: props.disabled,
     value: [props.value],
-    positioning: { strategy: "fixed", placement: "bottom-start", gutter: 4 },
+    positioning: { strategy: "fixed", placement: "bottom-start", gutter: GAP },
     onValueChange: ({ value }) => value[0] !== undefined && props.onChange(value[0]),
     onOpenChange: ({ open }) => !open && setFind(""),
   });

@@ -139,11 +139,21 @@ export const parts: Page[] = [
                 <PrLink pr={s.pr(384, checks)} />
               </Named>
             ))}
-            {["merged", "closed"].map((state) => (
-              <Named key={state} name={state}>
-                <PrLink pr={s.pr(377, "", state)} />
-              </Named>
-            ))}
+            <Named name="merged, delivered">
+              <PrLink pr={s.mergedPr(377)} />
+            </Named>
+            <Named name="merged into another task's">
+              <PrLink pr={s.mergedPr(361, "HB-198")} />
+            </Named>
+            <Named name="merged into a branch no task owns">
+              <PrLink pr={s.mergedPr(362, "stage")} />
+            </Named>
+            <Named name="merged, not known where to">
+              <PrLink pr={s.pr(377, "", "merged")} />
+            </Named>
+            <Named name="closed">
+              <PrLink pr={s.pr(377, "", "closed")} />
+            </Named>
             <Named name="draft">
               <PrLink pr={{ ...s.pr(390), draft: true }} />
             </Named>
@@ -197,6 +207,7 @@ export const parts: Page[] = [
       { name: "Blocked", draw: () => <Steps progress={blocked.progress} /> },
       { name: "Not compared with the latest commit", draw: () => <Steps progress={s.progress({ step: "reviewed", guessed: true, mover: "person", who: "Mara" })} /> },
       { name: "Done", draw: () => <Steps progress={done.progress} /> },
+      { name: "Wide, done", draw: () => <Steps progress={done.progress} wide /> },
       { name: "Wide, with dates", draw: () => <Steps progress={mine.progress} wide dates={{ idea: "18 Dec", planned: "21 Dec", built: "Now" }} /> },
     ],
   },
@@ -236,6 +247,21 @@ export const parts: Page[] = [
           </ul>
         ),
       },
+      {
+        name: "One, two and three lines, with a request and without",
+        draw: () => (
+          <ul class="f-tasks">
+            {[
+              { task: s.ref("HB-233", "One line"), progress: s.progress({ step: "idea" }) },
+              { ...mine, progress: s.progress({ step: "built", mover: "blocked", move: "waiting for the open requests of HB-207, HB-219" }) },
+              { task: s.ref("HB-240", "Merged into the task it waits for"), pr: s.mergedPr(361, "HB-198"), progress: s.progress({ step: "ready", move: "ships with HB-198" }) },
+              { ...blocked, lines: [{ text: "Missed its time: before 07:00", tone: "warn" as const }] },
+            ].map((t) => (
+              <TaskRow key={t.task!.id} item={t} project={s.P} lines={"lines" in t ? t.lines : []} action={<Button>Review</Button>} onEdit={() => {}} />
+            ))}
+          </ul>
+        ),
+      },
       { name: "An agent's", draw: row(agents) },
       { name: "A request that names no task", draw: row(noTask) },
       { name: "Done", draw: row(done) },
@@ -261,7 +287,10 @@ export const parts: Page[] = [
     file: "task/Bundle.tsx",
     use: { BundleUse },
     sheets: ["task/bundle.css", "task/row.css", "task/signoff.css"],
-    samples: [{ name: "Folded, read only", draw: () => <Bundle members={s.members} project={s.P} /> }],
+    samples: [
+      { name: "Folded, read only", draw: () => <Bundle members={s.members} project={s.P} /> },
+      { name: "Open, read only", draw: () => <Bundle members={s.members} project={s.P} open /> },
+    ],
   },
   {
     slug: "sign-off",
@@ -273,6 +302,7 @@ export const parts: Page[] = [
     samples: [
       { name: "Given", draw: () => <SignOff task="HB-198" signOff={s.members[0].signOff} actions={bundling} /> },
       { name: "Nobody is asked. The name nobody is refused", draw: () => <SignOff task="HB-220" actions={bundling} /> },
+      { name: "In a row, where nobody is asked", draw: () => <SignOff task="HB-220" actions={bundling} row /> },
       { name: "Read only", draw: () => <SignOff task="HB-219" signOff={s.members[1].signOff} /> },
     ],
   },

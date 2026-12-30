@@ -63,6 +63,16 @@ describe("Steps", () => {
     expect(root.querySelector("ol")!.getAttribute("aria-label")).toBe("Built, part 2, step 3 of 6");
   });
 
+  it("marks a finished task on its own, and no other", () => {
+    for (const wide of [false, true]) {
+      const done = mount(<Steps progress={progress({ step: "done" })} wide={wide} />);
+      expect(done.querySelector(".done")).not.toBeNull();
+      expect(done.querySelector("svg.f-ok")).not.toBeNull();
+      const ready = mount(<Steps progress={progress({ step: "ready" })} wide={wide} />);
+      expect(ready.querySelector(".done, svg")).toBeNull();
+    }
+  });
+
   it("draws nothing for a step it does not know", () => {
     expect(mount(<Steps progress={progress({ step: "shipped" })} />).innerHTML).toBe("");
     expect(mount(<GuessNote />).innerHTML).toBe("");
@@ -88,6 +98,17 @@ describe("Mover", () => {
     expect(root.querySelector(".f-mark")).toBeNull();
     expect(root.querySelector("a")!.getAttribute("href")).toContain("t=FT-7");
     expect(mount(<Mover progress={progress({ step: "done" })} project={P} />).innerHTML).toBe("");
+  });
+});
+
+describe("a move in a row", () => {
+  it("keeps every id apart from what can be cut, with the whole of it in the hint", () => {
+    rememberTitles(P, [{ id: "FT-7", title: "The lead" }]);
+    const line = mount(<Mover progress={progress({ mover: "blocked", move: "waiting for the open requests of FT-7, FT-8" })} project={P} />).querySelector(".f-moveline")!;
+    expect(line.getAttribute("title")).toBe("Blocked: waiting for the open requests of FT-7 The lead, FT-8");
+    expect(line.textContent).toBe("Blocked: waiting for the open requests of FT-7 The lead, FT-8");
+    expect([...line.querySelectorAll(".f-id")].map((i) => i.textContent)).toEqual(["FT-7", "FT-8"]);
+    expect([...line.querySelectorAll(".words")].map((w) => w.textContent)).toEqual(["waiting for the open requests of "]);
   });
 });
 
@@ -133,6 +154,24 @@ describe("PrLink", () => {
     expect(text({ state: "merged" }).textContent).toBe("PR #34merged");
     expect(text({ state: "closed", draft: true }).textContent).toBe("PR #34closed");
     expect(name(text({ state: "open", draft: true }))).toBe("PR #34 on GitHub, draft, opens in a new tab");
+  });
+
+  it("says merged for one that was delivered, and what holds one that was not", () => {
+    const pr = (o: object) => mount(<PrLink pr={{ number: 34, url: hub, state: "merged", ...o }} />);
+    const said = (root: Element) => [root.textContent, root.querySelector("a")!.title, name(root), root.querySelector(".state")!.className];
+    expect(said(pr({ landedOn: "main" }))).toEqual(["PR #34merged", "Merged to main", "PR #34 on GitHub, merged to main, opens in a new tab", "state f-merged"]);
+    expect(said(pr({ heldBy: "FT-12" }))).toEqual([
+      "PR #34in FT-12",
+      "Merged into FT-12, which has not landed",
+      "PR #34 on GitHub, merged into FT-12, which has not landed, opens in a new tab",
+      "state f-muted",
+    ]);
+    // nobody knows where it went, so it does not look delivered
+    const unknown = pr({});
+    expect(unknown.querySelector(".state")!.className).toBe("state f-muted");
+    expect(unknown.querySelector(".state svg")).toBeNull();
+    const icon = (o: object) => pr(o).querySelector(".state path")!.getAttribute("d");
+    expect(icon({ landedOn: "main" })).not.toBe(icon({ heldBy: "FT-12" }));
   });
 
   it("does not call a request open that nobody read, and is no link with no address", () => {

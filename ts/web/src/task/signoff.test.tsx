@@ -73,6 +73,19 @@ describe("SignOff", () => {
     expect(document.activeElement).toBe(key("Wait for someone's OK: FT-1"));
   });
 
+  it("has only its menu in a row where nobody has to accept it, and gives the focus back to it", async () => {
+    const root = mount(<SignOff task="FT-1" actions={calls()} row />);
+    expect([...root.querySelectorAll("button")]).toEqual([key("More for FT-1")]);
+    key("More for FT-1").focus();
+    await press("Enter");
+    await press("Enter");
+    await settled();
+    expect(document.activeElement).toBe(field());
+    await press("Escape");
+    expect(document.activeElement).toBe(key("More for FT-1"));
+    expect(mount(<SignOff task="FT-1" row />).innerHTML).toBe("");
+  });
+
   it("lets nobody have to accept it", async () => {
     const a = calls();
     mount(<SignOff task="FT-1" signOff={ann()} actions={a} />);

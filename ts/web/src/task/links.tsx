@@ -10,7 +10,17 @@ import "./links.css";
 export type TaskLike = { id: string; title?: string; url?: string };
 
 /** What PrLink needs: the API's PrRef, or an address alone. */
-export type PrLike = { number?: number; url?: string; state?: string; draft?: boolean; checks?: string };
+export type PrLike = {
+  number?: number;
+  url?: string;
+  state?: string;
+  draft?: boolean;
+  checks?: string;
+  /** What a merged one still waits in: a task's id, else a branch. */
+  heldBy?: string;
+  /** The branch a merged one was delivered to. */
+  landedOn?: string;
+};
 
 /**
  * TaskLink is a task, opening in this tab: its id, then its title. children
@@ -53,15 +63,24 @@ export function PlainName({ title, children }: { title: string; children?: Compo
 
 const TASK_ID = /\b[A-Z][A-Z0-9]*-T?\d+\b/g;
 
-/** MoveText is a line with each task it names as a link. */
+/** fullText is text with the title of each task it names after its id. */
+export const fullText = (text: string, project: string) => text.replace(TASK_ID, (id) => [id, taskTitle(project, id)].filter(Boolean).join(" "));
+
+/** MoveText is a line with each task it names as a link. Its words are apart, so that a row can cut them and leave the ids. */
 export function MoveText({ text, project }: { text: string; project: string }) {
   const out: ComponentChildren[] = [];
   let from = 0;
+  const words = (to?: number) => {
+    const part = text.slice(from, to);
+    // a comma between two ids is no word to cut
+    if (part) out.push(<span class={part.trim().length > 2 ? "words" : undefined}>{part}</span>);
+  };
   for (const m of text.matchAll(TASK_ID)) {
-    out.push(text.slice(from, m.index), <TaskLink key={m.index} task={{ id: m[0] }} project={project} inline />);
+    words(m.index);
+    out.push(<TaskLink key={m.index} task={{ id: m[0] }} project={project} inline />);
     from = m.index + m[0].length;
   }
-  out.push(text.slice(from));
+  words();
   return <>{out}</>;
 }
 
@@ -78,6 +97,17 @@ export function prNumber(pr: PrLike): number {
 const CHECKS: Record<string, [IconName, string]> = { green: ["check", "f-ok"], red: ["cross", "f-bad"], pending: ["run", "f-agent"] };
 
 /**
+ * mergedAs is what a merged request says: "merged" once it was delivered, and
+ * where it is while another task's request still has to land. One read as
+ * merged before the board knows where to is plain, since it may be either.
+ */
+function mergedAs({ heldBy, landedOn }: PrLike): { icon?: IconName; word: string; hint: string } {
+  if (heldBy) return { icon: "held", word: `in ${heldBy}`, hint: `Merged into ${heldBy}, which has not landed` };
+  if (landedOn) return { icon: "merge", word: "merged", hint: `Merged to ${landedOn}` };
+  return { word: "merged", hint: "Merged, and it is not known yet whether it was delivered" };
+}
+
+/**
  * PrLink is a pull or merge request. An open one shows its checks, any other
  * the word for its state, and one whose state nobody read says nothing of it.
  */
@@ -87,26 +117,32 @@ export function PrLink({ pr }: { pr: PrLike }) {
   const n = prNumber(pr);
   const name = (lab ? "MR" : "PR") + (n ? ` ${lab ? "!" : "#"}${n}` : "");
   const state = (pr.state ?? "").toLowerCase();
-  const word = state && state !== "open" ? state : pr.draft ? "draft" : "";
+  const merged = state === "merged" ? mergedAs(pr) : undefined;
+  const word = merged?.word ?? (state && state !== "open" ? state : pr.draft ? "draft" : "");
   const checks = word ? undefined : CHECKS[pr.checks ?? ""];
   const inside = (
     <>
       <Icon name={lab ? "gitlab" : "github"} />
       <span class="w">{name}</span>
-      {word && <span class={word === "merged" ? "f-merged" : "f-muted"}>{word}</span>}
+      {word && (
+        <span class={merged?.icon === "merge" ? "state f-merged" : "state f-muted"}>
+          {merged?.icon && <Icon name={merged.icon} size={14} />}
+          <span class="word">{word}</span>
+        </span>
+      )}
       {checks && <Icon name={checks[0]} size={14} class={checks[1]} />}
     </>
   );
   if (!url)
     return (
-      <span class="f-ext" data-ref="pr">
+      <span class="f-ext" data-ref="pr" title={merged?.hint}>
         {inside}
         {checks && <span class="f-sr">checks {pr.checks}</span>}
       </span>
     );
-  const label = [`${name} on ${lab ? "GitLab" : "GitHub"}`, word || state, checks && `checks ${pr.checks}`, "opens in a new tab"];
+  const label = [`${name} on ${lab ? "GitLab" : "GitHub"}`, merged ? merged.hint.replace("M", "m") : word || state, checks && `checks ${pr.checks}`, "opens in a new tab"];
   return (
-    <a class="f-ext" data-ref="pr" href={url} target="_blank" rel="noopener noreferrer" aria-label={label.filter(Boolean).join(", ")}>
+    <a class="f-ext" data-ref="pr" href={url} target="_blank" rel="noopener noreferrer" aria-label={label.filter(Boolean).join(", ")} title={merged?.hint}>
       {inside}
       <Icon name="out" size={12} class="out" />
     </a>
@@ -158,4 +194,17 @@ export function TrackerLink({ task, compact }: { task: TaskLike; compact?: boole
   const issue = /\/(?:issues|work_items)\/(\d+)/.exec(url)?.[1];
   if (compact || !issue) return <ExternalLink href={url} icon={icon} name={site} label={compact ? `${task.id} in ${site}` : undefined} compact={compact} />;
   return <ExternalLink href={url} icon={icon} name={`Issue #${issue}`} label={`Issue #${issue} on ${site}`} />;
+}
+
+/** landedWord is how a finished task ended: merged, merged into the task that still holds its request, or with none. */
+export const landedWord = (pr?: PrLike) => (!pr ? "Finished" : pr.heldBy ? `Merged into ${pr.heldBy}` : "Merged");
+
+/** RowLinks is where else a row's task lives, each link in a place of its own. only leaves out the tracker, in a list that shows none. */
+export function RowLinks({ pr, task, only }: { pr?: PrLike; task?: TaskLike; only?: "pr" }) {
+  return (
+    <span class="links">
+      <span class="pr">{pr && <PrLink pr={pr} />}</span>
+      {!only && <span class="tracker">{task && <TrackerLink task={task} compact />}</span>}
+    </span>
+  );
 }

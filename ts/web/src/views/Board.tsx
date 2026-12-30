@@ -20,7 +20,7 @@ import { mayExplain, Started, useExplain } from "../records/start";
 import "../records/records.css";
 import { PageFrame } from "../shell/PageFrame";
 import { api, everyone, rememberTitles, setEveryone, taskTitle } from "../store";
-import { PlainName, PrLink, prNumber, TaskLink } from "../task/links";
+import { PlainName, prNumber, RowLinks, TaskLink } from "../task/links";
 import { cap } from "../task/progress";
 import "../task/row.css";
 import "./changes.css";
@@ -75,14 +75,19 @@ export function spanLine(project: string, w: Window | undefined, now = new Date(
   return day(last) === day(since) ? `${what} on ${day(since)}.` : `${what} since ${day(since)}.`;
 }
 
-/** Change is one entry. named adds whose it is, for a page that shows everyone's. */
-function Change({ row, project, named }: { row: FeedRow; project: string; named: boolean }) {
+/** explainable is the number of a request that names no task, 0 for one with a task: that one is explained from the task's page. */
+const explainable = (row: FeedRow) => (!row.task?.ref && row.pr && mayExplain() ? prNumber(row.pr) : 0);
+
+/**
+ * Change is one entry. named adds whose it is, for a page that shows
+ * everyone's. explains keeps the key's column where another entry has one.
+ */
+function Change({ row, project, named, explains }: { row: FeedRow; project: string; named: boolean; explains: boolean }) {
   const task = row.task?.ref;
   const name = task ? task.title || taskTitle(project, task.id) : "";
   const request = row.pr?.title ?? "";
   const starting = useExplain(project);
-  // a request with a task is explained from the task's page
-  const n = !task && row.pr && mayExplain() ? prNumber(row.pr) : 0;
+  const n = explainable(row);
   const lines = (
     <>
       <span class="f-muted">
@@ -102,21 +107,24 @@ function Change({ row, project, named }: { row: FeedRow; project: string; named:
       ) : (
         <PlainName title={request || row.key}>{lines}</PlainName>
       )}
-      <span class="kind">{kindOf(row.group)}</span>
-      <span class="links">
-        {row.pr && <PrLink pr={row.pr} />}
-        {n > 0 && (
-          <Button
-            kind="quiet"
-            busy={starting.busy}
-            busyLabel="Starting"
-            aria-label={starting.busy ? undefined : `Explain PR #${n}`}
-            onClick={() => starting.start({ case: "request", value: n })}
-          >
-            Explain
-          </Button>
-        )}
-      </span>
+      {/* merged is the word of what was delivered, which a request another task still holds was not */}
+      <span class="kind">{row.pr?.heldBy ? "Updated" : kindOf(row.group)}</span>
+      <RowLinks pr={row.pr} only="pr" />
+      {explains && (
+        <span class="keys">
+          {n > 0 && (
+            <Button
+              kind="quiet"
+              busy={starting.busy}
+              busyLabel="Starting"
+              aria-label={starting.busy ? undefined : `Explain PR #${n}`}
+              onClick={() => starting.start({ case: "request", value: n })}
+            >
+              Explain
+            </Button>
+          )}
+        </span>
+      )}
       <span class="f-when">{ago(row.at)}</span>
     </li>
   );
@@ -151,7 +159,7 @@ export function Changes({ board, project }: { board: BoardMsg; project: string }
       {shown.length > 0 && (
         <ul class="f-tasks">
           {shown.map((r) => (
-            <Change key={r.key} row={r} project={project} named={all} />
+            <Change key={r.key} row={r} project={project} named={all} explains={shown.some((x) => explainable(x) > 0)} />
           ))}
         </ul>
       )}
@@ -231,7 +239,7 @@ export function Board({ project }: { project: string }) {
           {staleLine(s)}
         </Notice>
       ))}
-      {busy && !board && <Skeleton of="tasks" ends={[76, 198, 92]} />}
+      {busy && !board && <Skeleton of="tasks" ends={[76, 208, 92]} />}
       {board && <Changes board={board} project={project} />}
     </PageFrame>
   );

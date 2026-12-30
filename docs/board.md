@@ -61,7 +61,7 @@ With no map, or none claiming it, `person` is that identity as its source spelle
 | `task` | the tracker's row: `id`, `title`, `url`, `status`, `priority` (`urgent`, `high`, `medium`, `low`), `assignee` (the first, where the tracker gives one), `after` (the base its body names), `created` (when the tracker created it, where it says); absent for a request naming no task |
 | `stage`, `stage_from` | below |
 | `who` | `agent` and `agent_status` (the Herdr agent in the task's worktree: `idle`, `working`, `done`), `model` (the one `f10 start --model` recorded on the branch), `author` (the request's), `assignees` (the tracker's first, then the request's), `reviewers` (requested and not yet heard from), `committers` (the distinct author emails on the row's commits, where they were read), `person` (below) |
-| `where` | `pr` (`number`, `title`, `url`, `state` `open`, `merged` or `closed`, `draft`, `head`, `base`, `mergeable` `clean`, `conflicts`, `blocked` or `behind`, on an open request only, `checks` `green`, `red` or `pending`, `text` when the request's description is behind its head, such as `2 commits behind`, or `head moved` where this clone cannot count without a fetch), `branch`, `worktree`, `workspace`, `branch_left` (a merged row whose branch outlived its worktree) |
+| `where` | `pr` (`number`, `title`, `url`, `state` `open`, `merged` or `closed`, `draft`, `head`, `base`, `mergeable` `clean`, `conflicts`, `blocked` or `behind`, on an open request only, `checks` `green`, `red` or `pending`, `text` when the request's description is behind its head, such as `2 commits behind`, or `head moved` where this clone cannot count without a fetch, `held_by` or `landed_on` on a merged one ([Where a merged request stands](#bundles))), `branch`, `worktree`, `workspace`, `branch_left` (a merged row whose branch outlived its worktree) |
 | `review` | `step` (the step the state block names), `round`, `open` (findings awaiting a verdict), `asks` (questions waiting on a person), `approvals`, `changes_requested`, `remote_open` (the declared remote reviewer left one unhandled); absent with nothing to say |
 | `blocked_by` | the base task holding the row, when `stage` is `blocked` for that reason |
 | `last_activity` | the latest the sources saw: the request's update or merge, a run's report, a findings file's write |
@@ -291,6 +291,15 @@ The task of an absorbed request is read from its head branch, its state block or
 An id that request's title only mentions names no task.
 The board, `f10 finish` and the janitor ask the same test, so they agree on when a merged request is done.
 With no default branch known, nothing is absorbed.
+
+**Where a merged request stands** is said on the request itself, wherever it shows:
+
+- `landed_on` is the branch it was delivered to: the default branch, reached directly or through a later merge of its base. A base merged up to a minute before it counts too, because a host stamps the two apart.
+- `held_by` is the task whose branch it merged into, until that branch lands. A base closed without a merge still holds it.
+- A base no task owns, such as a release branch, holds it under the branch's own name while it has an open request, and otherwise counts as delivery.
+- Neither is set where the default branch is not known, or where the feed could not read the base's requests.
+
+This names the request alone. When a task is done still follows **Absorbed**, so a task can be `done` while its request is held by a base that was closed.
 
 **A member's own bar** is `bundle.members[].progress`:
 

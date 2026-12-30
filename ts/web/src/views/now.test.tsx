@@ -12,7 +12,7 @@ import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
 import { longDate, moved, shortDate, sizeText, WARN_MS, windowLine, windowWarning } from "../day";
-import { listingOf, listingOfDay } from "../now/read";
+import { finishedWord, listingOf, listingOfDay } from "../now/read";
 import { nowOf } from "../nowOf";
 import { caller } from "../session";
 import { api, dayChanged, openAsks, runs } from "../store";
@@ -889,6 +889,18 @@ describe("changing the Day", () => {
   });
 });
 
+describe("the word for what was finished", () => {
+  it("is merged only where every request was delivered", () => {
+    const word = (heldBy: string) => {
+      const d = day();
+      for (const t of d.tasks) if (t.state === DayTaskState.FINISHED) t.pr = create(PrRefSchema, { number: 1, state: "merged", heldBy });
+      return finishedWord(L(d));
+    };
+    expect(word("")).toBe("merged");
+    expect(word("FT-9")).toBe("finished");
+  });
+});
+
 describe("a bundle in the Day", () => {
   const member = (id: string, title: string, step: string, who = "", given = false) =>
     create(BundleMemberSchema, {
@@ -973,7 +985,10 @@ describe("a bundle in the Day", () => {
     ]);
 
     // nobody has to accept the first member yet: the form names the person
-    (rows[0].querySelector(".f-signoff button") as HTMLButtonElement).click();
+    expect(rows[0].querySelectorAll(".f-signoff button")).toHaveLength(1);
+    (rows[0].querySelector(".f-signoff button") as HTMLButtonElement).focus();
+    await press("Enter");
+    await press("Enter");
     await tick();
     const who = rows[0].querySelector(".f-signoff form") as HTMLFormElement;
     (who.querySelector('input[name="who"]') as HTMLInputElement).value = "Cy";

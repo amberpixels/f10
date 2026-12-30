@@ -32,6 +32,18 @@
   box-shadow: inset 0 0 0 1px var(--e, var(--text));
 }
 
+.f-steps.done i {
+  background: var(--ok);
+  box-shadow: none;
+}
+
+.f-stepbox .f-icon,
+.f-road .f-icon {
+  display: inline-block;
+  margin-right: 3px;
+  vertical-align: -2px;
+}
+
 .f-road {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
@@ -58,6 +70,11 @@
 .f-road .at i {
   border-color: var(--e, var(--text));
   background: var(--m, var(--muted));
+}
+
+.f-road.done i {
+  border-color: var(--ok);
+  background: var(--ok);
 }
 
 .f-road b {

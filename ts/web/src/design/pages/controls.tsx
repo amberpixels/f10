@@ -554,6 +554,16 @@ export const controls: Page[] = [
       ["Escape", "Close the list and keep the text"],
     ],
     samples: [
+      {
+        name: "Beside other controls",
+        draw: () => (
+          <Row>
+            <Hold start="">{(v, set) => <SearchField label="Filter the list" value={v} onInput={set} />}</Hold>
+            <Popover label="View">It starts as far under the input as under its key.</Popover>
+            <Segmented label="Filter" options={["All", "Started"]} value="All" onChange={none} />
+          </Row>
+        ),
+      },
       { name: "Filters a list", draw: () => <Hold start="">{(v, set) => <SearchField label="Filter the list" value={v} onInput={set} />}</Hold> },
       { name: "Focus", draw: () => <As state="focus"><SearchField label="Filter the list" value="" onInput={none} /></As> },
       { name: "Long text", draw: () => <SearchField label="Filter the list" value={LONG} onInput={none} /> },

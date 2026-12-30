@@ -4,6 +4,7 @@ import type { Ref } from "preact";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import "./field.css";
+import { GAP } from "./gap";
 import { Icon } from "./Icon";
 import "./list.css";
 import { matches } from "./options";
@@ -82,7 +83,7 @@ function Find(props: FindProps) {
     selectionBehavior: "clear",
     allowCustomValue: true,
     value: [],
-    positioning: { strategy: "fixed", placement: "bottom-start", gutter: 4 },
+    positioning: { strategy: "fixed", placement: "bottom-start", gutter: GAP },
     onInputValueChange: ({ inputValue }) => {
       setText(inputValue);
       props.onInput?.(inputValue);

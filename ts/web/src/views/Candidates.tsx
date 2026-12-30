@@ -25,7 +25,7 @@ import { useFind } from "../shell/keys";
 import { PageFrame } from "../shell/PageFrame";
 import { useSelected } from "../shell/panels";
 import { api, boardChanged, dayChanged, rememberTitles } from "../store";
-import { PrLink, TaskLink, TrackerLink } from "../task/links";
+import { RowLinks, TaskLink } from "../task/links";
 import { GuessNote, MoveLine } from "../task/Mover";
 import { cap, stepText } from "../task/progress";
 import "../task/row.css";
@@ -94,7 +94,7 @@ function Second({ c, project }: { c: DayCandidate; project: string }) {
   return (
     <>
       {p && (
-        <span>
+        <span class="f-stepmove">
           <span class="f-muted">{stepText(p).replace("?", "")}</span>
           {(p.mover || p.move) && (
             <>
@@ -156,26 +156,25 @@ export function CandidateRow(props: { c: DayCandidate; project: string; actions?
         <Second c={c} project={project} />
       </TaskLink>
       <span class="priority">{cap(c.priority)}</span>
-      <span class="links">
-        {c.pr && <PrLink pr={c.pr} />}
-        <TrackerLink task={task} compact />
-      </span>
+      <RowLinks pr={c.pr} task={task} />
       {(add || hide) && (
-        <span class="act">
-          {added && <InNow />}
-          {free && add && (
-            <Button busy={running} busyLabel="Add" disabled={wait} aria-label={`Add ${task.id} to Now`} onClick={() => add([task.id])}>
-              Add
-            </Button>
-          )}
-          {free && hide && (
-            <Menu label={`More for ${task.id}`} items={[{ label: "Not a candidate", disabled: wait || running, onSelect: () => hide([task.id], true) }]} />
-          )}
-          {c.hidden && hide && (
-            <Button busy={running} busyLabel="Bring back" disabled={wait} aria-label={`Bring back ${task.id}`} onClick={() => hide([task.id], false)}>
-              Bring back
-            </Button>
-          )}
+        <span class="keys">
+          <span class="act">
+            {added && <InNow />}
+            {free && add && (
+              <Button busy={running} busyLabel="Add" disabled={wait} aria-label={`Add ${task.id} to Now`} onClick={() => add([task.id])}>
+                Add
+              </Button>
+            )}
+            {free && hide && (
+              <Menu label={`More for ${task.id}`} items={[{ label: "Not a candidate", disabled: wait || running, onSelect: () => hide([task.id], true) }]} />
+            )}
+            {c.hidden && hide && (
+              <Button busy={running} busyLabel="Bring back" disabled={wait} aria-label={`Bring back ${task.id}`} onClick={() => hide([task.id], false)}>
+                Bring back
+              </Button>
+            )}
+          </span>
         </span>
       )}
       {refused && (
@@ -225,18 +224,18 @@ function Outside(props: { tasks: TaskRef[]; project: string; add?: CandidateActi
           return (
             <li key={t.id} class="f-row" data-task={t.id}>
               <TaskLink task={t} project={project} />
-              <span class="links">
-                <TrackerLink task={t} compact />
-              </span>
+              <RowLinks task={t} />
               {add && (
-                <span class="act">
-                  {added ? (
-                    <InNow />
-                  ) : (
-                    <Button busy={running} busyLabel="Add" disabled={state.busy.length > 0 && !running} aria-label={`Add ${t.id} to Now`} onClick={() => add([t.id])}>
-                      Add
-                    </Button>
-                  )}
+                <span class="keys">
+                  <span class="act">
+                    {added ? (
+                      <InNow />
+                    ) : (
+                      <Button busy={running} busyLabel="Add" disabled={state.busy.length > 0 && !running} aria-label={`Add ${t.id} to Now`} onClick={() => add([t.id])}>
+                        Add
+                      </Button>
+                    )}
+                  </span>
                 </span>
               )}
               {refused && (
@@ -584,7 +583,7 @@ export function CandidatesView({ project }: { project: string }) {
             <Notice>{n}</Notice>
           </div>
         ))}
-        {!res && !error && <Skeleton of="tasks" head ends={[64, 198, 136]} />}
+        {!res && !error && <Skeleton of="tasks" head ends={[64, 250, 136]} />}
         {res && (
           <>
             {rows.length > 0 ? <CandidateGroups rows={rows} project={project} actions={actions} state={state} /> : <Nothing query={answer.query} filter={filter} />}

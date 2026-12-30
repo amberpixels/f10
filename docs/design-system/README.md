@@ -6,7 +6,7 @@ Every f10 screen answers one question first: whose move is it?
 - **One project at a time.** No view spans projects.
 - **One action per row.** The rest is in a menu or on the task's page.
 - **Say a fact once.** No PR title that repeats the task's, no tracker status beside f10's step.
-- **Colour only where something needs a person or an agent.**
+- **Colour only where something needs a person or an agent.** The exception is a state, such as done or merged, and it always has a word or an icon.
 
 ## Look
 
@@ -46,8 +46,19 @@ An arrow means the link leaves f10.
 - `radius-m` on keys and inputs, `radius-l` on tabs and panels, `radius-s` on blocks.
 - Rows alternate with `stripe` under a head in `raised`, with no lines between them.
 - `shadow-key` is a key's lower edge, gone while pressed. Only what floats has `shadow-menu`.
-- Keys are 36px tall, 44px on a phone.
+- Every control is 36px tall, 44px on a phone: keys, inputs, a Select, a Segmented. Two in one row then line up. Only the `large` key is taller.
+- What drops from a control starts 4px under it.
 - Only the mark of something running and a Skeleton move, and both stop with reduced motion.
+
+## Alignment
+
+- What is read together in one row shares a baseline, such as the project's name and the page tabs.
+- In a row of a list, what is read across stands on the title's line: checkbox, id, title, priority, links.
+- Only the key and its menu are centred, on the row's first two lines. They stay there however long the row gets.
+- Two lines is a row's least height. It grows for a long title or an extra fact, and those are never cut.
+- A move is one line. The titles of the tasks it names are cut first, then its words, and never an id.
+- Every link and every column has its place, taken or not.
+- Under 1024px the columns stack under the title. There a move may wrap, and what is not there leaves no gap.
 
 ## Accessibility
 

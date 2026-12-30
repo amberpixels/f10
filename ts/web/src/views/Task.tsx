@@ -134,7 +134,7 @@ function Subtasks({ subtasks, project }: { subtasks: Subtask[]; project: string 
         return (
           <TaskRow
             key={s.id}
-            item={{ task: s, pr: s.pr ? { url: s.pr, state: s.prState } : undefined }}
+            item={{ task: s, pr: s.pr ? { url: s.pr, state: s.prState, heldBy: s.prHeldBy, landedOn: s.prLandedOn } : undefined }}
             project={project}
             lines={at ? [{ text: cap(at) }] : []}
           />
@@ -163,7 +163,9 @@ function requestOf(card?: TaskCard | null, status?: RunStatus | null): PrLike | 
   if (!s?.pr) return pr;
   const state = s.prState.toLowerCase() || pr?.state;
   const own = !pr || !pr.url || pr.url === s.pr;
-  return { number: own ? pr?.number : undefined, url: s.pr, state, draft: own && pr?.draft, checks: s.checks?.state || (own ? pr?.checks : "") };
+  // where a merged one stands is the board's word, which the run's own read does not have
+  const stands = own && { heldBy: pr?.heldBy, landedOn: pr?.landedOn };
+  return { number: own ? pr?.number : undefined, url: s.pr, state, draft: own && pr?.draft, checks: s.checks?.state || (own ? pr?.checks : ""), ...stands };
 }
 
 /** requestFacts is what the request still says beside its link: who looked at it, and what keeps it from merging. */

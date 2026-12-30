@@ -1,6 +1,6 @@
 import type { Progress } from "../../../gen/f10/v1/board_pb";
 import "../kit/tone.css";
-import { MoveText } from "./links";
+import { fullText, MoveText } from "./links";
 import "./mover.css";
 import { cap, moverWord, type Side, sideOf } from "./progress";
 
@@ -20,7 +20,11 @@ export function MoveLine(props: { progress: Progress; mine?: boolean; project: s
   if (!who && !p.move) return null;
   const said = side === "you" && under === "you" && !!p.move;
   return (
-    <span class={side === "none" ? "f-muted" : `f-${side}`}>
+    <span
+      class={`f-moveline ${side === "none" ? "f-muted" : `f-${side}`}`}
+      // a row may cut the line, so the whole of it is here
+      title={p.move ? fullText(`${who && `${who}: `}${p.move}`, project) : undefined}
+    >
       {who && <span class={said ? "f-sr" : undefined}>{p.move ? `${who}: ` : who}</span>}
       {p.move && <MoveText text={said || !who ? cap(p.move) : p.move} project={project} />}
     </span>

@@ -122,7 +122,8 @@
           "url": "https://github.com/acme/widgets/pull/4",
           "state": "merged",
           "head": "FT-4/login",
-          "base": "main"
+          "base": "main",
+          "landed_on": "main"
         },
         "branch": "FT-4/login",
         "branch_left": true

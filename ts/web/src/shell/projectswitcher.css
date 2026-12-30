@@ -1,7 +1,6 @@
 .f-project,
 .f-switch {
-  align-self: center;
-  margin: 0 10px 6px 0;
+  margin: 0 10px 0 0;
 }
 
 .f-project,
@@ -102,6 +101,7 @@
 @media (max-width: 600px) {
   .f-project,
   .f-switch {
+    align-self: center;
     margin: 0;
   }
 

@@ -60,6 +60,8 @@ export const gitlabMr = "https://gitlab.com/acme/harbor/-/merge_requests/92";
 
 export const ref = (id: string, title = "", url = NOTION) => create(TaskRefSchema, { id, title, url });
 export const pr = (number: number, checks = "", state = "open") => create(PrRefSchema, { number, checks, state, url: hub(number) });
+/** A merged request, delivered to main or still held by a task or a branch. */
+export const mergedPr = (number: number, heldBy = "") => create(PrRefSchema, { number, state: "merged", url: hub(number), heldBy, landedOn: heldBy ? "" : "main" });
 export const progress = (o: MessageInitShape<typeof ProgressSchema>) => create(ProgressSchema, o);
 export const you = (step: string, move: string, o: MessageInitShape<typeof ProgressSchema> = {}) => progress({ step, mover: "person", viewer: true, move, ...o });
 
@@ -102,7 +104,7 @@ export const items: TaskItem[] = [
   { task: ref("HB-207", T.mask), pr: pr(379, "green"), progress: progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }) },
   { task: ref("HB-198", T.fares, ""), progress: progress({ step: "planned", mover: "blocked", move: "waiting on HB-207" }) },
   { title: "A request that names no task", pr: { number: 351, url: hub(351), state: "open" } },
-  { task: ref("HB-175", T.rules), pr: pr(350, "", "merged"), progress: progress({ step: "done" }) },
+  { task: ref("HB-175", T.rules), pr: mergedPr(350), progress: progress({ step: "done" }) },
 ];
 
 export const members = [
@@ -115,7 +117,7 @@ export const members = [
     task: ref("HB-219", T.dates),
     progress: progress({ step: "built", move: "ships with HB-198" }),
     signOff: create(SignOffSchema, { who: "You", viewer: true }),
-    pr: pr(361, "", "merged"),
+    pr: mergedPr(361, "HB-198"),
   }),
   create(BundleMemberSchema, { task: ref("HB-220", "A member nobody has to accept"), progress: progress({ step: "ready" }) }),
 ];
@@ -167,7 +169,7 @@ export const day = create(DaySchema, {
     create(DayGroupSchema, { name: "read closely", reason: "it touches sign-in" }),
   ],
   tasks: [
-    dayTask("HB-201", "Boarding passes load in one request", { state: DayTaskState.FINISHED, pr: pr(370, "", "merged"), landedAt: min(120), progress: progress({ step: "done" }) }),
+    dayTask("HB-201", "Boarding passes load in one request", { state: DayTaskState.FINISHED, pr: mergedPr(370), landedAt: min(120), progress: progress({ step: "done" }) }),
     dayTask("HB-214", T.links, {
       pr: pr(381, "green"),
       progress: you("ready", "sanity check and merge"),
@@ -223,9 +225,9 @@ export function onWorkday(n: Now): Now {
 
 /** What landed, for the page of what was finished. */
 export const landed = [
-  { task: ref("HB-190", "Ports load from one table"), pr: pr(351, "", "merged"), landedAt: min(50 * 60) },
+  { task: ref("HB-190", "Ports load from one table"), pr: mergedPr(351), landedAt: min(50 * 60) },
   { task: ref("HB-188", "Which ports still use the old sign?"), landedAt: min(26 * 60) },
-  { task: ref("HB-201", "Boarding passes load in one request"), pr: pr(370, "", "merged"), landedAt: min(120) },
+  { task: ref("HB-201", "Boarding passes load in one request"), pr: mergedPr(370), landedAt: min(120) },
 ];
 
 export const emptyDay = create(DaySchema, { date: today, zone: ZONE, editable: true });
@@ -560,7 +562,8 @@ export const board = create(BoardSchema, {
   rows: items.flatMap((t, i) => (t.task ? [create(RowSchema, { key: t.task.id, task: { ref: ref(t.task.id, t.task.title) }, progress: t.progress, mine: i < 3, stage: t.progress?.step ?? "", where: t.pr ? { pr: t.pr } : undefined })] : [])),
   feed: {
     rows: [
-      create(FeedRowSchema, { group: "merged", key: "HB-175", task: { ref: ref("HB-175", T.rules) }, pr: pr(350, "", "merged"), summary: "merged", at: min(30), mine: true, who: { person: "You" } }),
+      create(FeedRowSchema, { group: "merged", key: "HB-175", task: { ref: ref("HB-175", T.rules) }, pr: mergedPr(350), summary: "merged", at: min(30), mine: true, who: { person: "You" } }),
+      create(FeedRowSchema, { group: "merged", key: "HB-220", task: { ref: ref("HB-220", "A member nobody has to accept") }, pr: mergedPr(362, "HB-198"), summary: "merged into HB-198", at: min(40), mine: true, who: { person: "You" } }),
       create(FeedRowSchema, { group: "updated", key: "HB-219", task: { ref: ref("HB-219", T.dates) }, pr: pr(384, "pending"), summary: "2 commits, checks are running", at: min(50), mine: true, who: { person: "You" } }),
       create(FeedRowSchema, { group: "new-tasks", key: "HB-250", task: { ref: ref("HB-250", "Rename the port field") }, summary: "written", at: min(200), who: { person: "Mara" } }),
       create(FeedRowSchema, { group: "started", key: "#351", pr: { ...pr(351), title: "A request that names no task" }, summary: "opened", at: min(240), who: { person: "Mara" } }),

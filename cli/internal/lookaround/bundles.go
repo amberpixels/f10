@@ -88,6 +88,46 @@ func basesOf(f Facts) bundle.Bases {
 	return b
 }
 
+// requestsOf is the facts as bundle.Requests reads them, for either view:
+// every request read, and the task each branch belongs to.
+func requestsOf(f Facts) bundle.Requests {
+	r := bundle.Requests{Default: f.Default, Unread: f.BasesUnread}
+
+	for _, p := range f.PRs {
+		r.All = append(r.All, p.PR)
+	}
+
+	if f.Activity != nil {
+		for _, t := range f.Activity.Requests {
+			r.All = append(r.All, t.PR)
+		}
+	}
+
+	r.All = append(r.All, f.Bases...)
+
+	r.Owner = func(branch string) string {
+		if f.Local != nil {
+			if br, ok := f.Local.Branches[branch]; ok {
+				if lead := branchLead(f.Prefix, branch, br); lead != "" {
+					return lead
+				}
+			}
+		}
+
+		for _, p := range r.All {
+			if p.Head == branch {
+				if tasks := bundle.Delivers(f.Prefix, p); len(tasks) > 0 {
+					return tasks[0]
+				}
+			}
+		}
+
+		return branchLead(f.Prefix, branch, Branch{})
+	}
+
+	return r
+}
+
 // absorb gives each task of an absorbed request the lead of its base
 // branch's bundle. The open request on that branch names it, else the
 // bundle that absorbed the branch itself, else the branch's own record.
@@ -329,12 +369,14 @@ func (r *row) setBundle() {
 
 		if p := m.absorbed; p != nil {
 			member.PR = &PRRef{
-				Number: p.Number,
-				Title:  p.Title,
-				URL:    p.URL,
-				State:  p.Status,
-				Head:   p.Head,
-				Base:   p.Base,
+				Number:   p.Number,
+				Title:    p.Title,
+				URL:      p.URL,
+				State:    p.Status,
+				Head:     p.Head,
+				Base:     p.Base,
+				HeldBy:   p.Standing.HeldBy,
+				LandedOn: p.Standing.LandedOn,
 			}
 		}
 

@@ -7,6 +7,14 @@
   color-scheme: light dark;
   /* the ground of a document that brings its own styles: one with no dark set is read on white */
   --paper: #fff;
+  /* the height of every control, so that two in one row line up. A finger needs more */
+  --control: 36px;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --control: 44px;
+  }
 }
 
 [data-theme] {

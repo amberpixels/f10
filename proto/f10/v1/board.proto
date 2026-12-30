@@ -147,6 +147,11 @@ message PrRef {
   // text says the request's description is behind its head, such as
   // "2 commits behind"; empty when it covers the head.
   string text = 10;
+  // held_by is what a merged request still waits in, a task's id or else a
+  // branch, until that one's own request lands. landed_on is the branch it
+  // was delivered to. Both are empty where nobody knows.
+  string held_by = 11;
+  string landed_on = 12;
 }
 
 message Where {

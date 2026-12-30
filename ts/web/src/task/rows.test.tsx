@@ -1,10 +1,11 @@
 import { create } from "@bufbuild/protobuf";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { BoardTaskSchema, PrRefSchema, ProgressSchema, RowSchema, WhereSchema } from "../../../gen/f10/v1/board_pb";
+import { BoardTaskSchema, BundleMemberSchema, PrRefSchema, ProgressSchema, RowSchema, WhereSchema } from "../../../gen/f10/v1/board_pb";
 import { DayTaskSchema } from "../../../gen/f10/v1/day_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { mount, unmountAll } from "../kit/testing";
+import { Bundle } from "./Bundle";
 import { TaskList } from "./TaskList";
 import { rowTask, type TaskItem, TaskRow } from "./TaskRow";
 
@@ -72,6 +73,14 @@ describe("TaskRow", () => {
     expect(row.querySelector(".m")!.textContent).toBe("AgentCommits after the review are not counted here.");
   });
 
+  it("keeps a place for each link, taken or not", () => {
+    const url = "https://github.com/acme/widgets/issues/1";
+    const places = (item: TaskItem) => [...mount(<TaskRow item={item} project={P} />).querySelectorAll(".links > span")].map((s) => [s.className, s.childElementCount]);
+    expect(places({ task: { id: "FT-1", url }, pr: { number: 34 } })).toEqual([["pr", 1], ["tracker", 1]]);
+    expect(places({ task: { id: "FT-1", url } })).toEqual([["pr", 0], ["tracker", 1]]);
+    expect(places({ title: "No task", pr: { number: 34 } })).toEqual([["pr", 1], ["tracker", 0]]);
+  });
+
   it("says You where no heading does, and to a screen reader under one", () => {
     const t = item("FT-1", { mover: "person", viewer: true, move: "merge it" });
     expect(mount(<TaskRow item={t} project={P} />).querySelector(".m")!.textContent).toBe("You: merge it");
@@ -102,5 +111,17 @@ describe("TaskRow", () => {
     expect([...root.querySelectorAll("li .t")].map((t) => t.textContent)).toEqual(["Fix a typo", "Another"]);
     expect([...root.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([pr.url]);
     expect(rowTask(create(RowSchema, { key: "#35" })).title).toBe("#35");
+  });
+});
+
+describe("Bundle", () => {
+  const member = (id: string, move = "") => create(BundleMemberSchema, { task: { id }, progress: { step: "built", move } });
+
+  it("leaves out that its tasks ship together, and keeps any other move", () => {
+    const members = [member("FT-1", "review it"), member("FT-2", "ships with FT-1"), member("FT-3", "ships with FT-9")];
+    const root = mount(<Bundle members={members} project={P} open />);
+    expect([...root.querySelectorAll(".f-row")].map((r) => r.querySelector(".f-moveline")?.textContent ?? "")).toEqual(["Review it", "", "Ships with FT-9"]);
+    // nobody signs off and nothing can be done, so there is no column for it
+    expect(root.querySelector(".keys, button")).toBeNull();
   });
 });

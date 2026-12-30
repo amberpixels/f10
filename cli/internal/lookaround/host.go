@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/trace"
@@ -263,6 +264,86 @@ func collectActivity(ctx context.Context, in Inputs) (*forge.Activity, map[strin
 	}
 
 	return &a, earlier, nil, nil
+}
+
+// collectBases reads the requests of each branch the window merged a request
+// into, and of the branches those went into. A base can land outside the
+// window, and only its own requests say so. A branch whose landing the window
+// holds is not asked for. It returns the default branch, the requests and the
+// branches it could not read, or nothing where no request merged.
+func collectBases(
+	ctx context.Context, in Inputs, touched []forge.Touched,
+) (string, []forge.PR, map[string]bool) {
+	var merged []forge.PR
+
+	for _, t := range touched {
+		if t.Status == forge.Merged {
+			merged = append(merged, t.PR)
+		}
+	}
+
+	if len(merged) == 0 {
+		return "", nil, nil
+	}
+
+	def := localDefault(ctx, in)
+	if def == "" {
+		// a failed read says nothing of where a request stands
+		def, _ = in.Host.DefaultBranchName(ctx)
+	}
+
+	if def == "" {
+		return "", nil, nil
+	}
+
+	var bases []forge.PR
+
+	known, unread := bundle.Requests{Default: def, All: merged}, map[string]bool{}
+	asked := map[string]bool{def: true}
+
+	for round := merged; len(round) > 0; {
+		var branches []string
+
+		for _, p := range round {
+			// with no owner to name, landing on the default branch is the one sure answer
+			if p.Base != "" && !asked[p.Base] && known.Standing(p).LandedOn != def {
+				asked[p.Base] = true
+				branches = append(branches, p.Base)
+			}
+		}
+
+		found := make([][]forge.PR, len(branches))
+		errs := make([]error, len(branches))
+
+		var wg sync.WaitGroup
+
+		for i, branch := range branches {
+			wg.Go(func() { found[i], errs[i] = in.Host.PullsByHead(ctx, branch) })
+		}
+
+		wg.Wait()
+
+		round = nil
+
+		for i, branch := range branches {
+			if errs[i] != nil {
+				unread[branch] = true
+
+				continue
+			}
+
+			bases = append(bases, found[i]...)
+			known.All = append(known.All, found[i]...)
+
+			for _, p := range found[i] {
+				if p.Status == forge.Merged {
+					round = append(round, p)
+				}
+			}
+		}
+	}
+
+	return def, bases, unread
 }
 
 // feedPR is a touched request in the shape membersOf reads: its state

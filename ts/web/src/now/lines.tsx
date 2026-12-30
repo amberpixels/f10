@@ -6,7 +6,7 @@ import { finished, missedLine, planned, shortDate, taskId, windowLine } from "..
 import { ago, dayWord } from "../format";
 import { addressOf, hostOf, up } from "../servers";
 import { serversOf } from "../store";
-import { ExternalLink, PrLink, TaskLink } from "../task/links";
+import { ExternalLink, landedWord, PrLink, TaskLink } from "../task/links";
 import { cap } from "../task/progress";
 import type { Line } from "../task/TaskRow";
 import { fixLine } from "./action";
@@ -65,7 +65,7 @@ export function rowLines(t: DayTask, o: LineContext): Line[] {
   const open = planned(t);
   const link = (task: { id: string; title?: string }) => <TaskLink key={task.id} task={task} project={o.project} inline />;
 
-  if (finished(t)) add(t.landedAt && `${t.pr ? "Merged" : "Finished"} ${ago(t.landedAt, o.now)}`);
+  if (finished(t)) add(t.landedAt && `${landedWord(t.pr)} ${ago(t.landedAt, o.now)}`);
   else if (!open) add("Its request was closed without a merge", "warn");
   if (open) {
     add(fixLine(t), "text");

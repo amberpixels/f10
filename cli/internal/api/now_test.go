@@ -515,6 +515,45 @@ func TestATaskClosedBeforeItsMergeWasReadIsFinished(t *testing.T) {
 
 // What was finished is read by when it landed, in the zone asked for, from
 // Now's rows and the old Days' alike.
+// What was finished says where a request went once the board let go of it:
+// what held it when it landed, else the branch the project delivers from.
+func TestFinishedSaysWhereItsRequestWent(t *testing.T) {
+	src, _ := daySrc(t, monday)
+	src.facts = func() (lookaround.Facts, bool) { return lookaround.Facts{Default: "main"}, true }
+
+	for task, held := range map[string]string{"FT-7": "", "FT-8": "FT-1"} {
+		pr, _ := strconv.Atoi(task[3:])
+
+		if err := src.write(ledger.NowLanded, ledger.Observed, task, &f10v1.NowLanded{
+			Task: task, Pr: prNumber(pr), State: day.Merged, At: timestamppb.New(monday), HeldBy: held,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	res, err := finished(src, "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string]string{}
+	for _, f := range res.GetTasks() {
+		got[f.GetTask().GetId()] = f.GetPr().GetHeldBy() + "|" + f.GetPr().GetLandedOn()
+	}
+
+	if len(got) != 2 || got["FT-7"] != "|main" || got["FT-8"] != "FT-1|" {
+		t.Errorf("requests went to %v", got)
+	}
+
+	// a request whose base is known to be another branch is not called delivered
+	pr := &f10v1.PrRef{Number: 9, Base: "FT-1/lead"}
+	src.standLanded(pr, "")
+
+	if pr.GetLandedOn() != "" {
+		t.Errorf("delivered to %q from another task's branch", pr.GetLandedOn())
+	}
+}
+
 func TestFinishedIsReadByDate(t *testing.T) {
 	src, _ := daySrc(t, monday, dayRow("FT-1", "First", 11))
 

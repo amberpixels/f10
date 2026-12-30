@@ -391,6 +391,11 @@ type PRRef struct {
 	// behind". It is "head moved" where this clone cannot count, and "" when
 	// the description covers the head
 	Text string `json:"text,omitempty"`
+	// HeldBy is what a merged request still waits in, a task's id or else a
+	// branch, until that one's own request lands. LandedOn is the branch it
+	// was delivered to. Both are "" where nobody knows
+	HeldBy   string `json:"held_by,omitempty"`
+	LandedOn string `json:"landed_on,omitempty"`
 }
 
 // ReviewFacts is what the row's reviews add up to.

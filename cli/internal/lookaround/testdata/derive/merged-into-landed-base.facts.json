@@ -1,0 +1,77 @@
+{
+  "Project": {
+    "ID": "github.com/acme/widgets",
+    "Name": "widgets",
+    "Host": "gh",
+    "Checkout": "/code/widgets"
+  },
+  "Prefix": "FT",
+  "Default": "main",
+  "Sources": [
+    {
+      "Name": "host",
+      "OK": true,
+      "TookMS": 5
+    },
+    {
+      "Name": "tracker",
+      "OK": true,
+      "TookMS": 3
+    },
+    {
+      "Name": "local",
+      "OK": true,
+      "Skipped": false,
+      "TookMS": 1
+    }
+  ],
+  "Tasks": [
+    {
+      "id": "FT-1",
+      "title": "thing 1",
+      "url": "https://github.com/acme/widgets/issues/1",
+      "status": "open"
+    },
+    {
+      "id": "FT-4",
+      "title": "thing 4",
+      "url": "https://github.com/acme/widgets/issues/4",
+      "status": "open"
+    }
+  ],
+  "PRs": [
+    {
+      "Number": 11,
+      "Title": "FT-4: part",
+      "URL": "https://github.com/acme/widgets/pull/11",
+      "Status": "merged",
+      "Head": "FT-4/part",
+      "Base": "FT-1/slug",
+      "Author": "bo",
+      "UpdatedAt": "2026-10-19T10:00:00Z",
+      "MergedAt": "2026-10-19T10:00:00Z"
+    },
+    {
+      "Number": 12,
+      "Title": "FT-1: the lead",
+      "URL": "https://github.com/acme/widgets/pull/12",
+      "Status": "merged",
+      "Head": "FT-1/slug",
+      "Base": "main",
+      "Author": "bo",
+      "UpdatedAt": "2026-10-19T11:00:00Z",
+      "MergedAt": "2026-10-19T11:00:00Z"
+    }
+  ],
+  "Local": {
+    "Runs": [],
+    "Worktrees": [],
+    "Branches": {},
+    "Plans": {},
+    "Archived": {},
+    "Findings": {},
+    "Verdicts": {},
+    "Finished": {},
+    "Workspaces": {}
+  }
+}

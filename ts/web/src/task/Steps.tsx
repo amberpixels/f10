@@ -1,4 +1,5 @@
 import type { Progress } from "../../../gen/f10/v1/board_pb";
+import { Icon } from "../kit/Icon";
 import "../kit/tone.css";
 import { cap, sideOf, stepLabel, STEPS, stepText } from "./progress";
 import "./steps.css";
@@ -16,13 +17,19 @@ export function Steps(props: { progress?: Progress; mine?: boolean; wide?: boole
   if (!p || at < 0) return null;
   const side = `f-${sideOf(p, mine)}`;
   const label = stepLabel(p, mine);
+  // no mover's colour is left in a finished one, so it has a look of its own
+  const done = at === STEPS.length - 1;
+  const check = done && <Icon name="check" size={13} class="f-ok" />;
   if (wide)
     return (
-      <ol class="f-road" aria-label={label}>
+      <ol class={done ? "f-road done" : "f-road"} aria-label={label}>
         {STEPS.map((s, i) => (
           <li key={s} class={place(i, at)} aria-current={i === at ? "step" : undefined}>
             <i class={i === at ? side : undefined} />
-            <b>{i === at ? stepText(p) : cap(s)}</b>
+            <b>
+              {i === at && check}
+              {i === at ? stepText(p) : cap(s)}
+            </b>
             {dates?.[s] && <small>{dates[s]}</small>}
           </li>
         ))}
@@ -31,8 +38,11 @@ export function Steps(props: { progress?: Progress; mine?: boolean; wide?: boole
   return (
     // one image to a screen reader, or the step would be read twice
     <span class="f-stepbox" role="img" aria-label={label}>
-      <span class="name">{stepText(p)}</span>
-      <span class={`f-steps ${side}`}>
+      <span class="name">
+        {check}
+        {stepText(p)}
+      </span>
+      <span class={done ? "f-steps done" : `f-steps ${side}`}>
         {STEPS.map((s, i) => (
           <i key={s} class={place(i, at)} />
         ))}
