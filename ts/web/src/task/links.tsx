@@ -98,11 +98,13 @@ const CHECKS: Record<string, [IconName, string]> = { green: ["check", "f-ok"], r
 
 /**
  * mergedAs is what a merged request says: "merged" once it was delivered, and
- * where it is while another task's request still has to land.
+ * where it is while another task's request still has to land. One read as
+ * merged before the board knows where to is plain, since it may be either.
  */
-function mergedAs({ heldBy, landedOn }: PrLike): { icon: IconName; word: string; hint: string } {
+function mergedAs({ heldBy, landedOn }: PrLike): { icon?: IconName; word: string; hint: string } {
   if (heldBy) return { icon: "held", word: `in ${heldBy}`, hint: `Merged into ${heldBy}, which has not landed` };
-  return { icon: "merge", word: "merged", hint: landedOn ? `Merged to ${landedOn}` : "Merged" };
+  if (landedOn) return { icon: "merge", word: "merged", hint: `Merged to ${landedOn}` };
+  return { word: "merged", hint: "Merged, and it is not known yet whether it was delivered" };
 }
 
 /**
@@ -123,8 +125,8 @@ export function PrLink({ pr }: { pr: PrLike }) {
       <Icon name={lab ? "gitlab" : "github"} />
       <span class="w">{name}</span>
       {word && (
-        <span class={merged && !pr.heldBy ? "state f-merged" : "state f-muted"}>
-          {merged && <Icon name={merged.icon} size={14} />}
+        <span class={merged?.icon === "merge" ? "state f-merged" : "state f-muted"}>
+          {merged?.icon && <Icon name={merged.icon} size={14} />}
           <span class="word">{word}</span>
         </span>
       )}

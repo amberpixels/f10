@@ -166,8 +166,10 @@ describe("PrLink", () => {
       "PR #34 on GitHub, merged into FT-12, which has not landed, opens in a new tab",
       "state f-muted",
     ]);
-    // nobody knows where it went
-    expect(said(pr({}))).toEqual(["PR #34merged", "Merged", "PR #34 on GitHub, merged, opens in a new tab", "state f-merged"]);
+    // nobody knows where it went, so it does not look delivered
+    const unknown = pr({});
+    expect(unknown.querySelector(".state")!.className).toBe("state f-muted");
+    expect(unknown.querySelector(".state svg")).toBeNull();
     const icon = (o: object) => pr(o).querySelector(".state path")!.getAttribute("d");
     expect(icon({ landedOn: "main" })).not.toBe(icon({ heldBy: "FT-12" }));
   });

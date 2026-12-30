@@ -80,11 +80,12 @@ export function listingOfDay(day: Day): Listing {
 
 /**
  * finishedWord is what the finished tasks have in common: "merged" where each
- * one had a request, and "finished" where one had none or is not listed.
+ * one's request was delivered, and "finished" where one had none, is held by
+ * another task's, or is not listed.
  */
 export function finishedWord(l: Listing): "merged" | "finished" {
   const done = l.tasks.filter(finished);
-  return l.finishedCount <= done.length && done.every((t) => !!t.pr) ? "merged" : "finished";
+  return l.finishedCount <= done.length && done.every((t) => t.pr && !t.pr.heldBy) ? "merged" : "finished";
 }
 
 /** finishedWhen is what the count of finished tasks is of: today with a calendar, else since when. */

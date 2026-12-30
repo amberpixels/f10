@@ -1209,6 +1209,7 @@ func finished(src daySources, from, to, zone string) (*f10v1.GetFinishedResponse
 			t.Pr = &f10v1.PrRef{
 				Number: prNumber(l.PR), Url: requestURL(src.place.Project, l.PR), State: forge.Merged,
 			}
+			src.standLanded(t.GetPr(), l.HeldBy)
 		}
 
 		out.Tasks = append(out.Tasks, t)

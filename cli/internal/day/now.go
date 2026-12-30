@@ -98,6 +98,8 @@ type Landing struct {
 	Task string
 	PR   int
 	At   time.Time
+	// HeldBy is what the request still waited in, "" for one delivered
+	HeldBy string
 }
 
 // A Finish is a task's newest finish row.
@@ -561,7 +563,7 @@ func (f *folding) landed(p *ledger.NowLandedPayload, at time.Time) {
 		f.now.Landed[s.unread-1].Task, s.unread = "", 0
 	}
 
-	f.land(Landing{Task: lead, PR: pr, At: when})
+	f.land(Landing{Task: lead, PR: pr, At: when, HeldBy: p.GetHeldBy()})
 	f.now.read[readKey(s.task.ID, pr)] = true
 
 	s.settle(when)

@@ -148,6 +148,9 @@ export const parts: Page[] = [
             <Named name="merged into a branch no task owns">
               <PrLink pr={s.mergedPr(362, "stage")} />
             </Named>
+            <Named name="merged, not known where to">
+              <PrLink pr={s.pr(377, "", "merged")} />
+            </Named>
             <Named name="closed">
               <PrLink pr={s.pr(377, "", "closed")} />
             </Named>

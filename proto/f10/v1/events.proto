@@ -647,6 +647,9 @@ message NowLanded {
   // bundle is the lead of the bundle the task ended with, empty for a task
   // shipped alone.
   string bundle = 5;
+  // held_by is what a merged request still waited in when this was written:
+  // its base was closed without a merge. Empty for one that was delivered.
+  string held_by = 6;
 }
 
 // RequestChanged is ledger kind request_changed: a read of the host found a

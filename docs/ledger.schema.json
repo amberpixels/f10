@@ -802,6 +802,9 @@
         "bundle": {
           "type": "string"
         },
+        "held_by": {
+          "type": "string"
+        },
         "pr": {
           "type": "integer"
         },

@@ -12,7 +12,7 @@ import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
 import { longDate, moved, shortDate, sizeText, WARN_MS, windowLine, windowWarning } from "../day";
-import { listingOf, listingOfDay } from "../now/read";
+import { finishedWord, listingOf, listingOfDay } from "../now/read";
 import { nowOf } from "../nowOf";
 import { caller } from "../session";
 import { api, dayChanged, openAsks, runs } from "../store";
@@ -886,6 +886,18 @@ describe("changing the Day", () => {
     expect(getNow.mock.calls[1][0]).toMatchObject({ check: false });
     await set(run("ft-2", "review"));
     expect(getNow).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the word for what was finished", () => {
+  it("is merged only where every request was delivered", () => {
+    const word = (heldBy: string) => {
+      const d = day();
+      for (const t of d.tasks) if (t.state === DayTaskState.FINISHED) t.pr = create(PrRefSchema, { number: 1, state: "merged", heldBy });
+      return finishedWord(L(d));
+    };
+    expect(word("")).toBe("merged");
+    expect(word("FT-9")).toBe("finished");
   });
 });
 

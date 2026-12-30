@@ -30,6 +30,8 @@
   display: flex;
   flex: none;
   align-items: center;
+  /* the box's own, so that a row without one keeps its column */
+  width: 18px;
   height: var(--title-line);
 }
 

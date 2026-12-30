@@ -169,7 +169,7 @@ export const day = create(DaySchema, {
     create(DayGroupSchema, { name: "read closely", reason: "it touches sign-in" }),
   ],
   tasks: [
-    dayTask("HB-201", "Boarding passes load in one request", { state: DayTaskState.FINISHED, pr: pr(370, "", "merged"), landedAt: min(120), progress: progress({ step: "done" }) }),
+    dayTask("HB-201", "Boarding passes load in one request", { state: DayTaskState.FINISHED, pr: mergedPr(370), landedAt: min(120), progress: progress({ step: "done" }) }),
     dayTask("HB-214", T.links, {
       pr: pr(381, "green"),
       progress: you("ready", "sanity check and merge"),
@@ -225,9 +225,9 @@ export function onWorkday(n: Now): Now {
 
 /** What landed, for the page of what was finished. */
 export const landed = [
-  { task: ref("HB-190", "Ports load from one table"), pr: pr(351, "", "merged"), landedAt: min(50 * 60) },
+  { task: ref("HB-190", "Ports load from one table"), pr: mergedPr(351), landedAt: min(50 * 60) },
   { task: ref("HB-188", "Which ports still use the old sign?"), landedAt: min(26 * 60) },
-  { task: ref("HB-201", "Boarding passes load in one request"), pr: pr(370, "", "merged"), landedAt: min(120) },
+  { task: ref("HB-201", "Boarding passes load in one request"), pr: mergedPr(370), landedAt: min(120) },
 ];
 
 export const emptyDay = create(DaySchema, { date: today, zone: ZONE, editable: true });

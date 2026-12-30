@@ -10,10 +10,10 @@
   flex-basis: 100%;
 }
 
-/* what a sign-off says and its keys, in a column of their own beside the links. Narrow, its words stand over its keys */
+/* what a sign-off says and its keys, in a column of their own beside the links. */
 @media (min-width: 1024px) {
   .f-bundle .f-row {
-    --sign: 190px;
+    --sign: 320px;
   }
 
   .f-bundle .f-row > .keys {
@@ -24,20 +24,19 @@
     justify-content: flex-end;
   }
 
+  /* a long name wraps inside its words, so that the key stays on the first two lines */
+  .f-bundle .f-row > .keys:not(:has(.naming, .f-notice)) > .f-signoff {
+    flex-wrap: nowrap;
+  }
+
   .f-bundle .f-row > .keys .f-tag {
-    margin-left: auto;
+    min-width: 0;
+    text-align: right;
   }
 
   /* the column stays while the form stands under the row */
   .f-bundle .f-row:has(> .keys .naming, > .keys .f-notice) > .links {
     margin-right: calc(var(--sign) + var(--space-4));
-  }
-}
-
-@media (min-width: 1024px) and (max-width: 1179px) {
-  .f-bundle .f-row > .keys .f-tag {
-    flex-basis: 100%;
-    justify-content: flex-end;
   }
 }
 

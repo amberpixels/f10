@@ -625,6 +625,8 @@ func (src daySources) landed(states map[int]forge.PullState) error {
 		return err
 	}
 
+	rows := src.rows()
+
 	for _, p := range pending {
 		st, ok := states[p.PR]
 		if !ok || st.Status != forge.Merged && st.Status != forge.Closed {
@@ -641,6 +643,10 @@ func (src daySources) landed(states map[int]forge.PullState) error {
 			Task: p.Task, Pr: int32(p.PR), State: day.Merged, //nolint:gosec // a request number
 			At: timestamppb.New(st.MergedAt), Bundle: p.Bundle,
 		}
+		if pr := rows[strings.ToUpper(p.Task)].Where.PR; pr != nil && pr.Number == p.PR {
+			landed.HeldBy = pr.HeldBy
+		}
+
 		if st.Status == forge.Closed {
 			landed.State, landed.At = day.ClosedLanded, timestamppb.New(st.ClosedAt)
 		}
@@ -847,11 +853,32 @@ func dayTask(
 			out.Pr.State = forge.Merged
 			if t.State == day.Closed {
 				out.Pr.State = forge.Closed
+			} else {
+				src.standLanded(out.GetPr(), "")
 			}
 		}
 	}
 
 	return out
+}
+
+// standLanded says where a request a landing was recorded for stands, when
+// the board does not. Now records no landing of a bundle's member, so one with
+// nothing that held it was delivered, unless its base is known to be another.
+func (src daySources) standLanded(pr *f10v1.PrRef, heldBy string) {
+	if pr.GetHeldBy() != "" || pr.GetLandedOn() != "" {
+		return
+	}
+
+	pr.HeldBy = heldBy
+
+	if src.facts == nil || heldBy != "" {
+		return
+	}
+
+	if f, ok := src.facts(); ok && (pr.GetBase() == "" || pr.GetBase() == f.Default) {
+		pr.LandedOn = f.Default
+	}
 }
 
 // prNumber is a request's number as the messages carry it.
