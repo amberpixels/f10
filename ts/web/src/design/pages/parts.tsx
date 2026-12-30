@@ -1,0 +1,294 @@
+import { Button } from "../../kit";
+import { Bundle, type BundleActions } from "../../task/Bundle";
+import { FileList } from "../../task/FileList";
+import { ExternalLink, PrLink, TaskLink, TrackerLink } from "../../task/links";
+import { MoveLine, Mover } from "../../task/Mover";
+import { SignOff } from "../../task/SignOff";
+import { Steps } from "../../task/Steps";
+import { TaskHeader } from "../../task/TaskHeader";
+import { TaskList } from "../../task/TaskList";
+import { TaskRow } from "../../task/TaskRow";
+import { Verdict, Verdicts } from "../../task/Verdict";
+import { As, Named, Row } from "../pinned";
+import * as s from "../samples";
+import type { Page } from "../types";
+
+const [mine, long, agents, other, blocked, noTask, done] = s.items;
+const pause = () => new Promise<void>((r) => setTimeout(r, 400));
+
+/** Changes that are taken, all but one for "nobody", which is refused. */
+const bundling: BundleActions = {
+  give: pause,
+  needs: async (_task, who) => {
+    await pause();
+    if (who === "nobody") throw new Error("nobody is not a person\nfix: Write a name.");
+  },
+  add: pause,
+};
+
+export function TaskLinkUse() {
+  return <TaskLink task={{ id: "HB-221", title: "Timetable tab that shows the delays of each sailing" }} project={s.P} />;
+}
+
+export function PrLinkUse() {
+  return <PrLink pr={{ number: 386, url: "https://github.com/acme/harbor/pull/386", state: "open", checks: "green" }} />;
+}
+
+export function ExternalLinkUse() {
+  return <ExternalLink href="http://localhost:3221" icon="server" name="localhost:3221" />;
+}
+
+export function StepsUse() {
+  return <Steps progress={s.you("built", "review it")} />;
+}
+
+export function MoverUse() {
+  return <Mover progress={s.you("built", "review it again: 1 commit came after the review")} project={s.P} />;
+}
+
+export function TaskRowUse() {
+  return (
+    <ul class="f-tasks">
+      <TaskRow item={s.items[0]} project={s.P} action={<Button>Review again</Button>} />
+    </ul>
+  );
+}
+
+export function TaskListUse() {
+  return <TaskList project={s.P} tasks={s.items} action={(t) => t.progress?.viewer && <Button>Review again</Button>} />;
+}
+
+export function BundleUse() {
+  return <Bundle members={s.members} project={s.P} actions={bundling} open />;
+}
+
+export function SignOffUse() {
+  return <SignOff task="HB-221" signOff={s.members[1].signOff} actions={bundling} />;
+}
+
+export function TaskHeaderUse() {
+  return (
+    <TaskHeader
+      task={s.card.task!}
+      back={{ href: "/day", label: "Back to Today" }}
+      pr={s.card.pr}
+      servers={["http://localhost:3221"]}
+      progress={s.card.progress}
+      created={s.task.created}
+    />
+  );
+}
+
+export function FileListUse() {
+  return <FileList card={s.card} href={(file) => `/artifact?n=${file.name}`} />;
+}
+
+export function VerdictUse() {
+  return <Verdict verdict={s.verdicts[1]} />;
+}
+
+const LINKS = ["kit/icon.css", "kit/tone.css", "task/links.css"];
+const row = (item: (typeof s.items)[number]) => () => (
+  <ul class="f-tasks">
+    <TaskRow item={item} project={s.P} />
+  </ul>
+);
+
+export const parts: Page[] = [
+  {
+    slug: "task-link",
+    title: "TaskLink",
+    text: "TaskLink",
+    file: "task/links.tsx",
+    use: { TaskLinkUse },
+    sheets: LINKS,
+    samples: [
+      { name: "Hover", draw: () => <As state="hover"><TaskLink task={mine.task!} project={s.P} /></As> },
+      { name: "Focus", draw: () => <As state="focus"><TaskLink task={mine.task!} project={s.P} /></As> },
+      { name: "A second line", draw: () => <TaskLink task={mine.task!} project={s.P}>Follow-up of the fare editor</TaskLink> },
+      { name: "In a sentence", draw: () => <p>It waits for <TaskLink task={mine.task!} project={s.P} inline />.</p> },
+      { name: "No title known", draw: () => <TaskLink task={{ id: "HB-999" }} project={s.P} /> },
+      { name: "Long text", draw: () => <TaskLink task={long.task!} project={s.P} /> },
+    ],
+  },
+  {
+    slug: "pr-link",
+    title: "PrLink",
+    text: "PrLink",
+    file: "task/links.tsx",
+    use: { PrLinkUse },
+    sheets: LINKS,
+    samples: [
+      {
+        name: "States",
+        draw: () => (
+          <Row>
+            {["green", "red", "pending", ""].map((checks) => (
+              <Named key={checks} name={checks ? `checks ${checks}` : "no checks"}>
+                <PrLink pr={s.pr(384, checks)} />
+              </Named>
+            ))}
+            {["merged", "closed"].map((state) => (
+              <Named key={state} name={state}>
+                <PrLink pr={s.pr(377, "", state)} />
+              </Named>
+            ))}
+            <Named name="draft">
+              <PrLink pr={{ ...s.pr(390), draft: true }} />
+            </Named>
+            <Named name="on GitLab">
+              <PrLink pr={{ url: s.gitlabMr, state: "open", checks: "green" }} />
+            </Named>
+            <Named name="no address">
+              <PrLink pr={{ number: 391 }} />
+            </Named>
+            <Named name="hover">
+              <As state="hover">
+                <PrLink pr={s.pr(384, "green")} />
+              </As>
+            </Named>
+          </Row>
+        ),
+      },
+    ],
+  },
+  {
+    slug: "external-link",
+    title: "ExternalLink",
+    text: "ExternalLink",
+    file: "task/links.tsx",
+    use: { ExternalLinkUse },
+    sheets: LINKS,
+    samples: [
+      {
+        name: "To a task's tracker (TrackerLink)",
+        draw: () => (
+          <Row>
+            {["https://www.notion.so/acme/harbor", "https://linear.app/acme/issue/HB-1", "https://github.com/acme/harbor/issues/42", "https://tasks.acme.dev/HB-1"].map((url) => (
+              <TrackerLink key={url} task={{ id: "HB-1", url }} />
+            ))}
+          </Row>
+        ),
+      },
+      { name: "Compact", draw: () => <TrackerLink task={mine.task!} compact /> },
+      { name: "Hover", draw: () => <As state="hover"><ExternalLink href="http://localhost:3221" icon="server" name="localhost:3221" /></As> },
+    ],
+  },
+  {
+    slug: "steps",
+    title: "Steps",
+    text: "Steps",
+    file: "task/Steps.tsx",
+    use: { StepsUse },
+    sheets: ["kit/tone.css", "task/steps.css"],
+    samples: [
+      { name: "An agent's, in its second round and part", draw: () => <Steps progress={s.progress({ step: "reviewed", round: 2, part: 2, mover: "agent" })} /> },
+      { name: "Blocked", draw: () => <Steps progress={blocked.progress} /> },
+      { name: "Not compared with the latest commit", draw: () => <Steps progress={s.progress({ step: "reviewed", guessed: true, mover: "person", who: "Mara" })} /> },
+      { name: "Done", draw: () => <Steps progress={done.progress} /> },
+      { name: "Wide, with dates", draw: () => <Steps progress={mine.progress} wide dates={{ idea: "18 Dec", planned: "21 Dec", built: "Now" }} /> },
+    ],
+  },
+  {
+    slug: "mover",
+    title: "Mover",
+    text: "Mover",
+    file: "task/Mover.tsx",
+    use: { MoverUse },
+    sheets: ["kit/tone.css", "task/mover.css"],
+    samples: [
+      { name: "An agent", draw: () => <Mover progress={agents.progress!} project={s.P} /> },
+      { name: "Someone else", draw: () => <Mover progress={other.progress!} project={s.P} /> },
+      { name: "Blocked by a task", draw: () => <Mover progress={blocked.progress!} project={s.P} /> },
+      { name: "The move alone (MoveLine)", draw: () => <MoveLine progress={mine.progress!} project={s.P} /> },
+    ],
+  },
+  {
+    slug: "task-row",
+    title: "TaskRow",
+    text: "TaskRow",
+    file: "task/TaskRow.tsx",
+    use: { TaskRowUse },
+    sheets: ["kit/tone.css", "task/row.css", ...LINKS],
+    samples: [
+      { name: "Hover", draw: () => <As state="hover" of=".f-row">{row(mine)()}</As> },
+      {
+        name: "Facts under the move, and its edit",
+        draw: () => (
+          <ul class="f-tasks">
+            <TaskRow
+              item={mine}
+              project={s.P}
+              lines={[{ text: "After HB-207" }, { text: "Closes in 25 min: must land before 07:00", tone: "warn" }, { text: "Must be done today", tone: "text" }]}
+              onEdit={() => {}}
+            />
+          </ul>
+        ),
+      },
+      { name: "An agent's", draw: row(agents) },
+      { name: "A request that names no task", draw: row(noTask) },
+      { name: "Done", draw: row(done) },
+      { name: "Long text", draw: row(long) },
+    ],
+  },
+  {
+    slug: "task-list",
+    title: "TaskList",
+    text: "TaskList",
+    file: "task/TaskList.tsx",
+    use: { TaskListUse },
+    sheets: ["task/tasklist.css", "task/row.css"],
+    samples: [
+      { name: "One list, in the order given", draw: () => <TaskList project={s.P} tasks={s.items.slice(0, 4)} flat /> },
+      { name: "With a bundle under its lead", draw: () => <TaskList project={s.P} tasks={[blocked]}>{() => <Bundle members={s.members} project={s.P} />}</TaskList> },
+    ],
+  },
+  {
+    slug: "bundle",
+    title: "Bundle",
+    text: "Bundle",
+    file: "task/Bundle.tsx",
+    use: { BundleUse },
+    sheets: ["task/bundle.css", "task/row.css", "task/signoff.css"],
+    samples: [{ name: "Folded, read only", draw: () => <Bundle members={s.members} project={s.P} /> }],
+  },
+  {
+    slug: "sign-off",
+    title: "SignOff",
+    text: "SignOff",
+    file: "task/SignOff.tsx",
+    use: { SignOffUse },
+    sheets: ["task/signoff.css"],
+    samples: [
+      { name: "Given", draw: () => <SignOff task="HB-198" signOff={s.members[0].signOff} actions={bundling} /> },
+      { name: "Nobody is asked. The name nobody is refused", draw: () => <SignOff task="HB-220" actions={bundling} /> },
+      { name: "Read only", draw: () => <SignOff task="HB-219" signOff={s.members[1].signOff} /> },
+    ],
+  },
+  {
+    slug: "task-header",
+    title: "TaskHeader",
+    text: "TaskHeader",
+    file: "task/TaskHeader.tsx",
+    use: { TaskHeaderUse },
+    sheets: ["task/taskheader.css", "task/steps.css"],
+    samples: [
+      { name: "No title and no request known", draw: () => <TaskHeader task={{ id: "HB-999" }} back={{ href: "/day", label: "Back to Today" }} servers={[]} /> },
+      { name: "Long text", draw: () => <TaskHeader task={long.task!} back={{ href: "/day", label: "Back to Today" }} pr={long.pr} servers={[]} progress={long.progress} /> },
+    ],
+  },
+  { slug: "file-list", title: "FileList", text: "FileList", file: "task/FileList.tsx", use: { FileListUse }, sheets: ["kit/tone.css", "task/rows.css"] },
+  {
+    slug: "verdict",
+    title: "Verdict",
+    text: "Verdict",
+    file: "task/Verdict.tsx",
+    use: { VerdictUse },
+    sheets: ["kit/tone.css", "task/rows.css"],
+    samples: [
+      { name: "Every word", draw: () => <>{["proceed", "proceed with changes", "rethink", "stop"].map((verdict) => <Verdict key={verdict} verdict={{ ...s.verdicts[1], verdict }} />)}</> },
+      { name: "The last, with the ones before it", draw: () => <Verdicts verdicts={s.verdicts} href={() => "/artifact"} /> },
+      { name: "Not readable", draw: () => <Verdict verdict={{ ...s.verdicts[1], verdict: "", reason: "" }} href="/artifact" /> },
+    ],
+  },
+];

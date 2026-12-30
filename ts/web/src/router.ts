@@ -2,8 +2,12 @@ import { signal } from "@preact/signals";
 
 export type Route = { path: string; q: URLSearchParams };
 
+/** The addresses gone through, the open one last, where they are kept apart from the browser's. Null where they are the browser's own. */
+let kept: string[] | null = null;
+
 function current(): Route {
-  return { path: location.pathname, q: new URLSearchParams(location.search) };
+  const { pathname, search } = kept ? new URL(kept[kept.length - 1], location.origin) : location;
+  return { path: pathname, q: new URLSearchParams(search) };
 }
 
 export const route = signal<Route>(current());
@@ -28,6 +32,8 @@ export function onBack(f: () => boolean) {
 }
 
 addEventListener("popstate", () => {
+  // the browser's own history is not this page's
+  if (kept) return;
   const to = location.pathname + location.search;
   const { path, q } = route.peek();
   const here = q.size ? `${path}?${q}` : path;
@@ -50,8 +56,13 @@ export function href(path: string, q: Record<string, string | undefined> = {}): 
   return s ? `${path}?${s}` : path;
 }
 
+/** The stylebook is a document of its own, built apart from the app. */
+const inDesign = (path: string) => /^\/design(\/|$)/.test(path);
+
 export function navigate(to: string) {
-  history.pushState(null, "", to);
+  if (kept) kept.push(to);
+  else if (inDesign(new URL(to, location.origin).pathname) !== inDesign(location.pathname)) return location.assign(to);
+  else history.pushState(null, "", to);
   route.value = current();
   moves.value++;
   scrollTo(0, 0);
@@ -59,7 +70,23 @@ export function navigate(to: string) {
 
 /** rename puts another address on the page that is up, with no entry in the history. */
 export function rename(to: string) {
-  history.replaceState(null, "", to);
+  if (kept) kept[kept.length - 1] = to;
+  else history.replaceState(null, "", to);
+  route.value = current();
+}
+
+/** back goes to the address before this one, as the browser's Back does. */
+export function back() {
+  if (!kept) return history.back();
+  if (kept.length < 2 || backCloses() || !mayGo(kept[kept.length - 2])) return;
+  kept.pop();
+  route.value = current();
+  moves.value++;
+}
+
+/** keepApart opens the app at an address that lives in memory alone, so a sample of it leaves the browser's address and history as they are. */
+export function keepApart(at: string) {
+  kept = [at];
   route.value = current();
 }
 
@@ -76,7 +103,13 @@ export function onLink(e: MouseEvent) {
   const url = new URL(a.href);
   if (url.origin !== location.origin) return;
   // a place in the page that is up: the browser goes there itself
-  if (url.hash && url.pathname + url.search === location.pathname + location.search) return;
+  const { path, q } = route.peek();
+  if (url.hash && url.pathname === path && `${url.searchParams}` === `${q}`) {
+    if (!kept) return;
+    e.preventDefault();
+    document.getElementById(url.hash.slice(1))?.scrollIntoView();
+    return;
+  }
   e.preventDefault();
   const to = url.pathname + url.search;
   if (mayGo(to)) navigate(to);
