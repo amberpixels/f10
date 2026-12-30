@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
@@ -42,6 +43,9 @@ type Status struct {
 	// Report is the saved report's name. A stopped run may have one, since
 	// the capture comes after it
 	Report string
+	// Declined is a stopped run the person ended at its first question, so
+	// nothing is left to look at and the next start may close it
+	Declined bool
 }
 
 // seen is all that where decides from.
@@ -149,6 +153,10 @@ func where(r Run, s *seen) Status {
 		return is(Reported, "")
 	case !there:
 		return is(Stopped, "its agent is gone")
+	case ended && s.declined():
+		st.Declined = true
+
+		return is(Stopped, "you chose to stop it")
 	case ended:
 		return is(Stopped, "it ended its turn with no report")
 	case s.prompt == nil && s.now.Sub(r.Started) < startLimit,
@@ -167,6 +175,12 @@ func where(r Run, s *seen) Status {
 // turn's end just before it raises the ask.
 func (s *seen) raising() bool {
 	return !s.asked.IsZero() && s.now.Sub(s.asked) < settle && (s.last == nil || !s.last.AskedAt.Equal(s.asked))
+}
+
+// declined reports a last question answered with its stop option, which the
+// audit's question on its scale has.
+func (s *seen) declined() bool {
+	return s.last != nil && strings.HasPrefix(strings.ToLower(strings.TrimPrefix(s.last.Answer, "1. ")), "stop")
 }
 
 func (s *seen) awaitsLeft() bool {

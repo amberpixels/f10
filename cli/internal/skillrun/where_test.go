@@ -87,12 +87,22 @@ func TestWhere(t *testing.T) {
 				last: &asks.Ask{By: asks.ByPane, AskedAt: ago(time.Second), AnsweredAt: ago(time.Second)},
 			}, Reported, "",
 		},
+		"declined at its first question": {
+			run, seen{
+				agents: idle, prompt: prompt, wait: turn,
+				last: &asks.Ask{Answer: "1. stop - no reviewer runs", AnsweredAt: ago(40 * time.Minute)},
+			}, Stopped, "you chose to stop it",
+		},
 	} {
 		c.seen.now, c.seen.step = now, "capture"
 
 		got := where(c.run, &c.seen)
 		if got.State != c.want || got.Why != c.why {
 			t.Errorf("%s: %s (%s), want %s (%s)", name, got.State, got.Why, c.want, c.why)
+		}
+
+		if got.Declined != (name == "declined at its first question") {
+			t.Errorf("%s: declined = %v", name, got.Declined)
 		}
 
 		if got.Step != "capture" || got.Report != c.seen.report {

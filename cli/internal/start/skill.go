@@ -205,7 +205,8 @@ func StartSkill(ctx context.Context, t *target.Target, req SkillRequest) (skillr
 	return r, textx.AppendNote(notes, note), nil
 }
 
-// makeRoom closes the skill's finished runs, and refuses over any other.
+// makeRoom closes the skill's finished and declined runs, and refuses over
+// any other.
 func makeRoom(ctx context.Context, t *target.Target, host skillrun.Host, skill string) ([]string, error) {
 	runs, err := SkillRuns(ctx, t, host)
 	if err != nil {
@@ -213,7 +214,7 @@ func makeRoom(ctx context.Context, t *target.Target, host skillrun.Host, skill s
 	}
 
 	for _, st := range runs {
-		if st.Skill == skill && st.State != skillrun.Reported {
+		if st.Skill == skill && st.State != skillrun.Reported && !st.Declined {
 			return nil, SkillBusyError{Status: st}
 		}
 	}

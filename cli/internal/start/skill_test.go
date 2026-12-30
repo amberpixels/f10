@@ -14,9 +14,11 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/gitx/gitxtest"
+	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/skillrun"
+	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
@@ -284,6 +286,33 @@ func TestCloseSkillKeepsWork(t *testing.T) {
 	// what was kept is the person's now, and holds back no new run
 	if _, _, err := StartSkill(t.Context(), tg, auditAll); err != nil {
 		t.Errorf("a start after it = %v", err)
+	}
+}
+
+// Nothing that reads tasks out of branch names may take an audit's branch
+// for one: the janitor would then sweep it, and the board would list it.
+func TestASkillsBranchNamesNoTask(t *testing.T) {
+	_, tg, _ := skillProject(t)
+
+	run, _, err := StartSkill(t.Context(), tg, auditAll)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// a prefix equal to the skill's own name is the worst case
+	for _, prefix := range []string{"", "FT", "AUDIT"} {
+		if id := ref.Match(prefix, run.Branch); id != "" {
+			t.Errorf("prefix %q reads %s as %s", prefix, run.Branch, id)
+		}
+	}
+
+	x, err := stack.LoadBranchIndex(t.Context(), tg.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if lead, riders := x.Bundle(run.Branch, "AUDIT"); lead != "" || len(riders) > 0 {
+		t.Errorf("the branch index gives %s to %s %v", run.Branch, lead, riders)
 	}
 }
 

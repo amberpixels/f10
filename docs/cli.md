@@ -1982,7 +1982,7 @@ An empty `project`, which f10 web sends, lists every project.
 The daemon refuses any other name, and it types only arguments that it parsed itself, so a caller cannot add a second command.
 
 - **Where it runs.** The agent gets a worktree beside the main checkout, on a branch such as `audit/20260102-1530`, made at the default branch as origin has it. The main checkout's workspace usually holds your own session, and its files can change under a long run.
-- **One at a time.** A run that works, asks or stopped refuses a second start of the same skill in the project. A finished one is closed first.
+- **One at a time.** A run that works, asks or stopped refuses a second start of the same skill in the project. A finished one is closed first, and so is one you stopped at its question.
 - **Where it stands.** The record is under the storage root's `state/runs/`. The state is read each time from the agent host, the inbox, the agent's hooks and the saved report.
 
   | state | meaning |
