@@ -584,7 +584,7 @@ export const settings = create(SettingsSchema, {
   ],
   flows: [{ name: "default", steps: ["plan", "judge", "implement", "pr", "review:local", "judge", "cleanup", "pr", "finish"] }],
   paces: [
-    { name: "medium", default: true },
+    { name: "medium", default: true, origin: builtIn },
     { name: "ultra", changes: [{ key: "plan", value: "off", origin: builtIn }, { key: "review", value: "by local, depth light", origin: builtIn }] },
   ],
   machine: [

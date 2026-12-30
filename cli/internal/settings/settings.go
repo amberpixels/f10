@@ -286,7 +286,7 @@ func Of(t *target.Target) *View {
 		v.Facts = append(v.Facts, setting("", f, v.Layers))
 	}
 
-	v.Machine = machineFiles(v.Facts)
+	v.Machine = machineFiles(v.Facts, eff.Problems)
 	v.withAgents(eff)
 	v.withPaces(eff)
 

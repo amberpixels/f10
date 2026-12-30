@@ -435,9 +435,8 @@
     {
       "name": "remote/config.json",
       "path": "$HOME/.f10/remote/config.json",
-      "about": "How your other devices and the browser reach the daemon",
+      "about": "How your other devices and the browser reach the daemon; `f10 remote` writes it too",
       "exists": false,
-      "command": "f10 remote on",
       "settings": [
         {
           "key": "enabled",

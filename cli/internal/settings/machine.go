@@ -2,6 +2,7 @@ package settings
 
 import (
 	"cmp"
+	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
@@ -25,7 +26,6 @@ type MachineFile struct {
 	Path     string    `json:"path"`
 	About    string    `json:"about"`
 	Exists   bool      `json:"exists"`
-	Command  string    `json:"command,omitempty"` // the command that writes it, for a file nobody edits by hand
 	Settings []Setting `json:"settings,omitempty"`
 	Problems []string  `json:"problems,omitempty"`
 }
@@ -59,13 +59,13 @@ func machine(dir string) []MachineFile {
 	}
 
 	files := []struct {
-		name, about, command string
-		read                 func(name string) ([]facts.Fact, []string)
+		name, about string
+		read        func(name string) ([]facts.Fact, []string)
 	}{
-		{facts.UserAgentsFile, "The agent profiles every project starts from", "", layered},
-		{facts.UserPacesFile, "Your own paces, and the pace a run takes", "", layered},
+		{facts.UserAgentsFile, "The agent profiles every project starts from", layered},
+		{facts.UserPacesFile, "Your own paces, and the pace a run takes", layered},
 		{
-			facts.UserInboxFile, "How asks, halts and ends reach you", "",
+			facts.UserInboxFile, "How asks, halts and ends reach you",
 			func(name string) ([]facts.Fact, []string) {
 				list, problems := layered(name)
 
@@ -73,20 +73,21 @@ func machine(dir string) []MachineFile {
 			},
 		},
 		{
-			facts.UserBoardFile, "What the board reads beyond one project, and who is who", "",
+			facts.UserBoardFile, "What the board reads beyond one project, and who is who",
 			func(string) ([]facts.Fact, []string) { return scope.BoardSettings() },
 		},
 		{
-			facts.UserStandupFile, "Your working days and what a standup covers", "",
+			facts.UserStandupFile, "Your working days and what a standup covers",
 			func(string) ([]facts.Fact, []string) { return scope.StandupSettings() },
 		},
 		{
-			facts.UserAtlasFile, "What you say about each project", "",
+			facts.UserAtlasFile, "What you say about each project",
 			func(string) ([]facts.Fact, []string) { return atlasSettings() },
 		},
 		{
-			facts.UserRemoteFile, "How your other devices and the browser reach the daemon",
-			edition.CLI() + " remote on", func(string) ([]facts.Fact, []string) { return remoteSettings(dir) },
+			facts.UserRemoteFile,
+			"How your other devices and the browser reach the daemon; `" + edition.CLI() + " remote` writes it too",
+			func(string) ([]facts.Fact, []string) { return remoteSettings(dir) },
 		},
 	}
 
@@ -94,7 +95,7 @@ func machine(dir string) []MachineFile {
 
 	for _, f := range files {
 		m := MachineFile{
-			Name: f.name, Path: filepath.Join(dir, filepath.FromSlash(f.name)), About: f.about, Command: f.command,
+			Name: f.name, Path: filepath.Join(dir, filepath.FromSlash(f.name)), About: f.about,
 		}
 
 		_, err := os.Stat(m.Path)
@@ -202,9 +203,16 @@ func remoteSettings(dir string) ([]facts.Fact, []string) {
 	}
 
 	path := filepath.Join(dir, filepath.FromSlash(facts.UserRemoteFile))
-	fact := func(key, value string, set bool) facts.Fact {
+
+	// an off that somebody wrote is no default, which the read setting cannot tell
+	var written map[string]json.RawMessage
+	if raw, err := os.ReadFile(path); err == nil {
+		_ = json.Unmarshal(raw, &written)
+	}
+
+	fact := func(key, value string) facts.Fact {
 		origin := facts.OriginOf(facts.OriginDefault)
-		if set {
+		if _, ok := written[key]; ok {
 			origin = facts.DeclaredByUser(path)
 		}
 
@@ -212,10 +220,10 @@ func remoteSettings(dir string) ([]facts.Fact, []string) {
 	}
 
 	return []facts.Fact{
-		fact("enabled", onOff(cfg.Enabled), cfg.Enabled),
-		fact("port", strconv.Itoa(cfg.ListenPort()), cfg.Port > 0),
-		fact("mcp", onOff(cfg.MCP), cfg.MCP),
-		fact("local_port", strconv.Itoa(cmp.Or(max(cfg.LocalPort, 0), remote.DefaultLocalPort)), cfg.LocalPort > 0),
+		fact("enabled", onOff(cfg.Enabled)),
+		fact("port", strconv.Itoa(cfg.ListenPort())),
+		fact("mcp", onOff(cfg.MCP)),
+		fact("local_port", strconv.Itoa(cmp.Or(max(cfg.LocalPort, 0), remote.DefaultLocalPort))),
 	}, nil
 }
 
@@ -228,13 +236,22 @@ func onOff(on bool) string {
 }
 
 // machineFiles reads the user's files, none when there is no home to hold them.
-func machineFiles(project []Setting) []MachineFile {
+func machineFiles(project []Setting, problems []facts.Problem) []MachineFile {
 	dir, err := storage.UserFilesDir()
 	if err != nil {
 		return nil
 	}
 
 	files := machine(dir)
+
+	// a pace no layer knows shows only once the layers are merged
+	for i, f := range files {
+		for _, p := range problems {
+			if p.Project == f.Path {
+				files[i].Problems = append(files[i].Problems, p.Message)
+			}
+		}
+	}
 
 	// a project's own value is the one in force there, whatever a file says
 	own := map[string]bool{}

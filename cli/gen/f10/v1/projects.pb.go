@@ -1025,7 +1025,10 @@ type SettingsPace struct {
 	Default bool `protobuf:"varint,2,opt,name=default,proto3" json:"default,omitempty"`
 	// changes are the steps the pace turns off or tunes, each keyed by the
 	// step. A pace with none runs every flow as declared.
-	Changes       []*Setting `protobuf:"bytes,3,rep,name=changes,proto3" json:"changes,omitempty"`
+	Changes []*Setting `protobuf:"bytes,3,rep,name=changes,proto3" json:"changes,omitempty"`
+	// origin says where a pace that changes nothing is written, unset for one
+	// whose changes say it.
+	Origin        *SettingOrigin `protobuf:"bytes,4,opt,name=origin,proto3" json:"origin,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1077,6 +1080,13 @@ func (x *SettingsPace) GetDefault() bool {
 func (x *SettingsPace) GetChanges() []*Setting {
 	if x != nil {
 		return x.Changes
+	}
+	return nil
+}
+
+func (x *SettingsPace) GetOrigin() *SettingOrigin {
+	if x != nil {
+		return x.Origin
 	}
 	return nil
 }
@@ -1142,11 +1152,9 @@ type SettingsFile struct {
 	Path  string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
 	About string `protobuf:"bytes,3,opt,name=about,proto3" json:"about,omitempty"`
 	// exists is false for a file nobody wrote, whose settings are defaults.
-	Exists bool `protobuf:"varint,4,opt,name=exists,proto3" json:"exists,omitempty"`
-	// command writes the file, for one that is not edited by hand.
-	Command       string             `protobuf:"bytes,5,opt,name=command,proto3" json:"command,omitempty"`
-	Settings      []*Setting         `protobuf:"bytes,6,rep,name=settings,proto3" json:"settings,omitempty"`
-	Problems      []*SettingsProblem `protobuf:"bytes,7,rep,name=problems,proto3" json:"problems,omitempty"`
+	Exists        bool               `protobuf:"varint,4,opt,name=exists,proto3" json:"exists,omitempty"`
+	Settings      []*Setting         `protobuf:"bytes,5,rep,name=settings,proto3" json:"settings,omitempty"`
+	Problems      []*SettingsProblem `protobuf:"bytes,6,rep,name=problems,proto3" json:"problems,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1207,13 +1215,6 @@ func (x *SettingsFile) GetExists() bool {
 		return x.Exists
 	}
 	return false
-}
-
-func (x *SettingsFile) GetCommand() string {
-	if x != nil {
-		return x.Command
-	}
-	return ""
 }
 
 func (x *SettingsFile) GetSettings() []*Setting {
@@ -1371,22 +1372,22 @@ const file_f10_v1_projects_proto_rawDesc = "" +
 	"\x04file\x18\x04 \x01(\tR\x04file\"8\n" +
 	"\fSettingsFlow\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
-	"\x05steps\x18\x02 \x03(\tR\x05steps\"g\n" +
+	"\x05steps\x18\x02 \x03(\tR\x05steps\"\x96\x01\n" +
 	"\fSettingsPace\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\adefault\x18\x02 \x01(\bR\adefault\x12)\n" +
-	"\achanges\x18\x03 \x03(\v2\x0f.f10.v1.SettingR\achanges\"9\n" +
+	"\achanges\x18\x03 \x03(\v2\x0f.f10.v1.SettingR\achanges\x12-\n" +
+	"\x06origin\x18\x04 \x01(\v2\x15.f10.v1.SettingOriginR\x06origin\"9\n" +
 	"\rSettingsLayer\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12\x12\n" +
-	"\x04file\x18\x02 \x01(\tR\x04file\"\xe0\x01\n" +
+	"\x04file\x18\x02 \x01(\tR\x04file\"\xc6\x01\n" +
 	"\fSettingsFile\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x14\n" +
 	"\x05about\x18\x03 \x01(\tR\x05about\x12\x16\n" +
-	"\x06exists\x18\x04 \x01(\bR\x06exists\x12\x18\n" +
-	"\acommand\x18\x05 \x01(\tR\acommand\x12+\n" +
-	"\bsettings\x18\x06 \x03(\v2\x0f.f10.v1.SettingR\bsettings\x123\n" +
-	"\bproblems\x18\a \x03(\v2\x17.f10.v1.SettingsProblemR\bproblems\"U\n" +
+	"\x06exists\x18\x04 \x01(\bR\x06exists\x12+\n" +
+	"\bsettings\x18\x05 \x03(\v2\x0f.f10.v1.SettingR\bsettings\x123\n" +
+	"\bproblems\x18\x06 \x03(\v2\x17.f10.v1.SettingsProblemR\bproblems\"U\n" +
 	"\x0fSettingsProblem\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\bR\x05error\x12\x12\n" +
@@ -1455,21 +1456,22 @@ var file_f10_v1_projects_proto_depIdxs = []int32{
 	19, // 14: f10.v1.Settings.problems:type_name -> f10.v1.SettingsProblem
 	14, // 15: f10.v1.Setting.origin:type_name -> f10.v1.SettingOrigin
 	13, // 16: f10.v1.SettingsPace.changes:type_name -> f10.v1.Setting
-	13, // 17: f10.v1.SettingsFile.settings:type_name -> f10.v1.Setting
-	19, // 18: f10.v1.SettingsFile.problems:type_name -> f10.v1.SettingsProblem
-	1,  // 19: f10.v1.ProjectService.ListProjects:input_type -> f10.v1.ListProjectsRequest
-	6,  // 20: f10.v1.ProjectService.GetDashboard:input_type -> f10.v1.GetDashboardRequest
-	8,  // 21: f10.v1.ProjectService.GetDashboardFile:input_type -> f10.v1.GetDashboardFileRequest
-	10, // 22: f10.v1.ProjectService.GetSettings:input_type -> f10.v1.GetSettingsRequest
-	2,  // 23: f10.v1.ProjectService.ListProjects:output_type -> f10.v1.ListProjectsResponse
-	7,  // 24: f10.v1.ProjectService.GetDashboard:output_type -> f10.v1.GetDashboardResponse
-	9,  // 25: f10.v1.ProjectService.GetDashboardFile:output_type -> f10.v1.GetDashboardFileResponse
-	11, // 26: f10.v1.ProjectService.GetSettings:output_type -> f10.v1.GetSettingsResponse
-	23, // [23:27] is the sub-list for method output_type
-	19, // [19:23] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	14, // 17: f10.v1.SettingsPace.origin:type_name -> f10.v1.SettingOrigin
+	13, // 18: f10.v1.SettingsFile.settings:type_name -> f10.v1.Setting
+	19, // 19: f10.v1.SettingsFile.problems:type_name -> f10.v1.SettingsProblem
+	1,  // 20: f10.v1.ProjectService.ListProjects:input_type -> f10.v1.ListProjectsRequest
+	6,  // 21: f10.v1.ProjectService.GetDashboard:input_type -> f10.v1.GetDashboardRequest
+	8,  // 22: f10.v1.ProjectService.GetDashboardFile:input_type -> f10.v1.GetDashboardFileRequest
+	10, // 23: f10.v1.ProjectService.GetSettings:input_type -> f10.v1.GetSettingsRequest
+	2,  // 24: f10.v1.ProjectService.ListProjects:output_type -> f10.v1.ListProjectsResponse
+	7,  // 25: f10.v1.ProjectService.GetDashboard:output_type -> f10.v1.GetDashboardResponse
+	9,  // 26: f10.v1.ProjectService.GetDashboardFile:output_type -> f10.v1.GetDashboardFileResponse
+	11, // 27: f10.v1.ProjectService.GetSettings:output_type -> f10.v1.GetSettingsResponse
+	24, // [24:28] is the sub-list for method output_type
+	20, // [20:24] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_projects_proto_init() }

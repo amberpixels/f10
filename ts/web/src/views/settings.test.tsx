@@ -35,7 +35,8 @@ const settings = (o: MessageInitShape<typeof SettingsSchema> = {}): Settings =>
     ],
     flows: [{ name: "default", steps: ["plan", "implement", "review:local", "pr"] }],
     paces: [
-      { name: "medium", default: true },
+      { name: "medium", default: true, origin: { text: "built-in" } },
+      { name: "plain", origin: main },
       { name: "mine", changes: [{ key: "demo", value: "off", origin: mine }] },
       {
         name: "ultra",
@@ -52,7 +53,7 @@ const settings = (o: MessageInitShape<typeof SettingsSchema> = {}): Settings =>
     machine: [
       { name: "paces.md", path: PACES, about: "Your own paces", exists: true, settings: [{ key: "paces.mine.demo", value: "off", origin: mine, overridden: true }] },
       { name: "board.md", path: "/home/ann/.f10/board.md", about: "What the board reads" },
-      { name: "remote/config.json", path: "/x", about: "The listener", exists: true, command: "f10 remote on", settings: [{ key: "port", value: "7410", origin: byDefault }] },
+      { name: "remote/config.json", path: "/x", about: "The listener", exists: true, settings: [{ key: "port", value: "7410", origin: byDefault }] },
     ],
     ...o,
   });
@@ -91,7 +92,7 @@ describe("the settings page", () => {
     expect(row("watch_ci")!.querySelector<HTMLElement>(".origin")!.title).toBe(MAIN);
     expect(row("catchup")!.querySelector(".origin")!.textContent).toBe("default");
     expect(root.textContent).toContain("3 of 5 settings are set in a file.");
-    expect([...root.querySelectorAll(".f-setpath code")].map((c) => c.textContent)).toEqual([MAIN, PACES, "/home/ann/.f10/board.md", "f10 remote on"]);
+    expect([...root.querySelectorAll(".f-setpath code")].map((c) => c.textContent)).toEqual([MAIN, PACES, "/home/ann/.f10/board.md", "/x"]);
     expect(row("paces.mine.demo")!.textContent).toContain("This project sets its own");
     expect(row("Roles")).toBeNull();
     // nothing on the page writes
@@ -104,7 +105,7 @@ describe("the settings page", () => {
     const steps = [...root.querySelectorAll('[data-flow="default"] li')].map((l) => [...l.querySelectorAll("span, small")].map((x) => x.textContent).join(":"));
     expect(steps).toEqual(["plan", "implement", "review:local", "pr"]);
     const pace = (name: string) => root.querySelector(`[data-pace="${name}"]`)!;
-    expect(pace("medium").textContent).toBe("medium taken when a run names noneChanges nothing: every flow runs as written.");
+    expect(pace("medium").textContent).toBe("medium taken when a run names noneChanges nothing: every flow runs as written. built-in");
     expect([...pace("ultra").querySelectorAll("li > span")].map((x) => x.textContent)).toEqual(["Skips plan", "review: by local, depth light"]);
     expect(row("flows")).toBeNull();
     expect(row("ceiling.review")!.querySelector(".value")!.textContent).toBe("rounds 1");
@@ -119,7 +120,7 @@ describe("the settings page", () => {
     expect(row("watch_ci")).not.toBeNull();
     expect(row("catchup")).toBeNull();
     expect(row("port")).toBeNull();
-    expect([...root.querySelectorAll<HTMLElement>("[data-pace]")].map((p) => p.dataset.pace)).toEqual(["mine"]);
+    expect([...root.querySelectorAll<HTMLElement>("[data-pace]")].map((p) => p.dataset.pace)).toEqual(["plain", "mine"]);
     expect([...root.querySelectorAll<HTMLElement>("[data-file]")].map((f) => f.dataset.file)).toEqual(["paces.md"]);
     key("All").click();
     await settled();

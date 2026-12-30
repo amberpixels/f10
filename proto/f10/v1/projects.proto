@@ -168,6 +168,9 @@ message SettingsPace {
   // changes are the steps the pace turns off or tunes, each keyed by the
   // step. A pace with none runs every flow as declared.
   repeated Setting changes = 3;
+  // origin says where a pace that changes nothing is written, unset for one
+  // whose changes say it.
+  SettingOrigin origin = 4;
 }
 
 message SettingsLayer {
@@ -184,10 +187,8 @@ message SettingsFile {
   string about = 3;
   // exists is false for a file nobody wrote, whose settings are defaults.
   bool exists = 4;
-  // command writes the file, for one that is not edited by hand.
-  string command = 5;
-  repeated Setting settings = 6;
-  repeated SettingsProblem problems = 7;
+  repeated Setting settings = 5;
+  repeated SettingsProblem problems = 6;
 }
 
 message SettingsProblem {

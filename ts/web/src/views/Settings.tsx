@@ -69,7 +69,7 @@ function Flows({ s, onlySet }: { s: Settings; onlySet: boolean }) {
 
 function Paces({ s, onlySet }: { s: Settings; onlySet: boolean }) {
   const paces = onlySet
-    ? s.paces.map((p) => ({ ...p, changes: p.changes.filter(isSet) })).filter((p) => p.changes.length > 0)
+    ? s.paces.map((p) => ({ ...p, changes: p.changes.filter(isSet) })).filter((p) => p.changes.length > 0 || p.origin?.set)
     : s.paces;
   const pace = named(s, "pace");
   const own: Setting[] = [...(pace ? [pace] : []), ...ceilingOf(s)].filter((x) => !onlySet || isSet(x));
@@ -122,14 +122,7 @@ function File({ f, whole, onlySet }: { f: SettingsFile; whole: boolean; onlySet:
       <p class="f-muted">
         {f.about}.{!f.exists && " Nobody has written it."}
       </p>
-      {f.command ? (
-        <p class="f-setpath">
-          Change it with <code>{f.command}</code>
-          <CopyKey text={f.command} label="Copy the command" />
-        </p>
-      ) : (
-        whole && <Where path={f.path} missing={!f.exists} />
-      )}
+      {whole && <Where path={f.path} missing={!f.exists} />}
       {f.problems.length > 0 && <p>It has a problem, shown at the top of the page.</p>}
       {rows.length > 0 && <SettingRows rows={rows} />}
     </section>

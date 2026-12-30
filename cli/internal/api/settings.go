@@ -81,7 +81,7 @@ func settingsMessage(v *settings.View) *f10v1.Settings {
 
 	for _, f := range v.Machine {
 		m := &f10v1.SettingsFile{
-			Name: f.Name, Path: f.Path, About: f.About, Exists: f.Exists, Command: f.Command,
+			Name: f.Name, Path: f.Path, About: f.About, Exists: f.Exists,
 			Settings: settingMessages(f.Settings),
 		}
 
@@ -160,6 +160,8 @@ func paceMessages(list []settings.Setting) []*f10v1.SettingsPace {
 			change := settingMessage(s)
 			change.Key = step
 			out[i].Changes = append(out[i].Changes, change)
+		} else {
+			out[i].Origin = originMessage(s.Origin, s.File)
 		}
 	}
 

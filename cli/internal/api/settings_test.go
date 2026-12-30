@@ -279,3 +279,57 @@ func TestSettingsPaces(t *testing.T) {
 		t.Errorf("flows = %v", f)
 	}
 }
+
+// A default pace nothing declares is a warning, and still never leaves.
+func TestSettingsWithholdAnUnknownPace(t *testing.T) {
+	for _, frontmatter := range []string{"", "pace: fast\n"} {
+		dir := secretProject(t, frontmatter)
+		home := filepath.Dir(dir)
+		testkit.WriteUserFile(t, home, "paces.md", "---\npace: "+secret+"\n---\n")
+		clients := settingsServer(t, map[string][]remote.Scope{"phone": {remote.ScopeRead}})
+
+		raw, err := proto.Marshal(settingsOf(t, clients["phone"], dir))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if strings.Contains(string(raw), secret) {
+			t.Errorf("with %q a device reads the pace", frontmatter)
+		}
+
+		// with the project's own pace in force nothing is wrong here
+		said := settingsOf(t, clients["machine"], dir).GetSettings().GetMachine()[1].GetProblems()
+		if want := frontmatter == ""; (len(said) == 1) != want {
+			t.Errorf("with %q paces.md's problems = %v", frontmatter, said)
+		}
+	}
+}
+
+// An off somebody wrote is set, not a default, and a pace with no dials
+// says where it is from.
+func TestSettingsOriginOfWhatChangesNothing(t *testing.T) {
+	dir := secretProject(t, "paces: {plain: {}}\n")
+	testkit.WriteUserFile(t, filepath.Dir(dir), "remote/config.json", "{\"enabled\": false}\n")
+
+	s := settingsOf(t, settingsServer(t, nil)["machine"], dir).GetSettings()
+	files := s.GetMachine()
+	list := files[len(files)-1].GetSettings()
+
+	if on, port := settingNamed(
+		list,
+		"enabled",
+	), settingNamed(
+		list,
+		"port",
+	); !on.GetOrigin().GetSet() ||
+		on.GetValue() != "off" ||
+		port.GetOrigin().GetSet() {
+		t.Errorf("enabled = %v, port = %v", on, port)
+	}
+
+	for _, p := range s.GetPaces() {
+		if want := p.GetName() == "plain"; len(p.GetChanges()) == 0 && p.GetOrigin().GetSet() != want {
+			t.Errorf("%s origin = %v", p.GetName(), p.GetOrigin())
+		}
+	}
+}

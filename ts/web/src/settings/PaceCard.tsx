@@ -22,7 +22,9 @@ export function PaceCard({ pace }: { pace: SettingsPace }) {
         {pace.default && <span class="f-muted"> taken when a run names none</span>}
       </h4>
       {pace.changes.length === 0 ? (
-        <p>Changes nothing: every flow runs as written.</p>
+        <p>
+          Changes nothing: every flow runs as written. <small class="f-muted">{originWords(pace.origin)}</small>
+        </p>
       ) : (
         <ul>
           {pace.changes.map((s) => (

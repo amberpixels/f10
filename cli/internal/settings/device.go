@@ -28,7 +28,18 @@ func (v *View) ForDevice() *View {
 		}
 	}
 
-	out := &View{Facts: sharedSettings("", v.Facts, broken)}
+	// a default pace no layer declares stops no command, and is as unchecked
+	refused := func(s Setting) bool {
+		if s.Key == "pace" && !slices.ContainsFunc(v.Facts, func(f Setting) bool {
+			return f.Key == "paces."+s.Value || strings.HasPrefix(f.Key, "paces."+s.Value+".")
+		}) {
+			return true
+		}
+
+		return s.File != "" && broken[baseOf(s.File)]
+	}
+
+	out := &View{Facts: sharedSettings("", v.Facts, refused)}
 
 	if slices.ContainsFunc(out.Facts, func(s Setting) bool { return s.Key == "flows" && !s.Withheld }) {
 		out.Flows = v.Flows
@@ -55,8 +66,8 @@ func (v *View) ForDevice() *View {
 
 	for _, f := range v.Machine {
 		out.Machine = append(out.Machine, MachineFile{
-			Name: f.Name, About: f.About, Exists: f.Exists, Command: f.Command,
-			Settings: sharedSettings(f.Name, f.Settings, broken),
+			Name: f.Name, About: f.About, Exists: f.Exists,
+			Settings: sharedSettings(f.Name, f.Settings, refused),
 			Problems: make([]string, len(f.Problems)),
 		})
 	}
@@ -66,8 +77,8 @@ func (v *View) ForDevice() *View {
 
 // sharedSettings is list with the values nobody marked as shared left out,
 // and a family whose names are data folded into one setting with a count.
-// broken are the files with an error, by name.
-func sharedSettings(file string, list []Setting, broken map[string]bool) []Setting {
+// refused says a value may be anything, whatever its setting is.
+func sharedSettings(file string, list []Setting, refused func(Setting) bool) []Setting {
 	var out []Setting
 
 	for _, s := range list {
@@ -78,9 +89,9 @@ func sharedSettings(file string, list []Setting, broken map[string]bool) []Setti
 			Group: s.Group, About: s.About, File: baseOf(s.File), Overridden: s.Overridden,
 		}
 
-		refused := s.File != "" && broken[baseOf(s.File)]
+		unchecked := refused(s)
 
-		if known && about.Shared && !refused {
+		if known && about.Shared && !unchecked {
 			cut.Value = s.Value
 			out = append(out, cut)
 
@@ -89,7 +100,7 @@ func sharedSettings(file string, list []Setting, broken map[string]bool) []Setti
 
 		cut.Withheld = true
 
-		if !known || about.NameHidden || refused && about.Family {
+		if !known || about.NameHidden || unchecked && about.Family {
 			cut.Key = about.Key
 			cut.Count = 1
 

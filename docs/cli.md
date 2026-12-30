@@ -386,7 +386,7 @@ A device token gets less, whatever its scopes:
 - **The value** of the ones that are plain words: switches, numbers, flows, paces, agent profiles, the tracker's words and the look of f10 web. `services` is among them, because `ListServices` already gives those commands. Their `env` is not.
 - **No value** for the rest, which come with `withheld`: commands (`verify`, `notify`, a remote review), people, paths, repositories, environment variable names and the text of `project.md`.
 - **A count** where the names say as much as the values: groups, the projects in `atlas.md`, and headings of a project's own.
-- **No message** for a problem, only the file it is in. That file's values are withheld until it is fixed, because a refused value can be anything.
+- **No message** for a problem, only the file it is in. That file's values are withheld until it is fixed, because a refused value can be anything. A default pace that nothing declares is withheld too.
 
 A setting nobody has marked as plain is withheld.
 
