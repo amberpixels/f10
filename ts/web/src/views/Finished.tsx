@@ -74,6 +74,8 @@ export function FinishedView(props: { project: string; date: string; until: stri
   const [saved, setSaved] = useState<Listing | null>(null);
   const [error, setError] = useState("");
   const [dayError, setDayError] = useState("");
+  // the newest saved Day, which the list has no landing to lead to
+  const [lastDay, setLastDay] = useState("");
   const c = caller.value;
   const mayRead = can(c, P.finished);
   const mayDay = can(c, P.day);
@@ -97,16 +99,17 @@ export function FinishedView(props: { project: string; date: string; until: stri
       }
     };
     if (mayRead) void read();
-    if (date && mayDay)
+    if (mayDay)
       api.day
-        .getDay({ project, date, asSaved: true })
+        .getDay({ project, date: date || today, asSaved: true })
         .then(({ day }) => {
           if (gone || !day) return;
+          if (!date) return setLastDay(day.saved ? day.date : day.earlier);
           const l = listingOfDay(day);
           remember(project, l);
           setSaved(l);
         })
-        .catch((e) => !gone && setDayError(message(e)));
+        .catch((e) => !gone && date && setDayError(message(e)));
     // a signal calls its subscriber once on subscribing, which is no change
     let first = true;
     const stop = dayChanged.subscribe(() => {
@@ -122,15 +125,17 @@ export function FinishedView(props: { project: string; date: string; until: stri
   const at = (q: { d?: string; until?: string }) => href("/finished", { p: project, ...q });
   const day = saved?.saved;
   const hasDay = !!day && (day.saved || day.tasks.length > 0 || day.moved.length > 0);
-  const template = date && !props.builtin ? templateOf(project, "now") : "";
+  const declared = hasDay ? templateOf(project, "now") : "";
+  const template = props.builtin ? "" : declared;
   const now = useRef(Date.now()).current;
   const blocks = blocksOf(project, "now", NOW_BLOCKS, NOW_KNOWN);
   const builtin = saved && <ListingBody listing={saved} project={project} now={now} blocks={blocks} />;
+  const view = <ViewOptions timeline={blocks.includes("timeline")} list={blocks.includes("cards")} />;
   const later = addDays(to, SPAN) > today ? "" : addDays(to, SPAN);
 
   return (
     <PageFrame title={date ? longDate(date, today) : "What was finished"} lead={date ? "What was finished on this day." : `${shortDate(from)} to ${shortDate(to)}, the newest first.`}
-      end={hasDay && !template && <ViewOptions timeline={blocks.includes("timeline")} list={blocks.includes("cards")} />}
+      end={hasDay && !template && view}
     >
       <nav class="f-finished-nav" aria-label="Other dates">
         <a href={href("/now", { p: project })}>Back to Now</a>
@@ -139,11 +144,15 @@ export function FinishedView(props: { project: string; date: string; until: stri
             <a href={at({ until: date })}>All dates</a>
             {day?.earlier && <a href={at({ d: day.earlier })}>Earlier plan: {shortDate(day.earlier)}</a>}
             {day?.later && <a href={at({ d: day.later })}>Later plan: {shortDate(day.later)}</a>}
+            {declared && (
+              <a href={href("/finished", { p: project, d: date, builtin: template && "1" })}>{template ? "Built-in page" : "Project's page"}</a>
+            )}
           </>
         ) : (
           <>
             <a href={at({ until: addDays(from, -1) })}>Earlier</a>
             {to < today && <a href={at({ until: later })}>Later</a>}
+            {lastDay && <a href={at({ d: lastDay })}>Last saved plan: {shortDate(lastDay)}</a>}
           </>
         )}
       </nav>
@@ -174,7 +183,13 @@ export function FinishedView(props: { project: string; date: string; until: stri
               now={now}
               theme={dashboardOf(project)?.theme}
               read={fileReader(project)}
-              builtin={builtin}
+              // what stands in for a template that has no saved Day keeps its view
+              builtin={
+                <div class="f-now">
+                  <div class="tools">{view}</div>
+                  {builtin}
+                </div>
+              }
               builtinHref={href("/finished", { p: project, d: date, builtin: "1" })}
               link={props.link}
             />

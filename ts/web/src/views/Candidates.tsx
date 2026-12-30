@@ -548,7 +548,7 @@ export function CandidatesView({ project }: { project: string }) {
         title="Candidates"
         lead={
           <>
-            Tasks that could join <a href={href("/now", { p: project })}>Now</a>, closest to done first.
+            Tasks that could join <a href={href("/now", { p: project })}>Now</a>: what you put off, then the rest, closest to done first.
           </>
         }
       >

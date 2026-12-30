@@ -8,6 +8,8 @@ import { DaySchema, DayTaskSchema, DayTaskState, type Day } from "../../../gen/f
 import { type FinishedTask, FinishedTaskSchema } from "../../../gen/f10/v1/now_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
+import { dashboard } from "../custom/look";
+import { DashboardPageSchema, DashboardSchema } from "../../../gen/f10/v1/projects_pb";
 import { addDays } from "../day";
 import { mount, settled, unmountAll } from "../kit/testing";
 import { caller } from "../session";
@@ -23,6 +25,7 @@ afterEach(() => {
   unmountAll();
   vi.restoreAllMocks();
   caller.value = null;
+  dashboard.value = null;
 });
 
 function serve(tasks: FinishedTask[], day?: Day) {
@@ -53,7 +56,8 @@ describe("what was finished", () => {
     const root = mount(<FinishedView project={P} date="" until="2026-12-14" />);
     await settled();
     expect(finished.mock.calls[0][0]).toMatchObject({ project: P, from: "2026-12-01", to: "2026-12-14" });
-    expect(day).not.toHaveBeenCalled();
+    expect(day).toHaveBeenCalledTimes(1);
+    expect(root.querySelector("[data-saved-day]")).toBeNull();
     expect([...root.querySelectorAll("[data-date]")].map((s) => [s.getAttribute("data-date"), ...[...s.querySelectorAll("[data-task]")].map((r) => r.getAttribute("data-task"))])).toEqual([
       ["2026-12-12", "FT-2", "FT-1"],
       ["2026-12-10", "FT-1"],
@@ -96,6 +100,35 @@ describe("what was finished", () => {
     const none = mount(<FinishedView project={P} date="2026-12-21" until="" />);
     await settled();
     expect(none.querySelector("[data-saved-day]")).toBeNull();
+  });
+
+  it("leads from the list to the newest saved Day, though nothing landed on it", async () => {
+    const { day } = serve([], create(DaySchema, { date: "2026-12-30", earlier: "2026-12-20" }));
+    const root = mount(<FinishedView project={P} date="" until="" />);
+    await settled();
+    expect(links(root)).toContainEqual(["Last saved plan: 20 Dec", "d=2026-12-20"]);
+    unmountAll();
+    // the Day of the date it is
+    day.mockResolvedValue({ day: create(DaySchema, { date: "2026-12-30", saved: true, earlier: "2026-12-20" }) } as never);
+    const same = mount(<FinishedView project={P} date="" until="" />);
+    await settled();
+    expect(links(same)).toContainEqual(["Last saved plan: 30 Dec", "d=2026-12-30"]);
+  });
+
+  it("offers the built-in page beside a project's own, and the way back, with View where the built-in one stands in", async () => {
+    const saved = create(DaySchema, { date: "2026-12-20", saved: true, tasks: [create(DayTaskSchema, { task: ref("FT-3") })] });
+    serve([], saved);
+    dashboard.value = { project: P, value: create(DashboardSchema, { pages: [create(DashboardPageSchema, { name: "now", template: "now.html" })] }) };
+    vi.spyOn(api.projects, "getDashboardFile").mockResolvedValue({ contentType: "text/html", content: new TextEncoder().encode('<meta name="f10-data" content="2"><p>x</p>') } as never);
+    const root = mount(<FinishedView project={P} date="2026-12-20" until="" />);
+    await settled();
+    expect(links(root).at(-1)).toEqual(["Built-in page", "d=2026-12-20&builtin=1"]);
+    expect(root.querySelector("iframe")).toBeNull();
+    expect(root.querySelectorAll(".f-viewkey").length).toBe(1);
+    const own = mount(<FinishedView project={P} date="2026-12-20" until="" builtin />);
+    await settled();
+    expect(links(own).at(-1)).toEqual(["Project's page", "d=2026-12-20"]);
+    expect(own.querySelectorAll(".f-viewkey").length).toBe(1);
   });
 
   it("is read once on opening and again when a row arrives", async () => {
