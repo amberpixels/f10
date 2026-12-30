@@ -128,7 +128,12 @@ func (r *row) next(ed edition.Edition) {
 	case StageImplementing:
 		switch {
 		case r.running():
-			r.Next = text("at " + cmp.Or(r.Run.Leaf, "implement"))
+			at := "at " + cmp.Or(r.Run.Leaf, "implement")
+			if r.Run.Note != "" {
+				at += ": " + r.Run.Note + ", " + r.Run.Next + " takes it back in"
+			}
+
+			r.Next = text(at)
 		case r.Worktree != nil:
 			r.Next = command(cmdShip)
 		default:

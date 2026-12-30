@@ -20,7 +20,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
-	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
@@ -324,14 +323,22 @@ func (r *Router) take(st *state, ed edition.Edition, e ledger.Event) {
 			return
 		}
 
-		if !r.again(d.Main)(d.Task, d.At) {
-			if err := asks.NoticeHalt(r.inbox(ed), d.Root, d.Batch, d.Task, d.Task+" halted"); err != nil {
+		// the row names the attempt, which the halt's own task id does not
+		row, rec := d.Task, recordOf(d)
+		if t := rec.On(d.Task, e.Branch); t != nil {
+			if _, suffix := ref.SplitSuffix(t.ID); suffix != "" {
+				row = t.ID
+			}
+		}
+
+		if !r.again(d.Main)(row, d.At) {
+			if err := asks.NoticeHalt(r.inbox(ed), d.Root, d.Batch, row, row+" halted"); err != nil {
 				r.log("showing the halt of %s: %v", d.Task, err)
 			}
 		}
 
 		st.Notify = append(st.Notify, asknotify.Event{Task: d.Task, What: asknotify.Halted, Text: why})
-		r.pend(st, d, recordOf(d))
+		r.pend(st, d, rec)
 	case ledger.AskRaised:
 		// the inbox segment shows an ask and its raise notified it once
 		if d, ok := askRaised(ed, e); ok {
@@ -348,7 +355,7 @@ func (r *Router) ended(st *state, ed edition.Edition, d Delivery, rec drivestore
 	if halted && rec.Cancelled == nil {
 		again := r.again(d.Main)
 		left := slices.DeleteFunc(slices.Clone(rec.Tasks), func(t drivestore.Task) bool {
-			return again(t.ID, drivectl.HaltedAt(t))
+			return again(t.ID, t.HaltedAt())
 		})
 
 		still := func(t drivestore.Task) bool { return t.Outcome != nil && t.Outcome.Code == ui.ExitHalted }

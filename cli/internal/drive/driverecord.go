@@ -473,7 +473,7 @@ func DriveList(
 			id := links.ID(project, t.ID) + ":"
 
 			standing := taskStanding(t, running, rec.Tasks, drivectl.JoinPlanned(drivectl.PlanOnly(rec), root))
-			if rec.Cancelled == nil && again.again(t.ID, drivectl.HaltedAt(t)) {
+			if rec.Cancelled == nil && again.again(t.ID, t.HaltedAt()) {
 				standing = "running outside the batch: " +
 					nextaction.Resume.For(edition.Of(rec.Edition), ref.TypedLead(t.ID)) + " takes it back in"
 			}

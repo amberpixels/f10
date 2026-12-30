@@ -64,7 +64,8 @@ export function nowOf(r: AgentRow): string {
   if (!r.run || !run) return "No task";
   if (r.status === "working") return doing(r.run) || "Between the steps of its flow";
   if (run.wait) return `Waits for ${run.wait}`;
-  if (run.note) return `Stopped: ${run.note}`;
+  // a run in progress may carry a note too, that its halted batch does not finish it
+  if (run.note && !doing(r.run)) return `Stopped: ${run.note}`;
   if (run.ship === PhaseStatus.DONE) return "Its run is done";
   return doing(r.run) || (run.plan === PhaseStatus.DONE ? "Planned" : "Waits");
 }

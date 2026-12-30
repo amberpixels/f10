@@ -2,12 +2,10 @@ package drive
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ref"
-	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 )
 
@@ -58,13 +56,10 @@ func RunsAgainIn(ctx context.Context, main string) RunsAgain {
 			load()
 		}
 
-		id, suffix := ref.SplitSuffix(row)
-		lead, _, _ := strings.Cut(id, ref.Separator)
-
 		var newest *state.Run
 
 		for _, r := range runs {
-			if !strings.EqualFold(r.Task, lead) || suffix != "" && !stack.HasSuffix(r.branch, suffix) {
+			if r.Task == "" || !ref.TypedOn(row, r.Task, r.branch) {
 				continue
 			}
 

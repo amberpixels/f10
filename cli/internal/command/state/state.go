@@ -269,8 +269,9 @@ func write(ctx context.Context, kind string, args []string, apply func(r *state.
 	}
 
 	if restarts {
-		riders := strings.Fields(branchmeta.Out(ctx, cwd, gitx.CurrentBranch(ctx, cwd), branchmeta.Riders))
-		asks.ClearTaskHalts(asks.Dir(ctx), root, append(riders, r.Task)...)
+		branch := gitx.CurrentBranch(ctx, cwd)
+		riders := strings.Fields(branchmeta.Out(ctx, cwd, branch, branchmeta.Riders))
+		asks.ClearTaskHalts(asks.Dir(ctx), root, branch, append(riders, r.Task)...)
 	}
 
 	if nudges(kind, args) {

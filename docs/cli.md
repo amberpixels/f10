@@ -675,7 +675,8 @@ A batch is the tasks one `f10 start` started, kept as a record.
   Any other flag is refused, because a resume runs the batch's own tasks, flow and agent profiles.
   So is a second task id.
 - **A halted task that runs outside its batch** is still not finished by it.
-  `f10 status` and `f10 status --batches` show such a task as running and name `f10 resume <id>`, which takes it back in.
+  `f10 status`, `f10 status --batches`, the board and f10 web show such a task as running, say that its batch does not finish it, and name `f10 resume <id>`, which takes it back in.
+  Another attempt at the task (`<id>-b`) keeps its own halt.
 - **A ship that waited on a base finished since** goes on, at the entry it stopped at.
   A run that lost that entry goes on from where its branch stands.
   Until then `f10 status`, the board and `f10 watch` say that the base is finished and name `f10 resume <id>`, in place of the wait.

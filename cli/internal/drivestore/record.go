@@ -1,6 +1,8 @@
 package drivestore
 
 import (
+	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -17,6 +19,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
 	"github.com/amberpixels/f10/cli/internal/fsx"
+	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // A Record is one drive, kept at <storage root>/state/batches/<n>.yaml: what it
@@ -145,6 +149,58 @@ type Answer struct {
 	Skill string    `yaml:"skill,omitempty"`
 	Text  string    `yaml:"text"`
 	At    time.Time `yaml:"at"`
+}
+
+// HaltedAt is when t halted, the zero time for a task that did not or whose
+// record keeps no time.
+func (t *Task) HaltedAt() time.Time {
+	if t == nil || t.Outcome == nil || t.Outcome.Code != ui.ExitHalted {
+		return time.Time{}
+	}
+
+	return t.Outcome.At
+}
+
+// NewestOn is the newest record with a row for task's work on branch, and that
+// row. A record that does not name the task is passed over unparsed, because
+// every status and board read asks this.
+func NewestOn(root, task, branch string) (*Record, *Task) {
+	ns, _ := numbers(root) // an unread dir lists nothing
+	for _, n := range slices.Backward(ns) {
+		raw, err := os.ReadFile(recordPath(root, n))
+		if err != nil || !bytes.Contains(bytes.ToUpper(raw), []byte(strings.ToUpper(task))) {
+			continue
+		}
+
+		if rec, err := Read(root, n); err == nil {
+			if t := rec.On(task, branch); t != nil {
+				return rec, t
+			}
+		}
+	}
+
+	return nil, nil
+}
+
+// On is the record's row for task's work on branch, nil for none: the row of
+// that very attempt before one typed with no suffix.
+func (r *Record) On(task, branch string) *Task {
+	var plain *Task
+
+	for i := range r.Tasks {
+		t := &r.Tasks[i]
+		if !ref.TypedOn(t.ID, task, branch) {
+			continue
+		}
+
+		if _, suffix := ref.SplitSuffix(t.ID); suffix != "" {
+			return t
+		}
+
+		plain = cmp.Or(plain, t)
+	}
+
+	return plain
 }
 
 // Done reports every task through with code 0: a drive with nothing left.

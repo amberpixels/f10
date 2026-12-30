@@ -48,7 +48,7 @@ func archiveRiderPlans(in FinishInput, d finishDecision) ([]render.Fact, string)
 // local does, and the workspace closes last.
 func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision, l landing, errs *cleanupErrs) error {
 	// a halt the user settled by finishing the task needs nobody any more
-	asks.ClearTaskHalts(asks.Dir(ctx), in.Storage.Path(), in.Task.Members()...)
+	asks.ClearTaskHalts(asks.Dir(ctx), in.Storage.Path(), d.name, in.Task.Members()...)
 
 	in.step("archiving the plan")
 

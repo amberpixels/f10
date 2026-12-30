@@ -49,7 +49,7 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 	r.stuck = ""
 
 	if in.Rec != nil {
-		asks.ClearTaskNotice(in.InboxDir, in.Root, in.Rec.Number, id)
+		asks.ClearTaskNotice(in.InboxDir, in.Root, in.Rec.Number, r.row())
 	}
 	in.keepCatchup(r)
 

@@ -89,20 +89,17 @@ func ClearTaskNotice(dir, root string, batch int, task string) {
 	removeNotices(dir, noticePrefix(root, batch)+noticeHalt+"."+strings.ToUpper(task))
 }
 
-// ClearTaskHalts drops the halts of a task, a bundle by its members, in every
-// batch of the project at root: the task runs again or is finished, so the
-// user has nothing left to act on. A halted batch's end keeps its other tasks.
-func ClearTaskHalts(dir, root string, members ...string) {
+// ClearTaskHalts drops the halts of the work on branch, a bundle's by its
+// members, in every batch of the project at root: it runs again or is
+// finished, so the user has nothing left to act on. Another attempt's halt
+// stays, and so do the other tasks in a halted batch's end.
+func ClearTaskHalts(dir, root, branch string, members ...string) {
 	if dir == "" {
 		return
 	}
 
-	for _, id := range members {
-		removeNotices(dir, ProjectHash(root)+".*."+noticeHalt+"."+strings.ToUpper(id))
-	}
-
-	ends, _ := filepath.Glob(filepath.Join(NoticesDir(dir), ProjectHash(root)+".*."+noticeHalt))
-	for _, name := range ends {
+	names, _ := filepath.Glob(filepath.Join(NoticesDir(dir), ProjectHash(root)+".*."+noticeHalt+"*"))
+	for _, name := range names {
 		text, err := os.ReadFile(name)
 		if err != nil {
 			continue
@@ -111,9 +108,7 @@ func ClearTaskHalts(dir, root string, members ...string) {
 		ids, word, _ := strings.Cut(strings.TrimSpace(string(text)), " ")
 		all := strings.Split(ids, ref.Separator)
 		left := slices.DeleteFunc(slices.Clone(all), func(row string) bool {
-			id, _ := ref.SplitSuffix(row)
-
-			return slices.ContainsFunc(members, func(m string) bool { return strings.EqualFold(m, id) })
+			return slices.ContainsFunc(members, func(m string) bool { return ref.TypedOn(row, m, branch) })
 		})
 
 		switch {

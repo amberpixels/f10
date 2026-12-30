@@ -222,7 +222,6 @@ func (rd *statusReader) rows(ctx context.Context) rowSource {
 		host:    rd.host,
 		Driven:  drivenTasks(rd.drives()),
 		Stuck:   stuckTasks(rd.drives()),
-		active:  rd.drives(),
 		gates:   rd.gatesOf,
 	}
 }
@@ -244,8 +243,6 @@ func (rd *statusReader) shipment(ctx context.Context, in taskStatusInput, runs [
 
 		return s
 	}
-
-	s.Stuck = cmp.Or(s.Stuck, outsideBatch(rd.drives(), in.ID, runs[0]))
 
 	for _, r := range runs {
 		r.URL = cmp.Or(known.URL, r.URL)

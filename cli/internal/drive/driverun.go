@@ -27,6 +27,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 	"github.com/amberpixels/f10/cli/internal/ui"
+	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
 // DriveInput is one drive: what its command line and project settled, what
@@ -72,7 +73,7 @@ func (in *DriveInput) enter(r *DriveRun, p runPhase) {
 	})
 
 	if halted {
-		asks.ClearTaskNotice(in.InboxDir, in.Root, in.Rec.Number, r.Task.Ref.ID)
+		asks.ClearTaskNotice(in.InboxDir, in.Root, in.Rec.Number, r.row())
 	}
 }
 
@@ -335,6 +336,10 @@ type signHold struct {
 	tasks []string
 	note  string
 }
+
+// row is r as its halt's notice names it: another attempt at the task has a
+// suffix of its own.
+func (r *DriveRun) row() string { return r.Task.Ref.ID + worktree.SuffixOf(r.Task.Suffix) }
 
 func (r *DriveRun) opened() bool { return r.Phase != atPending && r.Phase != AtHeld }
 

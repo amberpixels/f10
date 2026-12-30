@@ -81,7 +81,7 @@ func TestNoticesAreClearedByWhatSettlesThem(t *testing.T) {
 	// finishing a task drops its halt whatever batch it halted in, and
 	// leaves another project's
 	must(asks.NoticeHalt(dir, other, 5, "FT-1", "FT-1 halted"))
-	asks.ClearTaskHalts(dir, root, "ft-1")
+	asks.ClearTaskHalts(dir, root, "", "ft-1")
 
 	want = []string{o + ".1.done", o + ".5.halt.FT-1"}
 	slices.Sort(want)
@@ -90,7 +90,7 @@ func TestNoticesAreClearedByWhatSettlesThem(t *testing.T) {
 		t.Fatalf("after a finish, notices = %q, want %q", got, want)
 	}
 
-	asks.ClearTaskHalts(dir, other, "FT-1")
+	asks.ClearTaskHalts(dir, other, "", "FT-1")
 	asks.ClearTaskNotice(dir, root, 1, "ft-1")
 
 	if got := noticeNames(t, dir); !slices.Equal(got, []string{o + ".1.done"}) {
@@ -120,15 +120,42 @@ func TestClearTaskHaltsRewritesABatchsEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	asks.ClearTaskHalts(dir, root, "FT-1", "FT-2")
+	asks.ClearTaskHalts(dir, root, "", "FT-1", "FT-2")
 
 	if text, _ := os.ReadFile(end); string(text) != "FT-3 halted\n" {
 		t.Errorf("notice = %q, want FT-3 alone", text)
 	}
 
-	asks.ClearTaskHalts(dir, root, "FT-3")
+	asks.ClearTaskHalts(dir, root, "", "FT-3")
 
 	if _, err := os.Stat(end); !os.IsNotExist(err) {
 		t.Errorf("the end stayed with no task left: %v", err)
+	}
+}
+
+// Two attempts at one task halt apart: one that runs again leaves the other's
+// halt, in its own notice and in the batch's end.
+func TestClearTaskHaltsKeepsAnotherAttempts(t *testing.T) {
+	dir, root := t.TempDir(), "/r"
+
+	for _, row := range []string{"FT-1-b", "FT-1-c"} {
+		if err := asks.NoticeHalt(dir, root, 1, row, row+" halted"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := asks.NoticeEnd(dir, root, 2, true, "FT-1-b+FT-1-c halted"); err != nil {
+		t.Fatal(err)
+	}
+
+	asks.ClearTaskHalts(dir, root, "FT-1/x-b", "FT-1")
+
+	h := asks.ProjectHash(root)
+	if got, want := noticeNames(t, dir), []string{h + ".1.halt.FT-1-C", h + ".2.halt"}; !slices.Equal(got, want) {
+		t.Errorf("notices = %q, want %q", got, want)
+	}
+
+	if text, _ := os.ReadFile(filepath.Join(asks.NoticesDir(dir), h+".2.halt")); string(text) != "FT-1-c halted\n" {
+		t.Errorf("the end = %q, want FT-1-c alone", text)
 	}
 }
