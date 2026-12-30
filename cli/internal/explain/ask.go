@@ -17,7 +17,7 @@ import (
 type Question struct {
 	Text   string
 	Title  string
-	Shown  []Shown
+	Shown  []Beat
 	Unread []string
 }
 
@@ -92,7 +92,7 @@ func Prompt(q Question) string {
 	b.WriteString("Beats the reader has read:\n\n")
 
 	for i, s := range q.Shown {
-		b.WriteString("## " + strconv.Itoa(i+1) + "\n\n" + s.Beat + "\n\n")
+		b.WriteString("## " + strconv.Itoa(i+1) + "\n\n" + s.Text + "\n\n")
 
 		for _, qa := range s.QAs {
 			b.WriteString("> Q: " + qa.Question + "\n\n" + qa.Answer + "\n\n")

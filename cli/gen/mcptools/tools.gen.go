@@ -198,6 +198,36 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "list_records",
+		Procedure:   "/f10.v1.RecordService/ListRecords",
+		Description: "ListRecords lists a project's saved explains and audit reports, newest first, each with how far the code has moved since it was written.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"kind\":{\"description\":\"kind narrows the list to one kind. (RECORD_KIND_EXPLAIN: an explanation of a change, a concept, a file or a package; RECORD_KIND_AUDIT: a big-picture review of what shipped over a window)\",\"enum\":[\"RECORD_KIND_UNSPECIFIED\",\"RECORD_KIND_EXPLAIN\",\"RECORD_KIND_AUDIT\"],\"type\":\"string\"},\"limit\":{\"description\":\"limit is the most records to return, 50 when 0.\",\"type\":\"integer\"},\"project\":{\"description\":\"project is a project id or the path of its checkout.\",\"type\":\"string\"},\"subject\":{\"description\":\"subject narrows the list to the records whose subject contains it, in any case.\",\"type\":\"string\"},\"task\":{\"description\":\"task narrows the list to the explains about one task.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.ListRecordsRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewRecordServiceClient(hc, baseURL, opts...).ListRecords(ctx, connect.NewRequest(req.(*v11.ListRecordsRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "get_record",
+		Procedure:   "/f10.v1.RecordService/GetRecord",
+		Description: "GetRecord opens one record by the kind and name ListRecords gave it.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"kind\":{\"description\":\"RECORD_KIND_EXPLAIN: an explanation of a change, a concept, a file or a package; RECORD_KIND_AUDIT: a big-picture review of what shipped over a window\",\"enum\":[\"RECORD_KIND_UNSPECIFIED\",\"RECORD_KIND_EXPLAIN\",\"RECORD_KIND_AUDIT\"],\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"project\":{\"description\":\"project is a project id or the path of its checkout.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetRecordRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewRecordServiceClient(hc, baseURL, opts...).GetRecord(ctx, connect.NewRequest(req.(*v11.GetRecordRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "list_services",
 		Procedure:   "/f10.v1.ServiceService/ListServices",
 		Description: "ListServices reads the project's services: each task's, the shared ones, and the servers found listening from one of its checkouts.",

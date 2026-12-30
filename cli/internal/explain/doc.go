@@ -1,4 +1,4 @@
-// Package explain reads and writes the files of a paced explain
-// (modes/paced.md): the draft the beats are read from, and the record of
-// what the reader saw. Read is the popup that shows them.
+// Package explain owns the file an explain is saved in: its header, its
+// beats and the questions asked under them. A paced one (modes/paced.md) is
+// a draft until its read ends, and Read is the pane that shows it.
 package explain

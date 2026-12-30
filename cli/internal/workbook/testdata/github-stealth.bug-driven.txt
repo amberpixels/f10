@@ -412,6 +412,16 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 pr diff [<PR | id>]
    $ f10 pr view [<PR | id>] --comments
    $ f10 task read ABC-1
+2. Save the explanation before printing it: the text on stdin, each part under ## 1, ## 2 and so on. --path is the file or folder explained, once per path; --change is a PR or a task other than the branch here.
+   when: the run is not --paced
+   $ f10 explain save --subject <subject> --asked <framing words> --task <id> --path <path> --change <PR | id>
+3. Write the paced draft the same way, then open the path it prints as a background command.
+   when: the run is --paced
+   $ f10 explain draft --subject <subject> --asked <framing words> --task <id> --path <path> --change <PR | id>
+   $ f10 explain open <draft> --wait
+4. End a paced run read in chat, with the number of beats printed.
+   when: explain open exited 3 and the chat read ended
+   $ f10 explain save --draft <draft> --read <n>
 
 f10 workbook · step handoff - what the change leaves for whoever ships it
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
