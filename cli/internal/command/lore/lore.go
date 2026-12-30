@@ -20,6 +20,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/lore"
+	"github.com/amberpixels/f10/cli/internal/ownbinary"
 	"github.com/amberpixels/f10/cli/internal/reviews"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -343,7 +344,7 @@ func loreAgent(ctx context.Context, cmd *cli.Command) *lore.Agent {
 		return nil
 	}
 
-	if a.Via == "" && os.Getenv("CLAUDECODE") == "1" {
+	if a.Via == "" && ownbinary.InSession(os.Getenv) {
 		a.Via = "claude-code"
 	}
 

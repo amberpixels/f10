@@ -171,6 +171,9 @@ type FinishInput struct {
 	Move func(context.Context, ref.Ref, taskstatus.Moment) (bool, error)
 	// Closed reports the tracker stating the task closed. A nil func reads as open.
 	Closed func(context.Context, ref.Ref) (bool, error)
+	// Body reads a task's text, for the boxes a parent still has to tick. A
+	// nil func has none to read
+	Body func(context.Context, ref.Ref) (string, error)
 	// Comment posts on a task on the tracker, nil for none
 	Comment func(context.Context, ref.Ref, string) error
 	// Other is the task a duplicate or superseded won't-do names
@@ -186,6 +189,7 @@ const (
 	CallerRemote                    // the API: as interactive, and the client closes its own workspace
 	CallerBatch                     // a drive: asks nothing, and holds a pending head itself
 	CallerWatcher                   // the watcher: merged requests only
+	CallerJanitor                   // the janitor: closes the parents a batch left open, lands nothing
 )
 
 // interactiveChecksWait is how long a pending head may hold a merge a person
@@ -198,8 +202,8 @@ func (c Caller) mergedOnly() bool { return c == CallerWatcher }
 // followBody takes the riders the PR body closes, for a caller with no one to ask.
 func (c Caller) followBody() bool { return c == CallerBatch || c == CallerWatcher }
 
-// asksParent: only a person is asked to close a delivered parent, so a
-// batch or the watcher leaves it open and reports it.
+// asksParent: a person is asked, before anything lands, to close a delivered
+// parent. A batch and the watcher have nobody to ask and close it.
 func (c Caller) asksParent() bool { return c == CallerInteractive || c == CallerRemote }
 
 // asksText: only a person is asked about a description the head moved past.
@@ -224,6 +228,8 @@ func (c Caller) by() string {
 		return ""
 	case CallerWatcher:
 		return "watch"
+	case CallerJanitor:
+		return "janitor"
 	case CallerInteractive, CallerRemote:
 	}
 
@@ -291,7 +297,12 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 		Parent:     tr.Parent,
 		Subtasks:   tr.AllChildren,
 		Closed:     closedFor(t),
-		Move:       moveFor(t),
+		Body: func(ctx context.Context, task ref.Ref) (string, error) {
+			info, err := tr.Info(ctx, task)
+
+			return info.Body, err
+		},
+		Move: moveFor(t),
 		CloseTransient: func(_ context.Context, r ref.Ref) error {
 			return tasksource.CloseTransient(t, r)
 		},
@@ -355,18 +366,23 @@ type Finished struct {
 	CloseWorkspace, FocusWorkspace string
 	// Parent is a parent whose subtasks are all done, left open, "" for none
 	Parent string
+	// ParentsClosed are the parents an unattended finish closed, lowest first.
+	// ParentsHeld is a line per parent it left open though every subtask is
+	// closed, with what holds it
+	ParentsClosed, ParentsHeld []string
 }
 
 // FinishedEvent is a finish's task_finished row; by names who ran it, ""
 // for the drive.
 func FinishedEvent(id, by string, at time.Time) ledger.Event {
-	return finishedEvent(id, by, "", at)
+	return finishedEvent(id, by, "", false, at)
 }
 
-// finishedEvent is FinishedEvent with a won't-do's reason, "" for none.
-func finishedEvent(id, by string, wontDo WontDo, at time.Time) ledger.Event {
+// finishedEvent is FinishedEvent with a won't-do's reason, "" for none, and
+// the mark of a landing that leaves the task open.
+func finishedEvent(id, by string, wontDo WontDo, part bool, at time.Time) ledger.Event {
 	e := ledger.MustEvent(ledger.TaskFinished, &ledger.TaskFinishedPayload{
-		Args: []string{id}, By: by, WontDo: string(wontDo),
+		Args: []string{id}, By: by, WontDo: string(wontDo), Part: part,
 	})
 	e.At, e.Task, e.Source = at, id, ledger.Observed
 

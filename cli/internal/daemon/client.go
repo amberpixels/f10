@@ -16,6 +16,7 @@ import (
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/ownbinary"
 )
 
 // SocketURL is the base every call on the socket goes to; the host is a
@@ -114,15 +115,22 @@ func refreshOf(r *f10v1.Refresh) *Refresh {
 
 // APIError is a daemon kept by the release rule whose API this client does
 // not speak: the two say so instead of failing on a decode.
-func APIError(info Info, version string) error {
+func APIError(info Info, version string) error { return apiError(info, version, ownbinary.Here()) }
+
+func apiError(info Info, version string, own ownbinary.Own) error {
 	if info.API == APIVersion {
 		return nil
 	}
 
 	if info.API > APIVersion {
+		fix := "update f10"
+		if own := updateOwn(own, info.Version); own != "" && edition.Process().IsDefault() {
+			fix = own
+		}
+
 		return fmt.Errorf(
-			"the "+edition.CLI()+" daemon (%s) serves API v%d and this f10 (%s) speaks v%d: update f10",
-			info.Version, info.API, version, APIVersion)
+			"the "+edition.CLI()+" daemon (%s) serves API v%d and this f10 (%s) speaks v%d: %s",
+			info.Version, info.API, version, APIVersion, fix)
 	}
 
 	return fmt.Errorf(

@@ -72,6 +72,14 @@ func NoticeEnd(dir, root string, batch int, halted bool, text string) error {
 	return writeNotice(dir, noticePrefix(root, batch)+noticeHalt, text)
 }
 
+// NoticeClosed shows a parent task that closed with its last subtask, by no
+// batch of its own. It is a clean end, which the user's status read clears.
+func NoticeClosed(dir, root, task string) error {
+	task = strings.ToUpper(task)
+
+	return writeNotice(dir, noticePrefix(root, 0)+noticeDone+"."+task, task+" closed")
+}
+
 // ClearBatchNotices drops every notice of one batch.
 func ClearBatchNotices(dir, root string, batch int) {
 	removeNotices(dir, noticePrefix(root, batch)+"*")
@@ -121,9 +129,10 @@ func ClearTaskHalts(dir, root, branch string, members ...string) {
 	}
 }
 
-// ClearDoneNotices drops the clean ends of the project at root, once the
-// user read its status. Halts stay.
+// ClearDoneNotices drops the clean ends of the project at root and its closed
+// parents, once the user read its status. Halts stay.
 func ClearDoneNotices(dir, root string) {
+	removeNotices(dir, ProjectHash(root)+".*."+noticeDone+".*")
 	removeNotices(dir, ProjectHash(root)+".*."+noticeDone)
 }
 

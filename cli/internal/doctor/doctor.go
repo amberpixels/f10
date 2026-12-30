@@ -17,6 +17,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/layout"
+	"github.com/amberpixels/f10/cli/internal/ownbinary"
 	"github.com/amberpixels/f10/cli/internal/probe"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
@@ -49,6 +50,8 @@ type Env struct {
 	Version     string                // the binary's, as `f10 --version` prints it
 	Driver      *trackerdriver.Driver // the project's tracker driver; nil when it has none
 	NeedsDriver bool                  // the tracker reads only through a driver, as Notion or Jira does
+
+	Own *ownbinary.Own // this binary's copy; nil leaves its own fix out of the version check
 
 	Remote *RemoteState // the tailnet listener and the service; nil reads as both off
 

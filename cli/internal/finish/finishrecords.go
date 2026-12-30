@@ -20,7 +20,8 @@ import (
 // cleanup after it does. A merge found already done may be a rerun's, so it
 // writes only when no finish since the PR opened is on record; an empty
 // attempt at a task that landed before adds none, since that landing did.
-func recordFinish(ctx context.Context, in FinishInput, d finishDecision) {
+// closes is leadCloses: a landing that leaves the lead open is marked a part.
+func recordFinish(ctx context.Context, in FinishInput, d finishDecision, closes func() bool) {
 	// an absorbed task is not finished: its bundle's merge finishes it
 	if d.kind == landingLeftOpen || (d.kind == landingNothing && d.landedAt != "") || d.absorbed != "" {
 		return
@@ -48,7 +49,8 @@ func recordFinish(ctx context.Context, in FinishInput, d finishDecision) {
 			continue
 		}
 
-		recordFinished(ctx, in.Main, finishedEvent(id, in.Caller.by(), reason, time.Now()))
+		part := id == in.Task.ID && !closes()
+		recordFinished(ctx, in.Main, finishedEvent(id, in.Caller.by(), reason, part, time.Now()))
 	}
 }
 

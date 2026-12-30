@@ -1031,6 +1031,9 @@ func TestRenderCountsNoticeTasks(t *testing.T) {
 		"the same tasks planned in two batches": {
 			map[string]string{"1.done": "FT-1+FT-2+FT-3 planned", "2.done": "FT-1+FT-2+FT-3 planned"}, "✓ 3 tasks planned",
 		},
+		"a parent closed":        {map[string]string{"0.done.FT-90": "FT-90 closed"}, "✓ FT-90 closed"},
+		"two parents closed":     {map[string]string{"0.done.FT-90": "FT-90 closed", "0.done.FT-91": "FT-91 closed"}, "✓ 2 tasks closed"},
+		"an end and a parent":    {map[string]string{"4.done": "FT-1 done", "0.done.FT-90": "FT-90 closed"}, "✓ FT-1 done, FT-90 closed"},
 		"a batch with no record": {map[string]string{"7.done": "batch 7 done"}, "✓ batch 7 done"},
 		"an escape":              {map[string]string{"1.halt": "FT-20 halted\x1b[31m"}, "✗ FT-20 stopped"},
 		"a malformed count":      {map[string]string{"1.done": "FT-1 done +08x"}, "✓ FT-1 done"},

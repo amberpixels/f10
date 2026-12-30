@@ -195,6 +195,9 @@ message TaskFinished {
   // wont_do is the reason a task closed without landing, "" for a finish
   // that landed or closed it normally.
   string wont_do = 3;
+  // part marks a landing that delivered only part of the task, which stays
+  // open on the tracker.
+  bool part = 4;
 }
 
 // SessionStopped is ledger kind session_stopped: a turn ending.
@@ -408,15 +411,20 @@ message ProcessChanged {
   string report = 12;
 }
 
-// ParentDelivered is ledger kind parent_delivered: a batch's or the
-// watcher's finish of a parent's last open subtask, which left the parent
-// open, for the board to list it as ready to finish.
+// ParentDelivered is ledger kind parent_delivered: what became of a parent
+// once its last open subtask finished. A parent's newest row is the one that
+// holds.
 message ParentDelivered {
   string parent = 1;
   // subtasks are every subtask of the parent, the finished one included.
   repeated string subtasks = 2;
-  // by is who ran the finish: `batch` or `watch`.
+  // by is who wrote the row: `batch`, `watch`, `janitor` or `finish`.
   string by = 3;
+  // outcome is `closed`, `kept` (a person passed --keep-parent), `settled`
+  // (the janitor found it closed already), or "" for a parent left open.
+  string outcome = 4;
+  // root is the project's storage root, which keys its status-line notices.
+  string root = 5;
 }
 
 // WatchReported is ledger kind watch_reported: a fact the watcher told about

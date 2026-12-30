@@ -57,21 +57,16 @@ func finishParent(ctx context.Context, w io.Writer, in FinishInput, gone goneErr
 		return fmt.Errorf("%s: reading its subtasks: %w", in.Task.ID, err)
 	}
 
-	ids := make([]string, 0, len(kids))
-	for _, k := range kids {
-		ids = append(ids, k.ID)
-	}
-
-	unfinished, err := unfinishedSubtasks(ctx, in, kids, nil)
+	left, err := unfinishedSubtasks(ctx, in, kids, nil)
 	if err != nil {
 		return err
 	}
 
-	if len(unfinished) > 0 {
+	if unfinished := left.all(); len(unfinished) > 0 {
 		return fmt.Errorf("%s has subtasks not finished: %s; it stays open", in.Task.ID, strings.Join(unfinished, ", "))
 	}
 
-	note, err := closeDelivered(ctx, in, in.Task, ids)
+	note, _, err := closeDelivered(ctx, in, in.Task, childIDs(kids))
 	if err != nil {
 		return err
 	}

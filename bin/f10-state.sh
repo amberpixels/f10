@@ -123,10 +123,11 @@ notices_segment() {
   fi
 
   # per outcome: how many tasks, and the last one named. macOS's bash 3.2 has no associative arrays
-  local words=(stopped 'done' planned cancelled) count=(0 0 0 0) one=("" "" "" "")
+  local words=(stopped 'done' planned cancelled closed) count=(0 0 0 0 0) one=("" "" "" "" "")
   # $glob is a pattern or a checked hex hash
   # shellcheck disable=SC2231
-  for f in "$inbox_dir/notices"/$glob.*.halt "$inbox_dir/notices"/$glob.*.halt.* "$inbox_dir/notices"/$glob.*.done; do
+  for f in "$inbox_dir/notices"/$glob.*.halt "$inbox_dir/notices"/$glob.*.halt.* "$inbox_dir/notices"/$glob.*.done \
+    "$inbox_dir/notices"/$glob.*.done.*; do
     [ -e "$f" ] || continue
     line=""
     { read -r line <"$f"; } 2>/dev/null
@@ -144,7 +145,7 @@ notices_segment() {
     i=1
     case "$base" in
       *.halt | *.halt.*) i=0 ;;
-      *) case "$word" in planned) i=2 ;; stopped) i=3 ;; esac ;; # a batch the user stopped is no halt
+      *) case "$word" in planned) i=2 ;; stopped) i=3 ;; closed) i=4 ;; esac ;; # a batch the user stopped is no halt
     esac
 
     count[i]=$((count[i] + more))
@@ -167,7 +168,7 @@ notices_segment() {
   done
 
   local halts="" ends="" text
-  for i in 0 1 2 3; do
+  for i in 0 1 2 3 4; do
     [ "${count[i]}" -gt 0 ] || continue
     text="${count[i]} tasks"
     [ "${count[i]}" -gt 1 ] || text="${one[i]:-1 task}"

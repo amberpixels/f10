@@ -658,3 +658,22 @@ func TestJanitorRecordsABundleAsFinishDoes(t *testing.T) {
 		})
 	}
 }
+
+// A subtask's leftover branch is swept before the parents are looked at, so
+// one pass clears it and closes the parent it held.
+func TestJanitorSettlesParentsAfterItsSweep(t *testing.T) {
+	fx := finishtest.NewJanitorFixture(t)
+	fx.Branches(t, [3]string{"GH-1", "abc", "abc"})
+	fx.Request("GH-1", "MERGED", "abc", "me")
+
+	swept := false
+	fx.In.Parents = func(_ context.Context, dry bool) []string {
+		swept = fx.F.Called("git branch -D GH-1") && !dry
+
+		return []string{"GH-5 closed: delivered by GH-1"}
+	}
+
+	if out := fx.Run(t); !swept || !strings.Contains(out, "GH-5 closed") {
+		t.Errorf("swept first = %v:\n%s", swept, out)
+	}
+}

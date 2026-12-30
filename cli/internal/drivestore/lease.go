@@ -93,6 +93,10 @@ func lockPath(root, key string) string {
 	return filepath.Join(batchesDir(root), "locks", strings.ReplaceAll(key, "/", "_")+".lock")
 }
 
+// ParentsLock is the lock file a finish holds while it checks and closes a
+// parent, so two finishes under one storage root never judge it at once.
+func ParentsLock(root string) string { return filepath.Join(batchesDir(root), "parents.lock") }
+
 // Acquire takes key's lease for drive (0 for finish) under the storage
 // root, without waiting on a holder: a held one is a HeldError naming it.
 func Acquire(root, key string, drive int) (*Lease, error) {

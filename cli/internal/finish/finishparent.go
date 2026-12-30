@@ -1,6 +1,7 @@
 package finish
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/taskstatus"
+	"github.com/amberpixels/f10/cli/internal/trace"
 )
 
 // deliveredParent is the parent whose last open subtask this finish ends.
@@ -41,8 +43,11 @@ func (e ParentError) Error() string {
 // subtask, before anything lands, so a person is asked with the other
 // choices. A read that fails is a note: the parent is a side effect, and the
 // finish stands without it.
+//
+// Only a person is asked. An unattended finish settles its parents after the
+// landing (climbParents), when a finish beside it can no longer be missed.
 func settleParent(ctx context.Context, in FinishInput, d *finishDecision) error {
-	if in.Parent == nil || in.Subtasks == nil || !leadCloses(ctx, in, *d) {
+	if !in.Caller.asksParent() || in.Parent == nil || in.Subtasks == nil || !leadCloses(ctx, in, *d) {
 		return nil
 	}
 
@@ -80,18 +85,21 @@ func settleParent(ctx context.Context, in FinishInput, d *finishDecision) error 
 		return unknown(err)
 	}
 
-	if len(left) > 0 {
+	if len(left.all()) > 0 {
 		return nil
 	}
 
-	ids := make([]string, 0, len(kids))
-	for _, k := range kids {
-		ids = append(ids, k.ID)
+	if d.kind == landingWontDo && allDropped(ctx, in, kids, finishing) {
+		d.parentNote = parent.ID + " stays open: every subtask was closed as won't do, so nothing was delivered"
+
+		return nil
 	}
+
+	ids := childIDs(kids)
 
 	d.parent = &deliveredParent{ref: parent, subtasks: ids}
 
-	if !in.Caller.asksParent() || in.Flags.CloseParent || in.Flags.KeepParent {
+	if in.Flags.CloseParent || in.Flags.KeepParent {
 		return nil
 	}
 
@@ -143,6 +151,11 @@ func leadCloses(ctx context.Context, in FinishInput, d finishDecision) bool {
 			return true
 		}
 	case landingPull, landingGone:
+		// settleTracker leaves such a task open on every tracker
+		if s, ok := trace.ParseState(d.pull.Body); ok && s.Part {
+			break
+		}
+
 		if !in.HostCloses || len(bodyCloses(d.pull.Body, in.Task.MemberRefs()[:1])) > 0 {
 			return true
 		}
@@ -153,18 +166,24 @@ func leadCloses(ctx context.Context, in FinishInput, d finishDecision) bool {
 	return in.closedOnTracker(ctx, in.Task)
 }
 
-// unfinishedSubtasks names each subtask not done, skipping the ids in
-// finishing: open on the tracker, or closed with a branch still here.
+// A leftover is the subtasks not done, a line each: the ones the tracker has
+// open, and the closed ones that still have a branch.
+type leftover struct{ open, branched []string }
+
+func (l leftover) all() []string { return slices.Concat(l.open, l.branched) }
+
+// unfinishedSubtasks finds each subtask not done, skipping the ids in
+// finishing.
 func unfinishedSubtasks(
 	ctx context.Context,
 	in FinishInput,
 	kids []stack.ChildRow,
 	finishing []string,
-) ([]string, error) {
+) (leftover, error) {
 	var (
-		unfinished []string
-		x          *stack.BranchIndex // read once, at the first closed subtask
-		err        error
+		left leftover
+		x    *stack.BranchIndex // read once, at the first closed subtask
+		err  error
 	)
 
 	for _, k := range kids {
@@ -180,7 +199,7 @@ func unfinishedSubtasks(
 				reason += " in the tracker though its plan is archived"
 			}
 
-			unfinished = append(unfinished, reason)
+			left.open = append(left.open, reason)
 
 			continue
 		}
@@ -189,27 +208,27 @@ func unfinishedSubtasks(
 		// so the ref is named for the user to prune
 		if x == nil {
 			if x, err = stack.LoadBranchIndex(ctx, in.Main); err != nil {
-				return nil, err
+				return leftover{}, err
 			}
 		}
 
 		branch, err := x.Any(ctx, k.ID)
 		if err != nil {
-			return nil, err
+			return leftover{}, err
 		}
 
 		if branch != "" {
-			unfinished = append(unfinished, k.ID+" still has branch "+branch)
+			left.branched = append(left.branched, k.ID+" still has branch "+branch)
 		}
 	}
 
-	return unfinished, nil
+	return left, nil
 }
 
 // closeDelivered moves a parent its subtasks delivered to its finished
-// status, which closes it on the host. A tracker with no finished status
-// gets a note naming where to close it.
-func closeDelivered(ctx context.Context, in FinishInput, parent ref.Ref, ids []string) (string, error) {
+// status, which closes it on the host, and reports whether it did. A tracker
+// with no finished status gets a note naming where to close it.
+func closeDelivered(ctx context.Context, in FinishInput, parent ref.Ref, ids []string) (string, bool, error) {
 	if in.Move != nil {
 		step, done := "marking "+parent.ID+" finished", "marked finished"
 		if in.HostCloses {
@@ -220,11 +239,11 @@ func closeDelivered(ctx context.Context, in FinishInput, parent ref.Ref, ids []s
 
 		applied, err := in.Move(ctx, parent, taskstatus.Finished)
 		if err != nil {
-			return "", fmt.Errorf("%s: %w", in.moving(parent.ID), err)
+			return "", false, fmt.Errorf("%s: %w", in.moving(parent.ID), err)
 		}
 
 		if applied {
-			return done + ": delivered by " + strings.Join(ids, ", "), nil
+			return done + ": delivered by " + strings.Join(ids, ", "), true, nil
 		}
 	}
 
@@ -232,40 +251,82 @@ func closeDelivered(ctx context.Context, in FinishInput, parent ref.Ref, ids []s
 		ids,
 		", ",
 	) + "), and the tracker has no finished status to write: close " +
-		parent.ID + " there", nil
+		parent.ID + " there", false, nil
 }
 
-// parentOutcome closes the delivered parent on a yes, and otherwise leaves
-// it open with a line naming the finish that closes it. The sibling read is
-// not repeated after the merge, since a closing keyword closes this task on
-// the host only some seconds later. left is the parent left open.
-func parentOutcome(ctx context.Context, in FinishInput, d finishDecision) ([]string, string) {
-	var notes []string
+// A parentReport is what a finish did about the parents of its tasks.
+type parentReport struct {
+	notes  []string
+	asked  string   // the parent a person's finish left open, "" for none
+	closed []string // the parents an unattended finish closed
+	held   []string // a line per parent it left open with every subtask closed
+}
+
+// parentOutcome closes the delivered parent on a person's yes, and otherwise
+// leaves it open with a line naming the finish that closes it. A person was
+// asked before the landing, so the subtasks are not read again. An unattended
+// finish decides here instead.
+func parentOutcome(ctx context.Context, in FinishInput, d finishDecision, closes func() bool) parentReport {
+	if !in.Caller.asksParent() {
+		return climbParents(ctx, in, closes)
+	}
+
+	var out parentReport
 	if d.parentNote != "" {
-		notes = append(notes, d.parentNote)
+		out.notes = append(out.notes, d.parentNote)
 	}
 
 	p := d.parent
 	if p == nil {
-		return notes, ""
+		return out
 	}
 
-	if in.Caller.asksParent() && in.Flags.CloseParent {
-		note, err := closeDelivered(ctx, in, p.ref, p.subtasks)
-		if err == nil {
-			return append(notes, p.ref.ID+" "+note), ""
+	if in.Flags.CloseParent {
+		note, done, err := closeAsked(ctx, in, p)
+		if err != nil {
+			note = err.Error()
 		}
 
-		notes = append(notes, err.Error())
+		out.notes = append(out.notes, note)
+
+		if done {
+			return out
+		}
+	} else {
+		// a person who keeps the parent open expects more subtasks, so the
+		// janitor must not close it on an older row
+		recordParentDelivered(ctx, in, p, ledger.ParentKept)
 	}
 
-	// a person who kept the parent open expects more subtasks, so only an
-	// unattended finish leaves the board a row that says it is ready
-	if !in.Caller.asksParent() {
-		recordParentDelivered(ctx, in, p)
+	out.asked = p.ref.ID
+	out.notes = append(out.notes, ParentLeftOpen(edition.From(ctx), p.ref.ID))
+
+	return out
+}
+
+// closeAsked closes the parent a person said yes to, unless a finish beside
+// this one closed it since the question.
+func closeAsked(ctx context.Context, in FinishInput, p *deliveredParent) (string, bool, error) {
+	release, err := lockParents(in)
+	if err != nil {
+		return "", false, err
+	}
+	defer release()
+
+	if in.closedOnTracker(ctx, p.ref) {
+		return p.ref.ID + " is closed already", true, nil
 	}
 
-	return append(notes, ParentLeftOpen(edition.From(ctx), p.ref.ID)), p.ref.ID
+	note, done, err := closeDelivered(ctx, in, p.ref, p.subtasks)
+	if err != nil {
+		return "", false, err
+	}
+
+	if done {
+		recordFinished(ctx, in.Main, FinishedEvent(p.ref.ID, in.Caller.by(), time.Now()))
+	}
+
+	return p.ref.ID + " " + note, done, nil
 }
 
 // ParentLeftOpen is the line a finish that left a delivered parent open
@@ -274,16 +335,14 @@ func ParentLeftOpen(ed edition.Edition, parent string) string {
 	return parent + ": every subtask is done, `" + nextaction.Finish.For(ed, parent) + "` closes it"
 }
 
-// recordParentDelivered puts the parent a batch or the watcher left open in
-// the ledger, for the board's next moves. A test swaps it.
-var recordParentDelivered = func(ctx context.Context, in FinishInput, p *deliveredParent) {
-	by := "batch"
-	if in.Caller == CallerWatcher {
-		by = "watch"
-	}
+// recordParentDelivered puts what became of a parent in the ledger, where its
+// newest row holds. A test swaps it.
+var recordParentDelivered = func(ctx context.Context, in FinishInput, p *deliveredParent, outcome string) {
+	by := cmp.Or(in.Caller.by(), "batch")
 
-	e, err := ledger.NewEvent(ledger.ParentDelivered,
-		&ledger.ParentDeliveredPayload{Parent: p.ref.ID, Subtasks: p.subtasks, By: by})
+	e, err := ledger.NewEvent(ledger.ParentDelivered, &ledger.ParentDeliveredPayload{
+		Parent: p.ref.ID, Subtasks: p.subtasks, By: by, Outcome: outcome, Root: in.Root,
+	})
 	if err != nil {
 		return
 	}
@@ -292,4 +351,13 @@ var recordParentDelivered = func(ctx context.Context, in FinishInput, p *deliver
 	e.At, e.Session, e.Task, e.Source = time.Now(), state.Session(), p.ref.ID, ledger.Observed
 	e.Project, e.ProjectLocal, e.Checkout = place.Project, place.ProjectLocal, place.Checkout
 	ledger.Record(ctx, e)
+}
+
+func childIDs(kids []stack.ChildRow) []string {
+	ids := make([]string, 0, len(kids))
+	for _, k := range kids {
+		ids = append(ids, k.ID)
+	}
+
+	return ids
 }

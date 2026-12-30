@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/layout"
+	"github.com/amberpixels/f10/cli/internal/ownbinary"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
@@ -58,7 +59,7 @@ type plugin struct {
 	ID      string // <name>@<marketplace>, what the claude CLI takes
 }
 
-func inSession(env *Env) bool { return env.Getenv("CLAUDECODE") == "1" }
+func inSession(env *Env) bool { return ownbinary.InSession(env.Getenv) }
 
 func resolvePlugin(env *Env, in *install) plugin {
 	p := plugin{ID: in.id()}
@@ -150,8 +151,18 @@ func checkVersion(env *Env, p plugin, reason string) Result {
 		r.Detail = "plugin " + p.Version + ", binary " + env.Version
 
 		r.Remedy = install
+		// a terminal does not run the plugin's shim, so its own copy moves
+		if !inSession(env) && env.Own != nil {
+			if fix := env.Own.Update(p.Version); fix != "" {
+				r.Remedy = fix
+			}
+		}
+
 		if older(p.Version, env.Version) {
 			r.Remedy = "claude plugin update " + p.ID + ", then restart Claude Code"
+			if !inSession(env) {
+				r.Remedy = "claude plugin update " + p.ID + ", then restart any open Claude Code session"
+			}
 		}
 	}
 

@@ -14,6 +14,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
+	"github.com/amberpixels/f10/cli/internal/ownbinary"
 	"github.com/amberpixels/f10/cli/internal/shell"
 )
 
@@ -38,6 +39,9 @@ type Ensurer struct {
 	// only when an older client carries no F10_DRIVEN, which a pane handed
 	// back to its batch and an agent that takes no settings never have.
 	InBatch func(ctx context.Context) bool
+	// Own is the client's copy of the binary, for the message that refuses it.
+	// Unset, Ensure reads this process's.
+	Own *ownbinary.Own
 	// StartWait bounds how long a new daemon has to listen; DrainWait how
 	// long an old one has to drain.
 	StartWait, DrainWait time.Duration
@@ -113,7 +117,7 @@ func (e *Ensurer) settle(ctx context.Context) (Info, bool, error) {
 	case (err == nil && rep.Stopping) || (err != nil && held):
 		return Info{}, false, e.gone(ctx)
 	case err == nil && e.locked(ctx, rep):
-		return Info{}, false, &VersionLockedError{Client: e.Version, Daemon: rep.Version}
+		return Info{}, false, &VersionLockedError{Client: e.Version, Daemon: rep.Version, Own: e.own()}
 	case err == nil && e.keeps(rep):
 		if rep.Version != e.Version && rep.Refresh == nil && !e.Follow && e.Kept != nil {
 			e.Kept(rep.Version)
@@ -167,7 +171,7 @@ func (e *Ensurer) start(ctx context.Context) (Info, bool, error) {
 
 	if rep, err := e.hello(ctx); err == nil {
 		if (!rep.Stopping || rep.handingOver()) && e.locked(ctx, rep) {
-			return Info{}, false, &VersionLockedError{Client: e.Version, Daemon: rep.Version}
+			return Info{}, false, &VersionLockedError{Client: e.Version, Daemon: rep.Version, Own: e.own()}
 		}
 
 		return rep, (!rep.Stopping || rep.handingOver()) && e.keeps(rep), nil
@@ -264,6 +268,14 @@ func (e *Ensurer) locked(ctx context.Context, rep Info) bool {
 	}
 
 	return e.InBatch == nil || !e.InBatch(ctx)
+}
+
+func (e *Ensurer) own() ownbinary.Own {
+	if e.Own != nil {
+		return *e.Own
+	}
+
+	return ownbinary.Here()
 }
 
 // DrivenEnv marks the environment of an agent a drive runs, so a hook can

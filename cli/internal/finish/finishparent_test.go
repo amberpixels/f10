@@ -3,10 +3,12 @@ package finish
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/seam"
@@ -18,12 +20,18 @@ import (
 var gh5 = ref.Ref{ID: "GH-5", Number: "5"}
 
 // parentOf makes GH-5 the parent of GH-1 with the given siblings, closes it
-// on the host, and records each parent left open in *recorded.
+// on the host, and records each parent row in *recorded, as its id and outcome.
 func parentOf(t *testing.T, fx *finishFixture, siblings ...stack.ChildRow) *[]string {
 	t.Helper()
 
 	kids := append([]stack.ChildRow{{ID: "GH-1", State: "open"}}, siblings...)
-	fx.in.Parent = func(context.Context, ref.Ref) (ref.Ref, error) { return gh5, nil }
+	fx.in.Parent = func(_ context.Context, r ref.Ref) (ref.Ref, error) {
+		if r.ID == "GH-5" {
+			return ref.Ref{}, nil
+		}
+
+		return gh5, nil
+	}
 	fx.in.Subtasks = func(_ context.Context, p ref.Ref) ([]stack.ChildRow, error) {
 		if p.ID != "GH-5" {
 			t.Errorf("subtasks of %s, want GH-5", p.ID)
@@ -35,14 +43,17 @@ func parentOf(t *testing.T, fx *finishFixture, siblings ...stack.ChildRow) *[]st
 	fx.f.Script("gh issue close 5", "")
 	fx.f.Script("gh issue close 1", "") // the lead's finished move on this tracker
 
+	fx.f.Script(testkit.GhOpenAll, "[]")
+	fx.f.Script(strings.ReplaceAll(testkit.RefsLocal, "GH-1", "GH-5"), "")
+
 	for _, k := range siblings {
 		fx.f.Script(strings.ReplaceAll(testkit.RefsLocal, "GH-1", k.ID), "")
 	}
 
 	var recorded []string
 
-	seam.Swap(t, &recordParentDelivered, func(_ context.Context, _ FinishInput, p *deliveredParent) {
-		recorded = append(recorded, p.ref.ID)
+	seam.Swap(t, &recordParentDelivered, func(_ context.Context, _ FinishInput, p *deliveredParent, outcome string) {
+		recorded = append(recorded, strings.TrimSpace(p.ref.ID+" "+outcome))
 	})
 
 	return &recorded
@@ -79,7 +90,7 @@ func TestFinishAsksToCloseTheParent(t *testing.T) {
 }
 
 // --close-parent closes the parent after the landing. --keep-parent leaves
-// it open with the line that closes it, and records nothing for the board.
+// it open with the line that closes it, and records that a person kept it.
 func TestFinishAnswersTheParentQuestion(t *testing.T) {
 	fx := merged(newFinishFixture(t))
 	recorded := parentOf(t, fx, stack.ChildRow{ID: "GH-2", State: "closed"})
@@ -93,6 +104,11 @@ func TestFinishAnswersTheParentQuestion(t *testing.T) {
 
 	if len(*recorded) != 0 {
 		t.Errorf("a closed parent was recorded as left open: %v", *recorded)
+	}
+
+	// without this row the janitor would take up an older one that left it open
+	if last := fx.finished[len(fx.finished)-1]; last.FinishedTask() != "GH-5" {
+		t.Errorf("the last finish on record is %s, want the parent", last.FinishedTask())
 	}
 
 	fx = merged(newFinishFixture(t))
@@ -109,8 +125,8 @@ func TestFinishAnswersTheParentQuestion(t *testing.T) {
 		t.Errorf("keep: err = %v, out:\n%s", err, out)
 	}
 
-	// a person who kept it open expects more subtasks: the board is not told
-	if len(*recorded) != 0 || outcome.Parent != "GH-5" {
+	// a person who kept it open expects more subtasks: the row stops the janitor
+	if !slices.Equal(*recorded, []string{"GH-5 kept"}) || outcome.Parent != "GH-5" {
 		t.Errorf("keep: recorded %v, outcome parent %q", *recorded, outcome.Parent)
 	}
 }
@@ -137,23 +153,17 @@ func TestFinishClosesTheParentOnADriver(t *testing.T) {
 	}
 }
 
-// A batch or the watcher asks nothing and closes nothing: the parent stays
-// open, reported and recorded.
-func TestFinishUnattendedLeavesTheParentOpen(t *testing.T) {
+// A batch or the watcher has nobody to ask, so it closes the delivered parent.
+func TestFinishUnattendedClosesTheParent(t *testing.T) {
 	for _, c := range []Caller{CallerBatch, CallerWatcher} {
 		fx := merged(newFinishFixture(t))
-		recorded := parentOf(t, fx)
+		parentOf(t, fx, stack.ChildRow{ID: "GH-2", State: "closed"})
 		fx.in.Caller = c
-		fx.in.Flags.CloseParent = true // never set by these callers, and ignored if it were
 
 		out, err := fx.run(t)
-		if err != nil || fx.f.Called("gh issue close 5") ||
-			!strings.Contains(out, ParentLeftOpen(edition.Default, "GH-5")) {
+		if err != nil || !fx.f.Called("gh issue close 5") ||
+			!strings.Contains(out, "GH-5 marked finished: delivered by GH-1, GH-2") {
 			t.Errorf("caller %d: err = %v, out:\n%s", c, err, out)
-		}
-
-		if len(*recorded) != 1 {
-			t.Errorf("caller %d: recorded %v", c, *recorded)
 		}
 	}
 }
@@ -283,6 +293,11 @@ func TestLeadClosesCases(t *testing.T) {
 		"nothing, landed":     {in, finishDecision{kind: landingNothing, landedAt: "sq1"}, true},
 		"nothing, never":      {in, finishDecision{kind: landingNothing}, false},
 		"pull, other tracker": {in, finishDecision{kind: landingPull}, true},
+		"pull, other tracker, a part": {
+			in,
+			finishDecision{kind: landingPull, pull: forge.PR{Body: partBody(t)}},
+			false,
+		},
 		"pull, host, no keyword": {
 			FinishInput{Task: testkit.Gh1, HostCloses: true},
 			finishDecision{kind: landingPull},
@@ -303,7 +318,8 @@ func TestFinishCountsTheBatchsFinishedSiblings(t *testing.T) {
 	fx.in.Caller, fx.in.Done = CallerBatch, []string{"GH-2"}
 
 	out, err := fx.run(t)
-	if err != nil || !strings.Contains(out, ParentLeftOpen(edition.Default, "GH-5")) || len(*recorded) != 1 {
+	if err != nil || !strings.Contains(out, "GH-5 marked finished") ||
+		!slices.Equal(*recorded, []string{"GH-5 closed"}) {
 		t.Errorf("err = %v, recorded %v, out:\n%s", err, *recorded, out)
 	}
 }
@@ -327,15 +343,38 @@ func TestCloseDeliveredWording(t *testing.T) {
 		name string
 		in   FinishInput
 		want string
+		done bool
 	}{
-		{"the host", FinishInput{HostCloses: true, Move: moved(true)}, "closed: delivered by GH-1"},
-		{"a driver", FinishInput{Move: moved(true)}, "marked finished: delivered by GH-1"},
-		{"no word", FinishInput{Move: moved(false)}, "close GH-5 there"},
-		{"off", FinishInput{HostCloses: true}, "close GH-5 there"},
+		{"the host", FinishInput{HostCloses: true, Move: moved(true)}, "closed: delivered by GH-1", true},
+		{"a driver", FinishInput{Move: moved(true)}, "marked finished: delivered by GH-1", true},
+		{"no word", FinishInput{Move: moved(false)}, "close GH-5 there", false},
+		{"off", FinishInput{HostCloses: true}, "close GH-5 there", false},
 	} {
-		got, err := closeDelivered(t.Context(), c.in, ref.Ref{ID: "GH-5", Number: "5"}, []string{"GH-1"})
-		if err != nil || !strings.Contains(got, c.want) {
+		got, done, err := closeDelivered(t.Context(), c.in, ref.Ref{ID: "GH-5", Number: "5"}, []string{"GH-1"})
+		if err != nil || done != c.done || !strings.Contains(got, c.want) {
 			t.Errorf("%s: %q, %v; want %q", c.name, got, err, c.want)
 		}
+	}
+}
+
+// A finish beside this one may close the parent between the question and the
+// yes, which then closes nothing twice.
+func TestFinishYesOnAParentClosedSince(t *testing.T) {
+	fx := merged(newFinishFixture(t))
+	parentOf(t, fx, stack.ChildRow{ID: "GH-2", State: "closed"})
+	fx.in.Flags.CloseParent = true
+
+	asked := 0
+	fx.in.Closed = func(_ context.Context, r ref.Ref) (bool, error) {
+		if r.ID == "GH-5" {
+			asked++
+		}
+
+		return r.ID == "GH-5" && asked > 1, nil
+	}
+
+	out, err := fx.run(t)
+	if err != nil || fx.f.Called("gh issue close 5") || !strings.Contains(out, "GH-5 is closed already") {
+		t.Errorf("err = %v, out:\n%s", err, out)
 	}
 }
