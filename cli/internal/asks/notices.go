@@ -3,11 +3,13 @@ package asks
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/fsx"
+	"github.com/amberpixels/f10/cli/internal/ref"
 )
 
 // A notice is a batch's end or a halt, shown on the status line. It is one
@@ -87,10 +89,36 @@ func ClearTaskNotice(dir, root string, batch int, task string) {
 	removeNotices(dir, noticePrefix(root, batch)+noticeHalt+"."+strings.ToUpper(task))
 }
 
-// ClearFinishedTask drops task's halts in every batch of the project at
-// root, once the task is finished: nothing is left for the user to act on.
-func ClearFinishedTask(dir, root, task string) {
-	removeNotices(dir, ProjectHash(root)+".*."+noticeHalt+"."+strings.ToUpper(task))
+// ClearTaskHalts drops the halts of the members' work on branch, in every
+// batch of the project at root. The work runs again or is finished, so nothing
+// is left to act on. Another attempt's halt stays, and so do the other tasks
+// in a halted batch's end.
+func ClearTaskHalts(dir, root, branch string, members ...string) {
+	if dir == "" {
+		return
+	}
+
+	names, _ := filepath.Glob(filepath.Join(NoticesDir(dir), ProjectHash(root)+".*."+noticeHalt+"*"))
+	for _, name := range names {
+		text, err := os.ReadFile(name)
+		if err != nil {
+			continue
+		}
+
+		ids, word, _ := strings.Cut(strings.TrimSpace(string(text)), " ")
+		all := strings.Split(ids, ref.Separator)
+		left := slices.DeleteFunc(slices.Clone(all), func(row string) bool {
+			return slices.ContainsFunc(members, func(m string) bool { return ref.TypedOn(row, m, branch) })
+		})
+
+		switch {
+		case len(left) == len(all):
+		case len(left) == 0:
+			_ = os.Remove(name)
+		default:
+			_ = writeNotice(dir, filepath.Base(name), strings.Join(left, ref.Separator)+" "+word)
+		}
+	}
 }
 
 // ClearDoneNotices drops the clean ends of the project at root, once the

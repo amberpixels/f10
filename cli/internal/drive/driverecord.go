@@ -395,7 +395,8 @@ func (in *DriveInput) resumeLine() string {
 const DrivesShown = 20
 
 // DriveList prints the records, newest first. finished reports a row's task
-// finished outside its drive; nil checks nothing.
+// finished outside its drive, again one that runs since its halt. A nil one
+// checks nothing.
 func DriveList(
 	ctx context.Context,
 	w io.Writer,
@@ -403,6 +404,7 @@ func DriveList(
 	project, root string,
 	all bool,
 	finished func(row string) bool,
+	again RunsAgain,
 ) error {
 	recs, err := drivestore.List(root)
 	if err != nil {
@@ -469,9 +471,16 @@ func DriveList(
 		nodes := make([]tasktree.Node, len(rec.Tasks))
 		for j, t := range rec.Tasks {
 			id := links.ID(project, t.ID) + ":"
+
+			standing := taskStanding(t, running, rec.Tasks, drivectl.JoinPlanned(drivectl.PlanOnly(rec), root))
+			if rec.Cancelled == nil && again.again(t.ID, t.HaltedAt()) {
+				standing = "running outside the batch: " +
+					nextaction.Resume.For(edition.Of(rec.Edition), ref.TypedLead(t.ID)) + " takes it back in"
+			}
+
 			nodes[j] = tasktree.Node{Cells: []tasktree.Cell{
 				{Text: t.ID + ":", Render: func(string) string { return id }},
-				{Text: taskStanding(t, running, rec.Tasks, drivectl.JoinPlanned(drivectl.PlanOnly(rec), root))},
+				{Text: standing},
 			}}
 		}
 

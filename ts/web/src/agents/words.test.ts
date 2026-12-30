@@ -140,6 +140,7 @@ describe("what an agent does now", () => {
     ["writing the task", { run: run({ capture: RUNNING, plan: UPCOMING, ship: UPCOMING }) }, "Writing the task"],
     ["work outside the flow", { run: run({ ship: DONE }) }, "Between the steps of its flow"],
     ["a wait", { status: "idle", run: run({ wait: "FT-6", note: "waiting" }) }, "Waits for FT-6"],
+    ["a run its batch does not finish", { status: "idle", run: run({ leaf: "implement", note: "it runs outside its halted batch" }) }, "Building"],
     ["a stop", { status: "idle", run: run({ ship: FAILED, note: "verify is red" }) }, "Stopped: verify is red"],
     ["a finished run", { status: "done", run: run({ ship: DONE }) }, "Its run is done"],
     ["a plan alone", { status: "idle", run: run({ ship: UPCOMING }) }, "Planned"],

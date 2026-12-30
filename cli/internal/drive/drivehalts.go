@@ -56,6 +56,7 @@ func (in *DriveInput) end(ctx context.Context, r *DriveRun, res driveResult) {
 			Row:  res.Row,
 			Code: res.Code,
 			Base: res.Base,
+			At:   in.Now(),
 		}
 	})
 	// an asking task stays leased until the drive exits, since the drive
@@ -110,7 +111,7 @@ func (in *DriveInput) tellHalt(ctx context.Context, r *DriveRun, res driveResult
 
 	id := r.Task.Ref.ID
 
-	if err := asks.NoticeHalt(in.InboxDir, in.Root, in.Rec.Number, id, id+" halted"); err != nil {
+	if err := asks.NoticeHalt(in.InboxDir, in.Root, in.Rec.Number, r.row(), r.row()+" halted"); err != nil {
 		fmt.Fprintf(in.Out, "  showing %s's halt: %v\n", in.id(id), err)
 	}
 

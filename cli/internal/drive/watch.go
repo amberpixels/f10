@@ -30,6 +30,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/runwait"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/statusview"
@@ -198,6 +199,12 @@ func (in WatchInput) reconcile(ctx context.Context, tasks []WatchedTask, store m
 
 	for _, task := range tasks {
 		seen[task.key()] = true
+
+		if rep := store[task.key()]; task.running && rep.Kind == watchStopped {
+			// the rest of the entry is the pass's own memory of the task
+			rep.Kind, rep.Text, rep.Next, rep.Ask, rep.Key = "", "", "", "", ""
+			store[task.key()] = rep
+		}
 
 		if in.Catchup {
 			in.tell(store, task, now, in.catchupStep(ctx, task, store))
@@ -818,6 +825,11 @@ type WatchedTask struct {
 	Past    int
 	PastErr error
 	Run     *state.Run // the newest run reported from its worktree
+	// running is a phase of that run in progress. It is read for an owned task
+	// too, so a stop told before is dropped whoever sent the task on.
+	running bool
+	// released is a run whose wait on its base is over (runwait.Settled)
+	released bool
 	// Background is when run's session launched background work still
 	// pending, the zero time for none
 	Background time.Time
@@ -871,6 +883,11 @@ type watchReport struct {
 	CI *watchCI `yaml:"ci,omitempty"`
 	// Behind is the count of commits past the description, kept like Catchup
 	Behind *watchText `yaml:"behind,omitempty"`
+}
+
+// Superseded reports a stop told before the task's run went on.
+func (r *watchReport) Superseded(again RunsAgain) bool {
+	return r.Kind == watchStopped && again.again(r.Task, r.At)
 }
 
 // watchToldMax bounds a task's told keys; the oldest go first.
@@ -1031,12 +1048,17 @@ func decideWatch(t WatchedTask, mode string, now time.Time) (*watchReport, bool)
 		text += ": " + run.Note
 	}
 
+	key := watchStopped + " " + updated
+	if t.released {
+		key += " released" // told again, since the stop now has a way on
+	}
+
 	return &watchReport{
 		Kind: watchStopped,
 		Text: text,
 		Next: run.Next,
 		Ask:  run.Ask,
-		Key:  watchStopped + " " + updated,
+		Key:  key,
 	}, false
 }
 
@@ -1104,6 +1126,12 @@ func collectWatched(ctx context.Context, in WatchInput) ([]WatchedTask, int, err
 
 		task := WatchedTask{ID: b.Ids[0], Branch: b.Name, Path: path, LocalSHA: b.LocalSHA, Listed: listed}
 
+		run := (*state.Run)(nil)
+		if runs := statusview.InRoot(live, path); len(runs) > 0 {
+			run = runs[0]
+			task.running = run.Running()
+		}
+
 		if h, ok := drivestore.Probe(in.Root, task.ID); ok {
 			task.Owner = h.String()
 		} else {
@@ -1124,9 +1152,10 @@ func collectWatched(ctx context.Context, in WatchInput) ([]WatchedTask, int, err
 			task.Past, task.PastErr = workPast(ctx, in.Main, def, task.LocalSHA, p.HeadSHA)
 		}
 
-		if runs := statusview.InRoot(live, path); len(runs) > 0 {
-			task.Run = runs[0]
-			task.Background = backgroundAt(liveDirs[task.Run], task.Run)
+		if run != nil {
+			task.Background = backgroundAt(liveDirs[run], run)
+			task.Run = runwait.Settled(ctx, in.Main, storage.Root(in.Root), b.Name, run)
+			task.released = task.Run != run
 		}
 
 		if ws := worktree.WorkspaceAt(wss, path); ws != nil {

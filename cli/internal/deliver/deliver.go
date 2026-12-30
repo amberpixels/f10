@@ -92,8 +92,11 @@ type Router struct {
 	Inbox func(edition.Edition) string
 	// Tell notifies the user of one event; nil sends none
 	Tell func(ctx context.Context, ev asknotify.Event) error
-	Now  func() time.Time
-	Log  func(format string, args ...any)
+	// RunsAgain reads whether a halted task of the project at main runs again
+	// since, so its halt is not shown once more. A nil one knows of none
+	RunsAgain func(main string) func(row string, since time.Time) bool
+	Now       func() time.Time
+	Log       func(format string, args ...any)
 }
 
 // Pending reports deliveries waiting, so the daemon does not idle out on them.
@@ -320,12 +323,22 @@ func (r *Router) take(st *state, ed edition.Edition, e ledger.Event) {
 			return
 		}
 
-		if err := asks.NoticeHalt(r.inbox(ed), d.Root, d.Batch, d.Task, d.Task+" halted"); err != nil {
-			r.log("showing the halt of %s: %v", d.Task, err)
+		// the row names the attempt, which the halt's own task id does not
+		row, rec := d.Task, recordOf(d)
+		if t := rec.On(d.Task, e.Branch); t != nil {
+			if _, suffix := ref.SplitSuffix(t.ID); suffix != "" {
+				row = t.ID
+			}
+		}
+
+		if !r.again(d.Main)(row, d.At) {
+			if err := asks.NoticeHalt(r.inbox(ed), d.Root, d.Batch, row, row+" halted"); err != nil {
+				r.log("showing the halt of %s: %v", d.Task, err)
+			}
 		}
 
 		st.Notify = append(st.Notify, asknotify.Event{Task: d.Task, What: asknotify.Halted, Text: why})
-		r.pend(st, d, recordOf(d))
+		r.pend(st, d, rec)
 	case ledger.AskRaised:
 		// the inbox segment shows an ask and its raise notified it once
 		if d, ok := askRaised(ed, e); ok {
@@ -339,6 +352,20 @@ func (r *Router) take(st *state, ed edition.Edition, e ledger.Event) {
 // drive itself for a halt that writes none. A batch the user stopped shows
 // as a finished one, which a status read clears, and notifies nobody.
 func (r *Router) ended(st *state, ed edition.Edition, d Delivery, rec drivestore.Record, halted bool) {
+	if halted && rec.Cancelled == nil {
+		again := r.again(d.Main)
+		left := slices.DeleteFunc(slices.Clone(rec.Tasks), func(t drivestore.Task) bool {
+			return again(t.ID, t.HaltedAt())
+		})
+
+		still := func(t drivestore.Task) bool { return t.Outcome != nil && t.Outcome.Code == ui.ExitHalted }
+		if len(left) < len(rec.Tasks) && !slices.ContainsFunc(left, still) {
+			return
+		}
+
+		rec.Tasks = left
+	}
+
 	end := endOf(d, rec, halted)
 	if rec.Cancelled != nil {
 		halted = false
@@ -351,6 +378,15 @@ func (r *Router) ended(st *state, ed edition.Edition, d Delivery, rec drivestore
 	if !halted && rec.Cancelled == nil && rec.Reports == facts.ReportsNotify {
 		st.Notify = append(st.Notify, asknotify.Event{Task: end.task, What: asknotify.Ended, Text: end.text})
 	}
+}
+
+// again is RunsAgain for the project at main, a no for every task without it.
+func (r *Router) again(main string) func(row string, since time.Time) bool {
+	if r.RunsAgain == nil {
+		return func(string, time.Time) bool { return false }
+	}
+
+	return r.RunsAgain(main)
 }
 
 // pend keeps d for the pane sink under reports: pane, and marks it seen

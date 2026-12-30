@@ -75,6 +75,7 @@ func TestTaskIDsPrintThroughLinks(t *testing.T) {
 				root,
 				false,
 				nil,
+				nil,
 			); err != nil {
 				t.Fatal(err)
 			}

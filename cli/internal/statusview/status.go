@@ -21,6 +21,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/runplan"
+	"github.com/amberpixels/f10/cli/internal/runwait"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -113,7 +114,12 @@ func ReadBare(ctx context.Context, warn io.Writer, dir string, scoped bool, sid 
 		}
 	}
 
-	return runsReport(runs, make([][]gate, len(runs)), nil, showRoot, ""), nil
+	shown := make([]*state.Run, len(runs))
+	for i, r := range runs {
+		shown[i] = runwait.SettledAt(ctx, r)
+	}
+
+	return runsReport(shown, make([][]gate, len(runs)), nil, showRoot, ""), nil
 }
 
 // liveRuns is the reader's runs, else a fresh read of the state dir.

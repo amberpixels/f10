@@ -128,7 +128,8 @@ func runDaemon(ctx context.Context, cmd *cli.Command) error {
 		Tell: func(ctx context.Context, ev asknotify.Event) error {
 			return asknotify.Tell(ctx, ev, agents.Agents(""))
 		},
-		Log: logger.Printf,
+		RunsAgain: func(main string) func(string, time.Time) bool { return drive.RunsAgainIn(ctx, main) },
+		Log:       logger.Printf,
 	}
 
 	err := s.Serve(ctx)

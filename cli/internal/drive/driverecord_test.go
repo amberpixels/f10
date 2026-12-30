@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
@@ -409,7 +410,7 @@ func TestDriveStopsWhenCancelled(t *testing.T) {
 	}
 
 	var list strings.Builder
-	if err := DriveList(t.Context(), &list, nil, "", fx.in.Root, false, nil); err != nil {
+	if err := DriveList(t.Context(), &list, nil, "", fx.in.Root, false, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -437,7 +438,7 @@ func TestDriveListHealsRowsFinishedOutside(t *testing.T) {
 	finished := func(row string) bool { return row == "GH-1" || row == "GH-3" }
 
 	var list strings.Builder
-	if err := DriveList(t.Context(), &list, nil, "", root, false, finished); err != nil {
+	if err := DriveList(t.Context(), &list, nil, "", root, false, finished, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -486,7 +487,7 @@ func TestDriveListLeavesARunningDrive(t *testing.T) {
 	defer own.Release()
 
 	var list strings.Builder
-	if err := DriveList(t.Context(), &list, nil, "", root, false, func(string) bool { return true }); err != nil {
+	if err := DriveList(t.Context(), &list, nil, "", root, false, func(string) bool { return true }, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -737,6 +738,7 @@ func TestRecordFollowsThePhase(t *testing.T) {
 		Out:  io.Discard,
 		Rec:  rec,
 	}
+	in.Now = time.Now
 	r := &DriveRun{Task: DriveTask{Ref: ref.Ref{ID: "GH-1"}}}
 
 	want := func(phase string, queued bool) {
@@ -809,5 +811,138 @@ func TestRecordKeepsEachTasksOwnProfile(t *testing.T) {
 
 	if want := "GH-2= GH-3= GH-9=opus"; strings.Join(got, " ") != want {
 		t.Errorf("rows = %q, want %q", strings.Join(got, " "), want)
+	}
+}
+
+// A task the batch takes up again drops its halt whatever it does next, a
+// finish held on checks included. One the cap still queues has not run again.
+func TestEnterDropsAHaltOnceTheTaskRuns(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		phase runPhase
+		code  int
+		kept  bool
+	}{
+		{name: "waiting on checks", phase: atWaiting, code: ui.ExitHalted},
+		{name: "queued, not opened", phase: AtHeld, code: ui.ExitHalted, kept: true},
+		{name: "an open question", phase: atWaiting, code: ui.ExitAsk, kept: true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root, inbox := t.TempDir(), t.TempDir()
+			ended := &drivestore.Outcome{Row: "halted at catchup", Code: c.code}
+			rec := &drivestore.Record{Args: []string{"GH-1", "GH-2"}, Tasks: []drivestore.Task{
+				{ID: "GH-1", Outcome: ended}, {ID: "GH-2", Outcome: ended},
+			}}
+
+			if err := drivestore.Create(root, rec); err != nil {
+				t.Fatal(err)
+			}
+
+			for _, id := range []string{"GH-1", "GH-2"} {
+				if err := asks.NoticeHalt(inbox, root, 1, id, id+" halted"); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			in := &DriveInput{Root: root, Out: io.Discard, Rec: rec, InboxDir: inbox}
+			in.enter(&DriveRun{Task: DriveTask{Ref: ref.Ref{ID: "GH-1"}}}, c.phase)
+
+			got, err := drivestore.Read(root, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if kept := got.Tasks[0].Outcome != nil; kept != c.kept {
+				t.Errorf("GH-1's outcome kept = %v, want %v", kept, c.kept)
+			}
+
+			if got.Tasks[1].Outcome == nil {
+				t.Error("GH-2, still halted, lost its outcome")
+			}
+
+			want := 1
+			if c.kept {
+				want = 2
+			}
+
+			if left, _ := os.ReadDir(asks.NoticesDir(inbox)); len(left) != want {
+				t.Errorf("%d notices left, want %d", len(left), want)
+			}
+		})
+	}
+}
+
+// A halted row whose task runs again says so, with the way back in. A run
+// from before the halt, one that stopped again and a record with no time
+// leave the halt.
+func TestDriveListFollowsARunAfterTheHalt(t *testing.T) {
+	halt := time.Now().Add(-10 * time.Minute).Truncate(time.Second)
+	running := &state.Run{Task: "GH-1", Plan: "done", Ship: "running", Leaf: "pr", Updated: halt.Add(time.Minute)}
+	older := &state.Run{Task: "GH-1", Plan: "done", Ship: "running", Leaf: "pr", Updated: halt.Add(-time.Minute)}
+	stopped := &state.Run{Task: "GH-1", Plan: "done", Ship: "failed", Leaf: "pr", Updated: halt.Add(time.Minute)}
+
+	const outside = "running outside the batch: f10 resume GH-1 takes it back in"
+
+	for _, c := range []struct {
+		name string
+		at   time.Time
+		run  *state.Run
+		want string
+	}{
+		{"runs again", halt, running, outside},
+		{"an older run", halt, older, "halted at ship"},
+		{"stopped again", halt, stopped, "halted at ship"},
+		{"no time kept", time.Time{}, running, "halted at ship"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := t.TempDir()
+			if err := drivestore.Create(root, &drivestore.Record{Args: []string{"GH-1"}, Tasks: []drivestore.Task{
+				{ID: "GH-1", Outcome: &drivestore.Outcome{Row: "halted at ship", Code: ui.ExitHalted, At: c.at}},
+			}}); err != nil {
+				t.Fatal(err)
+			}
+
+			var list strings.Builder
+
+			again := func(_ string, since time.Time) bool { return c.run.RunsAgain(since) }
+			if err := DriveList(t.Context(), &list, nil, "", root, false, nil, again); err != nil {
+				t.Fatal(err)
+			}
+
+			if !strings.Contains(list.String(), "GH-1:  "+c.want) {
+				t.Errorf("list lacks %q:\n%s", c.want, list.String())
+			}
+		})
+	}
+}
+
+// The live runs are read by worktree, a suffixed row by its own.
+func TestRunsAgainReadsTheTasksWorktree(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("F10_STATE_DIR", dir)
+
+	f := testkit.NewFakes(t)
+	f.Script(testkit.Worktrees, testkit.Porcelain("GH-1/x", "/code/repo.GH-1", "GH-2/x-b", "/code/repo.GH-2-b"))
+
+	halt := time.Now().Add(-time.Minute)
+
+	for id, root := range map[string]string{
+		"GH-1": "/code/repo.GH-1", "GH-2": "/code/repo.GH-2-b", "GH-3": "/elsewhere",
+	} {
+		r := state.Fresh("s-" + id)
+		r.Task, r.Root, r.Plan, r.Ship = id, root, "done", "running"
+
+		if err := r.Save(t.Context(), dir, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	again := RunsAgainIn(t.Context(), "/code/repo")
+	for row, want := range map[string]bool{
+		"GH-1": true, "GH-1+GH-9": true, "GH-2-b": true, "GH-2-c": false, "GH-3": false, "GH-9": false,
+	} {
+		if got := again(row, halt); got != want {
+			t.Errorf("again(%s) = %v, want %v", row, got, want)
+		}
 	}
 }

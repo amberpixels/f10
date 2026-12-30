@@ -468,3 +468,25 @@ func sessionTask(ctx context.Context) string {
 
 	return r.Task
 }
+
+// HasSuffix says branch ends in -suffix, or in -suffix-<n>: the numbered name
+// start gives a suffixed branch whose plain name a landed request used.
+func HasSuffix(branch, suffix string) bool {
+	if strings.HasSuffix(branch, "-"+suffix) {
+		return true
+	}
+
+	i := strings.LastIndex(branch, "-")
+
+	return i > 0 && i+1 < len(branch) && strings.Trim(branch[i+1:], "0123456789") == "" &&
+		strings.HasSuffix(branch[:i], "-"+suffix)
+}
+
+// TypedOn reports whether typed, a batch's row, names task's work on branch.
+// A row with a suffix is only its own attempt's. One without may be any, since
+// a branch's name does not tell a suffix from a title.
+func TypedOn(typed, task, branch string) bool {
+	_, suffix := SplitSuffix(typed)
+
+	return slices.Contains(TypedMembers(typed), strings.ToUpper(task)) && (suffix == "" || HasSuffix(branch, suffix))
+}

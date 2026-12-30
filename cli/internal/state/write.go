@@ -609,14 +609,15 @@ func (r *Run) SetPipeline(steps []string) error {
 }
 
 // PlanWritten is the plan step's output landing: plan done, unreported, and
-// the file's name is the task id. Inside ship the write is a judge folding
-// changes in, so ship keeps its place or flow next has no entry to leave.
+// the file's name is the task id. The leaf it clears is the plan phase's own.
+// A ship that runs or stopped keeps its place: a judge folds changes into the
+// plan, a command may only name the file, and a drive resumes a stop there.
 func (r *Run) PlanWritten(task string) {
 	r.Task = task
 	r.backfill("plan")
 	r.Plan = "done"
 
-	if r.Ship != "running" {
+	if r.Ship != "running" && !Stopped(r.Ship) {
 		r.Leaf, r.At = "", 0
 	}
 }

@@ -142,7 +142,7 @@ func (in *DriveInput) reopen(r *DriveRun, base string) bool {
 	})
 
 	if in.Rec != nil {
-		asks.ClearTaskNotice(in.InboxDir, in.Root, in.Rec.Number, id)
+		asks.ClearTaskNotice(in.InboxDir, in.Root, in.Rec.Number, r.row())
 	}
 
 	if base != "" {

@@ -477,12 +477,18 @@ func runWatch(ctx context.Context, cmd *cli.Command) error {
 
 	links.Load(ctx, project, ids...)
 
+	again := drive.RunsAgainIn(ctx, cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot))
+
 	for _, key := range keys {
 		r := store[key]
 		id := cmp.Or(r.Task, key)
 
 		if r.Kind == "" {
 			continue // only a catchup record, nothing told yet
+		}
+
+		if r.Superseded(again) {
+			continue // the next pass drops it
 		}
 
 		fmt.Fprintf(

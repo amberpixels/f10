@@ -26,6 +26,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
+	"github.com/amberpixels/f10/cli/internal/ui"
+	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
 // DriveInput is one drive: what its command line and project settled, what
@@ -47,20 +49,32 @@ func (in *DriveInput) Skills(r *DriveRun) []string {
 	return skills
 }
 
-// enter moves r to phase p and writes its standing to the record.
+// enter moves r to phase p and writes its standing to the record. An open
+// task's halt from an earlier run of the batch goes here, since finish and its
+// waits send no skill. One the cap still queues has not run again.
 func (in *DriveInput) enter(r *DriveRun, p runPhase) {
 	if r.Phase == p {
 		return
 	}
 
 	r.Phase = p
+	halted := false
+
 	in.saveTask(r, func(t *drivestore.Task) {
 		t.Phase, t.Queued = p.recorded(), r.queued()
 		t.Opened = t.Opened || r.opened()
 		if p != atWaiting {
 			t.Checks = ""
 		}
+
+		if r.opened() && !r.queued() && t.Outcome != nil && t.Outcome.Code == ui.ExitHalted {
+			t.Outcome, halted = nil, true
+		}
 	})
+
+	if halted {
+		asks.ClearTaskNotice(in.InboxDir, in.Root, in.Rec.Number, r.row())
+	}
 }
 
 func (in *DriveInput) sequenceOf(fl runplan.ShipFlow) []string {
@@ -322,6 +336,10 @@ type signHold struct {
 	tasks []string
 	note  string
 }
+
+// row is r as its halt's notice names it: another attempt at the task has a
+// suffix of its own.
+func (r *DriveRun) row() string { return r.Task.Ref.ID + worktree.SuffixOf(r.Task.Suffix) }
 
 func (r *DriveRun) opened() bool { return r.Phase != atPending && r.Phase != AtHeld }
 

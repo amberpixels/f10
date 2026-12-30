@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -12,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/branchmeta/branchmetatest"
+	"github.com/amberpixels/f10/cli/internal/gitx/gitxtest"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/shell"
@@ -622,5 +625,33 @@ func TestPRRowsNameADescriptionBehind(t *testing.T) {
 	s := Shipment{PR: "https://gh/o/r/pull/12", PRState: "open", Text: "1 commit behind, edited by hand"}
 	if got := s.PRLine(); got != "#12 open · description 1 commit behind, edited by hand" {
 		t.Errorf("the pr row = %q", got)
+	}
+}
+
+// The listing of every session, which f10 web reads too, drops a wait on a
+// finished base as a task's own status does.
+func TestTheListingSettlesAWait(t *testing.T) {
+	branchmetatest.Use(t)
+
+	repo := gitxtest.Init(t, t.TempDir(), "FT-2/y")
+	repo.Commit("2026-12-30T12:00:00Z", "a", "a", "first")
+
+	dir := t.TempDir()
+	t.Setenv("F10_STATE_DIR", dir)
+
+	r := state.Fresh("s1")
+	r.Task, r.Root, r.Plan, r.Ship, r.Leaf, r.Wait = "FT-2", repo.Dir, "done", "blocked", "implement", "FT-1"
+
+	if err := r.Save(t.Context(), dir, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+
+	rep, err := ReadBare(t.Context(), io.Discard, r.Root, true, "", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(rep.Runs) != 1 || rep.Runs[0].Wait != "" || rep.Runs[0].Next != "f10 resume FT-2" {
+		t.Errorf("listed %+v, want the wait settled", rep.Runs)
 	}
 }
