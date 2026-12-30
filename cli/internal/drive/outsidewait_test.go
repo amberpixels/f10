@@ -2,6 +2,7 @@ package drive
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -297,5 +298,105 @@ func TestOutsideBaseOnlyOriginHolds(t *testing.T) {
 
 	if !fx.in.baseReleased(t.Context(), b) {
 		t.Error("a base with code on origin did not release")
+	}
+}
+
+// resumedAfterMerge is a drive opened on GH-2, whose ship parked on GH-1, once
+// GH-1 finished: the dependency swapped for landed, and GH-1's branch gone.
+func resumedAfterMerge(t *testing.T) *driveFixture {
+	t.Helper()
+
+	fx := newDriveFixture(t, "GH-2", "ship")
+	fx.task("GH-1", tasksource.TaskInfo{Body: "base"}, "")
+	fx.task("GH-2", tasksource.TaskInfo{Body: "dependent"}, testkit.Heads("GH-2"))
+	fx.f.Meta.Seed("GH-2", branchmeta.Landed, "GH-1")
+	fx.f.Script(testkit.Worktrees, testkit.Porcelain("GH-2", "/code/repo.GH-2"))
+	fx.opens("GH-2", "ws:GH-2", "pane:2")
+	fx.in.InboxDir = t.TempDir()
+	fx.f.Script("git rev-parse -q --verify refs/heads/GH-1", "")
+	fx.f.Script(catchupTurn("GH-2"), "{}")
+
+	return fx
+}
+
+// caughtUp is GH-2's catchup turn ending clean: the mark finish left goes,
+// and the run keeps what ship wrote.
+func (fx *driveFixture) caughtUp(t *testing.T) {
+	t.Helper()
+
+	fx.f.Meta.Seed("GH-2", branchmeta.Landed, "")
+	fx.reportsFor(t, "GH-2", fx.clock)
+}
+
+// The resume goes on with ship once the base is finished. A run whose entry
+// was lost goes on too, where the branch shows it stands.
+func TestDriveResumedAfterItsOutsideBaseMergedSendsShip(t *testing.T) {
+	for _, c := range []struct{ name, leaf string }{{"at its entry", "implement"}, {"its entry lost", ""}} {
+		t.Run(c.name, func(t *testing.T) {
+			fx := resumedAfterMerge(t)
+			fx.writeWaitAt(t, c.leaf, "its branch has no code yet")
+
+			ship := skillPrompt(edition.Default, "ship", "GH-2", nil, runplan.ShipFlow{}, false)
+			if c.leaf != "" {
+				ship = steered(ship, "resume at "+c.leaf)
+			}
+
+			fx.f.Script("herdr agent prompt "+testkit.AgentOf("GH-2")+" "+ship, "{}")
+
+			var prompts []string
+
+			fx.agentOf(t, "GH-2", func(prompt string) {
+				prompts = append(prompts, prompt)
+
+				if strings.HasPrefix(prompt, "/f10:catchup") {
+					fx.caughtUp(t)
+
+					return
+				}
+
+				fx.writeRunFor(t, "GH-2", "done", "", "", "")
+			})
+
+			if err := fx.drive(t); err != nil {
+				t.Fatalf("%v\n%s", err, fx.out.String())
+			}
+
+			if len(prompts) != 2 || prompts[1] != ship {
+				t.Errorf("prompts = %q, want a catchup, then %q", prompts, ship)
+			}
+
+			if strings.Contains(fx.out.String(), "halted") {
+				t.Errorf("a wait that is over halted the ship:\n%s", fx.out.String())
+			}
+		})
+	}
+}
+
+// An open question outranks a wait that is over: ship is not typed over it.
+func TestDriveSendsNoShipOverAnAskOnAFinishedBase(t *testing.T) {
+	fx := resumedAfterMerge(t)
+	fx.writeWaitAt(t, "", "its branch has no code yet")
+
+	path := filepath.Join(fx.in.StateDir, "s-GH-2.state")
+
+	body, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(path, append(body, "ask 1. Go on? [yes | no]\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	fx.agentOf(t, "GH-2", func(prompt string) {
+		if !strings.HasPrefix(prompt, "/f10:catchup") {
+			t.Errorf("prompted over an open ask: %s", prompt)
+		}
+
+		fx.caughtUp(t)
+	})
+
+	if err := fx.drive(t); testkit.ExitCode(err) != ui.ExitAsk {
+		t.Errorf("err = %v, want the ask\n%s", err, fx.out.String())
 	}
 }

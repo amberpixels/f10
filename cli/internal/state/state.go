@@ -557,6 +557,24 @@ func (r *Run) Furthest() string {
 	return phase
 }
 
+// Running reports a phase in progress, with no stop and no open question.
+func (r *Run) Running() bool {
+	if r == nil || r.Ask != "" {
+		return false
+	}
+
+	_, stopped := r.StoppedPhase()
+
+	return !stopped && slices.ContainsFunc(Phases, func(p string) bool { return r.Status(p) == "running" })
+}
+
+// RunsAgain reports a run in progress and written after since, such as after
+// its batch halted the task: from then on the run is what is true, not the
+// halt. A zero since is a halt whose time is not known, which stands.
+func (r *Run) RunsAgain(since time.Time) bool {
+	return r.Running() && !since.IsZero() && r.Updated.After(since)
+}
+
 // StoppedPhase is the last phase whose status is one a run halts on, and
 // false when none is.
 func (r *Run) StoppedPhase() (string, bool) {

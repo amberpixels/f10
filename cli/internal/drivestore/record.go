@@ -126,6 +126,9 @@ type Outcome struct {
 	// Base is the base whose halt ended the task, "" for a halt of its own:
 	// both carry the halted code, and only the base's halt can be resumed
 	Base string `yaml:"base,omitempty"`
+	// At is when the task ended, zero in a record written before it was
+	// kept, so a reader can tell a halt from a run that started after it
+	At time.Time `yaml:"at,omitempty"`
 }
 
 // An AnswerAsk is the ask a kept inbox answer answered: the step that asked,

@@ -56,6 +56,7 @@ func (in *DriveInput) end(ctx context.Context, r *DriveRun, res driveResult) {
 			Row:  res.Row,
 			Code: res.Code,
 			Base: res.Base,
+			At:   in.Now(),
 		}
 	})
 	// an asking task stays leased until the drive exits, since the drive

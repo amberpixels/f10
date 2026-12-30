@@ -674,6 +674,11 @@ A batch is the tasks one `f10 start` started, kept as a record.
   `--answer` answers the batch's open asks, `--every` sets how often the tasks are polled, `--parallel` rewrites the cap, and `--foreground` runs the batch in this process.
   Any other flag is refused, because a resume runs the batch's own tasks, flow and agent profiles.
   So is a second task id.
+- **A halted task that runs outside its batch** is still not finished by it.
+  `f10 status` and `f10 status --batches` show such a task as running and name `f10 resume <id>`, which takes it back in.
+- **A ship that waited on a base finished since** goes on, at the entry it stopped at.
+  A run that lost that entry goes on from where its branch stands.
+  Until then `f10 status`, the board and `f10 watch` say that the base is finished and name `f10 resume <id>`, in place of the wait.
 - **A batch stopped for good** with `f10 stop` is never resumed: its `f10 start` line starts a new one.
 
 The exit codes are a start's (**Batches**, point 7).
@@ -1374,6 +1379,8 @@ Lock files are never deleted.
 
 **List and stop.**
 `f10 status --batches` prints the newest 20 batches (`--all` for every one, `--json` for the records), each with its number, its time, `running (pid …)`, `stopped`, `done` or `cancelled`, its command line, and a row per task: its outcome, else `queued`, `running <skill>` or `<skill> stuck: <why>` while its batch runs, else `stopped at <skill>` or `not reached`.
+A halted task whose run went on after the halt reads `running outside the batch`, with the `f10 resume <id>` that takes it back in.
+A halt recorded before batches kept its time stays as it is.
 A join not opened yet reads `waiting for A and B to merge`, or under `--plan`, `waiting for A to save a plan`.
 A running batch that no client follows reads `running (pid …), not followed: f10 status --follow follows it`.
 A client is a start, a resume, `f10 status --follow` or `f10 daemon logs -f`.
@@ -1819,7 +1826,10 @@ A prompt starts a turn, and an idle pane with an empty input box is also how a p
   A batch stopped with `f10 stop` shows as `✓ FT-12 cancelled`, because the user stopped it.
   Your own status read in the main checkout clears the project's `✓` notices: `f10 status`, with or without `--plain` or a task id, and the hook's answer to `/f10:status`.
   `--next`, `--follow`, `--batches` and `--json` never clear, and neither does a read in a task's worktree, because agents and scripts run those.
-  A task's halt stays until the batch runs that task again or the task is finished, so a resume for another task's answer or a daemon handover leaves it showing.
+  A task's halt stays until the task runs again or is finished, so a resume for another task's answer or a daemon handover leaves it showing.
+  A task runs again once its batch takes it up, a finish that waits for checks included, or once any session writes one of its phases as running (`f10 state set <phase> running`), a skill typed in its pane for one.
+  A catchup writes no phase, so a catchup alone leaves the halt.
+  A batch's end leaves out a halted task that runs again by then.
   Anything left is dropped after a day, at the next session start.
   An ask is already there as the inbox segment.
 - **The notification.** A halt notifies when it happens, in every mode, and never waits for a pane or for the batch's end.
@@ -2024,7 +2034,7 @@ Owning is the task's lease (**Batches**): a task a batch or a finish holds is ne
   A pass lists only this checkout's branches, so it asks the network nothing before the host, except the one fetch `watch_catchup: on` needs. An agent whose status cannot be read (no listing from Herdr) is never finished. A host that does not answer for a task's PR leaves the task out of the pass, and the pass says so in one line naming the error and the tasks left out, every pass until the host answers; `f10 watch` shows it under `host`.
   Each fact is told once: `state/watch.yaml` in the storage root keeps the last report per task and every fact told for it (the PR's state, the run's update time), so a fact is never repeated, even after another, and a newer one is told. Under `watch: finish` the janitor then runs if it is due; under `report` it never runs from a pass, since it deletes branches.
   A pass exits 7 when nothing is left to watch, which drops the project from the daemon's list.
-- **Telling.** A pass reports through its own output, one line per report, into the project's watch log. `f10 watch` prints the last report per task. Each report is also recorded once, when first told, as a `watch_reported` ledger row, which `WatchEvents` streams. The host trouble a pass repeats every pass is recorded only when it starts.
+- **Telling.** A pass reports through its own output, one line per report, into the project's watch log. `f10 watch` prints the last report per task, except a stop whose run went on since, which the next pass drops. Each report is also recorded once, when first told, as a `watch_reported` ledger row, which `WatchEvents` streams. The host trouble a pass repeats every pass is recorded only when it starts.
 - **Handing a task back.** `f10 watch off <id>` sets `branch.<branch>.f10-watch` to `false`: no pass reports on the task, finishes it or catches it up. A mark git cannot read (a lock, a broken config) counts as handed back for that pass, with a line naming the branch and the error. `f10 watch on <id>` removes it. `f10 start` on a merged or closed PR sets the same mark on the branch it creates, since the PR landed before the branch existed. Typing in the task's own pane needs nothing: a working agent is never stalled.
 
 ## PR catchup

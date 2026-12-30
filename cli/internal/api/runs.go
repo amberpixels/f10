@@ -952,6 +952,7 @@ func listBatches(
 		root,
 		all,
 		drive.RowFinishedFor(ctx, t),
+		drive.RunsAgainIn(ctx, cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)),
 	); err != nil {
 		return nil, o.Wrap(err)
 	}

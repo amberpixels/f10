@@ -541,3 +541,31 @@ func TestWatchRetriesADeferredPull(t *testing.T) {
 		t.Error("watch: report pulled")
 	}
 }
+
+// A stop told before is dropped once the task's run goes on, whoever holds
+// the task, and what the pass keeps for itself stays.
+func TestReconcileDropsAStopOnceTheRunGoesOn(t *testing.T) {
+	for _, owner := range []string{"", "batch 3"} {
+		var out collected
+
+		in := WatchInput{Mode: "report", Now: func() time.Time { return watchNow }, Out: &out}
+		store := map[string]watchReport{}
+
+		in.reconcile(
+			t.Context(),
+			[]WatchedTask{{ID: "FT-1", Run: &state.Run{Ship: "blocked", Updated: watchNow}}},
+			store,
+		)
+
+		told := store["FT-1"]
+		told.Catchup = &drivestore.Catchup{Target: "m2"}
+		store["FT-1"] = told
+
+		in.reconcile(t.Context(), []WatchedTask{{ID: "FT-1", Owner: owner, running: true}}, store)
+
+		got := store["FT-1"]
+		if got.Kind != "" || got.Text != "" || got.Catchup == nil || len(got.Told) != 1 {
+			t.Errorf("owner %q: store = %+v, want the stop dropped alone", owner, got)
+		}
+	}
+}

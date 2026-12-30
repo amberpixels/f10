@@ -3,10 +3,12 @@ package drivectl
 import (
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/textx"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // The rows a finished task ends on: finished by the drive or outside it, or
@@ -146,4 +148,14 @@ func MarkFinished(root string, n int, match func(drivestore.Task) bool) error {
 	})
 
 	return err
+}
+
+// HaltedAt is when t halted, the zero time for a task that did not or whose
+// record keeps no time.
+func HaltedAt(t drivestore.Task) time.Time {
+	if t.Outcome == nil || t.Outcome.Code != ui.ExitHalted {
+		return time.Time{}
+	}
+
+	return t.Outcome.At
 }

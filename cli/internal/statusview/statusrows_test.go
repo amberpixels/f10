@@ -739,3 +739,26 @@ func TestGatherReadsTheBranchRequests(t *testing.T) {
 		t.Errorf("the shared requests were reordered: #%d, #%d", got[0].Number, got[1].Number)
 	}
 }
+
+// A task that runs again after its batch halted it says that the batch does
+// not finish it. A real halt says nothing more.
+func TestOutsideBatchNamesTheWayBackIn(t *testing.T) {
+	halt := time.Now().Add(-time.Minute)
+	active := []drivestore.Live{{Record: &drivestore.Record{Tasks: []drivestore.Task{
+		{ID: "FT-1+FT-2", Outcome: &drivestore.Outcome{Row: "halted at ship", Code: ui.ExitHalted, At: halt}},
+	}}}}
+
+	running := &state.Run{Plan: "done", Ship: "running", Updated: time.Now()}
+	if got := outsideBatch(active, "ft-2", running); !strings.Contains(got, "f10 resume FT-2 takes") {
+		t.Errorf("note = %q, want the resume", got)
+	}
+
+	for name, run := range map[string]*state.Run{
+		"no run": nil, "stopped": {Plan: "done", Ship: "blocked", Updated: time.Now()},
+		"before the halt": {Plan: "done", Ship: "running", Updated: halt.Add(-time.Minute)},
+	} {
+		if got := outsideBatch(active, "FT-1", run); got != "" {
+			t.Errorf("%s: note = %q, want none", name, got)
+		}
+	}
+}

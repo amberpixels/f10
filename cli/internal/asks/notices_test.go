@@ -81,7 +81,7 @@ func TestNoticesAreClearedByWhatSettlesThem(t *testing.T) {
 	// finishing a task drops its halt whatever batch it halted in, and
 	// leaves another project's
 	must(asks.NoticeHalt(dir, other, 5, "FT-1", "FT-1 halted"))
-	asks.ClearFinishedTask(dir, root, "ft-1")
+	asks.ClearTaskHalts(dir, root, "ft-1")
 
 	want = []string{o + ".1.done", o + ".5.halt.FT-1"}
 	slices.Sort(want)
@@ -90,7 +90,7 @@ func TestNoticesAreClearedByWhatSettlesThem(t *testing.T) {
 		t.Fatalf("after a finish, notices = %q, want %q", got, want)
 	}
 
-	asks.ClearFinishedTask(dir, other, "FT-1")
+	asks.ClearTaskHalts(dir, other, "FT-1")
 	asks.ClearTaskNotice(dir, root, 1, "ft-1")
 
 	if got := noticeNames(t, dir); !slices.Equal(got, []string{o + ".1.done"}) {
@@ -107,5 +107,28 @@ func TestNoticesAreClearedByWhatSettlesThem(t *testing.T) {
 
 	if got := noticeNames(t, dir); len(got) != 0 {
 		t.Fatalf("a day-old notice was kept: %q", got)
+	}
+}
+
+// A batch's end that names several halted tasks keeps the ones that did not
+// run again.
+func TestClearTaskHaltsRewritesABatchsEnd(t *testing.T) {
+	dir, root := t.TempDir(), "/r"
+	end := filepath.Join(asks.NoticesDir(dir), asks.ProjectHash(root)+".1.halt")
+
+	if err := asks.NoticeEnd(dir, root, 1, true, "FT-1+FT-2+FT-3 halted"); err != nil {
+		t.Fatal(err)
+	}
+
+	asks.ClearTaskHalts(dir, root, "FT-1", "FT-2")
+
+	if text, _ := os.ReadFile(end); string(text) != "FT-3 halted\n" {
+		t.Errorf("notice = %q, want FT-3 alone", text)
+	}
+
+	asks.ClearTaskHalts(dir, root, "FT-3")
+
+	if _, err := os.Stat(end); !os.IsNotExist(err) {
+		t.Errorf("the end stayed with no task left: %v", err)
 	}
 }

@@ -16,12 +16,15 @@ import (
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
+	"github.com/amberpixels/f10/cli/internal/runwait"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -236,6 +239,8 @@ type rowSource struct {
 	// Stuck is the note of each task whose agent shows as working long
 	// after its run reported (stuckTasks)
 	Stuck map[string]string
+	// active is the batches neither cancelled nor done, newest first
+	active []drivestore.Live
 	// gates reads a task's gates; nil reads none
 	gates func(ctx context.Context, id, branch, root string, run *state.Run) []gate
 	// Requests is every child's requests by upper-cased id, read once
@@ -313,7 +318,8 @@ func (src rowSource) Gather(ctx context.Context, k stack.ChildRow) (TaskRow, loo
 
 	if root != "" {
 		if own, _ := taskRuns(InRoot(src.Live, root), k.ID); len(own) > 0 {
-			f.Run = own[0] // state.List sorts newest first
+			// state.List sorts newest first
+			f.Run = runwait.Settled(ctx, src.main, src.storage, branch, own[0])
 		}
 	}
 
@@ -360,6 +366,8 @@ func (src rowSource) Gather(ctx context.Context, k stack.ChildRow) (TaskRow, loo
 	}
 
 	f.Base, f.BaseFrom = lookaround.BaseOf(branchAfter, f.PR, k.After)
+
+	row.Stuck = cmp.Or(row.Stuck, outsideBatch(src.active, k.ID, f.Run))
 
 	if src.gates != nil {
 		row.Gates = src.gates(ctx, k.ID, branch, root, f.Run)
@@ -598,6 +606,27 @@ func stuckTasks(active []drivestore.Live) map[string]string {
 	}
 
 	return out
+}
+
+// outsideBatch is the note of a task that runs again after the newest batch
+// listing it halted it: that batch does not finish it until it is resumed.
+func outsideBatch(active []drivestore.Live, id string, run *state.Run) string {
+	for _, d := range active {
+		for _, t := range d.Tasks {
+			if !slices.Contains(ref.TypedMembers(t.ID), strings.ToUpper(id)) {
+				continue
+			}
+
+			if !run.RunsAgain(drivectl.HaltedAt(t)) {
+				return ""
+			}
+
+			return "it runs outside its halted batch, which does not finish it: " +
+				nextaction.Resume.For(edition.Of(d.Edition), strings.ToUpper(id)) + " takes it back in"
+		}
+	}
+
+	return ""
 }
 
 // pullAt reads the request that decides branch the way finish does, in
