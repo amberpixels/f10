@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	stdlog "log"
 	"net/http"
 	"os"
@@ -185,8 +186,13 @@ func survivingGroups(file string, wait time.Duration) []int {
 func TestSurvivingGroupsSeesALivePassGroup(t *testing.T) {
 	t.Parallel()
 
-	cmd := exec.Command("/bin/sh", "-c", `sh -c 'trap "" TERM; while :; do sleep 1; done' & wait`)
+	cmd := exec.Command("/bin/sh", "-c", `sh -c 'trap "" TERM; echo up; while :; do sleep 1; done' & wait`)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -195,6 +201,12 @@ func TestSurvivingGroupsSeesALivePassGroup(t *testing.T) {
 	pgid := cmd.Process.Pid
 
 	t.Cleanup(func() { _ = syscall.Kill(-pgid, syscall.SIGKILL) })
+
+	// a busy machine can take longer to start the child than this test takes
+	// to kill its leader, and the group would then be empty
+	if _, err := io.ReadFull(out, make([]byte, len("up\n"))); err != nil {
+		t.Fatalf("the child did not start: %v", err)
+	}
 
 	file := filepath.Join(t.TempDir(), "pass-groups")
 	if err := os.WriteFile(file, []byte(strconv.Itoa(pgid)+"\n0\n-1\n1\n"), 0o600); err != nil {
