@@ -9,7 +9,7 @@ import "../task/taskheader.css";
 import "./records.css";
 import type { RecordRead } from "./useRecord";
 
-/** RecordPage is what an explain and an audit share: the way back to their list, the title, the facts, then the text. */
+/** RecordPage is what an explain and an audit share: a head with the way back to their list, then the facts and the text. */
 export function RecordPage(props: {
   read: RecordRead;
   back: { path: string; label: string };

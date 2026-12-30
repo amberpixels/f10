@@ -62,7 +62,7 @@ export function pageHref(path: string): string {
   return href(path, { p: project.value });
 }
 
-/** switchHref is where another project opens: on the page that is up, on its list from a record, or on Today from a task, a file or a past day. */
+/** switchHref is where another project opens: on the page that is up. A record goes to its list, and a task, a file or a past day to Today. */
 export function switchHref(to: string, from = route.value.path): string {
   // such an address stays up only while no project is known, and its panel opens once one is
   if (PANEL_AT[from]) return href(from, { p: to });

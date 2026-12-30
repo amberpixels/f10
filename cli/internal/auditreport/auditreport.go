@@ -1,7 +1,7 @@
 // Package auditreport reads an audit report into its sections and findings.
-// The step now fixes one shape for a finding, and older reports hold several,
-// so each block is matched on its own, and one it does not understand stays
-// text in its place: the blocks always join back into the exact report.
+// The step fixes one shape for a finding, but older reports mix several, so
+// each block is matched on its own. One it does not understand stays text in
+// its place. The blocks always join back into the exact report.
 package auditreport
 
 import (
@@ -651,10 +651,10 @@ func short(s string) string {
 	return strings.TrimRight(s, " .:")
 }
 
-// pair finds the bug each cluster's finding lists again: by its number, else
-// by the same ids, else by an id only one bug has, unless another finding is
-// that bug already. `bug: yes` alone is no proof, since a report may leave
-// such a finding out of its bugs.
+// pair finds the bug each cluster's finding lists again, by its number or by
+// the same ids. An id that only one bug has is enough too, unless another
+// finding is that bug already. `bug: yes` alone is no proof, since a report
+// may leave such a finding out of its bugs.
 func pair(cluster, bugs []*Finding) {
 	taken := map[*Finding]bool{}
 
