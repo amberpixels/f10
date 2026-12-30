@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { Button, Checkbox, Field, Fold, Icon, OptionGroup, SearchField, Segmented } from ".";
+import { Button, Checkbox, Field, Fold, Icon, OptionGroup, SearchField, Segmented, Skeleton } from ".";
 import { iconNames } from "./Icon";
 import { leave, mount, press, q, settled, type, unmountAll } from "./testing";
 
@@ -197,5 +197,22 @@ describe("SearchField without suggestions", () => {
     expect(el.getAttribute("aria-label")).toBe("Find a task");
     await type(el, "f");
     expect(onInput).toHaveBeenCalledWith("f");
+  });
+});
+
+describe("Skeleton", () => {
+  it("says that it is loading once, and hides its bars from a screen reader", () => {
+    const root = mount(
+      <>
+        <Skeleton of="tasks" rows={3} ends={[76, 92]} />
+        <Skeleton of="panel" quiet />
+      </>,
+    );
+    expect([...root.querySelectorAll("[role=status]")].map((s) => q(".f-sr", s).textContent)).toEqual(["Loading"]);
+    // the words of a slow read are for the eye, and only its style holds them back
+    expect([...root.querySelectorAll(".slow")].map((s) => [s.textContent, s.getAttribute("aria-hidden")])).toEqual([["Loading", "true"]]);
+    expect(root.querySelectorAll(".row").length).toBe(3);
+    expect([...root.querySelectorAll<HTMLElement>(".row:first-child .end")].map((e) => e.style.width)).toEqual(["76px", "92px"]);
+    for (const bar of root.querySelectorAll(".bar")) expect(bar.closest("[aria-hidden=true]")).not.toBeNull();
   });
 });

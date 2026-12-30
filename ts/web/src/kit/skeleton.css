@@ -1,0 +1,168 @@
+/* The measures are those of .f-row, .f-rows, .f-doc and .f-panel. */
+.f-skel {
+  position: relative;
+  min-width: 0;
+}
+
+/* a read that answers at once shows no flash of it, and its room is kept meanwhile */
+.f-skel > .shape {
+  animation: f-skel-in 0s 150ms both;
+}
+
+.f-skel .bar {
+  display: block;
+  height: 10px;
+  margin: 5px 0;
+  border-radius: var(--radius-s);
+  background: var(--line-strong);
+  opacity: 0.45;
+  animation: f-skel-pulse 0.9s ease-in-out infinite alternate;
+}
+
+.f-skel .head {
+  height: 28px;
+  background: var(--raised);
+}
+
+.f-skel .row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+}
+
+.f-skel .row:nth-child(even) {
+  background: var(--stripe);
+}
+
+.f-skel .id {
+  flex: none;
+  align-self: flex-start;
+  width: 62px;
+}
+
+.f-skel .what {
+  /* a grid, so that the margins of its two bars add up to two lines */
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.f-skel .title {
+  width: 58%;
+}
+
+.f-skel .second {
+  width: 36%;
+}
+
+/* rows of one length would read as a pattern and not as text */
+.f-skel .row:nth-child(3n + 2) .title {
+  width: 74%;
+}
+
+.f-skel .row:nth-child(3n) .title {
+  width: 45%;
+}
+
+.f-skel .row:nth-child(4n + 3) .second {
+  width: 52%;
+}
+
+.f-skel .end {
+  flex: none;
+}
+
+.f-skel .end > .bar {
+  width: 70%;
+}
+
+.f-skel .lead {
+  width: min(260px, 60%);
+  margin: 0;
+}
+
+/* one line of --text-body */
+.f-skel[data-of="line"] > .shape {
+  padding: 7px 0;
+}
+
+.f-skel[data-of="text"] > .shape {
+  max-width: 68ch;
+}
+
+.f-skel .line {
+  margin: 7px 0;
+}
+
+.f-skel .line:nth-child(4n) {
+  width: 62%;
+  margin-bottom: 21px;
+}
+
+.f-skel .box {
+  padding: 20px var(--space-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+}
+
+.f-skel .box > .title {
+  height: 14px;
+  margin: 7px 0 14px;
+}
+
+.f-skel .box > .line:nth-child(3) {
+  width: 80%;
+}
+
+.f-skel .box > .key {
+  width: 120px;
+  height: 36px;
+  margin: 14px 0 0;
+  border-radius: var(--radius-m);
+}
+
+/* a read this long looks stuck, so it says in words that it is not. It stands over the bars, and nothing moves when it comes */
+.f-skel > .slow {
+  position: absolute;
+  top: min(50%, 84px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-body);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: f-skel-in 0s 5s both;
+}
+
+@keyframes f-skel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes f-skel-pulse {
+  to {
+    opacity: 0.2;
+  }
+}
+
+/* narrower, a real row wraps its columns under the title */
+@media (max-width: 899px) {
+  .f-skel .end {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .f-skel .bar {
+    animation: none;
+  }
+}

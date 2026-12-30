@@ -5,6 +5,7 @@ import { Button } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Facts } from "../kit/Facts";
 import { Notice } from "../kit/Notice";
+import { Skeleton } from "../kit/Skeleton";
 import { href, rename } from "../router";
 import { TaskLink } from "../task/links";
 import { endWords, isRunning, since, useExplainRuns } from "./runs";
@@ -31,7 +32,7 @@ export function RunPage({ project, run }: { project: string; run: string }) {
         </a>
         <h1 tabIndex={-1}>{r?.subject || "An explain"}</h1>
       </header>
-      {!r && !error && <p class="f-muted">Loading</p>}
+      {!r && !error && <Skeleton of="text" rows={4} />}
       {!r && error && <EmptyState title="This explain was not found">{error}</EmptyState>}
       {r && (
         <>

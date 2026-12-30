@@ -15,6 +15,7 @@ import { Button } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
 import { Segmented } from "../kit/Segmented";
+import { Skeleton } from "../kit/Skeleton";
 import { mayExplain, Started, useExplain } from "../records/start";
 import "../records/records.css";
 import { PageFrame } from "../shell/PageFrame";
@@ -31,21 +32,19 @@ type GetBoard = (req: {
   freshness?: BoardFreshness;
 }) => Promise<{ board?: BoardMsg; saved?: boolean }>;
 
-/** loadBoard shows the saved state board at once, then the full read in
- * its place. A project with nothing saved answers the first call with a
- * full read, which stands. A failed refresh throws with the saved board
- * still shown. The changes view is never saved, so it is read once. */
+/** loadBoard shows the saved board at once, then the full read in its
+ * place. A project with nothing saved answers the first call with a full
+ * read, which stands. A failed refresh throws with the saved board still
+ * shown. */
 export async function loadBoard(
   get: GetBoard,
   project: string,
   view: BoardView,
   show: (board: BoardMsg | null, refreshing: boolean) => void,
 ): Promise<void> {
-  if (view === BoardView.STATE) {
-    const first = await get({ project, view, freshness: BoardFreshness.SAVED });
-    if (!first.saved) return show(first.board ?? null, false);
-    show(first.board ?? null, true);
-  }
+  const first = await get({ project, view, freshness: BoardFreshness.SAVED });
+  if (!first.saved) return show(first.board ?? null, false);
+  show(first.board ?? null, true);
   show((await get({ project, view })).board ?? null, false);
 }
 
@@ -181,6 +180,7 @@ export function Board({ project }: { project: string }) {
   const [board, setBoard] = useState<BoardMsg | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     if (!project.trim()) return;
@@ -192,20 +192,24 @@ export function Board({ project }: { project: string }) {
           (req) => api.board.getBoard(req),
           project,
           BoardView.CHANGES,
-          (b) => {
+          (b, more) => {
             if (gone) return;
             rememberTitles(
               project,
               (b?.feed?.rows ?? []).flatMap((r) => (r.task?.ref ? [r.task.ref] : [])),
             );
             setBoard(b);
+            setRefreshing(more);
             setError("");
           },
         );
       } catch (e) {
         if (!gone) setError(message(e));
       } finally {
-        if (!gone) setBusy(false);
+        if (!gone) {
+          setBusy(false);
+          setRefreshing(false);
+        }
       }
     }, 300);
     return () => {
@@ -216,15 +220,18 @@ export function Board({ project }: { project: string }) {
 
   const failed = board?.sources.filter((s) => !s.ok && !s.skipped) ?? [];
 
+  const age = refreshing ? ` As of ${ago(board?.generatedAt)}, reading it again.` : "";
+  const lead = board ? spanLine(project, board.window) + age : !error && <Skeleton of="line" quiet />;
+
   return (
-    <PageFrame title="Changes" lead={board && spanLine(project, board.window)} end={<Whose board={board} />}>
+    <PageFrame title="Changes" lead={lead} end={<Whose board={board} />}>
       {error && <Notice tone="bad">The changes were not read: {error}</Notice>}
       {failed.map((s) => (
         <Notice key={s.name} tone="warn">
           {staleLine(s)}
         </Notice>
       ))}
-      {busy && !board && <p class="f-muted">Loading</p>}
+      {busy && !board && <Skeleton of="tasks" ends={[76, 198, 92]} />}
       {board && <Changes board={board} project={project} />}
     </PageFrame>
   );

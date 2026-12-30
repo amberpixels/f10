@@ -10,6 +10,7 @@ import { P } from "../api";
 import { Button } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
+import { Skeleton } from "../kit/Skeleton";
 import { back as goBack, href, navigate, rename, route } from "../router";
 import { caller, can } from "../session";
 import { onPhone, useFull } from "../shell/full";
@@ -110,7 +111,7 @@ export function Agents() {
 
   return (
     <div ref={page} class={one ? "f-agentpage one" : "f-agentpage"}>
-      <PageHead title="Agents" line={countLine(rows)} />
+      <PageHead title="Agents" line={all ? countLine(rows) : !agentsError.value && <Skeleton of="line" quiet />} />
       <div class="f-asks">
         {agentsError.value && <Notice tone="bad">The agents were not read: {agentsError.value}</Notice>}
         <LostDrafts of={(a) => ours(askProject(a))} />
@@ -120,7 +121,16 @@ export function Agents() {
           </Notice>
         ))}
       </div>
-      {!all && !agentsError.value && <p class="f-muted">Loading</p>}
+      {!all && !agentsError.value && (
+        <div class="f-agents">
+          <div class="list">
+            <Skeleton of="tasks" head ends={[]} />
+          </div>
+          <div class="panel">
+            <Skeleton of="panel" quiet />
+          </div>
+        </div>
+      )}
       {all && !chosen && (
         <EmptyState title="No agent is running">An agent shows here once a task is started, or a session opened in the project.</EmptyState>
       )}

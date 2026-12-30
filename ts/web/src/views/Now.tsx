@@ -16,6 +16,7 @@ import { Button, KeyLink } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
+import { Skeleton } from "../kit/Skeleton";
 import { href } from "../router";
 import { caller, can } from "../session";
 import { useFind, useKeys } from "../shell/keys";
@@ -889,7 +890,7 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
               {!listing.calendar.working && ". Not a working day"}
             </p>
           )}
-          {listing && <p>{countLine(listing.tasks)}</p>}
+          {listing ? <p>{countLine(listing.tasks)}</p> : !error && <Skeleton of="line" quiet />}
           {nav.length > 0 && <nav aria-label="More of Now">{nav}</nav>}
         </div>
         {!template && tools}
@@ -898,7 +899,12 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
       {listing?.checkError && !failing(sourceOf("host")) && <Notice tone="warn">The host was not read: {listing.checkError}</Notice>}
       {error && <Notice tone="bad">Now was not read: {error}</Notice>}
       <PickLine />
-      {!listing && !error && <p class="f-muted">Loading</p>}
+      {!listing && !error && (
+        <>
+          <Skeleton of="panel" />
+          <Skeleton of="tasks" head quiet />
+        </>
+      )}
       {listing && template ? (
         <NowTemplate
           project={project}

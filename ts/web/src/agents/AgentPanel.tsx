@@ -3,6 +3,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { P } from "../api";
 import { Notice } from "../kit/Notice";
 import { Panel } from "../kit/Panel";
+import { Skeleton } from "../kit/Skeleton";
 import { caller, can } from "../session";
 import { api } from "../store";
 import { TaskLink } from "../task/links";
@@ -52,7 +53,7 @@ export function AgentPanel(props: { row: AgentRow; text: string; onText: (text: 
             </span>
           </p>
         </div>
-        {row.task && !read && can(c, P.status) && <p class="f-muted">Loading its flow</p>}
+        {row.task && !read && can(c, P.status) && <Skeleton of="text" rows={2} label="Loading its flow" />}
         {read?.error && <Notice tone="bad">Its flow was not read: {read.error}</Notice>}
         {steps.length > 0 && <Flow steps={steps} />}
         {!answers && can(c, P.sendText) && (

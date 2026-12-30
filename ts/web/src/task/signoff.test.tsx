@@ -21,7 +21,7 @@ afterEach(() => {
 
 /** pick opens the menu by keyboard and takes its item at, from the top. */
 async function pick(at: number) {
-  key("Who accepts FT-1").focus();
+  key("Whose OK FT-1 waits for").focus();
   await press("Enter");
   for (let i = 0; i < at; i++) await press("ArrowDown");
   await press("Enter");
@@ -31,9 +31,9 @@ async function pick(at: number) {
 describe("SignOff", () => {
   it("says who has to accept the task, and whether they did", () => {
     const text = (o?: object) => mount(<SignOff task="FT-1" signOff={o && ann(o)} />).textContent;
-    expect(text({})).toBe("Ann has to accept it");
-    expect(text({ viewer: true })).toBe("You have to accept it");
-    expect(text({ given: true })).toBe("Accepted by Ann");
+    expect(text({})).toBe("Waiting for Ann's OK");
+    expect(text({ viewer: true })).toBe("Needs your OK");
+    expect(text({ given: true })).toBe("Ann said OK");
     expect(text()).toBe("");
   });
 
@@ -60,17 +60,17 @@ describe("SignOff", () => {
     await type(field(), "Cy");
     await press("Escape");
     expect(field()).toBeNull();
-    expect(document.activeElement).toBe(key("Who accepts FT-1"));
+    expect(document.activeElement).toBe(key("Whose OK FT-1 waits for"));
     expect(a.needs).not.toHaveBeenCalled();
   });
 
   it("asks for a name where nobody has to accept it yet", async () => {
     mount(<SignOff task="FT-1" actions={calls()} />);
-    key("Ask someone to accept it: FT-1").click();
+    key("Wait for someone's OK: FT-1").click();
     await settled();
     expect(document.activeElement).toBe(field());
     await press("Escape");
-    expect(document.activeElement).toBe(key("Ask someone to accept it: FT-1"));
+    expect(document.activeElement).toBe(key("Wait for someone's OK: FT-1"));
   });
 
   it("lets nobody have to accept it", async () => {
@@ -83,25 +83,25 @@ describe("SignOff", () => {
   it("keeps the focus when the new state is read after the call ended", async () => {
     const a = calls();
     const root = mount(<SignOff task="FT-1" actions={a} />);
-    key("Ask someone to accept it: FT-1").click();
+    key("Wait for someone's OK: FT-1").click();
     await settled();
     await type(field(), "Ann");
     field().form!.requestSubmit();
     await settled();
     render(<SignOff task="FT-1" signOff={ann()} actions={a} />, root);
     await settled();
-    expect(document.activeElement).toBe(key("Mark accepted: FT-1, by Ann"));
+    expect(document.activeElement).toBe(key("Ann said OK: FT-1"));
 
     await pick(1);
     render(<SignOff task="FT-1" actions={a} />, root);
     await settled();
-    expect(document.activeElement).toBe(key("Ask someone to accept it: FT-1"));
+    expect(document.activeElement).toBe(key("Wait for someone's OK: FT-1"));
   });
 
   it("takes no second write while one is on its way", async () => {
     const a = { ...calls(), give: vi.fn(() => new Promise<void>(() => {})) };
     mount(<SignOff task="FT-1" signOff={ann()} actions={a} />);
-    key("Mark accepted: FT-1, by Ann").click();
+    key("Ann said OK: FT-1").click();
     await settled();
     await pick(1);
     expect(a.give).toHaveBeenCalledTimes(1);
@@ -118,7 +118,7 @@ describe("SignOff", () => {
   it("keeps the form and says why when the name is refused", async () => {
     const a = { ...calls(), needs: vi.fn(async () => Promise.reject(new ConnectError("nobody is called Cy\nfix: name a person", Code.InvalidArgument))) };
     mount(<SignOff task="FT-1" actions={a} />);
-    key("Ask someone to accept it: FT-1").click();
+    key("Wait for someone's OK: FT-1").click();
     await settled();
     await type(field(), "Cy");
     field().form!.requestSubmit();

@@ -21,6 +21,7 @@ import { Facts } from "../kit/Facts";
 import { Field } from "../kit/Field";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
+import { Skeleton } from "../kit/Skeleton";
 import { ExplainLinks } from "../records/ExplainLinks";
 import { ExplainKey, mayExplain } from "../records/start";
 import { href } from "../router";
@@ -416,7 +417,12 @@ function TaskPage({ root, task }: { root: string; task: string }) {
       <SourceNotice />
       {got?.error && <Notice tone="bad">The task was not read: {got.error}</Notice>}
       {read?.error && <Notice tone="bad">Its run was not read: {read.error}</Notice>}
-      {can(c, P.card) && !got && <p class="f-muted">Loading</p>}
+      {can(c, P.card) && !got && (
+        <>
+          <Skeleton of="panel" />
+          <Skeleton of="text" quiet />
+        </>
+      )}
       {/* it stays while no question is open, or an answer that was refused as its question closed would go unsaid */}
       {listAsks && <AskCards of={asksOf(task)} />}
       {panel && (

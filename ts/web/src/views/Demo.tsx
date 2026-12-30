@@ -10,6 +10,7 @@ import { caller, can } from "../session";
 import { api, homeOrder, nextTask, rememberTitles, taskTitle } from "../store";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
+import { Skeleton } from "../kit/Skeleton";
 import "../task/document.css";
 import { ExternalLink, TaskLink } from "../task/links";
 import "../task/taskheader.css";
@@ -124,7 +125,7 @@ function DemoPage({ root, task }: { root: string; task: string }) {
         </nav>
       )}
       {error && <Notice tone="bad">The report was not read: {error}</Notice>}
-      {!loaded && !error && <p class="f-muted">Loading</p>}
+      {!loaded && !error && <Skeleton of="text" rows={12} />}
       {html && <ReportFrame html={html} title={`Demo report of ${ref.id}`} />}
       {loaded && !error && !html && !published && (
         <EmptyState title="No demo report">Nobody has made one for this task yet.</EmptyState>

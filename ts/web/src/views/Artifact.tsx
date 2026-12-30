@@ -4,6 +4,7 @@ import { ArtifactKind } from "../../../gen/f10/v1/artifacts_pb";
 import { message, P } from "../api";
 import { reportHTML } from "../demo";
 import { Notice } from "../kit/Notice";
+import { Skeleton } from "../kit/Skeleton";
 import { ExplainKey } from "../records/start";
 import "../records/records.css";
 import { caller, can } from "../session";
@@ -106,7 +107,7 @@ function FilePage({ root, task, kind, name }: { root: string; task: string; kind
         </div>
       )}
       {error && <Notice tone="bad">The file was not read: {error}</Notice>}
-      {!shown && !error && <p class="f-muted">Loading</p>}
+      {!shown && !error && <Skeleton of="text" rows={12} />}
       {shown?.kind === "markdown" && <Document text={shown.text} />}
       {shown?.kind === "report" && <ReportFrame html={shown.html} title={title} />}
       {shown?.kind === "image" && <img src={shown.url} alt={name} />}

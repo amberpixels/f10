@@ -21,6 +21,7 @@ import {
   Segmented,
   Select,
   SidePanel,
+  Skeleton,
   Table,
   Tag,
   Tooltip,
@@ -295,6 +296,10 @@ const Unsent = () => {
     </>
   );
 };
+
+export function SkeletonUse() {
+  return <Skeleton of="tasks" head rows={4} />;
+}
 
 export function EmptyStateUse() {
   return (
@@ -592,7 +597,7 @@ export const controls: Page[] = [
         draw: () => (
           <Row>
             <Tag>High</Tag>
-            <Tag tone="you">You have to accept it</Tag>
+            <Tag tone="you">Needs your OK</Tag>
             <Tag tone="agent" icon="run">
               Starting
             </Tag>
@@ -702,5 +707,20 @@ export const controls: Page[] = [
     use: { EmptyStateUse },
     sheets: ["kit/emptystate.css"],
     samples: [{ name: "With no next step", draw: () => <EmptyState title="Nothing changed" /> }],
+  },
+  {
+    slug: "skeleton",
+    title: "Skeleton",
+    text: "Skeleton",
+    kit: ["Skeleton"],
+    file: "kit/Skeleton.tsx",
+    use: { SkeletonUse },
+    sheets: ["kit/skeleton.css", "kit/tone.css"],
+    samples: [
+      { name: "Rows", draw: () => <Skeleton of="rows" rows={4} /> },
+      { name: "Text", draw: () => <Skeleton of="text" /> },
+      { name: "Panel", draw: () => <Skeleton of="panel" /> },
+      { name: "The line under a title", draw: () => <Skeleton of="line" /> },
+    ],
   },
 ];

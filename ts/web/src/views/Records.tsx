@@ -7,6 +7,7 @@ import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
 import { SearchField } from "../kit/SearchField";
 import { Segmented } from "../kit/Segmented";
+import { Skeleton } from "../kit/Skeleton";
 import "../kit/tone.css";
 import { AuditRuns } from "../records/AuditRuns";
 import { RunRows } from "../records/RunRows";
@@ -137,7 +138,7 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
           {page.failed}: {error}
         </Notice>
       )}
-      {!got && !error && <p class="f-muted">Loading</p>}
+      {!got && !error && <Skeleton of="rows" />}
       {got && got.records.length === 0 && (got.for ? <EmptyState title={`Nothing matches "${got.for}"`} /> : <EmptyState title={page.empty}>{page.fill}</EmptyState>)}
       {got && got.records.length > 0 && (
         <ul class="f-rows">

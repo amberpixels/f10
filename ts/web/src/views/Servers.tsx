@@ -4,6 +4,7 @@ import type { ListServicesResponse, OutsideServer, ServiceRun } from "../../../g
 import { P } from "../api";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
+import { Skeleton } from "../kit/Skeleton";
 import { back as goBack, navigate, rename, route } from "../router";
 import { countLine, groupRuns, isPicked, logHref, type Picked, pickedIn, pickedOf } from "../servers";
 import { ServerLog } from "../services/ServerLog";
@@ -114,7 +115,7 @@ export function ServersView({ project }: { project: string }) {
   const none = !!res && res.declared.length + res.runs.length + res.shared.length + res.outside.length === 0;
   return (
     <div ref={page} class={open ? "f-serverpage one" : "f-serverpage"}>
-      <PageHead title="Servers" line={res && countLine(res)} />
+      <PageHead title="Servers" line={res ? countLine(res) : !got?.error && <Skeleton of="line" quiet />} />
       {got?.error && <Notice tone="bad">The servers were not read: {got.error}</Notice>}
       {res?.notes.map((n) => (
         <Notice key={n} tone="warn">
@@ -123,7 +124,7 @@ export function ServersView({ project }: { project: string }) {
       ))}
       <div class="cols">
         <div class="servers">
-          {!res && !got?.error && project.trim() && <p class="none">Loading</p>}
+          {!res && !got?.error && project.trim() && <Skeleton of="rows" ends={[198]} />}
           {none && <EmptyState title="This project declares no server">Its project.md takes a `services` key.</EmptyState>}
           {res && !none && (
             <ServersBody res={res} project={project} changed={() => void refreshServers(project)} picked={picked} pick={pick} />

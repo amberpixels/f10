@@ -6,6 +6,7 @@ import { longDate } from "../day";
 import { KeyLink } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
+import { Skeleton } from "../kit/Skeleton";
 import { href } from "../router";
 import { caller, can } from "../session";
 import { api, rememberTitles } from "../store";
@@ -120,7 +121,7 @@ export function PickView(props: { id: string }) {
         </EmptyState>
       )}
       {!pick && gone && <Gone />}
-      {!pick && !error && !missing && !gone && <p class="f-muted">Loading</p>}
+      {!pick && !error && !missing && !gone && <Skeleton of="tasks" ends={[]} />}
       {/* keyed by the pick, so another pick starts from its own ticks */}
       {pick && <StandupPick key={pick.id} pick={pick} gone={gone && pick.state === PickState.OPEN} onAnswer={answer} />}
     </div>

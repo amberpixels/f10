@@ -20,8 +20,8 @@ export type SignOffActions = {
 /** signOffText is a sign-off in a few words, "" for a task nobody has to accept. */
 function signOffText(s?: SignOffMsg): string {
   if (!s?.who) return "";
-  if (s.given) return `Accepted by ${s.viewer ? "you" : s.who}`;
-  return s.viewer ? "You have to accept it" : `${s.who} has to accept it`;
+  if (s.given) return `${s.viewer ? "You" : s.who} said OK`;
+  return s.viewer ? "Needs your OK" : `Waiting for ${s.who}'s OK`;
 }
 
 /** WhoForm names the person. It saves on submit alone, so leaving a half-typed name records nothing. */
@@ -45,7 +45,7 @@ function WhoForm(props: { who: string; busy: boolean; save: (who: string) => voi
         props.close();
       }}
     >
-      <Field label="Who has to accept it" name="who" defaultValue={props.who} placeholder="a name" required />
+      <Field label="Whose OK to wait for" name="who" defaultValue={props.who} placeholder="a name" required />
       <Button type="submit" busy={props.busy}>
         Save
       </Button>
@@ -83,6 +83,8 @@ export function SignOff({ task, signOff, actions }: { task: string; signOff?: Si
       return "";
     });
   const given = !!signOff?.given;
+  // f10 asks nobody: the person answers elsewhere, and the reader records it here
+  const words = !who ? "Wait for someone's OK" : given ? "Take back the OK" : signOff?.viewer ? "Say OK" : `${who} said OK`;
   return (
     <span class="f-signoff" data-signoff={who ? (given ? "given" : "owed") : "none"} ref={box}>
       {text && (
@@ -103,18 +105,18 @@ export function SignOff({ task, signOff, actions }: { task: string; signOff?: Si
         <Button
           kind={who && !given ? undefined : "quiet"}
           busy={a.busy}
-          aria-label={!who ? `Ask someone to accept it: ${task}` : given ? `Take back the acceptance of ${task}` : `Mark accepted: ${task}, by ${who}`}
+          aria-label={`${words}: ${task}`}
           onClick={() => (who ? void call(() => actions.give(task, !given)) : setNaming(true))}
         >
-          {!who ? "Ask someone to accept it" : given ? "Take back" : "Mark accepted"}
+          {words}
         </Button>
       )}
       {actions && !naming && who && (
         <Menu
-          label={`Who accepts ${task}`}
+          label={`Whose OK ${task} waits for`}
           items={[
-            { label: "Someone else has to accept it", disabled: a.busy, onSelect: () => setNaming(true) },
-            { label: "Nobody has to accept it", disabled: a.busy, onSelect: () => void call(() => actions.needs(task, "")) },
+            { label: "Wait for someone else's OK", disabled: a.busy, onSelect: () => setNaming(true) },
+            { label: "Wait for nobody's OK", disabled: a.busy, onSelect: () => void call(() => actions.needs(task, "")) },
           ]}
         />
       )}

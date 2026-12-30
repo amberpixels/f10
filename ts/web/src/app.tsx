@@ -4,6 +4,7 @@ import { RecordKind } from "../../gen/f10/v1/records_pb";
 import { message, refusedForGood, unauthenticated } from "./api";
 import { Theme } from "./custom/theme";
 import { EmptyState } from "./kit/EmptyState";
+import { Skeleton } from "./kit/Skeleton";
 import { onLink, projectIn, rename, route } from "./router";
 import { caller, keepToken, takeCode, token } from "./session";
 import { useCounts } from "./shell/counts";
@@ -82,7 +83,7 @@ function Page() {
 }
 
 function NoProject() {
-  if (projectsRead.value === "loading") return <p class="f-muted">Loading</p>;
+  if (projectsRead.value === "loading") return <Skeleton of="rows" />;
   return (
     <EmptyState title="No project is open" action={<TypedProject />}>
       <p>Run f10 web in a project, or open one here.</p>

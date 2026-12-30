@@ -5,6 +5,7 @@ import { answeredWhere, said } from "../agents/words";
 import { ago } from "../format";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
+import { Skeleton } from "../kit/Skeleton";
 import { PageHead } from "../shell/PageHead";
 import { answeredAsks, askProject, asksError, openAsks, ours, ourAsks } from "../store";
 import "../task/row.css";
@@ -22,7 +23,7 @@ export function Inbox() {
     <div class="f-inbox">
       <PageHead title="Inbox" line={open?.length ? line(open.length) : undefined} />
       {asksError.value && <Notice tone="bad">The questions were not read: {asksError.value}</Notice>}
-      {open === null && !asksError.value && <p class="f-muted">Loading</p>}
+      {open === null && !asksError.value && <Skeleton of="panel" />}
       <AskCards of={(a) => ours(askProject(a))} />
       {open?.length === 0 && <EmptyState title="No agent waits for you">An agent's question shows here once it stops on one.</EmptyState>}
       {answered.length > 0 && (

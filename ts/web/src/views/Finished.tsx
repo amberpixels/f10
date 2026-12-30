@@ -9,6 +9,7 @@ import { addDays, dateIn, longDate, shortDate } from "../day";
 import { clockTime } from "../format";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
+import { Skeleton } from "../kit/Skeleton";
 import "../now/now.css";
 import { ViewOptions } from "../now/ViewOptions";
 import { listingOfDay, type Listing } from "../now/read";
@@ -162,7 +163,7 @@ export function FinishedView(props: { project: string; date: string; until: stri
       </nav>
       {!mayRead && <Notice tone="warn">This device may not read what was finished.</Notice>}
       {error && <Notice tone="bad">What was finished was not read: {error}</Notice>}
-      {mayRead && !landed && !error && <p class="f-muted">Loading</p>}
+      {mayRead && !landed && !error && <Skeleton of="tasks" />}
       {landed?.length === 0 && <EmptyState title={date ? "Nothing was finished on this day" : "Nothing was finished in these two weeks"} />}
       {landed && date && landed.length > 0 && <Landed tasks={[...landed].reverse()} project={project} />}
       {landed &&

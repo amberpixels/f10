@@ -3,6 +3,7 @@ import type { ComponentChildren } from "preact";
 import { EmptyState } from "../kit/EmptyState";
 import { Facts } from "../kit/Facts";
 import { Notice } from "../kit/Notice";
+import { Skeleton } from "../kit/Skeleton";
 import { href } from "../router";
 import "../task/document.css";
 import "../task/taskheader.css";
@@ -29,7 +30,7 @@ export function RecordPage(props: {
       </header>
       {read.gone && <EmptyState title="No record has this name">It was removed, or the address belongs to another project.</EmptyState>}
       {read.error && !read.gone && <Notice tone="bad">The record was not read: {read.error}</Notice>}
-      {!read.got && !read.error && <p class="f-muted">Loading</p>}
+      {!read.got && !read.error && <Skeleton of="text" rows={12} />}
       {read.got && (
         <>
           <Facts rows={props.facts} />

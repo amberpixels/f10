@@ -20,7 +20,7 @@ async function open(slug: string, name: string) {
   const Draw = sample.draw;
   mount(<Draw />);
   await settled(20);
-  if (sample.mood !== "loading") await vi.waitFor(() => expect(text()).not.toContain("Loading"), 5000);
+  if (sample.mood !== "loading") await vi.waitFor(() => expect(document.querySelector(".f-main .f-skel")).toBeNull(), 5000);
   await settled(20);
 }
 

@@ -84,10 +84,13 @@ describe("loadBoard", () => {
     expect(shown).toEqual([["full", false]]);
   });
 
-  it("reads the changes view once, with no saved board to ask for", async () => {
-    const get = vi.fn(async () => ({ board: full }));
+  it("reads the changes the same way", async () => {
+    const get = vi.fn(async (req: { freshness?: BoardFreshness }) => (req.freshness ? { board: saved, saved: true } : { board: full }));
     await loadBoard(get, "p", BoardView.CHANGES, () => {});
-    expect(get).toHaveBeenCalledWith({ project: "p", view: BoardView.CHANGES });
+    expect(get.mock.calls.map(([req]) => req)).toEqual([
+      { project: "p", view: BoardView.CHANGES, freshness: BoardFreshness.SAVED },
+      { project: "p", view: BoardView.CHANGES },
+    ]);
   });
 
   it("says a failed source shows what it read earlier", () => {

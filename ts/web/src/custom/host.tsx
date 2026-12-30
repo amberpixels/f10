@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { DashboardTheme } from "../../../gen/f10/v1/projects_pb";
 import { message } from "../api";
 import { Notice } from "../kit/Notice";
+import { Skeleton } from "../kit/Skeleton";
 import { href, navigate } from "../router";
 import { scheme } from "../scheme";
 import { dateIn } from "../day";
@@ -305,7 +306,7 @@ export function NowTemplate(props: {
   }
   return (
     <>
-      {phase.is === "loading" && <p class="f-muted">Loading the project's page</p>}
+      {phase.is === "loading" && <Skeleton of="tasks" head label="Loading the project's page" />}
       {bundle && (
         <iframe
           ref={frame}

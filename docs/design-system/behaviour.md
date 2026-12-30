@@ -53,7 +53,7 @@ In an explain read by beats, Enter or the right arrow is next and the left arrow
 
 ## States
 
-- **Loading:** the page's frame and title, "Loading" in the list's place.
+- **Loading:** the page's frame and title, a Skeleton in the place of what is read.
 - **Empty:** EmptyState.
 - **A source failed:** Notice on top, the rows as last read.
 - **An action was refused:** Notice under its button.

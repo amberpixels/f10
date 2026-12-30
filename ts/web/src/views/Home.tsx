@@ -12,6 +12,7 @@ import { EmptyState } from "../kit/EmptyState";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
 import { SearchField } from "../kit/SearchField";
+import { Skeleton } from "../kit/Skeleton";
 import { PrLink, TaskLink } from "../task/links";
 import { cap, sideOf } from "../task/progress";
 import { SIDES, TaskList } from "../task/TaskList";
@@ -360,7 +361,7 @@ export function Home({ project }: { project: string }) {
     <div class="f-home">
       <SearchField label="Search the board" placeholder="A title, an id, a step or a person" value={query} onInput={setQuery} />
       {error && <Notice tone="bad">The board was not read: {error}</Notice>}
-      {busy && !board && <p class="f-muted">Loading</p>}
+      {busy && !board && <Skeleton of="tasks" head />}
       {failed.map((s) => (
         <Notice key={s.name} tone="warn">
           {staleLine(s)}

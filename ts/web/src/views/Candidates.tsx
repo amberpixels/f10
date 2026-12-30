@@ -17,6 +17,7 @@ import { Menu } from "../kit/Menu";
 import { Notice } from "../kit/Notice";
 import { SearchField } from "../kit/SearchField";
 import { Segmented } from "../kit/Segmented";
+import { Skeleton } from "../kit/Skeleton";
 import { Tag } from "../kit/Tag";
 import { href } from "../router";
 import { caller, can } from "../session";
@@ -583,7 +584,7 @@ export function CandidatesView({ project }: { project: string }) {
             <Notice>{n}</Notice>
           </div>
         ))}
-        {!res && !error && <p class="f-muted">Loading</p>}
+        {!res && !error && <Skeleton of="tasks" head ends={[64, 198, 136]} />}
         {res && (
           <>
             {rows.length > 0 ? <CandidateGroups rows={rows} project={project} actions={actions} state={state} /> : <Nothing query={answer.query} filter={filter} />}

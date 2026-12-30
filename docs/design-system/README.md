@@ -47,7 +47,7 @@ An arrow means the link leaves f10.
 - Rows alternate with `stripe` under a head in `raised`, with no lines between them.
 - `shadow-key` is a key's lower edge, gone while pressed. Only what floats has `shadow-menu`.
 - Keys are 36px tall, 44px on a phone.
-- Only the mark of something running moves, and it stops with reduced motion.
+- Only the mark of something running and a Skeleton move, and both stop with reduced motion.
 
 ## Accessibility
 

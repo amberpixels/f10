@@ -19,6 +19,7 @@ export { SearchField, type Suggestion } from "./SearchField";
 export { Segmented } from "./Segmented";
 export { Select } from "./Select";
 export { SidePanel } from "./SidePanel";
+export { Skeleton } from "./Skeleton";
 export { type Column, Table } from "./Table";
 export { Tag, type Tone } from "./Tag";
 export { Tooltip } from "./Tooltip";

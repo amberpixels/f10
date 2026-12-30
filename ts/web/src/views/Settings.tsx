@@ -6,6 +6,7 @@ import { projectLabel } from "../format";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
 import { Segmented } from "../kit/Segmented";
+import { Skeleton } from "../kit/Skeleton";
 import { href, rename, route } from "../router";
 import { FlowSteps } from "../settings/FlowSteps";
 import { baseName, ceilingOf, countLine, groupsOf, isSet, named, originWords, problemsOf } from "../settings/model";
@@ -182,11 +183,11 @@ export function SettingsView({ project }: { project: string }) {
   return (
     <PageFrame
       title="Settings"
-      lead={s && countLine(s)}
+      lead={s ? countLine(s) : !error && <Skeleton of="line" quiet />}
       end={<Segmented label="Which settings" options={[ALL, SET]} value={onlySet ? SET : ALL} onChange={show} />}
     >
       {error && <Notice tone="bad">The settings were not read: {error}</Notice>}
-      {!s && !error && <p class="f-muted">Loading</p>}
+      {!s && !error && <Skeleton of="text" rows={12} />}
       {s && <SettingsBody s={s} project={project} onlySet={onlySet} />}
     </PageFrame>
   );
