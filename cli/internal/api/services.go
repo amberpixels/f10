@@ -29,11 +29,12 @@ import (
 
 type serviceService struct{ sup Supervisor }
 
-// Who asked for a start, as a run records it.
+// Who asked for a start, as a run records it. Older records hold the word
+// dashboard for f10 web, so it stays, and whoever prints it maps it.
 const (
 	byPerson    = "person"    // a command typed outside an agent's session
 	byAgent     = "agent"     // a command run in an agent's session
-	byDashboard = "dashboard" // a call from f10 web or another device; clients map the stored word
+	byDashboard = "dashboard" // a call from f10 web or another device
 )
 
 // systemdEnv is set in every process systemd starts from a unit.
