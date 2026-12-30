@@ -118,7 +118,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    Offer each with both in plain words, such as "put off: users are on. Ready, only the merge is left".
    They are offered and not taken as next, because only the person brings one back.
    A task put off that has an empty `title` gets its title as point 3 resolves one.
-6. **The page** asks the same question in the browser, and its answer also puts the ticked tasks into Now (`steps/dashboard.md`).
+6. **The page** asks the same question in the browser, and its answer also puts the ticked tasks into Now (`steps/now.md`).
    The question it opens is a **pick**: the tasks offered, the report, and one answer.
    The page and the chat can both answer it, and the first answer wins.
    - **Read each repo's board**: `f10 -C <checkout> now inputs --json` for every `repos[].checkout` of every project, which is the call point 5 takes the candidates from.
@@ -183,12 +183,12 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
      Retry and substitution follow the core's failure points 2 and 3, so a failed Gmail adapter is never retried through another mail tool.
      The badge stays as it was, and the period is still marked, because the report was printed and read.
 9. **Arrange Now**, only when a pick was answered, on the page or in the chat.
-   For each repo that had a task ticked, run the dashboard step's points 1 to 8 (`steps/dashboard.md`) with `f10 -C <its checkout>`.
+   For each repo that had a task ticked, run the now step's points 1 to 8 (`steps/now.md`) with `f10 -C <its checkout>`.
    The ticked tasks are already in Now as the person's own choice, so the proposal arranges them.
    It says what must land before what, and gives a note where a handoff calls for one. The binary orders them.
-   A ticked task with no request goes in the group `start today`.
-   An offered task the person left unticked is not proposed, unless the dashboard step's own rules put it in.
-   Then print each page's link, from `f10 -C <its checkout> web --today --link`, under the report.
+   A ticked task with no request goes in the group `to start`.
+   An offered task the person left unticked is not proposed, unless the now step's own rules put it in.
+   Then print each page's link, from `f10 -C <its checkout> web --now --link`, under the report.
    A proposal that fails to save does not fail the run, because the report is already printed and delivered.
    Name the failure under the report, with the command to run again.
    A run that asked with the questionnaire changes nothing in Now.

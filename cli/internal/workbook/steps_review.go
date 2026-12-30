@@ -1,7 +1,7 @@
 package workbook
 
 // The steps that review a change and settle what the review found, plus the
-// standalone readers: standup, dashboard, explain and audit.
+// standalone readers: standup, now, explain and audit.
 
 const (
 	sReview     = "steps/review.md"
@@ -19,7 +19,7 @@ func init() {
 	step("review-ci", "the remote review on the PR read into a findings file", reviewCIStep)
 	step("resolve", "a verdict per finding, fixes made and verified", resolveStep)
 	step("standup", "the status report since the last standup", standupStep)
-	step("dashboard", "the Day proposed from the board, saved and opened", dashboardStep)
+	step("now", "Now proposed from the board, saved and opened", nowStep)
 	step("explain", "a change or a concept explained to a peer", explainStep)
 	step("audit", "a big-picture review of what shipped over a window", auditStep)
 }
@@ -236,18 +236,18 @@ func standupStep(_ Facts, a Args) []Action {
 		},
 		Action{
 			Text: "Once the report is delivered, propose Now for each repo that had a task ticked, as the " +
-				"dashboard step's points 1 to 8 say, with -C <its checkout>; then each one's link.",
+				"now step's points 1 to 8 say, with -C <its checkout>; then each one's link.",
 			When: "a pick was answered, on the page or in the chat",
 			Run: []Line{
 				line(cli("now", "propose").A("<file>")),
-				line(cli("web").F("today", "").F("link", "")),
+				line(cli("web").F("now", "").F("link", "")),
 			},
 		},
 	)
 }
 
-func dashboardStep(_ Facts, a Args) []Action {
-	open := cli("web").F("today", "")
+func nowStep(_ Facts, a Args) []Action {
+	open := cli("web").F("now", "")
 	if a.Driven {
 		open = open.F("link", "")
 	}

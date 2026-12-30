@@ -16,7 +16,6 @@ import { RunService } from "../../../gen/f10/v1/runs_pb";
 import { ServiceService } from "../../../gen/f10/v1/services_pb";
 import { TaskService } from "../../../gen/f10/v1/tasks_pb";
 import { clientsOver, P as PROC } from "../api";
-import { nowOf } from "../nowOf";
 import { caller } from "../session";
 import { api, setProject } from "../store";
 import * as s from "./samples";
@@ -25,7 +24,7 @@ import * as s from "./samples";
 export type Mood = "full" | "empty" | "loading" | "failed" | "read-only";
 
 const READS = [
-  PROC.status, PROC.readTask, PROC.listAsks, PROC.artifacts, PROC.card, PROC.findTasks, PROC.board, PROC.now, PROC.day, PROC.candidates, PROC.pick,
+  PROC.status, PROC.readTask, PROC.listAsks, PROC.artifacts, PROC.card, PROC.findTasks, PROC.board, PROC.now, PROC.finished, PROC.day, PROC.candidates, PROC.pick,
   PROC.projects, PROC.dashboard, PROC.dashboardFile, PROC.events, PROC.follow, PROC.listAgents, PROC.listWorkspaces, PROC.listServices,
   PROC.listRecords, PROC.getRecord,
 ];
@@ -63,7 +62,8 @@ function transport(mood: Mood) {
       answerPick: () => act({ pick: s.answeredPick, won: true }),
     });
     serve(NowService, {
-      getNow: () => read({ now: nowOf(day) }),
+      getFinished: () => read({ tasks: has ? s.landed : [] }),
+      getNow: () => read({ now: s.nowFrom(day) }),
       editNow: async (r) => {
         const c = r.edit?.change;
         const id = r.edit?.task ?? "";
@@ -76,11 +76,11 @@ function transport(mood: Mood) {
         };
         const change = c?.case as keyof typeof tasks | undefined;
         day = create(DaySchema, { ...day, handOrder: change === "order" ? c?.case === "order" && c.value.tasks.length > 0 : day.handOrder, tasks: change && tasks[change] ? tasks[change]() : day.tasks });
-        return act({ now: nowOf(day) });
+        return act({ now: s.nowFrom(day) });
       },
       putOff: (r) => {
         day = create(DaySchema, { ...day, tasks: day.tasks.filter((t) => t.task?.id !== r.task) });
-        return act({ now: nowOf(day) });
+        return act({ now: s.nowFrom(day) });
       },
     });
     serve(BoardService, { getBoard: () => read({ board: has ? s.board : s.emptyBoard, saved: true }) });

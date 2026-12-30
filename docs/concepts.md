@@ -418,11 +418,11 @@ A **server started outside** is one f10 did not start, found by its listening po
 **Now** is the few tasks on a project's table, in order.
 It is one standing list with no date. A task stays until it is finished, put off or sent back, and no clock takes it off.
 Each task is in a group such as "merge now" or "read closely", and names what must land before it.
-`/f10:dashboard` proposes tasks for Now, and f10 web's Today page shows them as a timeline with a card per task.
+`/f10:now` proposes tasks for Now, and f10 web's Now page shows them as a timeline and a list.
 A proposal adds and refreshes, and takes nothing off.
 Now is folded from a record of every change, so what a person changed outlasts any later proposal.
 A task finishes when the host says its request merged or when `f10 finish` closes it, never by a click.
-The **Day** is what Now replaced: a plan for one date. Saved Days can still be read.
+The **Day** is what Now replaced: a plan for one date. Saved Days can still be read, under What was finished in f10 web.
 
 While a page of f10 web is open and visible, the daemon keeps what it shows current.
 It reads the project's open requests in one batch every twenty seconds, and asks the tracker what changed every minute.

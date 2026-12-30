@@ -248,8 +248,8 @@ var Steps = map[string]StepClass{
 	"review-local":    Part,
 	"audit":           Own,
 	"brainstorm":      Own,
-	"dashboard":       Own,
 	"explain":         Own,
+	"now":             Own,
 	"propose":         Own,
 	"standup":         Own,
 }

@@ -124,7 +124,7 @@ async function open(address = to("/inbox")) {
 describe("a panel", () => {
   it("opens over any page and leaves it as it is", async () => {
     await open();
-    for (const path of ["/inbox", "/agents", "/candidates", "/board", "/day"]) {
+    for (const path of ["/inbox", "/agents", "/candidates", "/board", "/now"]) {
       navigate(to(path));
       await settled(120);
       const page = q(".f-main").firstElementChild;
@@ -206,23 +206,23 @@ describe("a panel", () => {
 });
 
 describe("an old address", () => {
-  it.each([["/capture", "New task"], ["/start", "Start tasks"]])("%s opens its panel over Today", async (path, name) => {
+  it.each([["/capture", "New task"], ["/start", "Start tasks"]])("%s opens its panel over Now", async (path, name) => {
     await open("/inbox");
     navigate(path);
     await settled(120);
     expect(title()).toBe(name);
-    expect(at()).toBe(to("/day"));
+    expect(at()).toBe(to("/now"));
     // the first Back closes the panel, the second leaves the page
     history.back();
     await settled();
     expect(drawer()).toBeNull();
-    expect(at()).toBe(to("/day"));
+    expect(at()).toBe(to("/now"));
   });
 
-  it("opens Today alone for a token that may not", async () => {
+  it("opens Now alone for a token that may not", async () => {
     caller.value = create(CallerSchema, { procedures: [P.now, P.listAsks] });
     await open("/start");
-    expect(at()).toBe(to("/day"));
+    expect(at()).toBe(to("/now"));
     expect(drawer()).toBeNull();
   });
 
@@ -235,7 +235,7 @@ describe("an old address", () => {
     list.give(known(B));
     await settled(120);
     expect(title()).toBe("Start tasks");
-    expect(at()).toBe(to("/day", B));
+    expect(at()).toBe(to("/now", B));
   });
 
   it("waits for a project typed by hand", async () => {
@@ -250,7 +250,7 @@ describe("an old address", () => {
     await settled(120);
     expect(project.value).toBe(B);
     expect(title()).toBe("New task");
-    expect(at()).toBe(to("/day", B));
+    expect(at()).toBe(to("/now", B));
   });
 });
 
@@ -399,7 +399,7 @@ describe("New task", () => {
     await type(field("Title"), "Name the sailing");
     await type(field("What and why"), "Refund emails");
   };
-  const today = () => drawer().querySelector<HTMLInputElement>("input[type=checkbox]")!;
+  const toNow = () => drawer().querySelector<HTMLInputElement>("input[type=checkbox]")!;
 
   it("makes a task and shows it, with its links and what the daemon said", async () => {
     createTask.mockResolvedValue({ task, printed: { stdout: "FT-9\n", stderr: "f10: FT-9 has no kind\n" } });
@@ -419,9 +419,9 @@ describe("New task", () => {
     expect(drawer()).toBeNull();
   });
 
-  it("adds it to today, then starts it", async () => {
+  it("adds it to Now, then starts it", async () => {
     await fill();
-    today().click();
+    toNow().click();
     await settled();
     const before = dayChanged.value;
     await click("Create and start");
@@ -429,8 +429,8 @@ describe("New task", () => {
     expect(dayChanged.value).toBe(before + 1);
     expect(start).toHaveBeenCalledWith({ project: A, token: "FT-9", mode: StartMode.SHIP });
     expect(editNow.mock.invocationCallOrder[0]).toBeLessThan(start.mock.invocationCallOrder[0]);
-    expect(said()).toEqual(["Created FT-9 Name the sailing", "It is in Today.", "Batch 4 runs FT-9 Name the sailing"]);
-    expect(today().checked).toBe(false);
+    expect(said()).toEqual(["Created FT-9 Name the sailing", "It is in Now.", "Batch 4 runs FT-9 Name the sailing"]);
+    expect(toNow().checked).toBe(false);
   });
 
   it("keeps the text of a refused create, and says the fix", async () => {
@@ -446,12 +446,12 @@ describe("New task", () => {
     editNow.mockRejectedValueOnce(new ConnectError("the day is locked", Code.FailedPrecondition));
     start.mockRejectedValueOnce(new ConnectError("no agent host", Code.FailedPrecondition));
     await fill();
-    today().click();
+    toNow().click();
     await settled();
     await click("Create and start");
-    expect(said()).toEqual(["Created FT-9 Name the sailing", "Not added to Today. the day is locked", "Not started. no agent host"]);
+    expect(said()).toEqual(["Created FT-9 Name the sailing", "Not added to Now. the day is locked", "Not started. no agent host"]);
     await click("Try again");
-    expect(said()[1]).toBe("It is in Today.");
+    expect(said()[1]).toBe("It is in Now.");
     expect(start).toHaveBeenCalledTimes(1);
     await click("Try again");
     expect(said()[2]).toBe("Batch 4 runs FT-9 Name the sailing");
@@ -507,7 +507,7 @@ describe("New task", () => {
     caller.value = create(CallerSchema, { procedures: [P.listAsks, P.createTask] });
     await open();
     await key("n");
-    expect(today()).toBeNull();
+    expect(toNow()).toBeNull();
     expect(button("Create and start")).toBeUndefined();
     expect(button("Create task")).toBeDefined();
   });

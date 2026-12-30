@@ -11,6 +11,6 @@ web:
   pages:
     home:
       blocks: [others, mine]
-    day:
-      template: day.html
+    now:
+      template: now.html
 ---

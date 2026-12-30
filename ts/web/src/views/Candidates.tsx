@@ -7,7 +7,7 @@ import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message, P, refusal, type Refusal } from "../api";
 import { problems } from "../custom/theme";
 import { ago } from "../format";
-import { addToNow } from "../now";
+import { addToNow } from "../now/read";
 import { Button } from "../kit/Button";
 import { Checkbox } from "../kit/Checkbox";
 import { EmptyState } from "../kit/EmptyState";
@@ -73,12 +73,12 @@ function Refused({ why, children }: { why: Refusal; children?: ComponentChildren
   );
 }
 
-/** InToday stands where Add was, and takes its focus. */
-function InToday() {
+/** InNow stands where Add was, and takes its focus. */
+function InNow() {
   return (
     <span class="in" tabIndex={-1}>
       <Tag tone="ok" icon="check">
-        In today
+        In Now
       </Tag>
     </span>
   );
@@ -122,7 +122,7 @@ function Second({ c, project }: { c: DayCandidate; project: string }) {
       )}
       {c.removed && (
         <span class="f-muted" data-why>
-          Removed from Today{c.reason && `: ${c.reason}`}
+          Sent back{c.reason && `: ${c.reason}`}
         </span>
       )}
     </>
@@ -159,9 +159,9 @@ export function CandidateRow(props: { c: DayCandidate; project: string; actions?
       </span>
       {(add || hide) && (
         <span class="act">
-          {added && <InToday />}
+          {added && <InNow />}
           {free && add && (
-            <Button busy={running} busyLabel="Add" disabled={wait} aria-label={`Add ${task.id} to today`} onClick={() => add([task.id])}>
+            <Button busy={running} busyLabel="Add" disabled={wait} aria-label={`Add ${task.id} to Now`} onClick={() => add([task.id])}>
               Add
             </Button>
           )}
@@ -228,9 +228,9 @@ function Outside(props: { tasks: TaskRef[]; project: string; add?: CandidateActi
               {add && (
                 <span class="act">
                   {added ? (
-                    <InToday />
+                    <InNow />
                   ) : (
-                    <Button busy={running} busyLabel="Add" disabled={state.busy.length > 0 && !running} aria-label={`Add ${t.id} to today`} onClick={() => add([t.id])}>
+                    <Button busy={running} busyLabel="Add" disabled={state.busy.length > 0 && !running} aria-label={`Add ${t.id} to Now`} onClick={() => add([t.id])}>
                       Add
                     </Button>
                   )}
@@ -276,8 +276,8 @@ type Answer = { query: string; filter: Filter; res: GetCandidatesResponse; extra
 const tasksWord = (ids: string[]) => (ids.length === 1 ? ids[0] : `${ids.length} tasks`);
 
 /**
- * CandidatesView is the page of tasks that could be done today. It reads
- * the pool from saved data, and reads it again when the Day, the board or a
+ * CandidatesView is the page of tasks that could join Now. It reads
+ * the pool from saved data, and reads it again when Now, the board or a
  * mark changes. The whole board sits in a fold at its end, and is read only
  * once that is opened.
  */
@@ -327,7 +327,7 @@ export function CandidatesView({ project }: { project: string }) {
         all.flatMap((x) => (x.task ? [x.task] : [])),
       );
       const listed = new Set(all.map(idOf));
-      // back in the pool, so it was taken out of Today since
+      // back in the pool, so it was taken out of Now since
       setKept((k) => k.filter((x) => !listed.has(idOf(x.c))));
       // only the whole pool can say that a ticked task is gone from it
       if (!query.trim() && res.more === 0) {
@@ -426,8 +426,8 @@ export function CandidatesView({ project }: { project: string }) {
   useSelected(names(picked));
 
   /**
-   * send makes one call per task, one after another, so that they join the
-   * Day in the order shown and one refusal stops none of the others. The
+   * send makes one call per task, one after another, so that they join
+   * Now in the order shown and one refusal stops none of the others. The
    * pool is read once, at the end.
    */
   const send = async (tasks: string[], call: (task: string) => Promise<unknown>, end: (done: string[], left: string[]) => Said | null, o: { stays?: boolean; atFoot?: boolean }) => {
@@ -472,7 +472,7 @@ export function CandidatesView({ project }: { project: string }) {
           void send(
             tasks,
             (task) => addToNow(project, task),
-            (done) => (done.length === 0 ? null : { text: `${tasksWord(done)} ${done.length > 1 ? "are" : "is"} in Today.` }),
+            (done) => (done.length === 0 ? null : { text: `${tasksWord(done)} ${done.length > 1 ? "are" : "is"} in Now.` }),
             { stays: true, atFoot },
           )
       : undefined,
@@ -548,7 +548,7 @@ export function CandidatesView({ project }: { project: string }) {
         title="Candidates"
         lead={
           <>
-            Tasks that could join <a href={href("/day", { p: project })}>Today</a>, closest to done first.
+            Tasks that could join <a href={href("/now", { p: project })}>Now</a>, closest to done first.
           </>
         }
       >
@@ -607,7 +607,7 @@ export function CandidatesView({ project }: { project: string }) {
                         Bring back
                       </Button>
                     ) : (
-                      <a href={href("/day", { p: project })}>Open Today</a>
+                      <a href={href("/now", { p: project })}>Open Now</a>
                     )
                   }
                 >
@@ -627,7 +627,7 @@ export function CandidatesView({ project }: { project: string }) {
                       )}
                       {actions.add && (
                         <Button kind="primary" busy={inBulk} busyLabel="Working" disabled={busy.length > 0 && !inBulk} onClick={() => actions.add!(names(picked), true)}>
-                          Add to today
+                          Add to Now
                         </Button>
                       )}
                     </>

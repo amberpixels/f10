@@ -24,7 +24,8 @@ import { Agents } from "./views/Agents";
 import { ArtifactView } from "./views/Artifact";
 import { AuditView } from "./views/Audit";
 import { Board } from "./views/Board";
-import { DayView } from "./views/Day";
+import { FinishedView } from "./views/Finished";
+import { NowView } from "./views/Now";
 import { DemoView } from "./views/Demo";
 import { ExplainView } from "./views/Explain";
 import { CandidatesView } from "./views/Candidates";
@@ -46,8 +47,10 @@ function Page() {
   switch (place) {
     case "/candidates":
       return <CandidatesView project={proj} />;
-    case "/day":
-      return <DayView project={proj} date={get("d")} builtin={get("builtin") === "1"} />;
+    case "/now":
+      return <NowView project={proj} builtin={get("builtin") === "1"} />;
+    case "/finished":
+      return <FinishedView key={`${get("d")} ${get("until")}`} project={proj} date={get("d")} until={get("until")} builtin={get("builtin") === "1"} />;
     case "/pick":
       return <PickView id={get("id")} />;
     case "/agents":
@@ -99,7 +102,7 @@ function useAddress() {
 }
 
 /**
- * useServersLeft moves a switch on from Servers to Today, once the new
+ * useServersLeft moves a switch on from Servers to Now, once the new
  * project turns out to have none. A Servers page opened by hand stays, and
  * says which key the project lacks.
  */

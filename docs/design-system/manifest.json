@@ -215,7 +215,7 @@
     {
       "name": "TaskEdit",
       "group": "Tasks",
-      "summary": "A task's place in the Day."
+      "summary": "A task's place in Now."
     },
     {
       "name": "TaskList",
@@ -225,17 +225,17 @@
     {
       "name": "NextTask",
       "group": "Tasks",
-      "summary": "The first task of the Day on your move, with its reason, note and action."
+      "summary": "The first task of Now on your move, with its reason, note and action."
     },
     {
       "name": "MergeRail",
       "group": "Tasks",
-      "summary": "The Day as a line, in merge order."
+      "summary": "The open tasks as a line, in merge order."
     },
     {
       "name": "DayBlocks",
       "group": "Tasks",
-      "summary": "The Day as steps."
+      "summary": "The open tasks as steps."
     },
     {
       "name": "ViewOptions",
@@ -245,7 +245,7 @@
     {
       "name": "CandidateRow",
       "group": "Tasks",
-      "summary": "A task that could join today."
+      "summary": "A task that could join Now."
     },
     {
       "name": "TaskHeader",

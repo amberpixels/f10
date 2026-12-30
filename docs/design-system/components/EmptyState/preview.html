@@ -13,6 +13,6 @@ var T={a:{id:'HB-214',title:'Short sign-in links in boarding texts',url:N},b:{id
 var pr=function(n,c,s){return{number:n,checks:c,state:s||'open',url:G+n}};
 var you=function(s,m){return{step:s,mover:'person',viewer:true,move:m}},ag=function(s,m,r){return{step:s,mover:'agent',move:m,round:r}},wt=function(s,m){return{step:s,mover:'blocked',move:m}};
 var TK=[{task:T.b,pr:pr(386,'green'),progress:you('built','review it again: 1 commit came after the review'),label:'Delays tab'},{task:T.c,pr:pr(352,'red'),progress:you('built','it conflicts with main, and an agent can settle that'),label:'Fare rules'},{task:T.d,pr:pr(384,'pending'),progress:ag('built','fixing 2 review findings'),label:'Finish dates'},{task:T.f,pr:pr(379,'green'),progress:{step:'reviewed',mover:'person',who:'Mara',move:'approve it'},label:'Mask customers'}];
-ReactDOM.createRoot(document.getElementById('root')).render(h(D.EmptyState,{title:'No agent is waiting for you',action:h(D.Button,null,'Open Today')},'Questions show up here as soon as an agent stops to ask.'));
+ReactDOM.createRoot(document.getElementById('root')).render(h(D.EmptyState,{title:'No agent is waiting for you',action:h(D.Button,null,'Open Now')},'Questions show up here as soon as an agent stops to ask.'));
 document.addEventListener('click',function(e){if(e.target.closest('a'))e.preventDefault()});
 </script></body></html>

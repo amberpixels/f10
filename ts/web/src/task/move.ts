@@ -11,7 +11,7 @@ export interface Allowed {
   forward: boolean;
 }
 
-/** The task's own page counts a move that names nobody as the reader's, as Today does. */
+/** The task's own page counts a move that names nobody as the reader's, as Now does. */
 export const pageSide = (p?: Progress): Side => sideOf(p, true);
 
 /**

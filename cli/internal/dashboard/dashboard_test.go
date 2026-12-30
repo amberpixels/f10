@@ -61,7 +61,7 @@ func TestResolveLayers(t *testing.T) {
 			Fonts:  map[string]string{"body": "fonts/body.woff2"},
 			Logo:   "logo.svg",
 		},
-		Pages: map[string]PageDecl{"day": {Blocks: []string{"cards", "timeline"}, Template: "day.html"}},
+		Pages: map[string]PageDecl{"now": {Blocks: []string{"cards", "timeline"}, Template: "day.html"}},
 	}, []string{worktree, main})
 
 	if len(r.Problems) != 0 {
@@ -74,7 +74,7 @@ func TestResolveLayers(t *testing.T) {
 	}
 
 	day := r.Pages[1]
-	if day.Name != "day" || !slices.Equal(day.Blocks, []string{"cards", "timeline"}) || day.Template != "day.html" {
+	if day.Name != "now" || !slices.Equal(day.Blocks, []string{"cards", "timeline"}) || day.Template != "day.html" {
 		t.Errorf("day = %+v", day)
 	}
 
@@ -99,7 +99,7 @@ func TestResolveFilesLeftInTheOldDirectory(t *testing.T) {
 
 	r := Resolve(Decl{
 		Theme: ThemeDecl{Logo: "logo.svg"},
-		Pages: map[string]PageDecl{"day": {Template: "day.html"}},
+		Pages: map[string]PageDecl{"now": {Template: "day.html"}},
 	}, []string{filepath.Join(instructions, Dir)})
 
 	if len(r.Problems) != 2 || r.Logo != "" || r.Pages[1].Template != "" {
@@ -146,7 +146,7 @@ func TestResolveProblems(t *testing.T) {
 		"too large":      {Decl{Theme: ThemeDecl{Logo: "big.svg"}}, "over the"},
 		"wrong kind":     {Decl{Theme: ThemeDecl{Logo: "logo.html"}}, "is not an image"},
 		"unserved kind":  {Decl{Theme: ThemeDecl{Fonts: map[string]string{"body": "notes.txt"}}}, "not a kind of file"},
-		"template":       {Decl{Pages: map[string]PageDecl{"day": {Template: "gone.html"}}}, "web.pages.day.template"},
+		"template":       {Decl{Pages: map[string]PageDecl{"now": {Template: "gone.html"}}}, "web.pages.now.template"},
 		"on a stripe":    {Decl{Theme: ThemeDecl{Colors: map[string]string{"stripe": "#333333"}}}, "text on stripe has a contrast"},
 		"on the frame":   {Decl{Theme: ThemeDecl{Dark: map[string]string{"frame-text": "#222222"}}}, "frame-text on frame has a contrast"},
 		"contrast":       {Decl{Theme: ThemeDecl{Colors: map[string]string{"text": "#eeeeee"}}}, "text on bg has a contrast"},
@@ -225,7 +225,7 @@ func TestAGoneBlockIsKnownAndNotDrawn(t *testing.T) {
 
 	d := Decl{Pages: map[string]PageDecl{
 		"home": {Blocks: []string{"mine", "runs"}},
-		"day":  {Blocks: []string{"runs"}},
+		"now":  {Blocks: []string{"runs"}},
 	}}
 
 	if bad := d.Check(); len(bad) != 0 {
@@ -248,5 +248,48 @@ func TestAGoneBlockIsKnownAndNotDrawn(t *testing.T) {
 
 	if bad := (Decl{Pages: map[string]PageDecl{"home": {Blocks: []string{"nope"}}}}).Check(); len(bad) != 1 {
 		t.Errorf("an unknown block: %q", bad)
+	}
+}
+
+// The page of Now was the Day's. A layout under the old name still shapes it,
+// also where one layer has the old name and the other the new one.
+func TestTheDaysNameStillShapesNow(t *testing.T) {
+	t.Parallel()
+
+	main := Decl{Pages: map[string]PageDecl{"day": {Blocks: []string{"timeline", "cards"}, Template: "day.html"}}}
+	worktree := Decl{Pages: map[string]PageDecl{"now": {Blocks: []string{"cards"}}}}
+
+	for name, layers := range map[string][]Decl{"the old name alone": {main}, "both, a layer each": {main, worktree}} {
+		var (
+			d   Decl
+			set []string
+		)
+
+		for _, l := range layers {
+			if bad := l.Check(); len(bad) != 0 {
+				t.Fatalf("%s: refused: %q", name, bad)
+			}
+
+			Merge(&d, l, func(key string) { set = append(set, key) })
+		}
+
+		want := layers[len(layers)-1].Pages["now"].Blocks
+		if want == nil {
+			want = main.Pages["day"].Blocks
+		}
+
+		page := d.Pages["now"]
+		if len(d.Pages) != 1 || page.Template != "day.html" || !slices.Equal(page.Blocks, want) {
+			t.Errorf("%s: pages = %+v", name, d.Pages)
+		}
+
+		if !slices.Contains(set, "web.pages.now.blocks") {
+			t.Errorf("%s: keys set = %q", name, set)
+		}
+	}
+
+	both := Decl{Pages: map[string]PageDecl{"day": {}, "now": {}}}
+	if bad := both.Check(); len(bad) != 1 || !strings.Contains(bad[0], `"day" is the older name of "now"`) {
+		t.Errorf("both names in one layer: %q", bad)
 	}
 }

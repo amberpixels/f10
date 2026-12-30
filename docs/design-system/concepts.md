@@ -6,10 +6,12 @@
 | Task | id, then title | TaskLink, TaskRow, TaskHeader |
 | Step | Idea, Planned, Built, Reviewed, Ready, Done | Steps |
 | Move | You, Agent, a name, Blocked | Mover |
-| Day | Today | MergeRail, DayBlocks, NextTask, TaskList |
-| Step of the Day | Can go together, After 6, Ships alone | DayBlocks |
+| Now | Now, with no date | MergeRail, DayBlocks, NextTask, TaskList |
+| Step of Now | Can go together, After 6, Ships alone | DayBlocks |
 | Size | how big a key or a block is | MergeRail, DayBlocks |
-| Candidate | could join today | CandidateRow |
+| Candidate | could join Now | CandidateRow |
+| Put off | when and why | CandidateRow |
+| Finished | what landed, by date | TaskList |
 | Request | PR # or MR ! | PrLink, FinishPanel |
 | Bundle | tasks that ship together | Bundle |
 | Part | part 2 | Steps, Checkbox |
@@ -23,7 +25,7 @@
 | Batch | tasks started together | StartForm, Table |
 | Service | a server | ServerList, Log |
 | Source | GitHub, the tracker | KeyBar, Notice |
-| Standup | Start the day | StandupPick |
+| Standup | What comes next | StandupPick |
 | Change | what happened | ChangeList |
 
 Never on screen: viewer, mover, lead, ledger, settle, gate.

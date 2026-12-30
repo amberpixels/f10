@@ -71,7 +71,7 @@ export function TaskHeaderUse() {
   return (
     <TaskHeader
       task={s.card.task!}
-      back={{ href: "/day", label: "Back to Today" }}
+      back={{ href: "/now", label: "Back to Now" }}
       pr={s.card.pr}
       servers={["http://localhost:3221"]}
       progress={s.card.progress}
@@ -284,8 +284,8 @@ export const parts: Page[] = [
     use: { TaskHeaderUse },
     sheets: ["task/taskheader.css", "task/steps.css"],
     samples: [
-      { name: "No title and no request known", draw: () => <TaskHeader task={{ id: "HB-999" }} back={{ href: "/day", label: "Back to Today" }} servers={[]} /> },
-      { name: "Long text", draw: () => <TaskHeader task={long.task!} back={{ href: "/day", label: "Back to Today" }} pr={long.pr} servers={[]} progress={long.progress} /> },
+      { name: "No title and no request known", draw: () => <TaskHeader task={{ id: "HB-999" }} back={{ href: "/now", label: "Back to Now" }} servers={[]} /> },
+      { name: "Long text", draw: () => <TaskHeader task={long.task!} back={{ href: "/now", label: "Back to Now" }} pr={long.pr} servers={[]} progress={long.progress} /> },
     ],
   },
   { slug: "file-list", title: "FileList", text: "FileList", file: "task/FileList.tsx", use: { FileListUse }, sheets: ["kit/tone.css", "task/rows.css"] },

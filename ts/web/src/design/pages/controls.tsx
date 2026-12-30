@@ -189,7 +189,7 @@ export function DateFieldUse() {
 
 export function FoldUse() {
   return (
-    <Fold summary="3 merged today">
+    <Fold summary="3 merged since 14:05">
       <p>HB-201 Boarding passes load in one request</p>
     </Fold>
   );
@@ -198,7 +198,7 @@ export function FoldUse() {
 export function TagUse() {
   return (
     <Tag tone="ok" icon="check">
-      In today
+      In Now
     </Tag>
   );
 }
@@ -456,18 +456,18 @@ export const controls: Page[] = [
         draw: () => (
           <Row>
             <Named name="off">
-              <Hold start={false}>{(v, set) => <Checkbox label="Add it to today" checked={v} onChange={set} />}</Hold>
+              <Hold start={false}>{(v, set) => <Checkbox label="Add it to Now" checked={v} onChange={set} />}</Hold>
             </Named>
             <Named name="focus">
               <As state="focus">
-                <Checkbox label="Add it to today" checked onChange={none} />
+                <Checkbox label="Add it to Now" checked onChange={none} />
               </As>
             </Named>
             <Named name="disabled">
-              <Checkbox label="Must be done today" checked={false} disabled onChange={none} />
+              <Checkbox label="Tell me when it merges" checked={false} disabled onChange={none} />
             </Named>
             <Named name="disabled, on">
-              <Checkbox label="Must be done today" checked disabled onChange={none} />
+              <Checkbox label="Tell me when it merges" checked disabled onChange={none} />
             </Named>
             <Named name="its label hidden">
               <Hold start={false}>{(v, set) => <Checkbox label="Select HB-221" hideLabel checked={v} onChange={set} />}</Hold>
@@ -491,7 +491,7 @@ export const controls: Page[] = [
       { name: "Focus", draw: () => <As state="focus"><Field label="Title" /></As> },
       { name: "A hint", draw: () => <Field label="Not before" type="time" hint="On the day it moves to." /> },
       { name: "An error", draw: () => <Field label="Must land by" defaultValue="25:00" error="Write a time of day, such as 04:00." /> },
-      { name: "Disabled", draw: () => <Field label="Reason" disabled defaultValue="Not today" /> },
+      { name: "Disabled", draw: () => <Field label="Reason" disabled defaultValue="Users are on" /> },
       { name: "Empty, with an example", draw: () => <Field label="Tasks" mono placeholder="HB-1 HB-2" /> },
       { name: "Several lines", draw: () => <Field label="Tell the agent" multiline mono defaultValue="/ship HB-221" /> },
       { name: "Long text", draw: () => <Field label={LONG} hint={LONG} defaultValue={LONG} /> },

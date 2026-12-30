@@ -105,6 +105,7 @@ func (f *fake) load(_ context.Context, steps []string) string {
 
 // builtSteps is what each fixture skill carries, written as the build labels it.
 var builtSteps = map[string][]string{
+	"now":    {"now"},
 	"plan":   {"capture", "investigate", "plan"},
 	"ship":   {"capture", "investigate", "plan", "judge", "implement", "pr"},
 	"review": {"review"},
@@ -186,6 +187,26 @@ func TestForwardFailureIsAFailureBlock(t *testing.T) {
 	out := Build(context.Background(), newEnv(t, &fake{forward: 1}, "plan", "FT-1"))
 	if !strings.Contains(out, "f10 · plan FAILED") || !strings.Contains(out, "f10 forward FT-1") {
 		t.Fatalf("no failure block:\n%s", out)
+	}
+}
+
+// An overlay under the step's old name would extend nothing, so a skill that
+// carries the step stops and says the new name. Another skill never reads it.
+func TestAnOverlayUnderTheOldNameStops(t *testing.T) {
+	env := newEnv(t, &fake{}, "now", "")
+	env.OldOverlay = "/code/widgets/.f10/instructions/dashboard.md"
+
+	out := Build(context.Background(), env)
+	if !strings.Contains(out, "f10 · now FAILED") || !strings.Contains(out, env.OldOverlay) ||
+		!strings.Contains(out, "rename it to now.md") {
+		t.Fatalf("no failure block:\n%s", out)
+	}
+
+	other := newEnv(t, &fake{}, "review", "")
+	other.OldOverlay = env.OldOverlay
+
+	if out := Build(context.Background(), other); strings.Contains(out, "FAILED") {
+		t.Fatalf("a skill without the step stops too:\n%s", out)
 	}
 }
 

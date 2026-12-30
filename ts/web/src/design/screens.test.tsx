@@ -40,7 +40,7 @@ afterEach(() => {
 const text = () => document.querySelector(".f-main")!.textContent!;
 const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent!.trim() === name || b.getAttribute("aria-label") === name)!;
 
-const PAGES = ["today", "candidates", "agents", "inbox", "servers", "explains", "audits", "standup"];
+const PAGES = ["now", "finished", "candidates", "agents", "inbox", "servers", "explains", "audits", "standup"];
 
 describe("a screen", () => {
   it.each(PAGES)("%s says that it is loading, under its title", async (slug) => {
@@ -49,7 +49,7 @@ describe("a screen", () => {
     expect(text()).toContain("Loading");
   });
 
-  it.each(PAGES.filter((p) => p !== "today" && p !== "candidates"))("%s has an EmptyState with nothing in it", async (slug) => {
+  it.each(PAGES.filter((p) => p !== "now" && p !== "candidates"))("%s has an EmptyState with nothing in it", async (slug) => {
     await open(slug, "Empty");
     expect(document.querySelector(".f-main .f-empty")).not.toBeNull();
     expect(text()).not.toContain("Loading");
@@ -74,6 +74,16 @@ describe("a screen", () => {
     expect(text()).toContain("HB-");
     expect(document.querySelector(".f-main [role=alert]")).toBeNull();
     for (const spy of said) expect(spy.mock.calls).toEqual([]);
+  });
+
+  it.each(["Full", "Empty", "Failed", "Read-only", "Loading"])("now says nothing of a day: %s", async (name) => {
+    await open("now", name);
+    document.querySelectorAll<HTMLElement>('.f-main [data-key="edit"]').forEach((b) => b.click());
+    await settled(20);
+    const page = document.querySelector(".f-shell")!;
+    const said = [page.textContent!, ...[...page.querySelectorAll("[aria-label], [title], [placeholder]")].flatMap((e) => ["aria-label", "title", "placeholder"].map((a) => e.getAttribute(a) ?? ""))];
+    // as the word stands in the text, since a page's parts run together there
+    expect(said.filter((t) => /today|tomorrow|yesterday|\bdays?\b/i.test(t))).toEqual([]);
   });
 
   it("opens and closes a log and an agent on a phone, with the browser's history as it was", async () => {

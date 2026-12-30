@@ -137,9 +137,9 @@ function TaskRow(p) {
 }
 function TaskEdit(p) {
   return h('form', { className: 'f-edit', 'aria-label': 'Edit ' + p.task.title, onSubmit: function (e) { e.preventDefault(); } },
-    h('div', { className: 'f-flow' }, h('span', { className: 'f-small f-muted' }, 'Place ' + p.place + ' of ' + p.of), h(Button, { disabled: p.place === 1 }, 'Earlier'), h(Button, { disabled: p.place === p.of }, 'Later'), h(Checkbox, { label: 'Must be done today', checked: p.must })),
+    h('div', { className: 'f-flow' }, h('span', { className: 'f-small f-muted' }, 'Place ' + p.place + ' of ' + p.of), h(Button, { disabled: p.place === 1 }, 'Earlier'), h(Button, { disabled: p.place === p.of }, 'Later')),
     h('div', { className: 'f-cols' }, h(Field, { label: 'Group', defaultValue: p.group }), h(Field, { label: 'Note', defaultValue: p.note, placeholder: 'a risk, an order, a blocker' })),
-    h(Fold, { summary: 'Move to another day', open: p.moving }, h('div', { className: 'f-form' }, h('div', { className: 'f-cols' }, h(Field, { label: 'Day', type: 'date', hint: 'Empty is the next working day.' }), h(Field, { label: 'Not before', type: 'time' }), h(Field, { label: 'Must land by', type: 'time' })), h(Field, { label: 'Reason, if any' }), h('div', null, h(Button, { type: 'submit' }, 'Move it')))),
+    h(Fold, { summary: 'Put off', open: p.moving }, h('div', { className: 'f-form' }, h(Field, { label: 'Reason, if any', hint: 'It goes to the top of the candidates.' }), h('div', null, h(Button, { type: 'submit' }, 'Put it off')))),
     h('div', { className: 'f-flow' }, h(Button, { kind: 'quiet' }, 'Back to candidates'), h('span', { style: { flex: 1 } }), h(Button, null, 'Close')));
 }
 function TaskList(p) {
@@ -155,7 +155,7 @@ function NextTask(p) {
 var SIZES = { S: 'Small', M: 'Medium', L: 'Large', XL: 'Very large' }, PX = { S: 24, M: 34, L: 46, XL: 60 };
 function sizeOf(t) { return SIZES[t.size] ? t.size : 'M'; }
 function Pop(p) { var t = p.task, g = t.progress; return h('span', { className: 'f-pop', role: 'tooltip' }, h('span', { className: 'f-id' }, t.task.id), h('b', null, t.task.title), h('span', { className: 'f-muted' }, (t.size ? SIZES[t.size] : 'Size not known') + '. ' + who(g) + (g.move ? ': ' + g.move : ''))); }
-/* the Day as a line: a key per task, sized by the task; small neighbours share a stop */
+/* the open tasks as a line: a key per task, sized by the task; small neighbours share a stop */
 function MergeRail(p) {
   var stops = [];
   p.tasks.forEach(function (t, i) { var l = stops[stops.length - 1], x = { t: t, n: i + 1 }; if (t.size === 'S' && l && l[0].t.size === 'S') l.push(x); else stops.push([x]); });
@@ -166,7 +166,7 @@ function MergeRail(p) {
     stops.map(function (c) { return h('li', { key: c[0].t.task.id }, h('span', { className: 'rl' }, c.map(function (x) { var z = PX[sizeOf(x.t)]; return h('a', { key: x.n, href: '#', 'aria-label': x.n + '. ' + x.t.task.id + ' ' + x.t.task.title, className: cx('k f-' + side(x.t.progress), x.t.task.id === p.next && 'nx'), style: { width: z, height: z } }, x.n, h(Pop, { task: x.t })); })),
       c.map(function (x) { var name = x.t.label || x.t.task.title; return c.length > 1 ? h('span', { key: x.n, className: 'lb one' }, h('i', null, x.t.task.id), name) : h('span', { key: x.n, className: 'lb' }, h('i', null, x.t.task.id), h('b', { className: brief || x.t.size === 'S' ? 'short' : 'full' }, brief || x.t.size === 'S' ? name : x.t.task.title)); })); }));
 }
-/* waves splits the Day, in its order, wherever a task has to wait: for one of the wave before it, or because one of them ships alone */
+/* waves splits the open tasks, in their order, wherever a task has to wait: for one of the wave before it, or because one of them ships alone */
 function waves(tasks) {
   var out = [], cur = null;
   tasks.forEach(function (t, i) {
@@ -177,11 +177,11 @@ function waves(tasks) {
   return out;
 }
 function waveName(w) { return w.alone ? 'Ships alone' : w.after.length ? 'After ' + w.after.join(' and ') : w.rows.length > 1 ? (w.then ? 'Then, together' : 'Can go together') : w.then ? 'Then' : 'First'; }
-/* the Day as blocks: a wave per step, its tasks stacked, each as tall as it is big */
+/* the open tasks as blocks: a wave per step, its tasks stacked, each as tall as it is big */
 function DayBlocks(p) {
   var pack = function (rows, tight) { var c = 0, left = 0; rows.forEach(function (x) { var z = sizeOf(x.t), u = z === 'S' ? 2 : z === 'M' ? (tight ? 2 : 3) : 7; if (u > left) { c += z === 'XL' ? 2 : 1; left = 7; } left -= u; if (z === 'XL') left = 0; }); return c; };
   var ws = waves(p.tasks), total = ws.reduce(function (n, w) { return n + pack(w.rows); }, 0), tight = total > 8;
-  return h('ol', { className: 'f-waves', 'aria-label': 'Today in steps' }, p.done > 0 && h('li', { className: 'done' }, h('span', { className: 'wn' }, 'Merged'), h('span', { className: 'dn f-ok' }, h(Icon, { name: 'check', size: 18 }), h('b', null, p.done))),
+  return h('ol', { className: 'f-waves', 'aria-label': 'Merge order in steps' }, p.done > 0 && h('li', { className: 'done' }, h('span', { className: 'wn' }, 'Merged'), h('span', { className: 'dn f-ok' }, h(Icon, { name: 'check', size: 18 }), h('b', null, p.done))),
     ws.map(function (w) { return h('li', { key: w.rows[0].n, style: { flexGrow: pack(w.rows, tight) } }, h('span', { className: 'wn' }, waveName(w)), h('div', { className: 'f-blocks' }, w.rows.map(function (x) {
       var t = x.t, z = sizeOf(t), one = z === 'S' || (tight && z === 'M'), sd = side(t.progress);
       return h('a', { key: x.n, href: '#', 'aria-label': x.n + '. ' + t.task.id + ' ' + t.task.title, className: cx('blk', sd === 'wait' && 'w', t.task.id === p.next && 'nx', x.n > p.tasks.length * .7 && 'end'), style: { gridRow: 'span ' + (one ? 2 : z === 'M' ? 3 : 7), gridColumn: z === 'XL' ? 'span 2' : undefined } }, h('span', { className: 'hd' }, h('span', { className: 'num f-' + sd }, x.n), t.task.id), h('span', { className: 'tt', style: { WebkitLineClamp: one ? 1 : z === 'M' ? 2 : 6 } }, one ? t.label || t.task.title : t.task.title), h(Pop, { task: t }));
@@ -194,7 +194,7 @@ function ViewOptions(p) {
 }
 function CandidateRow(p) {
   var c = p.candidate;
-  return h('li', { className: 'f-row' }, h(Checkbox, { label: 'Select ' + c.task.id, hideLabel: true, checked: p.selected, onChange: p.onSelect }), h(TaskLink, { task: c.task }, c.why && h('span', { className: 'f-muted' }, c.why)), c.priority && h('span', { className: 'f-small' }, cap(c.priority)), h('span', { className: 'links' }, c.pr && h(PrLink, { pr: c.pr }), h(TrackerLink, { task: c.task, compact: true })), p.added ? h(Tag, { tone: 'ok', icon: 'check' }, 'In today') : h(Button, { onClick: p.onAdd }, 'Add'), h(Menu, { label: 'More for ' + c.task.id, items: [{ label: 'Must be done today' }, { label: 'Not a candidate' }] }));
+  return h('li', { className: 'f-row' }, h(Checkbox, { label: 'Select ' + c.task.id, hideLabel: true, checked: p.selected, onChange: p.onSelect }), h(TaskLink, { task: c.task }, c.why && h('span', { className: 'f-muted' }, c.why)), c.priority && h('span', { className: 'f-small' }, cap(c.priority)), h('span', { className: 'links' }, c.pr && h(PrLink, { pr: c.pr }), h(TrackerLink, { task: c.task, compact: true })), p.added ? h(Tag, { tone: 'ok', icon: 'check' }, 'In Now') : h(Button, { onClick: p.onAdd }, 'Add'), h(Menu, { label: 'More for ' + c.task.id, items: [{ label: 'Not a candidate' }] }));
 }
 function TaskHeader(p) {
   var t = p.task;
@@ -243,7 +243,7 @@ function StartForm(p) {
     h(OptionGroup, { legend: 'How far should the agents go?', value: 'Ship', options: [{ value: 'Ship', hint: 'Plan, build and run the project\'s flow to its end' }, { value: 'Plan', hint: 'Write the plan and stop before any code' }, { value: 'Discuss', hint: 'Read the task, sum it up and wait for you' }] }),
     h(Fold, { open: p.open, summary: 'Flow, pace and how many at once' }, h('div', { className: 'f-cols' }, h(Select, { label: 'Flow', defaultOpen: p.open, options: [{ value: 'Project default', hint: 'plan, build, review, PR, finish' }, { value: 'local', hint: 'Stops before anything is pushed' }, { value: 'prose', hint: 'For docs: build, cleanup, PR' }] }), h(Select, { label: 'Pace', options: ['Default', 'careful'] }), h(Field, { label: 'At once', type: 'number' }))), h('div', null, h(Button, { kind: 'primary', size: 'large', type: 'submit' }, 'Start')));
 }
-function StandupPick(p) { return h('form', { className: 'f-form', onSubmit: function (e) { e.preventDefault(); } }, p.sections.map(function (s) { return h('section', { key: s.title }, h('h3', { className: 'title-section', style: { marginBottom: 6 } }, s.title), h('ul', { className: 'f-rows' }, s.tasks.map(function (t) { return h('li', { key: t.task.id }, h(Checkbox, { label: 'Do ' + t.task.id + ' today', hideLabel: true, checked: t.ticked }), h('div', { className: 'f-grow' }, h(TaskLink, { task: t.task }, h('span', { className: 'f-muted' }, t.why)))); }))); }), h('div', null, h(Button, { kind: 'primary', size: 'large', type: 'submit' }, 'Write the report'))); }
+function StandupPick(p) { return h('form', { className: 'f-form', onSubmit: function (e) { e.preventDefault(); } }, p.sections.map(function (s) { return h('section', { key: s.title }, h('h3', { className: 'title-section', style: { marginBottom: 6 } }, s.title), h('ul', { className: 'f-rows' }, s.tasks.map(function (t) { return h('li', { key: t.task.id }, h(Checkbox, { label: 'Pick ' + t.task.id, hideLabel: true, checked: t.ticked }), h('div', { className: 'f-grow' }, h(TaskLink, { task: t.task }, h('span', { className: 'f-muted' }, t.why)))); }))); }), h('div', null, h(Button, { kind: 'primary', size: 'large', type: 'submit' }, 'Write the report'))); }
 function ChangeList(p) { return h('ul', null, p.changes.map(function (c) { return h('li', { key: c.task.id, className: 'f-row' }, h(TaskLink, { task: c.task }, h('span', { className: 'f-muted' }, c.summary)), h('span', { className: 'f-small', style: { flex: 'none', width: 76 } }, c.group), h('span', { className: 'links' }, c.pr && h(PrLink, { pr: c.pr })), h('span', { className: 'f-small f-muted', style: { flex: 'none', width: 92, textAlign: 'right' } }, c.at)); })); }
 window.F10 = { Icon: Icon, Button: Button, IconButton: IconButton, Segmented: Segmented, Menu: Menu, Field: Field, Select: Select, SearchField: SearchField, Checkbox: Checkbox, OptionGroup: OptionGroup, TaskLink: TaskLink, ExternalLink: ExternalLink, PrLink: PrLink, Tag: Tag, Count: Count, Mover: Mover, Steps: Steps, Table: Table, Facts: Facts, Fold: Fold, Log: Log, Notice: Notice, EmptyState: EmptyState, ProjectSwitcher: ProjectSwitcher, PageTabs: PageTabs, KeyBar: KeyBar, TabBar: TabBar, TaskRow: TaskRow, TaskEdit: TaskEdit, TaskList: TaskList, NextTask: NextTask, MergeRail: MergeRail, DayBlocks: DayBlocks, ViewOptions: ViewOptions, CandidateRow: CandidateRow, TaskHeader: TaskHeader, Bundle: Bundle, SignOff: SignOff, FinishPanel: FinishPanel, Findings: Findings, Verdict: Verdict, FileList: FileList, AgentList: AgentList, AgentPanel: AgentPanel, AskCard: AskCard, ServerList: ServerList, StartForm: StartForm, StandupPick: StandupPick, ChangeList: ChangeList };
 })();

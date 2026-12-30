@@ -20,7 +20,7 @@ import { route, rename } from "../router";
 import { countOf } from "../shell/counts";
 import { full } from "../shell/full";
 import { tabs } from "../shell/pages";
-import { serversUp } from "../today/lines";
+import { serversUp } from "../now/lines";
 import { addressOf, appendLog, countLine, groupRuns, logHref, newest, pickedIn, stateTag, whoWhen } from "../servers";
 import { LOG_RETRY_MS } from "../services/ServerLog";
 import { caller } from "../session";

@@ -5,7 +5,7 @@ import "net/url"
 // The app's routes a command links to.
 const (
 	ProjectPath = "/project"
-	DayPath     = "/day"
+	NowPath     = "/now"
 	PickPath    = "/pick"
 )
 

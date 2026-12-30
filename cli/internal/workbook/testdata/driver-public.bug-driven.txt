@@ -48,13 +48,6 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 workbook step:cleanup --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:review. A chained `&& /f10:...` runs instead of being offered.
 
-f10 workbook · skill dashboard - the Day proposed, saved and opened as a page
-facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
-
-1. Run the dashboard procedure.
-   $ f10 workbook step:dashboard --task ABC-1 --driven
-2. Stop at the report.
-
 f10 workbook · skill debug - a report or a bug task traced to its cause, saved as a debug brief
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
@@ -105,6 +98,13 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 1. Run the judge procedure.
    $ f10 workbook step:judge --task ABC-1 --driven
 2. Stop at the report, and offer the next skill in one line: /f10:plan ABC-1 or /f10:capture ABC-1 on the idea's transient id after proceed on a raw idea; /f10:plan after rethink on a task. A chained `&& /f10:...` runs instead of being offered.
+
+f10 workbook · skill now - the tasks on the table proposed, saved and opened as a page
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Run the now procedure.
+   $ f10 workbook step:now --task ABC-1 --driven
+2. Stop at the report.
 
 f10 workbook · skill plan - investigate and plan a task, then stop
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
@@ -363,16 +363,6 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 3. Report the branch and each commit's sha; nothing is pushed.
    $ f10 task report ABC-1 --branch --commit <sha>
 
-f10 workbook · step dashboard - the Day proposed from the board, saved and opened
-facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
-
-1. Read what a proposal is made from: the board's rows with their requests and handoffs, and Now as it stands.
-   $ f10 now inputs --json
-2. Save the proposal from a file; the binary takes nothing off, keeps what the person changed and prints Now as saved.
-   $ f10 now propose <file>
-3. Open the page; a driven run prints the link and opens nothing.
-   $ f10 web --today --link
-
 f10 workbook · step debug - a report traced to its cause, then attributed
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
@@ -506,6 +496,16 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    $ f10 pr status --name judge --state <success|failure> --sha <pushed sha> -m '<text>'
    $ f10 pr comment
    $ f10 trace state --step judge
+
+f10 workbook · step now - Now proposed from the board, saved and opened
+facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
+
+1. Read what a proposal is made from: the board's rows with their requests and handoffs, and Now as it stands.
+   $ f10 now inputs --json
+2. Save the proposal from a file; the binary takes nothing off, keeps what the person changed and prints Now as saved.
+   $ f10 now propose <file>
+3. Open the page; a driven run prints the link and opens nothing.
+   $ f10 web --now --link
 
 f10 workbook · step plan - the plan file, its history and its intent
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10

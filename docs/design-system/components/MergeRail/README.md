@@ -1,6 +1,6 @@
 # MergeRail
 
-The Day as a line, in merge order. The default view.
+The open tasks as a line, in merge order. The default view.
 
 - Four key sizes. Unknown is medium.
 - Small neighbours share a stop.

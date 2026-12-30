@@ -37,7 +37,8 @@ const opened = (which: Panel) => () => {
 const signIn = (name: string, props: Parameters<typeof SignIn>[0]): Sample => ({ name, at: "/", height: 560, draw: () => <SignIn {...props} /> });
 
 export const screens: Page[] = [
-  { slug: "today", title: "Today", frames: "one", samples: [...moods(at("/day")), { name: "A past day", at: at("/day", { d: s.pastDay.date }), height: HEIGHT, draw: Screen }] },
+  { slug: "now", title: "Now", frames: "one", samples: moods(at("/now")) },
+  { slug: "finished", title: "What was finished", frames: "one", samples: [...moods(at("/finished")), { name: "One date, with its saved Day", at: at("/finished", { d: s.pastDay.date }), height: HEIGHT, draw: Screen }] },
   { slug: "candidates", title: "Candidates", frames: "one", samples: moods(at("/candidates")) },
   { slug: "changes", title: "Changes", frames: "one", samples: moods(at("/board"), ["Full", "Loading", "Empty", "Failed"]) },
   { slug: "agents", title: "Agents", frames: "one", samples: moods(at("/agents")) },
@@ -50,8 +51,8 @@ export const screens: Page[] = [
   { slug: "audits", title: "Audits", frames: "one", samples: moods(at("/audits")) },
   { slug: "audit", title: "An audit", frames: "one", samples: moods(at("/audit", { n: "autumn" }), ["Full", "Loading", "Failed"]) },
   { slug: "standup", title: "Standup", frames: "one", samples: moods(at("/pick")) },
-  { slug: "new-task", title: "New task", frames: "one", samples: [{ name: "Open", at: at("/day"), height: HEIGHT, draw: opened("new") }] },
-  { slug: "start-tasks", title: "Start tasks", frames: "one", samples: [{ name: "Open", at: at("/day"), height: HEIGHT, draw: opened("start") }] },
+  { slug: "new-task", title: "New task", frames: "one", samples: [{ name: "Open", at: at("/now"), height: HEIGHT, draw: opened("new") }] },
+  { slug: "start-tasks", title: "Start tasks", frames: "one", samples: [{ name: "Open", at: at("/now"), height: HEIGHT, draw: opened("start") }] },
   {
     slug: "sign-in",
     title: "Sign-in",

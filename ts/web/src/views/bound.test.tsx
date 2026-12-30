@@ -40,9 +40,9 @@ describe("the project a tab holds", () => {
     // a mistyped one would open every later tab
     expect(localStorage.getItem("f10.project")).toBeNull();
 
-    navigate(`/day?root=${encodeURIComponent("/code/widgets.FT-2-slug")}`);
+    navigate(`/now?root=${encodeURIComponent("/code/widgets.FT-2-slug")}`);
     expect(project.value).toBe(HERE);
-    navigate("/day");
+    navigate("/now");
     expect(project.value).toBe(HERE);
   });
 
@@ -65,7 +65,7 @@ describe("the project a tab holds", () => {
     localStorage.setItem("f10.project", "elsewhere");
     expect(await first()).toBe("last");
 
-    history.replaceState(null, "", "/day?p=named");
+    history.replaceState(null, "", "/now?p=named");
     expect(await first()).toBe("named");
   });
 

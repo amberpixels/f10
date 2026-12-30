@@ -12,12 +12,12 @@ import { Findings } from "../../task/Findings";
 import { FinishPanel } from "../../task/FinishPanel";
 import { MovePanel } from "../../task/MovePanel";
 import { StandupPick } from "../../task/StandupPick";
-import { DayBlocks } from "../../today/DayBlocks";
-import { DayFinish } from "../../today/DayFinish";
-import { MergeRail } from "../../today/MergeRail";
-import { NextTask } from "../../today/NextTask";
-import { type Draft, type Edits, TaskEdit } from "../../today/TaskEdit";
-import { ViewOptions } from "../../today/ViewOptions";
+import { DayBlocks } from "../../now/DayBlocks";
+import { DayFinish } from "../../now/DayFinish";
+import { MergeRail } from "../../now/MergeRail";
+import { NextTask } from "../../now/NextTask";
+import { type Draft, type Edits, TaskEdit } from "../../now/TaskEdit";
+import { ViewOptions } from "../../now/ViewOptions";
 import { Changes } from "../../views/Board";
 import { CandidateGroups, type RowState } from "../../views/Candidates";
 import { As } from "../pinned";
@@ -37,18 +37,18 @@ export function NextTaskUse() {
 }
 
 export function MergeRailUse() {
-  return <MergeRail day={s.day} project={s.P} />;
+  return <MergeRail listing={s.listing} project={s.P} />;
 }
 
 export function DayBlocksUse() {
-  return <DayBlocks day={s.day} project={s.P} />;
+  return <DayBlocks listing={s.listing} project={s.P} />;
 }
 
 export function ViewOptionsUse() {
   return <ViewOptions timeline list />;
 }
 
-/** Editing holds what is typed and saved, as Today does. */
+/** Editing holds what is typed and saved, as Now does. */
 function Editing({ task, busy = "", back }: { task: typeof next; busy?: string; back?: string }) {
   const [draft, setDraft] = useState<Draft>({ back });
   const edits: Edits = { earlier: none, later: none, group: none, note: none, putOff: none, remove: none };
@@ -163,16 +163,16 @@ export function StandupPickUse() {
   return <StandupPick pick={s.pick} onAnswer={async () => {}} />;
 }
 
-const days = (draw: (t: (typeof s.timelines)[number]) => preact.ComponentChildren): Sample[] => s.timelines.map((t) => ({ name: t.name, draw: () => <>{draw(t)}</> }));
+const timelines = (draw: (t: (typeof s.timelines)[number]) => preact.ComponentChildren): Sample[] => s.timelines.map((t) => ({ name: t.name, draw: () => <>{draw(t)}</> }));
 
 export const widgets: Page[] = [
   {
     slug: "next-task",
     title: "NextTask",
     text: "NextTask",
-    file: "today/NextTask.tsx",
+    file: "now/NextTask.tsx",
     use: { NextTaskUse },
-    sheets: ["today/nexttask.css", "kit/panel.css", "kit/tone.css"],
+    sheets: ["now/nexttask.css", "kit/panel.css", "kit/tone.css"],
     samples: [
       { name: "Not first in the order, with facts under its move", draw: () => <NextTask task={delays} project={s.P} first={false} lines={[{ text: "Deploys alone", tone: "text" }, { text: "Closes in 25 min", tone: "warn" }]} onEdit={none} action={<Button kind="primary">Review again</Button>} /> },
       { name: "Read-only", draw: () => <NextTask task={fares} project={s.P} first lines={[]} /> },
@@ -182,40 +182,40 @@ export const widgets: Page[] = [
     slug: "merge-rail",
     title: "MergeRail",
     text: "MergeRail",
-    file: "today/MergeRail.tsx",
+    file: "now/MergeRail.tsx",
     use: { MergeRailUse },
-    sheets: ["today/mergerail.css", "today/daykey.css"],
+    sheets: ["now/mergerail.css", "now/daykey.css"],
     samples: [
-      { name: "Hover and focus", draw: () => <><As state="hover" of=".k.f-agent"><MergeRail day={s.day} project={s.P} /></As><As state="focus" of=".k"><MergeRail day={s.day} project={s.P} /></As></> },
-      ...days((t) => <MergeRail day={t.day} project={s.P} items={t.items} />),
+      { name: "Hover and focus", draw: () => <><As state="hover" of=".k.f-agent"><MergeRail listing={s.listing} project={s.P} /></As><As state="focus" of=".k"><MergeRail listing={s.listing} project={s.P} /></As></> },
+      ...timelines((t) => <MergeRail listing={t.listing} project={s.P} items={t.items} />),
     ],
   },
   {
     slug: "day-blocks",
     title: "DayBlocks",
     text: "DayBlocks",
-    file: "today/DayBlocks.tsx",
+    file: "now/DayBlocks.tsx",
     use: { DayBlocksUse },
-    sheets: ["today/dayblocks.css", "today/daykey.css"],
-    samples: [{ name: "Hover", draw: () => <As state="hover" of=".blk.f-agent"><DayBlocks day={s.day} project={s.P} /></As> }, ...days((t) => <DayBlocks day={t.day} project={s.P} items={t.items} />)],
+    sheets: ["now/dayblocks.css", "now/daykey.css"],
+    samples: [{ name: "Hover", draw: () => <As state="hover" of=".blk.f-agent"><DayBlocks listing={s.listing} project={s.P} /></As> }, ...timelines((t) => <DayBlocks listing={t.listing} project={s.P} items={t.items} />)],
   },
   {
     slug: "view-options",
     title: "ViewOptions",
     text: "ViewOptions",
-    file: "today/ViewOptions.tsx",
+    file: "now/ViewOptions.tsx",
     use: { ViewOptionsUse },
-    keys: [["V", "Open it from Today"]],
-    sheets: ["today/viewoptions.css", "kit/popover.css"],
+    keys: [["V", "Open it from Now"]],
+    sheets: ["now/viewoptions.css", "kit/popover.css"],
     samples: [{ name: "A page with no timeline", draw: () => <ViewOptions timeline={false} list /> }],
   },
   {
     slug: "task-edit",
     title: "TaskEdit",
     text: "TaskEdit",
-    file: "today/TaskEdit.tsx",
+    file: "now/TaskEdit.tsx",
     keys: [["Escape", "Close it"]],
-    sheets: ["today/taskedit.css"],
+    sheets: ["now/taskedit.css"],
     samples: [
       { name: "Open", draw: () => <Editing task={next} /> },
       { name: "An order that is being saved", draw: () => <Editing task={delays} busy="order" /> },

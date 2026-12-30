@@ -10,7 +10,7 @@ import { canOpen, openPanel } from "./panels";
 import "./tabbar.css";
 
 /** The pages a phone's bar has room for beside More. */
-const BAR = ["/day", "/inbox", "/agents"];
+const BAR = ["/now", "/inbox", "/agents"];
 
 /** TabBar is the pages on a phone: three, and More with the rest and the session. */
 export function TabBar() {

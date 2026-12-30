@@ -136,7 +136,7 @@ describe("the band", () => {
     answers.asks = [ask("a", "/code/widgets"), ask("b", "/code/gadgets"), ask("c", "/code/stray")];
     await open();
     expect(tabsShown()).toEqual([
-      "Today2 open tasks",
+      "Now2 open tasks",
       // an ask and an agent of no listed project are counted, because the page lists them
       "Inbox2 waiting for your answer",
       "Agents2 agents",
@@ -156,7 +156,7 @@ describe("the band", () => {
     vi.mocked(api.day.getCandidates).mockRejectedValue(new Error("offline"));
     navigate(to("/inbox", B));
     await settled();
-    expect(tabsShown().slice(0, 4)).toEqual(["Today", "Inbox", "Agents2 agents", "Candidates"]);
+    expect(tabsShown().slice(0, 4)).toEqual(["Now", "Inbox", "Agents2 agents", "Candidates"]);
 
     navigate(to("/inbox", A));
     const late = answer;
@@ -261,7 +261,7 @@ describe("the project switcher", () => {
     answers.services = { [A]: [ServiceState.READY] };
     await open(to("/servers", A));
     rows()[1].click();
-    await vi.waitFor(() => expect(at()).toBe(to("/day", B)), WAIT);
+    await vi.waitFor(() => expect(at()).toBe(to("/now", B)), WAIT);
 
     // opened by hand, the page says what the project lacks
     navigate(to("/servers", B));
@@ -324,7 +324,7 @@ describe("the project switcher", () => {
   it("asks for a project when none is open or listed", async () => {
     setProject("");
     answers.projects = [];
-    await open("/day");
+    await open("/now");
     expect(q(".f-main").textContent).toContain("No project is open");
     await type(q<HTMLInputElement>(".f-main .f-typed input"), B);
     q<HTMLFormElement>(".f-main .f-typed").requestSubmit();
@@ -470,10 +470,10 @@ describe("the keys", () => {
     expect(at()).toBe(to("/candidates", A));
     expect(document.activeElement?.getAttribute("role")).toBe("searchbox");
 
-    navigate(to("/day", A));
+    navigate(to("/now", A));
     await settled(120);
     await press_({ key: "/", code: "Slash" });
-    expect(document.activeElement).toBe(q(".f-day-add input"));
+    expect(document.activeElement).toBe(q(".f-now-add input"));
   });
 
   it("are read by place on a layout with no Latin letters", () => {
@@ -522,7 +522,7 @@ describe("the phone's bar", () => {
   it("has three pages and More, which holds the rest and the session", async () => {
     answers.services = { [A]: [ServiceState.READY] };
     await open("/candidates");
-    expect([...document.querySelectorAll(".f-tabs > nav a")].map((a) => a.textContent)).toEqual(["Today", "Inbox1 waiting for your answer", "Agents"]);
+    expect([...document.querySelectorAll(".f-tabs > nav a")].map((a) => a.textContent)).toEqual(["Now", "Inbox1 waiting for your answer", "Agents"]);
     const more = q<HTMLButtonElement>(".f-tabs > button");
     expect(more.className).toBe("on");
     more.click();

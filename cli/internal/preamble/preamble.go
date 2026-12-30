@@ -64,6 +64,9 @@ type Env struct {
 	// which decide whether the task is ready for the skill.
 	StaleAfter facts.StaleAfter
 	Debug      bool
+	// OldOverlay is a project's overlay for the step now that still has the
+	// step's old name, "" for none. Nothing would read it.
+	OldOverlay string
 	// FetchCmd is the Tracker section's Fetch adapter as declared, "" for none.
 	FetchCmd string
 	// Created and Kind are what the fetch adapter read, passed back by the
@@ -245,6 +248,12 @@ func Build(ctx context.Context, env Env) string {
 	// repo the user may mean to work with its own edition
 	if claimed, stop := editionGate(env, a, &b); stop {
 		return claimed
+	}
+
+	if env.OldOverlay != "" && slices.Contains(CarriedSteps(env.Root, env.Skill), "now") {
+		return failure(ctx, env, &b, "loading "+env.OldOverlay,
+			"the step this overlay extends is called now, so nothing reads the file",
+			"rename it to now.md, then run the skill again")
 	}
 
 	var sections []string

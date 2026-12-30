@@ -1,6 +1,6 @@
 # f10 web
 
-f10 web is f10's page in the browser: the project's plan for today, its tasks, its agents and the questions they ask.
+f10 web is f10's page in the browser: the tasks on the project's table, its agents and the questions they ask.
 The daemon serves it, so it shows and does what the `f10` commands do.
 
 There are two ways in:
@@ -42,17 +42,17 @@ Its design has pages of its own at `/design` ([The stylebook](#the-stylebook)).
 
 ## Moving around
 
-The link opens at Candidates, and `/` opens Today.
-The band over every page has a tab each for Today, Inbox, Agents, Candidates, Changes, Records and Servers. Every tab but Changes and Records shows a number. The band also has the project's name, which opens the switcher.
+The link opens at Candidates, and `/` opens Now.
+The band over every page has a tab each for Now, Inbox, Agents, Candidates, Changes, Records and Servers. Every tab but Changes and Records shows a number. The band also has the project's name, which opens the switcher.
 A button at the end of the band says whether the page is live, and opens notifications and Sign out. On a phone these are under More.
 The bar at the foot has the shortcuts, each a button too: `N` new task, `S` start tasks, `P` project, `/` find and `?` every key. They work while you are not typing. A page or a key the token cannot use is not shown.
 The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
 The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
 Each task opens its page ([The pages](#the-pages)).
-The Today tab is Now, the tasks on the project's table ([the CLI reference](cli.md#now)), and `f10 web --today` opens the page there. `--day` is its older name and still works.
+The Now tab is the tasks on the project's table ([the CLI reference](cli.md#now)), and `f10 web --now` opens the page there. Its address is `/now`. A saved link to `/day`, where it was as Today, leads there.
 
 - **One project.** Every page is about one project, which the browser tab holds, so two tabs can hold two. The address names it as `p`, and a new tab starts on the project last opened.
-  The switcher lists the projects the daemon knows, each a link with the number of its agents waiting for an answer. It keeps the page. From a record it goes to that record's list. From a task, a file or a past day it goes to Today, and from Servers too when the new project has none.
+  The switcher lists the projects the daemon knows, each a link with the number of its agents waiting for an answer. It keeps the page. From a record it goes to that record's list. From a task, a file or what was finished it goes to Now, and from Servers too when the new project has none.
   A move that would lose text not yet sent asks first. That holds for the switcher, links, shortcuts, notifications and the browser's Back.
   A session that cannot list projects types the project's id or its checkout's path there.
   An ask or an agent is matched to a project by its checkout's directory name. One that matches no listed project shows in every tab, so nobody waits unseen.
@@ -61,8 +61,8 @@ The Today tab is Now, the tasks on the project's table ([the CLI reference](cli.
 
 ## The pages
 
-- **Candidates** (`/candidates`, also `/project`): the tasks that could be done today, read from saved data (`GetCandidates`). Those already started come first, and their rows say how far each is and whose move it is. A row says why it is there only where that adds something, such as "Follow-up of" another task.
-  **Add** puts a task into Today, and its row stays in place as "In today". The row's menu marks it as not a candidate. With several rows ticked, a bar at the foot adds or marks all of them, one call after another. It counts only the ticked rows on the screen, and names each task that was refused.
+- **Candidates** (`/candidates`, also `/project`): the tasks that could join Now, read from saved data (`GetCandidates`). The ones you put off come first, each with its reason and when. Those already started are next, and their rows say how far each is and whose move it is. A row says why it is there only where that adds something, such as "Follow-up of" another task.
+  **Add** puts a task into Now, and its row stays in place as "In Now". The row's menu marks it as not a candidate. With several rows ticked, a bar at the foot adds or marks all of them, one call after another. It counts only the ticked rows on the screen, and names each task that was refused.
   A search filters the pool as you type, and **Search the tracker too** asks the tracker for a task this machine has never seen (`FindTasks` with `tracker`). The filters are All, Has a PR, High priority and Follow-ups. Has a PR means an open one, and High priority includes urgent. Follow-ups leaves out a follow-up that its backlog status already brings in, because the pool gives each task one reason. A filter also shows the tasks past the pool's limit. The tasks marked as not candidates sit in a fold, each with "Bring back".
   "Everything on the board" at its end is your own tasks, then everyone else's folded past the first dozen, then the finished ones. The first two lists are grouped by whose move it is. It reads the board only once opened.
 - **A task** (`/task`): whose move it is first, then everything else that hangs on the task.
@@ -89,15 +89,17 @@ The Today tab is Now, the tasks on the project's table ([the CLI reference](cli.
 - **Inbox** (`/inbox`): a card per open ask, its defaults picked. An option written as `merge now - what happens then` shows its second half as a hint, and is sent whole. A live update never clears an answer being written.
   An answer is sent only while the question it was written for is still the open one. If it was answered elsewhere meanwhile, the page says where, and that yours was not sent. Below the cards is each task's last answer since midnight, with where it was given.
 - **Changes** (`/board`): what changed in the project today, the newest first. While today has nothing, it shows the last working day. Each row names its task and says what happened, the kind of change, the request and when. It opens the task's page. A request that names no task goes by its own title.
-  It shows your own tasks and the requests you took over, by the rule Today uses, and says how many more "Everyone" shows. "Everyone" names each one's person, and the browser keeps the choice. With no host login and no git email to know you by, it shows everyone's and says so.
+  It shows your own tasks and the requests you took over, by the rule Now uses, and says how many more "Everyone" shows. "Everyone" names each one's person, and the browser keeps the choice. With no host login and no git email to know you by, it shows everyone's and says so.
   A request's title is shown only where it says something the task's name does not. `f10 board` in a terminal always shows everyone's.
+- **What was finished** (`/finished`): what landed, by date, two weeks at a time and the newest first (`GetFinished`). A task finished with no request says "Finished" and not "Merged". Now links to it, and it is under Now's tab.
+  A date opens a page of its own (`/finished?d=2026-12-28`): what landed on it, then the Day that was saved for it before Now, as it stood. A saved link to a past Day leads there. Dates are in the browser's time zone.
 - **Records**: what was explained and audited, read again with no call to a model. The tab opens the explains, and a switch goes to the audits. Both lists search by subject, an audit's being its window, and the address keeps the search.
   - **Explains** (`/explains`): each explain's subject, its task and the words asked. A row also says when it was written and how far the code has moved since. A task's page links the ones about it.
   - **An explain** (`/explain`) reads **Whole** or **By beats**, and the browser keeps the choice. By beats, **Next**, `Enter` or the right arrow adds the next beat under the last, and **Back** or the left arrow takes it away. A question asked while it was first read stands under its beat, with its answer. An explain saved before beats were reads whole.
   - **Audits** (`/audits`): each audit's window, its date, how many findings it has and how far the code has moved. Where part of a report could not be read, the row gives only the count of bugs, or says that the findings are not counted.
   - **An audit** (`/audit`) opens with its verdict, then its bugs and its clusters' findings. A finding is one row that opens in place to all the report says of it, and links the task it became ([`f10 audit link`](cli.md#audit)). A cluster's finding that is one of the bugs is named there and shown once. The other parts are folded. What is in no known shape is shown as text where it stands, so nothing of a report is left out.
-- **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The addresses `/capture` and `/start` open them over Today.
-  New task creates a task (`CreateTask`). On demand it also adds the task to Today (`EditNow`) and starts it (`Start`). If one of these two is refused, it can be tried again alone, so the task is created only once.
+- **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The addresses `/capture` and `/start` open them over Now.
+  New task creates a task (`CreateTask`). On demand it also adds the task to Now (`EditNow`) and starts it (`Start`). If one of these two is refused, it can be tried again alone, so the task is created only once.
   Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes. It opens with the tasks ticked on Candidates filled in.
   Each panel shows what the daemon answered, its warnings included. Closing one with text not sent, or while a call runs, asks first. The browser's Back closes the panel and keeps the page.
 
@@ -114,7 +116,7 @@ The open log is in the page's address, so Back closes it on a phone and a link t
 A server started outside has its address, its pid and its folder, and no log and no action.
 A coding agent listens on a port too, and is left out. It is told by the program it runs, and a server that an agent started is listed.
 A server and its workers on one port are one line.
-A task's own page shows its servers with the same actions, and each Log there opens this page. A task's row on Today links to each server that is ready, names one that is still starting, and marks one started outside f10.
+A task's own page shows its servers with the same actions, and each Log there opens this page. A task's row on Now links to each server that is ready, names one that is still starting, and marks one started outside f10.
 
 The page reads the list when a service changes state, and every five seconds while it is visible, which is how a server started outside appears.
 An address uses the host the page was loaded from, so on another device it names this machine. A server that listens on loopback alone does not answer there.
@@ -136,7 +138,7 @@ With no page open the daemon makes none of these reads, and a hidden tab stops c
 - **When a source fails.** A failed read is tried again after twice the wait each time, up to five minutes, and goes back to normal at the first answer.
   A rate limit holds every read of the host until the time the host says it resets.
   Where the host names no such time, the wait doubles up to fifteen minutes.
-  Today, Candidates and a task's page say so once at the top, with when the source last answered. For a rate limit they also say when reading resumes. The rows stay as last read.
+  Now, Candidates and a task's page say so once at the top, with when the source last answered. For a rate limit they also say when reading resumes. The rows stay as last read.
   The bar at the foot of every page says when each source was last read, or that it was not.
 
 ## The stylebook
@@ -173,13 +175,13 @@ It declares three things, each on its own:
 
 - A **theme** is colours, fonts and a logo.
 - A **layout** is which blocks a page shows, and in what order.
-- A **template** is the project's own HTML and scripts for the Today page, while every other page stays built in.
+- A **template** is the project's own HTML and scripts for the Now page, while every other page stays built in.
 
 All of it lives with the project's instructions: a `web` key in `project.md`, and files in a `web/` directory beside it.
 A theme and a layout are data and run no project code.
 A template is code, so it runs apart from f10 web, as [What a template cannot do](#what-a-template-cannot-do) says.
 
-A working example is in [`docs/examples/web/`](examples/web/): a logo, two colours, a home layout and a Day drawn as lanes.
+A working example is in [`docs/examples/web/`](examples/web/): a logo, two colours, a home layout and Now drawn as lanes.
 
 ### The `web` key
 
@@ -199,9 +201,9 @@ web:
   pages:
     home:
       blocks: [others, mine]
-    day:
+    now:
       blocks: [timeline, cards]
-      template: day.html
+      template: now.html
 ---
 ```
 
@@ -212,7 +214,7 @@ web:
 | `theme.fonts` | `body`, `heading` or `mono` to a font file (`.woff2`, `.woff`, `.ttf`, `.otf`) |
 | `theme.logo` | an image file (`.svg`, `.png`, `.jpg`, `.webp`, `.gif`), drawn in place of the F10 key at the start of the band, so it has to read on `frame` |
 | `pages.<page>.blocks` | the blocks the page shows, in order |
-| `pages.<page>.template` | the HTML file that replaces the page; `day` only |
+| `pages.<page>.template` | the HTML file that replaces the page; `now` only |
 
 A file is named by its path inside `web/`, with forward slashes.
 
@@ -287,9 +289,9 @@ It changes when the project switcher picks another project.
 | page | blocks | shown when nothing is declared |
 |---|---|---|
 | `home` | `mine`, `others` | `mine`, `others` |
-| `day` | `timeline`, `cards`, `moved`, `candidates` | `timeline`, `cards`, `moved`, `candidates` |
+| `now` | `timeline`, `cards`, `moved`, `candidates` | `timeline`, `cards`, `moved`, `candidates` |
 
-- The home's place in the app is taken by the Candidates page, which lists the tasks that could be done today ([cli.md](cli.md#now)).
+- The home's place in the app is taken by the Candidates page, which lists the tasks that could join Now ([cli.md](cli.md#now)).
   The home's blocks are drawn under "Everything on the board" at that page's end.
   `mine` and `others` are the board's open rows, yours and everyone else's, each grouped by whose move it is.
   Tasks that share a request are one row, which names the others under "Ships with".
@@ -299,7 +301,8 @@ It changes when the project switcher picks another project.
   A phone draws no timeline.
   `cards` is the first task on your move in a panel of its own, then the other open tasks by whose move they are, with the field at the top that adds a task.
   The other tasks can also be listed in merge order, under View. Each task's editing opens under it, one at a time. The merged tasks are folded under their count.
-- `moved` is what a saved Day put off to a later one, and is empty on Today: a task put off now leads the candidates. `candidates` is one line that counts the tasks that could join and links to them.
+- `day` is the older name of `now`. A project that uses it keeps working, and one layer cannot declare both.
+- `moved` is what a saved Day put off to a later one. It draws nothing on Now, where a task put off leads the candidates. `candidates` is one line that counts the tasks that could join and links to them.
   `left_out` is the candidates' older name: a layout that names it still loads and draws the candidates.
 - `runs` is gone with the Runs page: each row now draws the task's bar, which says what an agent is doing on it.
   A layout that still names `runs` loads, draws its other blocks, and is told so in one line on the Candidates page.
@@ -307,7 +310,7 @@ It changes when the project switcher picks another project.
 
 A block that is not listed is not drawn.
 
-### A template for the Today page
+### A template for the Now page
 
 A template is one HTML file.
 It names its scripts, stylesheets and images by paths relative to itself, and says which version of the data it was written for:
@@ -316,19 +319,19 @@ It names its scripts, stylesheets and images by paths relative to itself, and sa
 <!doctype html>
 <html lang="en">
   <head>
-    <meta name="f10-data" content="1" />
-    <link rel="stylesheet" href="day.css" />
+    <meta name="f10-data" content="2" />
+    <link rel="stylesheet" href="now.css" />
   </head>
   <body>
-    <main id="day"></main>
+    <main id="now"></main>
     <script src="lib/el.js"></script>
-    <script src="day.js"></script>
+    <script src="now.js"></script>
   </body>
 </html>
 ```
 
-f10 web reads the file and everything it names, including what a stylesheet names with `url()`, and draws them inside a frame on the Today page.
-The band around the page and its date links stay built in.
+f10 web reads the file and everything it names, including what a stylesheet names with `url()`, and draws them inside a frame on the Now page.
+The band around the page and its title stay built in.
 
 Scripts run in the order the file lists them, after the body is in place.
 Every colour token is set on the template's root element, as the page around it draws them, so a stylesheet can use `var(--accent)`.
@@ -344,7 +347,7 @@ A template's scripts get one global, `f10`:
 | member | what it is |
 |---|---|
 | `f10.version` | the version of the data, the one the template declared |
-| `f10.data` | the page's tasks, as [below](#the-days-data-version-1) |
+| `f10.data` | the page's tasks, as [below](#the-data-version-2) |
 | `f10.onData(fn)` | calls `fn(data)` with each new copy of the data |
 | `f10.act(name, args)` | asks for one change; a promise that resolves when it is saved and rejects with the reason when it is refused |
 | `f10.open(task)` | opens the page of a task on the page, by its id |
@@ -356,12 +359,12 @@ After a change, and whenever the tasks change on another device or on the host, 
 So a template draws from `f10.data` and draws again in `onData`, and keeps no copy of its own.
 
 ```js
-function draw(day) { /* build the page from day */ }
+function draw(now) { /* build the page from now */ }
 f10.onData(draw);
 draw(f10.data);
 
 button.onclick = function () {
-  f10.act("move", { task: "ABC-12", reason: "users are on" }).catch(function (e) {
+  f10.act("putOff", { task: "ABC-12", reason: "users are on" }).catch(function (e) {
     status.textContent = e.message;
   });
 };
@@ -370,7 +373,7 @@ button.onclick = function () {
 #### Actions
 
 `f10.data.actions` lists the actions this person may take.
-It is empty for a device that may only read, and for a past Day.
+It is empty for a device that may only read, and for a saved Day.
 
 | action | arguments | what it does |
 |---|---|---|
@@ -380,10 +383,10 @@ It is empty for a device that may only read, and for a past Day.
 | `after` | `task`, `after`: task ids | sets what must land before a task |
 | `add` | `task` | puts a task on the list, or back on it |
 | `remove` | `task`, `reason` | takes a task out |
-| `move` | `task`, `reason` | puts a task off, to the top of the candidates |
+| `putOff` | `task`, `reason` | puts a task off, to the top of the candidates. Version 1 calls it `move` |
 
 `reason` is optional.
-The list has no date, so there is no `window` action, and `move` is refused with `notBefore` or `landBy`.
+The list has no date, so there is no `window` action, and version 1's `move` is refused with `notBefore` or `landBy`.
 
 These are the changes the built-in page makes, saved by the same calls.
 None asks for a confirmation, because each is one recorded change that a person can change back.
@@ -392,7 +395,45 @@ The project is the page's own: a template cannot name another.
 A template cannot finish, start, steer or answer.
 For those it opens the task's page with `f10.open`, where built-in code draws them.
 
+#### The data, version 2
+
+Now has no date, so version 2 has none.
+
+```
+version    2
+project    the project's id
+calendar   the working day, for a project that has them; always null for now
+groups     [{ name, reason }]
+tasks      [task], the ones finished since finishedSince first, then the open ones in order
+next       the id of the first open task nothing holds back, or ""
+handOrder  true while the person's own order stands, so no fact moves a task
+finishedCount  how many finished; it can be more than the finished tasks listed
+finishedSince  when the newest proposal was saved, an ISO time or null
+many       true when so many tasks are open that the list is no longer a few
+held       [{ id, title, reason, putOff, at }], what the person put off (putOff true) or sent back
+candidates [{ id, title, putOff, putOffAt, removed, reason, progress, why, priority, status }], the first tasks of the pool that could join, the ones put off first
+candidatesMore  how many more candidates are not listed
+checkedAt  when the host was last asked, an ISO time or null
+checkError why the last ask failed, or ""
+actions    the actions this person may take
+```
+
+A task is as in version 1, without `window`, `must` and `carried`, which need a date, and with:
+
+```
+label      the short name the proposal gave it, or ""
+joinedAt   when it joined Now, an ISO time or null
+movedAt    when something last happened to it, an ISO time or null
+untouched  true when that was a week ago or more
+```
+
+A template of version 2 does not draw a saved Day, because that has a date. The built-in page draws it.
+
 #### The Day's data, version 1
+
+A template written for version 1 keeps getting it. For Now its `date` is the date it is, and it is sent again when that changes.
+It draws a saved Day too, in What was finished.
+
 
 ```
 version    1
@@ -466,8 +507,8 @@ A candidate's `why`, `priority` and `status` were added the same way.
 A carried or moved task's `stage` is the step it stood in then, or the board's stage word in a record made before the steps.
 
 The shape is versioned apart from the API.
-A field is added only in a new version, and a template keeps getting the version it declared for as long as f10 web can produce it.
-So version 1 has no `label`: a template names a task by its `title`, and the proposal's short names are the built-in timeline's alone.
+A field may be added to a version, because a template that does not read it draws as before. A field that goes needs a new version.
+A template keeps getting the version it declared for as long as f10 web can produce it.
 
 #### What a template cannot do
 
@@ -485,9 +526,9 @@ Each may be up to 8 MiB, and a template's files up to 24 MiB in all.
 
 #### When a template does not work
 
-- **It declares no version, or one this f10 web cannot give**: a notice says which version it reads and which f10 web gives, and the built-in Day is drawn under it.
+- **It declares no version, or one this f10 web cannot give**: a notice says which version it reads and which f10 web gives, and the built-in page is drawn under it.
 - **A file is missing, a script throws, or the frame draws nothing within a few seconds**: the error's own text is shown, with a link to the built-in page. An inline script or a module script is named the same way.
-- **Always**: while a template is on, the page's header has a "Built-in page" link. It is an address of its own (`/day?...&builtin=1`), so it can be bookmarked and survives a reload.
+- **Always**: while a template is on, the page's header has a "Built-in page" link. It is an address of its own (`/now?...&builtin=1`), so it can be bookmarked and survives a reload.
 
 ### Reading the look over the API
 

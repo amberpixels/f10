@@ -901,28 +901,28 @@ describe("pages that write a task themselves", () => {
 });
 
 describe("where an address leads", () => {
-  it("opens Today at the root, else the first page the token can use", () => {
+  it("opens Now at the root, else the first page the token can use", () => {
     caller.value = create(CallerSchema, { local: true });
-    expect(landing()).toBe("/day");
+    expect(landing()).toBe("/now");
     caller.value = create(CallerSchema, { procedures: [P_LIST_ASKS] });
     expect(landing()).toBe("/inbox");
   });
 
   it("keeps every old address", () => {
     caller.value = create(CallerSchema, { local: true });
-    for (const path of ["/", "/runs", "/me", "/nowhere"]) expect(placeOf(path)).toBe("/day");
+    for (const path of ["/", "/runs", "/me", "/nowhere"]) expect(placeOf(path)).toBe("/now");
     expect(placeOf("/project")).toBe("/candidates");
-    for (const path of ["/candidates", "/day", "/inbox", "/task", "/pick"]) expect(placeOf(path)).toBe(path);
+    for (const path of ["/candidates", "/now", "/inbox", "/task", "/pick"]) expect(placeOf(path)).toBe(path);
     // they open a panel over it
-    for (const path of ["/start", "/capture"]) expect(placeOf(path)).toBe("/day");
+    for (const path of ["/start", "/capture"]) expect(placeOf(path)).toBe("/now");
     // a task has no tab of its own
-    expect(["/task", "/demo", "/artifact", "/project"].map(tabOf)).toEqual(["/day", "/day", "/day", "/candidates"]);
+    expect(["/task", "/demo", "/artifact", "/finished", "/project"].map(tabOf)).toEqual(["/now", "/now", "/now", "/now", "/candidates"]);
   });
 
-  it("keeps the page over a switch, and goes to Today from a task, a file or a past day", () => {
+  it("keeps the page over a switch, and goes to Now from a task, a file or what was finished", () => {
     caller.value = create(CallerSchema, { local: true });
-    for (const path of ["/day", "/inbox", "/agents", "/candidates", "/board", "/servers", "/start", "/capture"])
+    for (const path of ["/now", "/inbox", "/agents", "/candidates", "/board", "/servers", "/start", "/capture"])
       expect(switchHref("b", path)).toBe(`${path}?p=b`);
-    for (const path of ["/task", "/demo", "/artifact", "/pick", "/"]) expect(switchHref("b", path)).toBe("/day?p=b");
+    for (const path of ["/task", "/demo", "/artifact", "/pick", "/finished", "/"]) expect(switchHref("b", path)).toBe("/now?p=b");
   });
 });

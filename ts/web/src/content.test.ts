@@ -121,8 +121,8 @@ describe("a link in the page", () => {
   };
 
   it("is left to the browser within the page that is up, and opened by the app elsewhere", () => {
-    navigate("/day?p=a");
-    expect(click("/day?p=a#day-task-FT-2")).toBe(false);
+    navigate("/now?p=a");
+    expect(click("/now?p=a#day-task-FT-2")).toBe(false);
     // the browser says it moved, and no typed text is lost by that
     const asked = vi.fn(() => false);
     guardMoves(asked);
@@ -134,11 +134,26 @@ describe("a link in the page", () => {
     onBack(over);
     dispatchEvent(new PopStateEvent("popstate"));
     expect(over).toHaveBeenCalledTimes(1);
-    expect(location.pathname + location.search).toBe("/day?p=a");
+    expect(location.pathname + location.search).toBe("/now?p=a");
     onBack(() => false);
     expect(click("/task?p=a&t=FT-2")).toBe(true);
     expect(route.value.path).toBe("/task");
-    expect(click("/day?p=a#day-task-FT-2")).toBe(true);
-    expect(route.value.path).toBe("/day");
+    expect(click("/now?p=a#day-task-FT-2")).toBe(true);
+    expect(route.value.path).toBe("/now");
+  });
+});
+
+describe("the address Now had as Today", () => {
+  it.each([
+    ["/day", "/now"],
+    ["/day?p=a&builtin=1#day-task-FT-2", "/now?p=a&builtin=1#day-task-FT-2"],
+    ["/day?p=a&d=2026-12-28", "/finished?p=a&d=2026-12-28"],
+  ])("%s leads to %s, and Back does not come to it again", (old, now) => {
+    navigate("/inbox?p=a");
+    const entries = history.length;
+    navigate(old);
+    expect(location.pathname + location.search + location.hash).toBe(now);
+    expect(route.value.path).toBe(new URL(now, location.origin).pathname);
+    expect(history.length).toBe(entries + 1);
   });
 });

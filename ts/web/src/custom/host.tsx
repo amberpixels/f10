@@ -1,18 +1,23 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import type { Day } from "../../../gen/f10/v1/day_pb";
 import type { DashboardTheme } from "../../../gen/f10/v1/projects_pb";
 import { message } from "../api";
 import { Notice } from "../kit/Notice";
 import { href, navigate } from "../router";
 import { scheme } from "../scheme";
-import { DAY_ACTIONS, dayCall, type DayCall } from "./dayActions";
-import { DAY_DATA_SUPPORTED, DAY_DATA_VERSION, dayData } from "./dayData";
+import { dateIn } from "../day";
+import type { Listing } from "../now/read";
+import { actionsOf, templateCall, type TemplateCall } from "./actions";
+import { dayData, dayOf } from "./dayData";
 import type { ReadFile } from "./look";
+import { nowData } from "./nowData";
 import "./template.css";
 import { drawn, TOKENS } from "./theme";
 import { cssRefs, dirOf, FRAME_PATH, HANDSHAKE, isRelative, normalize, type FrameFile, type FrameTheme, type FromFrame, type ToFrame } from "./protocol";
+
+/** The versions of the data this client can produce, the newest last. */
+export const DATA_VERSIONS = [1, 2];
 
 /** What one template may bring in all, so a large one cannot exhaust a phone's tab. */
 export const MAX_TEMPLATE_BYTES = 24 << 20;
@@ -41,12 +46,12 @@ export async function loadTemplate(name: string, read: ReadFile, parallel = 4): 
   const version = Number(declared);
   if (!declared) {
     throw new Mismatch(
-      `The template does not say which version of the data it reads. Add <meta name="f10-data" content="${DAY_DATA_VERSION}"> to its head.`,
+      `The template does not say which version of the data it reads. Add <meta name="f10-data" content="${DATA_VERSIONS.at(-1)}"> to its head.`,
     );
   }
-  if (!DAY_DATA_SUPPORTED.includes(version)) {
+  if (!DATA_VERSIONS.includes(version)) {
     throw new Mismatch(
-      `The template reads version ${declared} of the data, and this f10 web gives version ${DAY_DATA_SUPPORTED.join(" or ")}.`,
+      `The template reads version ${declared} of the data, and this f10 web gives version ${DATA_VERSIONS.join(" or ")}.`,
     );
   }
 
@@ -135,32 +140,35 @@ export function coloursNow(theme: DashboardTheme | undefined): Record<string, st
 type Phase = { is: "loading" } | { is: "running" } | { is: "mismatch"; why: string } | { is: "failed"; why: string };
 
 /**
- * DayTemplate draws a project's own page for the Day in a frame that holds
+ * NowTemplate draws a project's own page for Now, or for a saved Day, in a frame that holds
  * no token and reaches no network. It makes each change the template asks
- * for on its behalf. perform is unset for a caller who may not change the
- * Day. builtin is the built-in page, drawn under a notice when the template
- * was written for another version of the data.
+ * for on its behalf. perform is unset for a caller who may not change Now,
+ * and for a saved Day. builtin is the built-in page, drawn under a notice when the template
+ * was written for another version of the data. It also stands in, with none,
+ * where a saved Day meets a template of version 2, which has no date.
  */
-export function DayTemplate(props: {
+export function NowTemplate(props: {
   project: string;
   template: string;
-  day: Day;
+  listing: Listing;
+  /** now is the page's clock. Version 1 names the date, which moves on at midnight. */
+  now: number;
   theme: DashboardTheme | undefined;
   read: ReadFile;
-  perform?: (call: DayCall) => Promise<void>;
+  perform?: (call: TemplateCall) => Promise<void>;
   builtin: ComponentChildren;
   builtinHref: string;
   link?: Link;
 }) {
-  const { project, template, day, theme, read, perform } = props;
+  const { project, template, listing, now, theme, read, perform } = props;
   const [bundle, setBundle] = useState<Bundle | null>(null);
   const [phase, setPhase] = useState<Phase>({ is: "loading" });
   const [height, setHeight] = useState(0);
   const frame = useRef<HTMLIFrameElement>(null);
   const post = useRef<((m: ToFrame) => void) | null>(null);
   const themed = useRef("");
-  const live = useRef({ day, perform });
-  live.current = { day, perform };
+  const live = useRef({ listing, now, perform });
+  live.current = { listing, now, perform };
 
   /** look is the theme to send, null when the frame has it already. */
   const look = (): FrameTheme | null => {
@@ -170,7 +178,12 @@ export function DayTemplate(props: {
     themed.current = key;
     return now;
   };
-  const data = () => dayData(project, live.current.day, live.current.perform ? [...DAY_ACTIONS] : []);
+  const data = (version: number) => {
+    const { listing: l, now: at, perform: may } = live.current;
+    const actions = may ? actionsOf(version) : [];
+    return version === 1 ? dayData(project, dayOf(l, at), actions) : nowData(project, l, actions);
+  };
+  const dateless = !!listing.saved && bundle?.version !== 1;
 
   useEffect(() => {
     let gone = false;
@@ -188,7 +201,7 @@ export function DayTemplate(props: {
   }, [project, template]);
 
   useEffect(() => {
-    if (!bundle || !frame.current) return;
+    if (!bundle || dateless || !frame.current) return;
     let over = false;
     let close = () => {};
     const fail = (why: string) => {
@@ -218,17 +231,17 @@ export function DayTemplate(props: {
         case "open": {
           // only a task the template was given: it names no address of its own
           const want = String(m.task ?? "").toUpperCase();
-          const task = live.current.day.tasks.map((t) => t.task?.id ?? "").find((t) => t !== "" && t.toUpperCase() === want);
+          const task = live.current.listing.tasks.map((t) => t.task?.id ?? "").find((t) => t !== "" && t.toUpperCase() === want);
           if (task) navigate(href("/task", { p: project, t: task }));
           return;
         }
         case "act": {
           const id = Number(m.id);
           const answer = (error?: string) => link.post({ kind: "result", id, ok: !error, error });
-          const call = dayCall(String(m.name), m.args);
+          const call = templateCall(bundle.version, String(m.name), m.args);
           if (typeof call === "string") return answer(call);
           const run = live.current.perform;
-          if (!run) return answer("This Day cannot be changed from here.");
+          if (!run) return answer("Nothing can be changed from here.");
           run(call).then(
             () => answer(),
             (e) => answer(message(e)),
@@ -248,7 +261,7 @@ export function DayTemplate(props: {
       base: bundle.base,
       files: bundle.files,
       theme: look()!,
-      data: data(),
+      data: data(bundle.version),
     });
     return () => {
       over = true;
@@ -259,9 +272,10 @@ export function DayTemplate(props: {
   }, [bundle]);
 
   // a change made here, on another device or on the host reaches the template as new data
+  const date = bundle?.version === 1 && !listing.saved ? dateIn("", now) : "";
   useEffect(() => {
-    if (phase.is === "running") post.current?.({ kind: "data", data: data() });
-  }, [day, !!perform, phase.is]);
+    if (bundle && phase.is === "running") post.current?.({ kind: "data", data: data(bundle.version) });
+  }, [listing, date, !!perform, phase.is]);
 
   // after the page's own colours changed, so the frame never gets the old set
   const redrawn = drawn.value;
@@ -281,10 +295,11 @@ export function DayTemplate(props: {
       </>
     );
   }
+  if (bundle && dateless) return <>{props.builtin}</>;
   if (phase.is === "failed") {
     return (
       <Notice tone="bad" action={<a href={props.builtinHref}>Show the built-in page</a>}>
-        The project's page for the Day did not work: {phase.why}
+        The project's page did not work: {phase.why}
       </Notice>
     );
   }
@@ -298,7 +313,7 @@ export function DayTemplate(props: {
           // the daemon's policy isolates the frame's own document, and this holds any document the frame goes to next
           sandbox="allow-scripts"
           src={FRAME_PATH}
-          title="The project's page for the Day"
+          title="The project's page"
           style={height ? { height: `${height}px` } : undefined}
         />
       )}

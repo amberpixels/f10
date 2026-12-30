@@ -91,7 +91,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `panes` | where f10 shows what an agent starts beside it. `commands` is `pane` or `background`: `background` makes every `f10 pane` verb exit 3, as on a host with no panes, so a demo starts its server in the background and a long verify runs in place. `demo_script` is `pane`, `popup` or `chat`: `popup` opens a hands-on demo's script over the agent (falling back to the side pane, then to chat), and `chat` makes `f10 demo script` exit 3, so the script is printed in chat | `pane` for both |
 | `edition` | the name of the [edition](editions.md#a-repos-edition) this repo is worked with, such as `acme`. A skill or `f10 start` under any other edition stops and asks first, and the user's go-ahead (`--any-edition`) runs it anyway. `f10 init` under a custom edition writes it | none: no edition claims the repo |
 | `review` | a remote review's four facts: `reviewer`, `arrives`, `trigger`, `done`, and an optional `settled` | from a Claude Code review workflow, else none |
-| `web` | how f10 web looks and what its pages show: `theme` (`colors`, `dark`, `fonts`, `logo`) and `pages` (`blocks` and, for the Day, `template`), with its files in a `web/` directory beside `project.md` ([a project's own look](web.md#a-projects-own-look)). An unknown key, token, page or block is an error; a wrong colour or a missing file falls back to the built-in look | the built-in look and pages |
+| `web` | how f10 web looks and what its pages show: `theme` (`colors`, `dark`, `fonts`, `logo`) and `pages` (`blocks` and, for Now, `template`), with its files in a `web/` directory beside `project.md` ([a project's own look](web.md#a-projects-own-look)). An unknown key, token, page or block is an error; a wrong colour or a missing file falls back to the built-in look | the built-in look and pages |
 | `standup` | `upkeep`: path globs that, alone in a commit, make it upkeep for `f10 standup` (schema dumps, a project's own codegen output); they add to the built-in lockfiles, generated files and snapshots, and `f10 audit map` leaves the same paths out when it picks a task's primary area | none |
 | `verify` | a list of verify commands, each a `run` and optional `paths`, so a diff runs only the commands whose paths it touches ([Verify by path](#verify-by-path)) | none: the Verify heading, run whole |
 | `agents` | a map from `default`, a step some flow names, or `step.kind` (`plan.bug`) to the agent profile it runs on, `kind:model:effort` or a part of it ([Agents](#agents)) | none: every step on the kind's own default |
@@ -811,7 +811,7 @@ Plans always land in the worktree that ran.
 
 ## Candidates
 
-The **candidates** are the tasks that could be done today, which f10 web's Candidates page lists and Today is picked from.
+The **candidates** are the tasks that could join Now, which f10 web's Candidates page lists.
 They come from four places.
 The first two are your open requests and the work you started.
 The other two are the backlog, and the deeper backlog's tasks that are tied to open work.
@@ -825,7 +825,7 @@ candidates:
 ```
 
 - **`backlog`** holds the tasks that are ready to pick. A task in one of these statuses is a candidate when it is yours or nobody's. A teammate's task is left out, and is found by the page's search.
-- **`deeper`** holds the tasks further back. One is a candidate only when it is tied to open work, which is your requests, your started tasks and what is in Today. It is tied when its `After:` line names such a task, when it is a subtask of one, or when its text names one, which reads as a follow-up.
+- **`deeper`** holds the tasks further back. One is a candidate only when it is tied to open work, which is your requests, your started tasks and what is in Now. It is tied when its `After:` line names such a task, when it is a subtask of one, or when its text names one, which reads as a follow-up.
 - **`limit`** is how many candidates the page lists before it counts the rest. A search reaches the ones past it.
 
 A list the project does not name gets the default of its tracker, whether or not the other one is named.

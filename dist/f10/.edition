@@ -8,7 +8,6 @@ skills:
     - catchup
     - ci
     - cleanup
-    - dashboard
     - debug
     - demo
     - explain
@@ -16,6 +15,7 @@ skills:
     - handoff
     - inbox
     - judge
+    - now
     - plan
     - read
     - resolve
@@ -25,4 +25,4 @@ skills:
     - standup
     - start
     - status
-commands: cbe5778b5778105b
+commands: b90de64c3a13b53f

@@ -32,3 +32,18 @@ func TestWebRefusesARetiredSetting(t *testing.T) {
 		t.Errorf("err = %v, want the setting's new name", err)
 	}
 }
+
+// The page's flag has no alias either.
+func TestWebHasNoFlagForToday(t *testing.T) {
+	for _, flag := range []string{"--today", "--day"} {
+		if _, err := runApp(
+			t,
+			"web",
+			"--link",
+			flag,
+		).outErr(); err == nil ||
+			!strings.Contains(err.Error(), "not defined") {
+			t.Errorf("%s: err = %v, want an unknown flag", flag, err)
+		}
+	}
+}

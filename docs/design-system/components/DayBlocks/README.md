@@ -1,6 +1,6 @@
 # DayBlocks
 
-The Day as steps. Stacked tasks can go together.
+The open tasks as steps. Stacked tasks can go together.
 
 - A new step starts at a task that waits for one in the step before, at one that ships alone, and after such a one.
 - The order and the numbers are MergeRail's. In a step, read down, then right.

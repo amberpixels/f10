@@ -3,7 +3,7 @@ import { useRef, useState } from "preact/hooks";
 import { CardActionKind } from "../../../gen/f10/v1/artifacts_pb";
 import { refusal } from "../api";
 import { api, refreshRuns } from "../store";
-import { type Finishing, offers } from "../today/DayFinish";
+import { type Finishing, offers } from "../now/DayFinish";
 
 /**
  * useFinish holds one finish for a page. open asks the daemon what the

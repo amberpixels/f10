@@ -68,7 +68,7 @@ onBack(() => {
 // a panel belongs to the page it was opened over
 moves.subscribe(closePanel);
 
-/** usePanelAddress opens the panel an old address names over Today, once the project is known. */
+/** usePanelAddress opens the panel an old address names over Now, once the project is known. */
 export function usePanelAddress() {
   const { path } = route.value;
   const proj = project.value;

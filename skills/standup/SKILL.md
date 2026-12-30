@@ -38,4 +38,4 @@ argument-hint: "[--since <date> | --week] [--group <name>] [--chat]"
 <!-- edition: include conventions/core.md -->
 <!-- edition: include modes/driven.md -->
 <!-- edition: include steps/standup.md -->
-<!-- edition: include steps/dashboard.md -->
+<!-- edition: include steps/now.md -->

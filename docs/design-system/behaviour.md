@@ -5,20 +5,31 @@ Screens: https://claude.ai/artifact/BQv4RY4iLApn4jeaXrjF8c
 ## Project
 
 - Every page shows one project. A browser tab keeps its own, so two tabs can hold two.
-- Switching keeps the page. From a task, a file or a past day it goes to Today, and from Servers too when the new project has none.
+- Switching keeps the page. From a task, a file or what was finished it goes to Now, and from Servers too when the new project has none.
 - The old project's rows go at once. An unsent answer asks before it is lost.
 - Of other projects, only the number of waiting agents shows.
 
-## Today
+## Now
 
+- Its title is Now, with no date: a task stays until it is finished, put off or sent back.
+- The merged tasks are one line that says since when: "3 merged since 14:05", or "since 28 Dec" for another date. It says "finished" when one had no request.
+- Put off asks for a reason and no date. The task then leads the candidates.
+- A task nothing happened to for a week says since when. A list that is no longer a few says so once.
 - NextTask is the first task on your move. Its tab says "Next: your move" when it is also next in the order, else "Your move".
 - View offers Line or Blocks, and By whose move or Merge order. Line and By whose move come first. The choice is remembered.
 - Size is how big a task is, not how long it takes: no hours, no sums. Bundles are very large.
 - "Can go together" means that no task in the step waits for another.
 - Candidates are one line that links to their page.
 
+## What was finished
+
+- A page by date, two weeks at a time, the newest first. It is under Now's tab.
+- A date opens what landed on it, then the Day saved for it, which takes no change.
+- Only here is a day named.
+
 ## Candidates
 
+- Put off comes first, each with its reason and how long ago. Then already started, then not started.
 - The rest of the board is in a Fold at the foot of the page, as a TaskList.
 
 ## Shortcuts
@@ -33,7 +44,7 @@ In an explain read by beats, Enter or the right arrow is next and the left arrow
 - **A source failed:** Notice on top, the rows as last read.
 - **An action was refused:** Notice under its button.
 - **Read-only:** no buttons and no edit, and nothing in their place.
-- **A past day:** no edit, and a link back to today.
+- **A past date:** no edit, and a link back to Now.
 - **No known move:** a last group, "No move known".
 
 ## Phone

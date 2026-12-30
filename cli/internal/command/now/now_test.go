@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -78,14 +79,18 @@ finished since 2026-12-28 12:00 (1): FT-1
     after: FT-3
  2. FT-3  [deploys alone · waiting]
 candidates
-    Fourth (FT-4): put off 2 days ago, users are on
+    Fourth (FT-4): put off 27 Dec, users are on
     Fifth (FT-5)  [■■■□□□] Built · agent: at review
     Sixth (FT-6): sent back by you, not mine
     and 4 more
 merge now: green and reviewed
-nothing happened for a week or more: FT-3 9 days ago
+nothing happened for a week or more: FT-3, since 20 Dec
 2 tasks are open, and Now is meant for a few: put off what is not next
 `
+	if word := regexp.MustCompile(`(?i)\b(today|tomorrow|days?)\b`).FindString(buf.String()); word != "" {
+		t.Errorf("Now has no date, and its print says %q", word)
+	}
+
 	if got := buf.String(); got != want {
 		t.Errorf("rendered:\n%s\nwant:\n%s", got, want)
 	}
@@ -381,5 +386,26 @@ note  no open task is in the status Selected
 	); len(got) != 3 || got[1].Why != "follow-up of Three quick repairs" ||
 		got[1].Rule != "related" {
 		t.Errorf("as a proposal reads them = %+v", got)
+	}
+}
+
+// How long ago something was is said as the page says it, with no word for a
+// day.
+func TestAgo(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2027, 1, 2, 1, 0, 0, 0, time.UTC)
+
+	for since, want := range map[time.Duration]string{
+		20 * time.Second:   "just now",
+		6 * time.Minute:    "6 min ago",
+		3 * time.Hour:      "3 h ago",
+		23 * time.Hour:     "23 h ago",
+		24 * time.Hour:     "1 Jan",
+		3 * 24 * time.Hour: "30 Dec 2026",
+	} {
+		if got := ago(now, now.Add(-since)); got != want {
+			t.Errorf("%s ago = %q, want %q", since, got, want)
+		}
 	}
 }
