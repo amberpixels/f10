@@ -11,6 +11,8 @@ import {
   CardFindingSchema,
   CardVerdictSchema,
   FindingsRoundSchema,
+  FixPlace,
+  GetFindingFixResponseSchema,
   TaskCardSchema,
 } from "../../../gen/f10/v1/artifacts_pb";
 import { BoardSchema, BundleMemberSchema, FeedRowSchema, NextSchema, PrRefSchema, ProgressSchema, RowSchema, SignOffSchema } from "../../../gen/f10/v1/board_pb";
@@ -363,6 +365,38 @@ export const rounds = [
     ],
   }),
 ];
+
+/** A round whose findings hold everything a file can say. */
+export const wholeRound = create(FindingsRoundSchema, {
+  round: 1,
+  reviewer: "local",
+  verdict: "findings",
+  findings: [
+    {
+      id: "1.1", title: "A page past the end shows an empty table", severity: "major", where: "fares/list.go:44-50, fares/list_test.go:12", verdict: "fix",
+      summary: "the page number is never checked", body: "The handler takes `page` as sent, so a client that kept an old link asks for rows that are gone.",
+      failure: "page 9 of 2 answers 200 with no rows", confidence: "confirmed", proposedFix: "answer with the last page, and test it",
+      changed: "a page past the end is answered with the last one", commit: "4ff1d34aa0",
+    },
+    { id: "1.2", title: "The newest fare should come first", severity: "minor", where: "fares/list.go:61", verdict: "skip", question: "Newest first, or by route?", answer: "by route, as it is", reason: "the dispatchers read the list by route" },
+    { id: "1.3", title: "The export has no limit", severity: "minor", where: "fares/export.go:20", verdict: "ask", question: "Cut the export at 10,000 rows?", confidence: "plausible" },
+    { id: "1.4", title: "A test name says nothing", severity: "nit", where: "fares/list_test.go:3" },
+  ],
+  rules: [
+    { text: "the list answers within a second", state: "held", note: "a run over 20,000 fares" },
+    { text: "no page is ever empty", state: "broken", note: "1.1" },
+    { text: "the export opens in a spreadsheet", state: "not settled", note: "not run" },
+  ],
+  sections: [{ title: "Categories", text: "- correctness and logic: 3\n- tests and docs: 1" }],
+});
+/** Where the commit of its fix is now. */
+export const fix = create(GetFindingFixResponseSchema, {
+  place: FixPlace.REWRITTEN, commit: "b81c02ed11", recorded: "4ff1d34aa0", pushed: true, url: "https://github.com/acme/harbor/commit/b81c02ed11",
+  diff: {
+    commit: "4ff1d34aa0", others: ["fares/doc.md"],
+    text: "diff --git a/fares/list.go b/fares/list.go\n--- a/fares/list.go\n+++ b/fares/list.go\n@@ -44,3 +44,4 @@ func list(w http.ResponseWriter, r *http.Request) {\n \tpage := pageOf(r)\n-\trows := all[page*size : (page+1)*size]\n+\tpage = min(page, last(all))\n+\trows := all[page*size : min((page+1)*size, len(all))] // the last page may be short, and is never empty\n \trender(w, rows)",
+  },
+});
 
 export const card = create(TaskCardSchema, {
   task: ref("HB-221", T.delays),

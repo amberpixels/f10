@@ -24,6 +24,10 @@ service ArtifactService {
   // findings with how each was settled, handoff and what it depends on. A
   // finished task's archived files are found too.
   rpc GetTaskCard(GetTaskCardRequest) returns (GetTaskCardResponse);
+  // GetFindingFix finds the commit that fixed one review finding and reads
+  // its diff, cut to the files the finding names. After a squash or a rebase
+  // it gives the commit that holds the change now, or says there is none.
+  rpc GetFindingFix(GetFindingFixRequest) returns (GetFindingFixResponse);
 }
 
 // ArtifactKind is what an artifact is to its task.
@@ -205,6 +209,27 @@ message FindingsRound {
   // verdict is clean or findings, empty for a file that does not parse.
   string verdict = 4;
   repeated CardFinding findings = 5;
+  // rules are the task's rules and whether the change keeps each.
+  repeated CardRule rules = 6;
+  // sections are the file's other sections, as written.
+  repeated RoundSection sections = 7;
+}
+
+// A CardRule is one rule the task sets, as the reviewer judged it.
+message CardRule {
+  string text = 1;
+  // state is broken, held or not settled; empty for a line in no known
+  // shape, which text then holds whole.
+  string state = 2;
+  // note is the finding that breaks it, what was tried, or why it is not
+  // settled.
+  string note = 3;
+}
+
+// A RoundSection is a section of a findings file: its title and its markdown.
+message RoundSection {
+  string title = 1;
+  string text = 2;
 }
 
 // A CardFinding is one finding and how it was settled.
@@ -218,4 +243,84 @@ message CardFinding {
   string verdict = 5;
   string reason = 6;
   string where = 7;
+  // summary is the reviewer's line on what is wrong.
+  string summary = 8;
+  // failure is a concrete case and what goes wrong in it.
+  string failure = 9;
+  // confidence is confirmed or plausible, empty when the file does not say.
+  string confidence = 10;
+  // body is the reviewer's text without the fix it proposes, in markdown.
+  string body = 11;
+  string proposed_fix = 12;
+  // changed is what the fix changed, in a line or two.
+  string changed = 13;
+  // question is what an ask asked, kept once it is answered.
+  string question = 14;
+  string answer = 15;
+  // commit is the commit recorded as holding the fix. GetFindingFix says
+  // where it is now.
+  string commit = 16;
+  // source is local or remote in a file two reviews wrote, else empty.
+  string source = 17;
+  // prior marks a finding of the round before, which this round looked at
+  // again, and status is what it found: fixed, still open, fix introduced a
+  // problem, explanation accepted or explanation disputed.
+  bool prior = 18;
+  string status = 19;
+}
+
+message GetFindingFixRequest {
+  // project is a project id or the path of its checkout.
+  string project = 1;
+  string task = 2;
+  // round is the findings file's name, as the card's round gives it.
+  string round = 3;
+  // finding is the finding's id in that file, such as 1.2.
+  string finding = 4;
+}
+
+message GetFindingFixResponse {
+  FixPlace place = 1;
+  // commit is the commit that holds the fix now, empty for NOT_FOUND.
+  string commit = 2;
+  // url opens commit on the host, empty while it is not pushed.
+  string url = 3;
+  // pushed says a branch of origin holds commit.
+  bool pushed = 4;
+  // recorded is the commit the findings file names, empty when it names none.
+  string recorded = 5;
+  FixDiff diff = 6;
+}
+
+// FixPlace is how the commit found relates to the one recorded.
+enum FixPlace {
+  FIX_PLACE_UNSPECIFIED = 0;
+  // RECORDED is the commit the findings file names.
+  FIX_PLACE_RECORDED = 1;
+  // REWRITTEN is the commit a rebase made of it.
+  FIX_PLACE_REWRITTEN = 2;
+  // LANDED is the commit the whole task landed in.
+  FIX_PLACE_LANDED = 3;
+  // NOT_FOUND is a fix no commit in this clone's branches is known to hold.
+  FIX_PLACE_NOT_FOUND = 4;
+}
+
+// A FixDiff is a commit's change, cut to the files of the finding. It is
+// unset when this clone has no commit to read it from.
+message FixDiff {
+  // commit is the one the diff was read from. It is the recorded one while
+  // this clone has it, even when another commit replaced it.
+  string commit = 1;
+  // text is a unified diff.
+  string text = 2;
+  // whole says the commit changed none of the finding's files, so text is
+  // everything it changed.
+  bool whole = 3;
+  // truncated says text stops at the largest size a call carries.
+  bool truncated = 4;
+  // since_review says the diff starts at the uncommitted work the review
+  // read, not at the commit's parent.
+  bool since_review = 5;
+  // others are the files the commit changed that text leaves out.
+  repeated string others = 6;
 }

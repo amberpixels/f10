@@ -84,6 +84,7 @@ func TestParse(t *testing.T) {
 			Verdict: "skip +reply",
 			Reason:  "accepted as written",
 			Where:   "steps/resolve.md:62",
+			Body:    "The reason cites the pipeline rule that a round with a fix holds its asks.",
 		},
 		{
 			ID:       "2.1",
@@ -92,6 +93,9 @@ func TestParse(t *testing.T) {
 			Verdict:  "fix",
 			Reason:   "the Rounds section now declines",
 			Where:    "steps/review.md:128",
+			Summary:  "the round number comes from the file count",
+			Body:     "Round two exists so fixes get read.",
+			Fix:      "decline.",
 		},
 		{ID: "2.2", Title: "No test for the decline", Category: "tests and docs", Where: "steps/review.md:130"},
 	}

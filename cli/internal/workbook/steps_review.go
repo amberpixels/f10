@@ -129,7 +129,7 @@ func resolveStep(f Facts, a Args) []Action {
 			},
 		},
 		{
-			Text: "Settle each block's lore entry.",
+			Text: "Write each block's `verdict:` with its `changed:`, `reason:`, `question:` or `answer:` lines, then settle its lore entry.",
 			Run: []Line{line(cli("lore", "add").A("finding").F("change", "<change>").F("supersedes", "<id>").
 				F("status", "<fixed|wontfix|duplicate>").
 				F("resolution", "<sha, or \"working tree\">").F("m", "<what the fix changed>"))},

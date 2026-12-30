@@ -430,7 +430,15 @@ function TaskPage({ root, task }: { root: string; task: string }) {
           {card?.bundle && <Bundle members={card.bundle.members} project={root} actions={actions} open />}
           {rounds.length > 0 && (
             <Part title="Last review">
-              <Findings rounds={rounds} href={(r) => (r.file ? file(r.file) : "")} />
+              <Findings
+                rounds={rounds}
+                href={(r) => (r.file ? file(r.file) : "")}
+                readFix={
+                  can(c, P.findingFix)
+                    ? (r, f) => api.artifacts.getFindingFix({ project: root, task, round: r.file?.name ?? "", finding: f.id })
+                    : undefined
+                }
+              />
             </Part>
           )}
           {!!card?.verdicts.length && (

@@ -13,7 +13,7 @@ Resolve never edits the plan, and writes no new file except the findings file th
 Context: `project.md → Review` names who answers an `ask`.
 Its commands are in the procedure (`f10 workbook step:resolve`), which the skill prints or names.
 
-Every findings file is settled the same way, whoever wrote it, because each block says the same three things: what is wrong, where, and its fix.
+Every findings file is settled the same way, whoever wrote it.
 A block's **source** is the reviewer that wrote it.
 It is the block's `source:` line, or, when the block has none, the header's single `reviewer:` line (`local`, or a remote identity).
 A file that both the local and the CI review wrote (`review:local+ci`) is settled in one pass.
@@ -34,7 +34,7 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
    Nothing changes.
 3. **Stale.**
    If the pick names a sha other than HEAD, print one warning line naming that sha and the number of commits since it (`git rev-list --count <sha>..HEAD`).
-   Then go on, because point 3 of **Settle the findings** already treats the review's line numbers as advisory.
+   Then go on, because its line numbers are only advisory.
 4. **Held.**
    A findings file holds the picked review when three things match.
    Its `reviewer:` names a remote identity, alone or beside `local`.
@@ -75,14 +75,14 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
    Neither agree blindly nor push back by reflex.
    A block marked `confidence: plausible` names a link its reviewer could not trace.
    So check that link in the code before a `fix`, and `skip` it when the link does not hold.
-   - **`fix`**: fix the problem the finding names, in the house style.
+   - **`fix`**: fix the problem the finding names, in the house style, and say in `changed:`, in a line or two, what you changed.
      The finding's proposed fix is only a suggestion.
    - **`skip`**: give an argued `reason:` in a line or two, because the next round's reviewer reads it.
      A finding whose fix would undo what the task asked for is a `skip`, and the reason cites the ask.
      A `blocker` or `major` that this change causes is never skipped as out of scope, too costly or likely to pass by itself.
      It is a `fix`, or an `ask` when the fix is larger than the change.
      A block with no `severity:` line is weighed first, as the review step's `severity:` line defines the four.
-   - **`ask`**: the call is the user's.
+   - **`ask`**: the call is the user's, and `question:` holds what you ask.
      That covers a real fork, a finding that disputes the task, and a fix whose scope is not yours.
      Every `ask` is collected for point 7.
 
@@ -120,10 +120,10 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
    In a pipeline, a resolve that opens round two (the review step's second round) holds its asks for round two, and round two asks the questions of both rounds.
    If the tool's per-call limit splits the questions across several calls, they still count as one checkpoint.
    Apply each answer as a `fix` or a `skip`, and re-verify after the fixes.
-   Rewrite each answered `verdict:`, with the user's words on its `reason:` line.
+   Rewrite each answered `verdict:`, with the user's words on an `answer:` line under its `question:`.
    A fix chosen here is verified, but not reviewed again.
 8. **Write the verdicts.**
-   Under each block, write one `verdict:` line, plus a `reason:` line where the verdict has one.
+   Under each block, write one `verdict:` line, then the lines point 4 gives it.
    Then settle the lore entry of each block that has a `lore:` line, in the change the review wrote it to (`f10 lore change`):
    - A `fix` is `--status fixed`, its resolution the fix's sha or "working tree", and its message what the fix changed.
    - A `skip` is `--status wontfix`, with the reason as both resolution and message.
@@ -133,7 +133,6 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
 
    The new entry carries over the severity, source and anchors of the entry it supersedes.
    The block's `lore:` line then takes the id that the settle printed, which is the head of the chain.
-   This matters because a round two that reopens the finding must supersede that latest entry.
    The `lore:` line is the only reviewer line resolve rewrites.
    A block with no `lore:` line comes from a round written before lore existed, so it writes nothing.
    A failing `lore add` is one line in the report, never a failed step.
@@ -141,7 +140,6 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
 9. **Land the fixes on an open PR or MR.**
    When a `fix` changed code and the branch has an open PR or MR (`f10 pr view`), commit the fixes.
    Then push them to that branch (`git push origin <branch>`), never forcing.
-   Pushing is outward-facing, and the run's authorization covers it.
    The commit's `--round` is this file's round.
    `--fixed` and `--skipped` count the verdicts in the file at the time of the commit, and an open `ask` counts in neither.
    In round two the counts cover both files, as point 10's comment does.

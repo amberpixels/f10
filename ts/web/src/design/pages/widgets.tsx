@@ -124,7 +124,7 @@ export function ServerListUse() {
 }
 
 export function FindingsUse() {
-  return <Findings rounds={s.rounds} href={(round) => `/artifact?n=${round.file?.name}`} />;
+  return <Findings rounds={s.rounds} href={(round) => `/artifact?n=${round.file?.name}`} readFix={async () => s.fix} />;
 }
 
 export function FinishPanelUse() {
@@ -306,7 +306,11 @@ export const widgets: Page[] = [
     file: "task/Findings.tsx",
     use: { FindingsUse },
     sheets: ["task/rows.css", "kit/tone.css"],
-    samples: [{ name: "A round that found nothing", draw: () => <Findings rounds={[{ ...s.rounds[0], findings: [] }]} href={() => "/artifact"} /> }],
+    keys: [["Enter, Space", "Open a finding, or close it"]],
+    samples: [
+      { name: "Findings with all their parts, each to open", draw: () => <Findings rounds={[s.wholeRound]} href={() => "/artifact"} readFix={async () => s.fix} /> },
+      { name: "A round that found nothing", draw: () => <Findings rounds={[{ ...s.rounds[0], findings: [] }]} href={() => "/artifact"} /> },
+    ],
   },
   {
     slug: "finish-panel",

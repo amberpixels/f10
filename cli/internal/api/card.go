@@ -361,11 +361,18 @@ func cardRequests(card *f10v1.TaskCard, root storage.Root, task string, saved lo
 // id for the two hosts f10 knows. Any other host gets "", so no dead link
 // shows.
 func requestURL(project string, n int) string {
+	return hostURL(project, "/pull/", "/-/merge_requests/", strconv.Itoa(n))
+}
+
+// commitURL is where a commit of project opens, under requestURL's rule.
+func commitURL(project, sha string) string { return hostURL(project, "/commit/", "/-/commit/", sha) }
+
+func hostURL(project, github, gitlab, name string) string {
 	switch {
 	case strings.HasPrefix(project, "github.com/"):
-		return "https://" + project + "/pull/" + strconv.Itoa(n)
+		return "https://" + project + github + name
 	case strings.HasPrefix(project, "gitlab.com/"):
-		return "https://" + project + "/-/merge_requests/" + strconv.Itoa(n)
+		return "https://" + project + gitlab + name
 	}
 
 	return ""
@@ -451,7 +458,24 @@ func findingsRound(f artifactFile) *f10v1.FindingsRound {
 		out.Findings = append(out.Findings, &f10v1.CardFinding{
 			Id: fd.ID, Title: fd.Title, Severity: fd.Severity, Category: fd.Category,
 			Verdict: fd.Verdict, Reason: fd.Reason, Where: fd.Where,
+			Summary: fd.Summary, Failure: fd.Failure, Confidence: fd.Confidence, Body: fd.Body, ProposedFix: fd.Fix,
+			Changed: fd.Changed, Question: fd.Question, Answer: fd.Answer, Commit: fd.Commit,
+			Source: fd.Source, Prior: fd.Prior, Status: fd.Status,
 		})
+	}
+
+	for _, r := range parsed.Rules {
+		out.Rules = append(out.Rules, &f10v1.CardRule{Text: r.Text, State: r.State, Note: r.Note})
+	}
+
+	for _, line := range parsed.BadRules {
+		out.Rules = append(out.Rules, &f10v1.CardRule{Text: strings.TrimPrefix(line, "- ")})
+	}
+
+	for _, sec := range parsed.Sections {
+		if sec.Text != "" {
+			out.Sections = append(out.Sections, &f10v1.RoundSection{Title: sec.Title, Text: sec.Text})
+		}
 	}
 
 	return out

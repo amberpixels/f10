@@ -75,6 +75,8 @@ The findings go to a **findings file**.
 A project adds categories under `project.md → Review`, each with a source-of-truth file, and lists what never to flag.
 
 `resolve` gives each finding a verdict: `fix`, `skip` or `ask`.
+It also writes what a fix changed, and an `ask`'s question with your answer.
+The commit that carries a fix writes its own sha under the finding, so f10 web can show the change.
 `+note` adds a code comment, and `+reply` answers the reviewer.
 Resolve verifies the fixes again and puts every `ask` to you in one questionnaire.
 Your stated choice beats the reviewer.

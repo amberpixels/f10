@@ -21,7 +21,8 @@ import (
 
 // CommitCommand is `f10 commit`, which appends the step's trailers to a git
 // commit or, with --merge, a git merge. So no step builds that call by hand.
-// A failed trailers lookup commits nothing.
+// A failed trailers lookup commits nothing. The findings the commit fixed get
+// its sha here, because only now does it exist.
 func CommitCommand() *cli.Command {
 	return &cli.Command{
 		Name:   "commit",
@@ -108,6 +109,10 @@ func runCommit(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	recordCommit(ctx, t.Dir, before)
+
+	if revParse(ctx, t.Dir, "HEAD") != before {
+		recordFixes(ctx, t, cmd.String("task"), cmd.String("step"), errWriter(cmd))
+	}
 
 	return nil
 }

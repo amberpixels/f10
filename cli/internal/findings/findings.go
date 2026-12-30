@@ -1,6 +1,6 @@
 // Package findings reads a review's findings file in the shape
 // steps/review.md fixes: a `key: value` header, a categories list, and a
-// block per finding with the verdict and reason resolve appends.
+// block per finding with the lines resolve appends.
 package findings
 
 import (
@@ -8,8 +8,10 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/amberpixels/f10/cli/internal/taskid"
 )
@@ -29,7 +31,14 @@ type File struct {
 	NotShown   map[string]int // the findings the reviewer cut, by severity
 	Rules      []Rule
 	BadRules   []string // the lines of ## Task rules that are in no rule's shape
+	Sections   []Section
 	Findings   []Finding
+}
+
+// Section is a section Parse has no fields of its own for, as written.
+type Section struct {
+	Title string
+	Text  string
 }
 
 // Rule is one line of `## Task rules`: a rule the task sets, and whether
@@ -54,6 +63,18 @@ type Finding struct {
 	Reason   string
 	Where    string // `path/to/file.go:123`, as written
 	From     []Part // paired round only: the part blocks the merge made this one from
+
+	Summary    string
+	Failure    string
+	Confidence string // confirmed or plausible
+	Lore       string
+	Body       string // the reviewer's text, without the proposed fix
+	Fix        string // what the reviewer proposed, from `Fix:` on
+
+	Changed  string // what a fix changed
+	Question string // what an ask asked, kept once it is answered
+	Answer   string
+	Commit   string // the commit that holds the fix, which the commit command records
 }
 
 // Part names one block of one reviewer's part file on a paired round.
@@ -72,6 +93,8 @@ var (
 	ruleLine     = regexp.MustCompile(`^-\s+"(.+)"\s+-\s+(?i)(broken|held|not settled)\b[\s:,]*(.*)$`)
 	notShownPart = regexp.MustCompile(`(\d+)\s+(blocker|major|minor|nit)\b`)
 	fromPart     = regexp.MustCompile(`\b([ab])\s+(\d+\.\d+)\b`)
+	// a proposed fix opens a line or a sentence
+	proposed = regexp.MustCompile("(?:^|\n|[.!?)\"`]\\s+)(Fix:\\s*)")
 )
 
 // Severities are a finding's four levels, worst first.
@@ -85,7 +108,20 @@ func Parse(text string) (*File, error) {
 	f := &File{Categories: map[string]int{}}
 	section := "header"
 
-	var cur *Finding
+	var (
+		cur  *Finding
+		body []string
+		more *string // the value of resolve's that a line with no key continues
+	)
+
+	// a block ends at the next heading, the next section or the end
+	end := func() {
+		if cur != nil {
+			setBody(cur, strings.Join(body, "\n"))
+		}
+
+		cur, body, more = nil, nil, nil
+	}
 
 	sc := bufio.NewScanner(strings.NewReader(text))
 	sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
@@ -94,10 +130,22 @@ func Parse(text string) (*File, error) {
 		line := strings.TrimRight(sc.Text(), " \t")
 
 		if name, ok := strings.CutPrefix(line, "## "); ok {
-			section = strings.ToLower(strings.TrimSpace(name))
-			cur = nil
+			end()
+
+			name = strings.TrimSpace(name)
+			section = strings.ToLower(name)
+
+			switch section {
+			case "task rules", "prior round", "findings":
+			default:
+				f.Sections = append(f.Sections, Section{Title: name})
+			}
 
 			continue
+		}
+
+		if n := len(f.Sections); n > 0 && strings.EqualFold(f.Sections[n-1].Title, section) {
+			f.Sections[n-1].Text += line + "\n"
 		}
 
 		switch section {
@@ -157,6 +205,8 @@ func Parse(text string) (*File, error) {
 			}
 		case "prior round", "findings":
 			if m := heading.FindStringSubmatch(line); m != nil {
+				end()
+
 				f.Findings = append(f.Findings, Finding{ID: m[1], Title: m[2], Prior: section == "prior round"})
 				cur = &f.Findings[len(f.Findings)-1]
 
@@ -174,32 +224,22 @@ func Parse(text string) (*File, error) {
 				continue
 			}
 
-			key, value, ok := strings.Cut(line, ":")
-			if !ok {
+			if readLine(cur, line, &more) {
 				continue
 			}
 
-			value = strings.TrimSpace(value)
-
-			switch key {
-			case "category":
-				cur.Category = value
-			case "severity":
-				cur.Severity = strings.ToLower(value)
-			case "source":
-				cur.Source = strings.ToLower(value)
-			case "verdict":
-				cur.Verdict = value
-			case "reason":
-				cur.Reason = value
-			case "where":
-				cur.Where = value
-			case "from":
-				for _, m := range fromPart.FindAllStringSubmatch(value, -1) {
-					cur.From = append(cur.From, Part{Letter: m[1], ID: m[2]})
-				}
+			if cur.Verdict == "" {
+				body = append(body, line)
+			} else if more != nil {
+				*more = strings.TrimSpace(*more + "\n" + line)
 			}
 		}
+	}
+
+	end()
+
+	for i := range f.Sections {
+		f.Sections[i].Text = strings.TrimSpace(f.Sections[i].Text)
 	}
 
 	if err := sc.Err(); err != nil {
@@ -229,6 +269,32 @@ func (fd Finding) Location() (string, int, bool) {
 	line, err := strconv.Atoi(digits)
 
 	return path, line, err == nil && line > 0
+}
+
+// Paths is every file Where names, each once. A line may name several, as
+// `a.go:12-20, b.go:4`.
+func (fd Finding) Paths() []string {
+	var out []string
+
+	for _, word := range strings.FieldsFunc(fd.Where, func(r rune) bool {
+		return unicode.IsSpace(r) || strings.ContainsRune(",;()`", r)
+	}) {
+		path, line, ok := strings.Cut(word, ":")
+		path = strings.TrimRight(path, ".")
+
+		// a word is a path when it has a line, a folder or an extension
+		if !ok || line == "" || !unicode.IsDigit(rune(line[0])) {
+			if !strings.ContainsAny(path, "/.") {
+				continue
+			}
+		}
+
+		if path != "" && strings.Trim(path, "0123456789-") != "" && !slices.Contains(out, path) {
+			out = append(out, path)
+		}
+	}
+
+	return out
 }
 
 // Halves is which reviewers the header names: `local`, a remote identity,
@@ -269,5 +335,94 @@ func Reopens(status string) bool {
 		return true
 	default:
 		return false
+	}
+}
+
+// readLine reads a block's line that opens with a key it knows, and points more
+// at the value the next lines go on with. The keys only resolve writes count
+// after the verdict, so a reviewer's sentence may open with one.
+func readLine(fd *Finding, line string, more **string) bool {
+	key, value, ok := strings.Cut(line, ":")
+	if !ok {
+		return false
+	}
+
+	value = strings.TrimSpace(value)
+
+	switch key {
+	case "category":
+		fd.Category = value
+	case "severity":
+		fd.Severity = strings.ToLower(value)
+	case "source":
+		fd.Source = strings.ToLower(value)
+	case "where":
+		fd.Where = value
+	case "from":
+		for _, m := range fromPart.FindAllStringSubmatch(value, -1) {
+			fd.From = append(fd.From, Part{Letter: m[1], ID: m[2]})
+		}
+	case "lore":
+		fd.Lore = value
+	case "verdict":
+		fd.Verdict = value
+		*more = &fd.Reason
+
+		return true
+	case "reason":
+		fd.Reason = value
+		*more = &fd.Reason
+
+		return true
+	default:
+		if fd.Verdict == "" {
+			return readReviewed(fd, key, value)
+		}
+
+		return readSettled(fd, key, value, more)
+	}
+
+	*more = nil
+
+	return true
+}
+
+// readReviewed reads the reviewer's one-line fields, each once: a later line
+// that opens the same way is text.
+func readReviewed(fd *Finding, key, value string) bool {
+	to := map[string]*string{"summary": &fd.Summary, "failure": &fd.Failure, "confidence": &fd.Confidence}[key]
+	if to == nil || *to != "" {
+		return false
+	}
+
+	*to = value
+
+	return true
+}
+
+func readSettled(fd *Finding, key, value string, more **string) bool {
+	if key == commitKey {
+		fd.Commit, *more = value, nil
+
+		return true
+	}
+
+	to := map[string]*string{"changed": &fd.Changed, "question": &fd.Question, "answer": &fd.Answer}[key]
+	if to == nil {
+		return false
+	}
+
+	*to, *more = value, to
+
+	return true
+}
+
+// setBody splits the proposed fix off the reviewer's text. A text with no
+// `Fix:` stays whole.
+func setBody(fd *Finding, text string) {
+	fd.Body = strings.TrimSpace(text)
+
+	if m := proposed.FindStringSubmatchIndex(fd.Body); m != nil {
+		fd.Body, fd.Fix = strings.TrimSpace(fd.Body[:m[2]]), strings.TrimSpace(fd.Body[m[3]:])
 	}
 }

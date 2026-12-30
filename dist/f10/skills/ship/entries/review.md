@@ -99,9 +99,11 @@ severity: major
 failure: /f10:review run twice before any resolve writes 2.md, and round two can only say still open
 confidence: confirmed
 Round two exists so fixes get read; written before a resolve it can only say still open for
-every id. Fix: decline when 1.md holds findings without a verdict.
+every id.
+Fix: decline when 1.md holds findings without a verdict.
 verdict: fix
-reason: the Rounds section now declines on an unsettled round one
+changed: the Rounds section now declines on an unsettled round one
+commit: 9f2c1e7
 ```
 
 The **header** holds one field per line in the example's order.
@@ -150,13 +152,14 @@ The sections follow the header:
   `failure:` is one line: a concrete input or state, and the wrong output, crash or cost it leads to.
   `confidence:` is `confirmed` when the reviewer traced that failure through the code.
   It is `plausible` when the scenario is concrete but one link in it could not be traced, and the body then names that link.
-  The body says what is wrong, why it matters, and a concrete fix.
+  The body says what is wrong and why it matters, then a concrete fix on a line that opens with `Fix:`.
 
 Two more kinds of line:
 
 - In a file both reviews wrote, every block carries `source:`, either `local` or `remote`, and a prior block keeps the `source:` of its round-one block.
   A block without `source:` belongs to the one reviewer the header names.
-- Resolve appends `verdict:`, with its `+reply` or `+note` attachments, and `reason:`.
+- Resolve appends `verdict:`, with its `+reply` or `+note` attachments, then `reason:`, `changed:`, `question:` and `answer:` where they apply.
+  `f10 commit` adds `commit:`, which later edits keep.
   A block holds **one** `verdict:`, and resolve rewrites it when an `ask` is answered.
 
 A malformed file fails the step.

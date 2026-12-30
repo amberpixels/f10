@@ -45,6 +45,7 @@ export const P = {
   answerAsk: proc(InboxService, "answerAsk"),
   artifacts: proc(ArtifactService, "listArtifacts"),
   card: proc(ArtifactService, "getTaskCard"),
+  findingFix: proc(ArtifactService, "getFindingFix"),
   findTasks: proc(TaskService, "findTasks"),
   board: proc(BoardService, "getBoard"),
   day: proc(DayService, "getDay"),

@@ -3,13 +3,16 @@ package api
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/fixcommit"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -413,5 +416,155 @@ func TestGetTaskCardRefusesAPathAsTask(t *testing.T) {
 		if connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Errorf("task %q = %v, want InvalidArgument", task, err)
 		}
+	}
+}
+
+// A round's rules, its other sections and all a finding says reach the card,
+// and a file older than those lines leaves them empty.
+func TestFindingsRoundCarriesTheWholeFinding(t *testing.T) {
+	t.Parallel()
+
+	round := func(body string) *f10v1.FindingsRound {
+		path := filepath.Join(t.TempDir(), "2.md")
+		write(t, path, body)
+
+		return findingsRound(artifactFile{Artifact: &f10v1.Artifact{Name: "2"}, path: path})
+	}
+
+	got := round(`task: FT-9
+round: 2
+reviewer: local
+verdict: findings
+
+## Prior round
+
+### 1.1 Read twice - fixed
+One parse now.
+where: cmd/run.go:12
+
+## Task rules
+
+- "one flag" - broken, 2.1
+- a line in no shape
+
+## Categories
+
+- tests and docs: 1
+
+## Findings
+
+### 2.1 The flag is read twice
+summary: two parses
+where: cmd/run.go:12
+severity: major
+failure: the second wins
+confidence: confirmed
+The body. Fix: one parse.
+verdict: fix
+question: keep both?
+answer: no
+changed: one parse
+commit: abc1234
+`)
+
+	want := &f10v1.FindingsRound{
+		File: &f10v1.Artifact{Name: "2"}, Round: 2, Reviewer: "local", Verdict: "findings",
+		Rules: []*f10v1.CardRule{
+			{Text: "one flag", State: "broken", Note: "2.1"},
+			{Text: "a line in no shape"},
+		},
+		Sections: []*f10v1.RoundSection{{Title: "Categories", Text: "- tests and docs: 1"}},
+		Findings: []*f10v1.CardFinding{
+			{
+				Id:     "1.1",
+				Title:  "Read twice",
+				Where:  "cmd/run.go:12",
+				Body:   "One parse now.",
+				Prior:  true,
+				Status: "fixed",
+			},
+			{
+				Id:          "2.1",
+				Title:       "The flag is read twice",
+				Where:       "cmd/run.go:12",
+				Severity:    "major",
+				Verdict:     "fix",
+				Summary:     "two parses",
+				Failure:     "the second wins",
+				Confidence:  "confirmed",
+				Body:        "The body.",
+				ProposedFix: "one parse.",
+				Changed:     "one parse",
+				Question:    "keep both?",
+				Answer:      "no",
+				Commit:      "abc1234",
+			},
+		},
+	}
+	if !proto.Equal(got, want) {
+		t.Errorf("round =\n%v\nwant\n%v", got, want)
+	}
+
+	old := round(findingsFile)
+	if fd := old.GetFindings()[0]; old.GetRules() != nil || old.GetSections() != nil || fd.GetCommit() != "" ||
+		fd.GetChanged() != "" || fd.GetReason() != "one parse, passed down" {
+		t.Errorf("older round = %v", old)
+	}
+}
+
+func TestFixOf(t *testing.T) {
+	t.Parallel()
+
+	root := storage.Root(t.TempDir())
+	reviews := storage.ArchiveOf(root.Reviews(""))
+	fixed := strings.Replace(findingsFile, "passed down\n", "passed down\ncommit: abc1234\n", 1)
+
+	write(t, filepath.Join(root.Reviews("FT-9"), "1.md"), findingsFile)
+	write(t, filepath.Join(reviews, "FT-9.1", "1.md"), fixed)
+	write(t, filepath.Join(reviews, "FT-9.1", "closed"), "pr: 3\nhead: fff0000\noutcome: merged\n")
+	write(t, filepath.Join(reviews, "FT-9.2", "1.md"), fixed)
+	write(t, filepath.Join(reviews, "FT-9.2", "closed"), "pr: 4\nhead: eee0000\noutcome: closed\n")
+
+	for round, want := range map[string][2]string{
+		"1": {"", ""}, "FT-9.1/1": {"abc1234", "fff0000"}, "FT-9.2/1": {"abc1234", ""},
+	} {
+		got, err := fixOf(root, "FT-9", round, "1.1")
+		if err != nil || got.Commit != want[0] || got.End != want[1] ||
+			!slices.Equal(got.Paths, []string{"cmd/run.go"}) {
+			t.Errorf("round %s = %+v, %v; want %v", round, got, err, want)
+		}
+	}
+
+	for _, bad := range [][2]string{{"1", "1.2"}, {"1", "9.9"}, {"2", "1.1"}, {"../1", "1.1"}} {
+		if _, err := fixOf(root, "FT-9", bad[0], bad[1]); connect.CodeOf(err) != connect.CodeNotFound {
+			t.Errorf("round %s finding %s = %v, want NotFound", bad[0], bad[1], err)
+		}
+	}
+}
+
+func TestFixReplyLinksOnlyWhatTheHostHas(t *testing.T) {
+	t.Parallel()
+
+	found := fixcommit.Found{Place: fixcommit.Rewritten, Commit: "abc", Of: "def", Text: "+a"}
+	if got := fixReply("github.com/o/r", "def", found); got.GetUrl() != "" ||
+		got.GetRecorded() != "def" || got.GetDiff().GetCommit() != "def" {
+		t.Errorf("unpushed = %v", got)
+	}
+
+	found.Pushed = true
+
+	for project, want := range map[string]string{
+		"github.com/o/r":  "https://github.com/o/r/commit/abc",
+		"gitlab.com/o/r":  "https://gitlab.com/o/r/-/commit/abc",
+		"git.example/o/r": "",
+	} {
+		if got := fixReply(project, "", found).GetUrl(); got != want {
+			t.Errorf("%s = %q, want %q", project, got, want)
+		}
+	}
+
+	if got := fixReply("", "", fixcommit.Found{}); got.GetPlace() != f10v1.FixPlace_FIX_PLACE_NOT_FOUND ||
+		got.GetDiff() != nil {
+		t.Errorf("nothing found = %v", got)
 	}
 }
