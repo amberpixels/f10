@@ -634,7 +634,10 @@ type TaskCard struct {
 	// not; empty for a project that declares none.
 	Services []*ServiceRun `protobuf:"bytes,23,rep,name=services,proto3" json:"services,omitempty"`
 	// outside are the servers started outside f10 in the task's worktree.
-	Outside       []*OutsideServer `protobuf:"bytes,24,rep,name=outside,proto3" json:"outside,omitempty"`
+	Outside []*OutsideServer `protobuf:"bytes,24,rep,name=outside,proto3" json:"outside,omitempty"`
+	// explains are the saved explains about the task, newest first.
+	// RecordService.GetRecord opens one.
+	Explains      []*Record `protobuf:"bytes,25,rep,name=explains,proto3" json:"explains,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -833,6 +836,13 @@ func (x *TaskCard) GetServices() []*ServiceRun {
 func (x *TaskCard) GetOutside() []*OutsideServer {
 	if x != nil {
 		return x.Outside
+	}
+	return nil
+}
+
+func (x *TaskCard) GetExplains() []*Record {
+	if x != nil {
+		return x.Explains
 	}
 	return nil
 }
@@ -1203,7 +1213,7 @@ var File_f10_v1_artifacts_proto protoreflect.FileDescriptor
 
 const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\n" +
-	"\x16f10/v1/artifacts.proto\x12\x06f10.v1\x1a\x12f10/v1/board.proto\x1a\x15f10/v1/services.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x81\x02\n" +
+	"\x16f10/v1/artifacts.proto\x12\x06f10.v1\x1a\x12f10/v1/board.proto\x1a\x14f10/v1/records.proto\x1a\x15f10/v1/services.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x81\x02\n" +
 	"\bArtifact\x12(\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x14.f10.v1.ArtifactKindR\x04kind\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -1230,7 +1240,7 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\";\n" +
 	"\x13GetTaskCardResponse\x12$\n" +
-	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\x80\b\n" +
+	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\xac\b\n" +
 	"\bTaskCard\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x14\n" +
 	"\x05stage\x18\x02 \x01(\tR\x05stage\x12\x1d\n" +
@@ -1258,7 +1268,8 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\tin_bundle\x18\x15 \x01(\v2\x0f.f10.v1.TaskRefR\binBundle\x12*\n" +
 	"\bsign_off\x18\x16 \x01(\v2\x0f.f10.v1.SignOffR\asignOff\x12.\n" +
 	"\bservices\x18\x17 \x03(\v2\x12.f10.v1.ServiceRunR\bservices\x12/\n" +
-	"\aoutside\x18\x18 \x03(\v2\x15.f10.v1.OutsideServerR\aoutside\"R\n" +
+	"\aoutside\x18\x18 \x03(\v2\x15.f10.v1.OutsideServerR\aoutside\x12*\n" +
+	"\bexplains\x18\x19 \x03(\v2\x0e.f10.v1.RecordR\bexplains\"R\n" +
 	"\n" +
 	"CardAction\x12*\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x16.f10.v1.CardActionKindR\x04kind\x12\x18\n" +
@@ -1349,6 +1360,7 @@ var file_f10_v1_artifacts_proto_goTypes = []any{
 	(*SignOff)(nil),               // 22: f10.v1.SignOff
 	(*ServiceRun)(nil),            // 23: f10.v1.ServiceRun
 	(*OutsideServer)(nil),         // 24: f10.v1.OutsideServer
+	(*Record)(nil),                // 25: f10.v1.Record
 }
 var file_f10_v1_artifacts_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.Artifact.kind:type_name -> f10.v1.ArtifactKind
@@ -1379,22 +1391,23 @@ var file_f10_v1_artifacts_proto_depIdxs = []int32{
 	22, // 25: f10.v1.TaskCard.sign_off:type_name -> f10.v1.SignOff
 	23, // 26: f10.v1.TaskCard.services:type_name -> f10.v1.ServiceRun
 	24, // 27: f10.v1.TaskCard.outside:type_name -> f10.v1.OutsideServer
-	1,  // 28: f10.v1.CardAction.kind:type_name -> f10.v1.CardActionKind
-	2,  // 29: f10.v1.Demo.report:type_name -> f10.v1.Artifact
-	2,  // 30: f10.v1.CardVerdict.file:type_name -> f10.v1.Artifact
-	2,  // 31: f10.v1.FindingsRound.file:type_name -> f10.v1.Artifact
-	14, // 32: f10.v1.FindingsRound.findings:type_name -> f10.v1.CardFinding
-	3,  // 33: f10.v1.ArtifactService.ListArtifacts:input_type -> f10.v1.ListArtifactsRequest
-	5,  // 34: f10.v1.ArtifactService.GetArtifact:input_type -> f10.v1.GetArtifactRequest
-	7,  // 35: f10.v1.ArtifactService.GetTaskCard:input_type -> f10.v1.GetTaskCardRequest
-	4,  // 36: f10.v1.ArtifactService.ListArtifacts:output_type -> f10.v1.ListArtifactsResponse
-	6,  // 37: f10.v1.ArtifactService.GetArtifact:output_type -> f10.v1.GetArtifactResponse
-	8,  // 38: f10.v1.ArtifactService.GetTaskCard:output_type -> f10.v1.GetTaskCardResponse
-	36, // [36:39] is the sub-list for method output_type
-	33, // [33:36] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	25, // 28: f10.v1.TaskCard.explains:type_name -> f10.v1.Record
+	1,  // 29: f10.v1.CardAction.kind:type_name -> f10.v1.CardActionKind
+	2,  // 30: f10.v1.Demo.report:type_name -> f10.v1.Artifact
+	2,  // 31: f10.v1.CardVerdict.file:type_name -> f10.v1.Artifact
+	2,  // 32: f10.v1.FindingsRound.file:type_name -> f10.v1.Artifact
+	14, // 33: f10.v1.FindingsRound.findings:type_name -> f10.v1.CardFinding
+	3,  // 34: f10.v1.ArtifactService.ListArtifacts:input_type -> f10.v1.ListArtifactsRequest
+	5,  // 35: f10.v1.ArtifactService.GetArtifact:input_type -> f10.v1.GetArtifactRequest
+	7,  // 36: f10.v1.ArtifactService.GetTaskCard:input_type -> f10.v1.GetTaskCardRequest
+	4,  // 37: f10.v1.ArtifactService.ListArtifacts:output_type -> f10.v1.ListArtifactsResponse
+	6,  // 38: f10.v1.ArtifactService.GetArtifact:output_type -> f10.v1.GetArtifactResponse
+	8,  // 39: f10.v1.ArtifactService.GetTaskCard:output_type -> f10.v1.GetTaskCardResponse
+	37, // [37:40] is the sub-list for method output_type
+	34, // [34:37] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_artifacts_proto_init() }
@@ -1403,6 +1416,7 @@ func file_f10_v1_artifacts_proto_init() {
 		return
 	}
 	file_f10_v1_board_proto_init()
+	file_f10_v1_records_proto_init()
 	file_f10_v1_services_proto_init()
 	file_f10_v1_tasks_proto_init()
 	type x struct{}

@@ -279,7 +279,29 @@ func explainStep(_ Facts, a Args) []Action {
 				line(cli("task", "read").A(id(a))),
 			},
 		},
+		{
+			Text: "Save the explanation before printing it: the text on stdin, each part under ## 1, ## 2 and so on. " +
+				"--path is the file or folder explained, once per path; --change is a PR or a task other than the branch here.",
+			When: "the run is not --paced",
+			Run:  []Line{explainLine("save")},
+		},
+		{
+			Text: "Write the paced draft the same way, then open the path it prints as a background command.",
+			When: "the run is --paced",
+			Run:  []Line{explainLine("draft"), line(cli("explain", "open").F("wait", "").A("<draft>"))},
+		},
+		{
+			Text: "End a paced run read in chat, with the number of beats printed.",
+			When: "explain open exited 3 and the chat read ended",
+			Run:  []Line{line(cli("explain", "save").F("draft", "<draft>").F("read", "<n>"))},
+		},
 	}
+}
+
+// explainLine is the call that takes a whole explanation on stdin.
+func explainLine(verb string) Line {
+	return line(cli("explain", verb).F("subject", "<subject>").F("asked", "<framing words>").
+		F("task", "<id>").F("path", "<path>").F("change", "<PR | id>"))
 }
 
 func auditStep(f Facts, _ Args) []Action {
@@ -322,6 +344,21 @@ func auditStep(f Facts, _ Args) []Action {
 			Text: "Write the report to " + f.root("audits/<YYYY-MM-DD-HHMM>-<sha7>.md") +
 				"; an accepted proposal's instruction file is the one other write.",
 			Replaces: at(sAudit, "Output: the **audit report** at `<storage root>/audits/<YYYY-MM-DD-HHMM>-<sha7>.md`"),
+		},
+		{
+			Text: "Tie each task the capture made to the findings it holds, once per task; a failure is one line in the report.",
+			When: "the capture created a task",
+			Run: []Line{
+				line(
+					cli(
+						"audit",
+						"link",
+					).A("<the report's file name>").
+						F("task", "<id>").
+						F("finding", "<bug number or id>"),
+				),
+			},
+			Replaces: at(sAudit, "Run `f10 audit link <report> --task <id> --finding <id>` once per task"),
 		},
 	}
 }

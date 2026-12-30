@@ -113,13 +113,15 @@ The one place the audit speaks about the process is its **process proposals**, w
    - `window:` the window as given, or `last audit` or `last tag` when none was given.
    - `base:` the range's start and its sha, or `all`.
    - `head:` HEAD's full sha, so the next audit with no window starts where this one ended.
+   - `branch:` the branch checked out, so a reader can be told how far it has moved since.
    - `reviewers:` the reviewer names, comma-separated.
 
    The sections follow:
    - `## Verdict`: a few lines on the state of the code over the window.
-   - `## Bugs`: one block per bug, each marked `verified` or `reported`.
+   - `## Bugs`: one block per bug, each marked `verified` or `reported`, in the shape below.
    - `## Pain map`: the pain map's lines as `f10 audit map` printed them, so a reader sees why the partition looks as it does.
-   - `## Phases`: one `### Phase <n>` per phase, its clusters beneath, and each cluster's findings with every field from point 5.
+   - `## Phases`: one `### Phase <n>` per phase, its clusters beneath, and each cluster's findings with every field from point 5, in the shape below.
+     A finding that is a listed bug names its number after the ids.
    - `## Dropped as deliberate`: one line per drop, with its `file:line` and the plan or lore citation.
    - `## Dropped at merge`: one line per finding point 6 dropped, with its id and the reason.
      The reason is one of no `file:line`, a metric only, or settled at HEAD.
@@ -128,6 +130,39 @@ The one place the audit speaks about the process is its **process proposals**, w
    - `## Probes`: one line per probe, run or missing.
 
    A section with nothing in it is written as its heading with `- none` (`## Bugs - none`).
+
+   Write bugs and findings in exactly this shape, one field per line, because `f10 audit` and f10 web read them from it:
+
+   ```markdown
+   ## Bugs
+
+   ### B1 - a sold seat stays in the cart - verified
+   - ids: cart-1, history-2
+   - severity: high
+   - where: cart/seat.go:12, cart/hold.go:40
+   - The hold is never dropped, so the next buyer is refused.
+
+   ## Phases
+
+   ### Phase 1
+
+   #### Cluster A - one hold per seat (heavy)
+
+   - **cart-1, history-2** (B1) - drop the hold when the seat is sold
+     severity: high
+     where: cart/seat.go:12
+     target: `Hold` owns its end.
+     size: small
+     depends: none
+     risk: none
+   - **cart-3** - the hold's length is written twice
+     severity: low
+     where: cart/hold.go:8, api/hold.go:20
+     target: one constant.
+     size: small
+     depends: cart-1
+     risk: none
+   ```
 
 Report the report's absolute path, and under it the count of bugs (verified and reported), clusters and phases.
 Under the same path, also report the count of proposals made and accepted.
@@ -232,6 +267,11 @@ Run the **capture** step with this body as its description, as one task, never s
 `/f10:start` on a parent starts each subtask once the task its `After:` names has a commit.
 So the `After:` lines order the work, but they do not hold a phase until the one before it has finished.
 The parent's body says so, under the phase list.
+
+Once the tasks exist, tie each one to the findings it holds, so a reader of the report can follow them.
+Run `f10 audit link <report> --task <id> --finding <id>` once per task, with `--finding` once per bug number or reviewer id.
+The command adds the ties to a `## Tasks` section at the report's end.
+A tie that fails is one line in the report to the user, and never undoes a capture.
 
 The report's path stays off the tracker under stealth, so the task or the parent describes the audit without naming it.
 

@@ -43,7 +43,7 @@ Its design has pages of its own at `/design` ([The stylebook](#the-stylebook)).
 ## Moving around
 
 The link opens at Candidates, and `/` opens Today.
-The band over every page has a tab each for Today, Inbox, Agents, Candidates, Changes and Servers, and every tab but Changes shows a number. It also has the project's name, which opens the switcher.
+The band over every page has a tab each for Today, Inbox, Agents, Candidates, Changes, Records and Servers. Every tab but Changes and Records shows a number. The band also has the project's name, which opens the switcher.
 A button at the end of the band says whether the page is live, and opens notifications and Sign out. On a phone these are under More.
 The bar at the foot has the shortcuts, each a button too: `N` new task, `S` start tasks, `P` project, `/` find and `?` every key. They work while you are not typing. A page or a key the token cannot use is not shown.
 The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
@@ -52,7 +52,7 @@ Each task opens its page ([The pages](#the-pages)).
 The Today tab is Now, the tasks on the project's table ([the CLI reference](cli.md#now)), and `f10 web --today` opens the page there. `--day` is its older name and still works.
 
 - **One project.** Every page is about one project, which the browser tab holds, so two tabs can hold two. The address names it as `p`, and a new tab starts on the project last opened.
-  The switcher lists the projects the daemon knows, each a link with the number of its agents waiting for an answer. It keeps the page, and goes to Today from a task, a file or a past day, and from Servers when the new project has none.
+  The switcher lists the projects the daemon knows, each a link with the number of its agents waiting for an answer. It keeps the page. From a record it goes to that record's list. From a task, a file or a past day it goes to Today, and from Servers too when the new project has none.
   A move that would lose text not yet sent asks first. That holds for the switcher, links, shortcuts, notifications and the browser's Back.
   A session that cannot list projects types the project's id or its checkout's path there.
   An ask or an agent is matched to a project by its checkout's directory name. One that matches no listed project shows in every tab, so nobody waits unseen.
@@ -89,6 +89,11 @@ The Today tab is Now, the tasks on the project's table ([the CLI reference](cli.
 - **Changes** (`/board`): what changed in the project today, the newest first. While today has nothing, it shows the last working day. Each row names its task and says what happened, the kind of change, the request and when. It opens the task's page. A request that names no task goes by its own title.
   It shows your own tasks and the requests you took over, by the rule Today uses, and says how many more "Everyone" shows. "Everyone" names each one's person, and the browser keeps the choice. With no host login and no git email to know you by, it shows everyone's and says so.
   A request's title is shown only where it says something the task's name does not. `f10 board` in a terminal always shows everyone's.
+- **Records**: what was explained and audited, read again with no call to a model. The tab opens the explains, and a switch goes to the audits. Both lists search by subject, an audit's being its window, and the address keeps the search.
+  - **Explains** (`/explains`): each explain's subject, its task and the words asked. A row also says when it was written and how far the code has moved since. A task's page links the ones about it.
+  - **An explain** (`/explain`) reads **Whole** or **By beats**, and the browser keeps the choice. By beats, **Next**, `Enter` or the right arrow adds the next beat under the last, and **Back** or the left arrow takes it away. A question asked while it was first read stands under its beat, with its answer. An explain saved before beats were reads whole.
+  - **Audits** (`/audits`): each audit's window, its date, how many findings it has and how far the code has moved. Where part of a report could not be read, the row gives only the count of bugs, or says that the findings are not counted.
+  - **An audit** (`/audit`) opens with its verdict, then its bugs and its clusters' findings. A finding is one row that opens in place to all the report says of it, and links the task it became ([`f10 audit link`](cli.md#audit)). A cluster's finding that is one of the bugs is named there and shown once. The other parts are folded. What is in no known shape is shown as text where it stands, so nothing of a report is left out.
 - **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The addresses `/capture` and `/start` open them over Today.
   New task creates a task (`CreateTask`). On demand it also adds the task to Today (`EditNow`) and starts it (`Start`). If one of these two is refused, it can be tried again alone, so the task is created only once.
   Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes. It opens with the tasks ticked on Candidates filled in.

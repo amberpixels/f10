@@ -43,6 +43,8 @@ type Clients struct {
 	Day    f10v1connect.DayServiceClient
 	Now    f10v1connect.NowServiceClient
 	Bundle f10v1connect.BundleServiceClient
+	// Records lists and opens the saved explains and audits
+	Records f10v1connect.RecordServiceClient
 	// Services runs and lists the project's declared services
 	Services f10v1connect.ServiceServiceClient
 	Agents   agentsv1connect.AgentServiceClient
@@ -106,6 +108,7 @@ func over(c *http.Client, base string, local bool) *Clients {
 		Day:       f10v1connect.NewDayServiceClient(hc, base),
 		Now:       f10v1connect.NewNowServiceClient(hc, base),
 		Bundle:    f10v1connect.NewBundleServiceClient(hc, base),
+		Records:   f10v1connect.NewRecordServiceClient(hc, base),
 		Services:  f10v1connect.NewServiceServiceClient(hc, base),
 		Agents:    agentsv1connect.NewAgentServiceClient(hc, base),
 		Inbox:     agentsv1connect.NewInboxServiceClient(hc, base),

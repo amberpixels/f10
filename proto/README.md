@@ -15,6 +15,7 @@ The daemon serves it on its unix socket (`docs/cli.md`, **Daemon**).
   It imports `agents.v1`, and `agents.v1` never imports it.
 
 `f10.v1` also carries `ArtifactService`, which reads a task's files from the storage root by kind and name, and `ProjectService`, which lists the projects the daemon knows.
+It also carries `RecordService`, which reads a project's saved explains and audit reports from the storage root, by kind and name.
 `BundleService` changes the tasks one request delivers and who has to accept each of them.
 f10 web in `ts/web` is built on the TypeScript code.
 `ts/` is the TypeScript root, so `ts/gen` resolves its imports from `ts/node_modules`.

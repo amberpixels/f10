@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
+import { RecordKind } from "../../gen/f10/v1/records_pb";
 import { message, refusedForGood, unauthenticated } from "./api";
 import { Theme } from "./custom/theme";
 import { EmptyState } from "./kit/EmptyState";
@@ -21,12 +22,15 @@ import { TypedProject } from "./shell/TypedProject";
 import { api, bind, hasServers, project, projectsRead, serversOf, start } from "./store";
 import { Agents } from "./views/Agents";
 import { ArtifactView } from "./views/Artifact";
+import { AuditView } from "./views/Audit";
 import { Board } from "./views/Board";
 import { DayView } from "./views/Day";
 import { DemoView } from "./views/Demo";
+import { ExplainView } from "./views/Explain";
 import { CandidatesView } from "./views/Candidates";
 import { Inbox } from "./views/Inbox";
 import { PickView } from "./views/Pick";
+import { RecordsView } from "./views/Records";
 import { ServersView } from "./views/Servers";
 import { TaskView } from "./views/Task";
 
@@ -52,6 +56,14 @@ function Page() {
       return <ServersView project={proj} />;
     case "/board":
       return <Board project={proj} />;
+    case "/explains":
+      return <RecordsView project={proj} kind={RecordKind.EXPLAIN} query={get("q")} />;
+    case "/audits":
+      return <RecordsView project={proj} kind={RecordKind.AUDIT} query={get("q")} />;
+    case "/explain":
+      return <ExplainView project={proj} name={get("n")} />;
+    case "/audit":
+      return <AuditView project={proj} name={get("n")} />;
     case "/task":
       return <TaskView root={root} task={get("t")} />;
     case "/demo":

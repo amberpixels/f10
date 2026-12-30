@@ -12,6 +12,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/testkit"
+	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
 // a/ had three tasks of three review rounds and two halts, b/ more churn
@@ -582,5 +583,43 @@ func TestAuditChangesCountsAnAreasTasksFromGit(t *testing.T) {
 	out, err := runApp(t, "-C", repo, "audit", "changes").outErr()
 	if err != nil || !strings.Contains(out, "after: too early, 2 of 10 tasks counted, 0 younger than 30 days") {
 		t.Errorf("changes: %v\n%s", err, out)
+	}
+}
+
+// A task is tied to a report's findings by the report's path, as the skill
+// has it, and the list says how many findings each report holds.
+func TestAuditLinkAndCount(t *testing.T) {
+	repo := testkit.TracedRepo(t, "DM-1/retry", "")
+	t.Chdir(repo)
+
+	file := filepath.Join(repo, ".f10", "audits", "2026-11-11-1242-7b91a65.md")
+	if err := os.MkdirAll(filepath.Dir(file), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	const report = "window: all\n\n## Bugs\n\n### B1 - one - verified\n- ids: a-1\n\n## Phases\n\n- a-1, a-2.\n"
+	if err := os.WriteFile(file, []byte(report), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	runApp(t, "audit", "link", file, "--task", "DM-4", "--finding", "a-1").must(t)
+
+	text, err := os.ReadFile(file)
+	if err != nil || string(text) != report+"\n## Tasks\n\n- DM-4: a-1\n" {
+		t.Errorf("the report is now %q, %v", text, err)
+	}
+
+	if out := runApp(t, "audit", "list").must(t); !strings.Contains(out, "1 bug, the rest not counted") {
+		t.Errorf("the list says %q", out)
+	}
+
+	for _, args := range [][]string{
+		{file, "--task", "DM-4"},
+		{file, "--task", "DM-4", "--finding", "z-1"},
+		{"none", "--task", "DM-4", "--finding", "a-1"},
+	} {
+		if r := runApp(t, append([]string{"audit", "link"}, args...)...); demoExit(r.err) != ui.ExitUsage {
+			t.Errorf("audit link %v exited %d, want %d", args, demoExit(r.err), ui.ExitUsage)
+		}
 	}
 }

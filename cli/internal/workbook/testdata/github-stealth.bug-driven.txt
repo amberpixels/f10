@@ -219,6 +219,9 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 config
    $ f10 audit accept <range | all> --key <key> --file <path> --instruction <the text added> --report <the report's file name>
 5. Write the report to /work/app/.f10/audits/<YYYY-MM-DD-HHMM>-<sha7>.md; an accepted proposal's instruction file is the one other write.
+6. Tie each task the capture made to the findings it holds, once per task; a failure is one line in the report.
+   when: the capture created a task
+   $ f10 audit link <the report's file name> --task <id> --finding <bug number or id>
 
 f10 workbook · step brainstorm - an idea thought through before it becomes a task
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
@@ -412,6 +415,16 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 pr diff [<PR | id>]
    $ f10 pr view [<PR | id>] --comments
    $ f10 task read ABC-1
+2. Save the explanation before printing it: the text on stdin, each part under ## 1, ## 2 and so on. --path is the file or folder explained, once per path; --change is a PR or a task other than the branch here.
+   when: the run is not --paced
+   $ f10 explain save --subject <subject> --asked <framing words> --task <id> --path <path> --change <PR | id>
+3. Write the paced draft the same way, then open the path it prints as a background command.
+   when: the run is --paced
+   $ f10 explain draft --subject <subject> --asked <framing words> --task <id> --path <path> --change <PR | id>
+   $ f10 explain open <draft> --wait
+4. End a paced run read in chat, with the number of beats printed.
+   when: explain open exited 3 and the chat read ended
+   $ f10 explain save --draft <draft> --read <n>
 
 f10 workbook · step handoff - what the change leaves for whoever ships it
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10

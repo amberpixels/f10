@@ -1,5 +1,6 @@
-// Package explain is the f10 explain noun: the reader pane of a paced
-// explain (modes/paced.md), and the call that opens it in Herdr and waits.
+// Package explain is the f10 explain noun. It lists and opens the saved
+// explains and holds the calls a run saves one with. It also opens and runs
+// the reader pane of a paced one (modes/paced.md).
 package explain
 
 import (
@@ -16,9 +17,11 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/command"
+	recordscmd "github.com/amberpixels/f10/cli/internal/command/records"
 	"github.com/amberpixels/f10/cli/internal/explain"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -33,11 +36,13 @@ const (
 // Command is the explain noun.
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:     "explain",
-		Hidden:   true,
-		Category: command.Plumbing,
-		Usage:    "read a paced explain's draft in a Herdr pane, one beat per Enter",
+		Name:  "explain",
+		Usage: "list and open the explains saved in this project; opening one calls no model",
 		Commands: []*cli.Command{
+			recordscmd.List(f10v1.RecordKind_RECORD_KIND_EXPLAIN),
+			recordscmd.Show(f10v1.RecordKind_RECORD_KIND_EXPLAIN),
+			saveCommand(),
+			draftCommand(),
 			{
 				Name:      "open",
 				Hidden:    true,

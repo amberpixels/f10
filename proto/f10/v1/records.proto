@@ -1,0 +1,187 @@
+syntax = "proto3";
+
+package f10.v1;
+
+import "f10/v1/caller.proto";
+import "google/protobuf/timestamp.proto";
+
+// RecordService reads what f10 saved about a project outside any one task's
+// files: its explains and its audit reports. A record is named by kind and
+// name, never by path. Reading one calls no model, so it costs nothing.
+service RecordService {
+  // ListRecords lists a project's saved explains and audit reports, newest
+  // first, each with how far the code has moved since it was written.
+  rpc ListRecords(ListRecordsRequest) returns (ListRecordsResponse);
+  // GetRecord opens one record by the kind and name ListRecords gave it.
+  rpc GetRecord(GetRecordRequest) returns (GetRecordResponse);
+}
+
+// RecordKind is what a record is.
+enum RecordKind {
+  RECORD_KIND_UNSPECIFIED = 0;
+  // an explanation of a change, a concept, a file or a package
+  RECORD_KIND_EXPLAIN = 1;
+  // a big-picture review of what shipped over a window
+  RECORD_KIND_AUDIT = 2;
+}
+
+// MovedState is what can be said of the code since a record was written.
+enum MovedState {
+  MOVED_STATE_UNSPECIFIED = 0;
+  // commits says how many there were since; 0 is a record still current
+  MOVED_STATE_COUNTED = 1;
+  // the record's branch was in this clone and is gone
+  MOVED_STATE_BRANCH_GONE = 2;
+  // the branch no longer holds the record's commit, as after a rebase, so
+  // a count would include the base's own commits
+  MOVED_STATE_REWRITTEN = 3;
+  // reason says why nothing can be said, such as a shallow clone
+  MOVED_STATE_UNKNOWN = 4;
+}
+
+// Moved is how far the code has moved since a record was written. For a
+// record with paths, only the commits that touched them count.
+message Moved {
+  MovedState state = 1;
+  int32 commits = 2;
+  // branch_gone is set beside a count too: the record's branch is gone, and
+  // its paths were counted on against instead.
+  bool branch_gone = 3;
+  // against is the branch the record's commit was compared with.
+  string against = 4;
+  string reason = 5;
+}
+
+// A Record is one saved explain or audit report.
+message Record {
+  RecordKind kind = 1;
+  string name = 2;
+  // subject is what was explained, or an audit's window.
+  string subject = 3;
+  string title = 4;
+  google.protobuf.Timestamp written = 5;
+  int32 size = 6;
+  // task is the task an explain is about, empty for none and for an audit.
+  string task = 7;
+  // paths are the files an explain's subject is made of, from the
+  // repository's root.
+  repeated string paths = 8;
+  string branch = 9;
+  // commit is what the record was written at, empty for a record from
+  // before explains saved it.
+  string commit = 10;
+  // uncommitted says the explain read work that no commit held.
+  bool uncommitted = 11;
+  Moved moved = 12;
+  // asked is the words that framed the question.
+  string asked = 13;
+  // session is the agent session that asked, and agent the pane it ran in.
+  string session = 14;
+  string agent = 15;
+  // paced says the explain was read one beat at a time when it was written.
+  bool paced = 16;
+  // read of beats is how far that read got; both 0 when nobody knows.
+  int32 read = 17;
+  int32 beats = 18;
+  // base is where an audit's range starts, and reviewers who read it.
+  string base = 19;
+  string reviewers = 20;
+  // bugs and findings are how many an audit holds, its bugs among the
+  // findings. Each is unset when the report has a part that could not be read
+  // as one, so a count is never too low, and always unset for an explain.
+  optional int32 bugs = 21;
+  optional int32 findings = 22;
+}
+
+message ListRecordsRequest {
+  // project is a project id or the path of its checkout.
+  string project = 1;
+  // kind narrows the list to one kind.
+  RecordKind kind = 2;
+  // task narrows the list to the explains about one task.
+  string task = 3;
+  // subject narrows the list to the records whose subject contains it, in
+  // any case.
+  string subject = 4;
+  // limit is the most records to return, 50 when 0.
+  int32 limit = 5;
+  CallerContext caller = 6;
+}
+
+message ListRecordsResponse {
+  repeated Record records = 1;
+  // total is how many records match, the ones past limit included.
+  int32 total = 2;
+}
+
+message GetRecordRequest {
+  // project is a project id or the path of its checkout.
+  string project = 1;
+  RecordKind kind = 2;
+  string name = 3;
+  CallerContext caller = 4;
+}
+
+message GetRecordResponse {
+  Record record = 1;
+  // text is the whole record as markdown. An explain's header lines are left
+  // out, since record's fields carry them.
+  string text = 2;
+  // intro is what an explain opens with under its title.
+  string intro = 3;
+  // beats are the explain's parts in reading order. An audit, and an explain
+  // from before beats were saved, has none and is read from text.
+  repeated Beat beats = 4;
+  // settled is what a paced read changed in the explanation.
+  string settled = 5;
+  // sections are an audit's parts in the report's order. Joined, they hold
+  // everything text does but the section headings.
+  repeated AuditSection sections = 6;
+}
+
+// An AuditSection is one part of an audit report.
+message AuditSection {
+  // title is empty for what stands before the first heading.
+  string title = 1;
+  repeated AuditBlock blocks = 2;
+}
+
+// An AuditBlock is a piece of a section: a finding, or any other text.
+message AuditBlock {
+  // text is the piece as written, in markdown, a finding's too.
+  string text = 1;
+  // finding is unset for a piece that is not one, or is in no known shape.
+  AuditFinding finding = 2;
+}
+
+// An AuditFinding is one bug, or one finding of a cluster. What the report
+// does not say is empty.
+message AuditFinding {
+  // number is a bug's own, such as B3.
+  string number = 1;
+  // ids are what its reviewers called it, such as cart-3.
+  repeated string ids = 2;
+  string title = 3;
+  // state is verified, reported or fixed, and severity high, medium or low.
+  string state = 4;
+  string severity = 5;
+  // where is the places in the code, as the report writes them.
+  string where = 6;
+  // tasks are the tasks made from it.
+  repeated string tasks = 7;
+  // same_as is set on a cluster's finding that the bugs list too: that
+  // bug's place, from 1, among the findings that have no same_as.
+  int32 same_as = 8;
+}
+
+// A Beat is one claim of an explain, with the questions asked after it.
+message Beat {
+  string text = 1;
+  repeated BeatQuestion questions = 2;
+}
+
+// A BeatQuestion is one question a reader asked and the answer it got.
+message BeatQuestion {
+  string question = 1;
+  string answer = 2;
+}

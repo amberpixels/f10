@@ -3,6 +3,7 @@ syntax = "proto3";
 package f10.v1;
 
 import "f10/v1/board.proto";
+import "f10/v1/records.proto";
 import "f10/v1/services.proto";
 import "f10/v1/tasks.proto";
 import "google/protobuf/timestamp.proto";
@@ -143,6 +144,9 @@ message TaskCard {
   repeated ServiceRun services = 23;
   // outside are the servers started outside f10 in the task's worktree.
   repeated OutsideServer outside = 24;
+  // explains are the saved explains about the task, newest first.
+  // RecordService.GetRecord opens one.
+  repeated Record explains = 25;
 }
 
 // CardActionKind is what a card's action does.

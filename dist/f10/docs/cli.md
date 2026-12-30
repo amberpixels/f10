@@ -170,9 +170,16 @@ f10 bundle signoff <task> --by <person> | --none | --given | --withdraw   # say 
 f10 atlas [-C <checkout>]... [--group <name>]... [--all] [--json] [--out <path>]   # your public projects: what ~/.f10/atlas.md declares and what their git history says
 f10 stats [--since 30d] [<id>]   # active minutes per task by step group, with size and density; a median row; an id adds its steps
 f10 history <path>... [--since 180d] [--task <id>] [--json]   # what the tasks that touched these files went through, in at most 15 lines
+f10 explain list [--task <id>] [--subject <text>] [--limit <n>] [--json]   # the saved explains, newest first, each with how far the code has moved since it was written
+f10 explain show <name> [--paced] [--json]   # print one by the name list gives it; --paced reads it a beat per Enter; neither calls a model
+f10 explain save --subject <text> [--asked <words>] [--task <id>] [--path <path>]... [--change <PR | id>]   # save the explanation on stdin, its beats under ## 1, ## 2, and print `record: <path>`; --draft <file> --read <n> ends a paced run read in chat
+f10 explain draft --subject <text> [the same flags]   # save a paced explanation on stdin as the draft its reader opens, and print `draft: <path>`; drafts abandoned for a week become records
 f10 explain open <draft> [--wait]   # open a paced explain's draft in a Herdr split beside the agent's pane (45% wide, F10_EXPLAIN_WIDTH sets 20-80), running explain read; --wait blocks until the reader exits and prints `record: <path>` (exit 1: it closed without a record); exit 3 outside Herdr or when Herdr refuses, so the skill reads in chat
 f10 explain read <draft> [--session ID]   # show the draft a beat per Enter; a line typed asks a fork of the session, whose answer rewrites the unread beats; q, the end or Ctrl+C writes the record
 f10 demo show <script.md>   # what the script pane runs: draw the script, then redraw it when the file or the pane's width changes, until Ctrl+C or the pane closes; a missing file shows a waiting line
+f10 audit list [--subject <text>] [--limit <n>] [--json]   # the audit reports, newest first, each with how many findings it has and how far the code has moved since
+f10 audit show <name> [--json]                          # print one by the name list gives it
+f10 audit link <report> --task <id> --finding <id>...   # tie a task to the findings of a report it was made from, in the report's Tasks section
 f10 audit map <range | all> [--json]                    # churn, tasks and pain per area over a range, for /f10:audit to partition from, and the process proposals the regressions support
 f10 audit accept <range | all> --key <key> --file <path> --instruction <text> [--report <file>]   # record an accepted process proposal on the ledger, with the rows behind it
 f10 audit changes [--json]                              # each recorded process change, with its regression rate before and after
@@ -1835,7 +1842,7 @@ The rest of `f10.v1` and `agents.v1` serve tasks, runs, the board, events and ag
   Each call passes where it runs: its directory and `-C` checkout, its Claude session and its Herdr workspace. It also passes its environment, and whether its output is a terminal, for links. The daemon honors that only on the socket.
   `GetBoard` takes a `freshness`. Unset, it reads every source, as `f10 board` does. `BOARD_FRESHNESS_SAVED` returns the board as last read and saved, at once, with the time of that read in `generated_at`, and reads in full when none is saved. The reply's `saved` says which it was. A client draws a saved board with its age, then asks again with `freshness` unset and replaces it. Two full reads of one project asked for at the same time share one read. Only a checkout's state view over its default window is saved (`docs/board.md`, **Sources**).
   A state board's rows carry `mine`, true for a row of this machine's user. The user is the person their git `user.email` in the main checkout and their host login resolve to. Both resolve through the same `people` map that groups the rows, so a row the map claims is never marked for one person and grouped under another. A row whose request the login authored is theirs too, and so is each row under their tracker name, which is learned as **Your tracker name** says. The login is read beside the board's sources and saved with them. The Board JSON does not carry the mark.
-  `GetTaskCard` returns everything about one task in one call, each part absent when it does not exist. It returns the task's ref, its PR with checks and review state, and the PRs of its earlier review series. It returns its demo, which is a local page, a published url or both. It returns its plan, its verdicts with what the run did with each, and its findings by round with the verdict and reason resolve gave each. It returns its handoff. It returns the tasks it waits on, each with its title. It reads the saved board first, then the ledger's task refs, and asks the tracker only for a task neither knows. `ListArtifacts` also lists what finish and a re-plan archived, marked `archived`. An archived file has a name the live one cannot have: `archive/FT-12` or `archive/FT-12.1` for a plan or a handoff, and `FT-12.1/2` for round 2 of a findings series. The card's `board_at` is when the saved board behind its stage, PR and review state was read. `FindTasks` lists the tasks this machine has read whose id or title contains a query, from the ledger alone.
+  `GetTaskCard` returns everything about one task in one call, each part absent when it does not exist. It returns the task's ref, its PR with checks and review state, and the PRs of its earlier review series. It returns its demo, which is a local page, a published url or both. It returns its plan, its verdicts with what the run did with each, and its findings by round with the verdict and reason resolve gave each. It returns its handoff. It returns the tasks it waits on, each with its title. It reads the saved board first, then the ledger's task refs, and asks the tracker only for a task neither knows. `ListArtifacts` also lists what finish and a re-plan archived, marked `archived`. An archived file has a name the live one cannot have: `archive/FT-12` or `archive/FT-12.1` for a plan or a handoff, and `FT-12.1/2` for round 2 of a findings series. The card's `board_at` is when the saved board behind its stage, PR and review state was read. The card's `explains` are the saved explains about the task. `ListRecords` lists a project's saved explains and audit reports, newest first. It can filter them by kind, by task or by a part of the subject. `GetRecord` opens one with its beats and the questions under them. An audit has its `bugs` and `findings` counts, each left out when part of the report could not be read. It opens with its `sections`, which hold each finding with its state, severity, places and tasks. The sections give any other piece of the report as text. Both read the files at each call and call no model. A record is opened only by a name the list gives, and never through a link. Its `moved` is the commits since on its branch, or only those that touched its `paths` when it has any. When the branch is gone or was rewritten, it says so in place of a count. A record with `paths` whose branch is gone is still counted, on the default branch. When nothing can be told, as in a shallow clone, it gives the reason. `FindTasks` lists the tasks this machine has read whose id or title contains a query, from the ledger alone.
   When the daemon cannot start, the command fails with the daemon's error. Off unix, where no daemon runs, the commands serve the same API in their own process.
   `f10 finish` run from the task's own workspace closes that workspace itself, after it printed the report, because a close inside the daemon would end the command before it printed anything.
 - **Left in process.** The step plumbing that runs inside an agent's worktree stays local, because routing it through the daemon adds a failure point to every step. That plumbing is `trace`, `lore`, `pr create`, `pr edit`, `review round`, `task ref` and the like.
@@ -1863,7 +1870,7 @@ Then it prints each watched project: the pass running now and since when, else i
   | scope | methods |
   |---|---|
   | any token | `Hello` |
-  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetNow`, `GetFinished`, `GetDay`, `ListDays`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `ListProjects`, `GetDashboard`, `GetDashboardFile`, `ListBatches`, `ListServices` |
+  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetNow`, `GetFinished`, `GetDay`, `ListDays`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `ListRecords`, `GetRecord`, `ListProjects`, `GetDashboard`, `GetDashboardFile`, `ListBatches`, `ListServices` |
   | `answer` | `AnswerAsk` |
   | `steer` | `SendText`, `Forward` |
   | `start` | `Start`, `StartBatch`, `Resume`, `StopBatch`, `CreateTask` |
@@ -2873,6 +2880,22 @@ A row with no fault trigger makes no `review-question`, `judge-guardrail` or `pl
 So rows written before the fault pattern and the reason were recorded support no proposal.
 
 In `--json`, `proposals` holds each candidate: `key`, `kind`, `areas`, `threshold`, `line`, and its `rows` (`id`, `bug`, `origin`, `lines`, `class`, `fault_type`, `fault_trigger`, `reviewer_question`, `unreviewed_reason`, `note`, `at`, and `reason_stated` for a reason the debug step gave) or, for `lighter-flow`, its `tasks`.
+
+### Tying tasks to findings
+
+`f10 audit link <report> --task <id> --finding <id>...` records which task a report's findings became, and prints the report's path.
+`/f10:audit` runs it once per task its capture creates, and it works by hand on any older report.
+
+- `<report>` is a name `f10 audit list` prints, or the report's path.
+- `--finding` is a bug's number (`B3`) or a reviewer's id (`cart-1`), once for each.
+  One the report does not have is refused, and so is an id that two findings share, with both named.
+
+The tie is a line in a `## Tasks` section at the report's end, and the rest of the report stays as it is.
+A tie it already has changes nothing.
+f10 web links the task from each finding ([web.md](web.md#the-pages)).
+
+`f10 audit list` counts the findings of each report, its bugs among them, and a cluster's finding that is one of the bugs once.
+Where part of a report is in no known shape, it gives only the count of bugs, or `not counted`, because a lower number would look right.
 
 ### Accepting a proposal
 

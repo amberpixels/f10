@@ -18,6 +18,9 @@ export function readLine(list: FollowedSource[], now = Date.now()): string {
   return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
+/** listed is the shortcuts a person is told of. */
+const listed = () => keysNow().filter((k) => !k.unlisted);
+
 const TICK_MS = 30_000;
 
 /** KeyBar is the foot of every page: its shortcuts, each a button too, and when each source last answered. */
@@ -31,9 +34,9 @@ export function KeyBar() {
   const line = readLine(sources.value, Math.max(now, Date.now()));
   return (
     <footer class="f-frame f-keys">
-      {keysNow().map((k) => (
+      {listed().map((k) => (
         <button key={k.key} type="button" onClick={k.run}>
-          <kbd>{k.key}</kbd>
+          <kbd>{k.shown ?? k.key}</kbd>
           {k.label}
         </button>
       ))}
@@ -47,9 +50,9 @@ export function AllKeys() {
   return (
     <SidePanel title="All keys" open={allKeysOpen.value} onClose={() => (allKeysOpen.value = false)}>
       <ul class="f-allkeys">
-        {[...keysNow().filter((k) => k.key !== "?"), { key: "Esc", label: "Close a panel or a list" }].map((k) => (
+        {[...listed().filter((k) => k.key !== "?"), { key: "Esc", shown: "Esc", label: "Close a panel or a list" }].map((k) => (
           <li key={k.key}>
-            <kbd>{k.key}</kbd>
+            <kbd>{k.shown ?? k.key}</kbd>
             {k.label}
           </li>
         ))}
