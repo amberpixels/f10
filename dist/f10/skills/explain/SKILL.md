@@ -191,7 +191,7 @@ The last printed `<n>` is the position in the draft, so read it back from the ch
 
 After the last beat, or on `q`, run `f10 explain save --draft <draft> --read <n>`, with `<n>` the beats printed.
 It writes the record with every beat, deletes the draft and prints `record: <path>`.
-Report with a facts block (`conventions/core.md`): the `task` and `title` rows when the key is a task id, then an `explain` row with the record's path.
+Report with a facts block (`conventions/core.md`): the `task` and `title` rows when the explain is about a task, then an `explain` row with the record's path.
 A beat left unprinted after `q` stays in the record, and the report says how many there are.
 When any question was asked, the report ends with the settled note, and the record gets its `## Settled` section, as **The settled note** says.
 
@@ -205,7 +205,8 @@ Role: the engineer **who knows this thing**, explaining it to a peer who knows t
 Input: a change or a thing.
 A change is a branch, a PR/MR, a task's branch, a commit range or the working tree.
 A thing is a concept, a file, a package or a function.
-Output: a few sentences in chat, or under `--paced` one beat per turn (`modes/paced.md`), and the saved explain (**Save it**).
+Output: a few sentences in chat, or under `--paced` one beat per turn (`modes/paced.md`).
+The other output is the saved explain (**Save it**).
 Its commands are in the procedure (`f10 workbook step:explain`), which the skill prints or names.
 
 The step gives no verdict, hunts no bugs and collects no evidence.

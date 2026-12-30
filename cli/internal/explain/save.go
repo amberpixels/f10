@@ -92,7 +92,7 @@ func Save(dir string, d Draft) (string, error) {
 
 // Finish writes d as the record of draft and deletes the draft, in that
 // order, since the draft's removal is what Wait takes for the end. The name
-// is the draft's own; only a draft from before names were reserved can find
+// is the draft's own. Only a draft from before names were reserved can find
 // it taken, and then takes the next free one.
 func Finish(draft string, d Draft) (string, error) {
 	name, err := KeyOf(draft)
