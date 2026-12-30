@@ -33,6 +33,17 @@ import type { Page } from "../types";
 const none = () => {};
 const LONG = "A label that somebody wrote without a thought for how wide the window that shows it may turn out to be";
 
+/** keyStates is the key of a part that opens something, hovered and focused. */
+const keyStates = (part: preact.ComponentChildren) => () => (
+  <Row>
+    {(["hover", "focus"] as const).map((state) => (
+      <Named key={state} name={state}>
+        <As state={state}>{part}</As>
+      </Named>
+    ))}
+  </Row>
+);
+
 export function ButtonUse() {
   return (
     <Button kind="primary" onClick={() => {}}>
@@ -317,7 +328,7 @@ export const controls: Page[] = [
       { name: "Every kind in every state", draw: ButtonStates },
       { name: "Large", draw: () => <Button kind="primary" size="large">Start</Button> },
       { name: "With an icon", draw: () => <Button icon="left">All servers</Button> },
-      { name: "Long text", draw: () => <Button>{LONG}</Button> },
+      { name: "Long text", draw: () => <div class="d-wide"><Button>{LONG}</Button></div> },
       {
         name: "A link that looks like a key (KeyLink)",
         draw: () => (
@@ -372,7 +383,10 @@ export const controls: Page[] = [
     use: { MenuUse },
     sheets: ["kit/menu.css"],
     keys: LIST_KEYS,
-    samples: [{ name: "One action, with a long name", draw: () => <Menu label="More" items={[{ label: LONG, onSelect: none }]} /> }],
+    samples: [
+      { name: "Its key", draw: keyStates(<Menu label="More" items={[{ label: "Move to tomorrow", onSelect: none }]} />) },
+      { name: "One action, with a long name", draw: () => <Menu label="More" items={[{ label: LONG, onSelect: none }]} /> },
+    ],
   },
   {
     slug: "popover",
@@ -386,6 +400,7 @@ export const controls: Page[] = [
       ["Enter, Space", "Open the panel"],
       ["Escape", "Close it, and give the focus back to its key"],
     ],
+    samples: [{ name: "Its key", draw: keyStates(<Popover label="View">Nothing to choose</Popover>) }],
   },
   { slug: "tooltip", title: "Tooltip", text: "Tooltip", kit: ["Tooltip"], file: "kit/Tooltip.tsx", use: { TooltipUse }, sheets: ["kit/tooltip.css"], keys: [["Tab", "Show it on the control that takes the focus"], ["Escape", "Hide it"]] },
   {
@@ -539,6 +554,9 @@ export const controls: Page[] = [
     ],
     samples: [
       { name: "Filters a list", draw: () => <Hold start="">{(v, set) => <SearchField label="Filter the list" value={v} onInput={set} />}</Hold> },
+      { name: "Focus", draw: () => <As state="focus"><SearchField label="Filter the list" value="" onInput={none} /></As> },
+      { name: "Long text", draw: () => <SearchField label="Filter the list" value={LONG} onInput={none} /> },
+      { name: "Suggestions with long titles", draw: () => <SearchField label={LONG} suggestions={[{ id: "HARBOR-12345", title: LONG, why: LONG }]} onPick={none} /> },
       { name: "Nothing to offer", draw: () => <SearchField label="Follows" suggestions={[]} onPick={none} /> },
       { name: "Disabled", draw: () => <SearchField label="Filter the list" value="" disabled onInput={none} /> },
     ],
@@ -559,6 +577,8 @@ export const controls: Page[] = [
     ],
     samples: [
       { name: "Empty", draw: () => <DateField label="Day" value="" onCommit={none} /> },
+      { name: "Focus", draw: () => <As state="focus"><DateField label="Day" value={s.today} onCommit={none} /></As> },
+      { name: "Disabled", draw: () => <DateField label="Day" value={s.today} disabled onCommit={none} /> },
       { name: "No day before today", draw: () => <Hold start={s.today}>{(v, set) => <DateField label="Day" value={v} min={s.today} onCommit={set} />}</Hold> },
     ],
   },

@@ -23,12 +23,15 @@ import type { Page, Sample } from "./types";
 /** Where the last link pressed in a sample leads. A sample goes nowhere. */
 const ledTo = signal("");
 
+/** inFrame reads the document's own address, because a sample app keeps the route for itself. */
+const inFrame = () => viewOf({ path: location.pathname, q: new URLSearchParams(location.search) }).bare;
+
 /** go opens a page of the stylebook in the view that is up. In a frame the page around it moves. */
 function go(to: string) {
+  // it alone knows how the page is looked at: a frame has one theme of the two
+  if (inFrame()) return parent.postMessage({ design: to }, location.origin);
   const { page, at, sample } = viewOf(routeOf(to));
   const now = viewOf(route.peek());
-  // it alone knows how the page is looked at: a frame has one theme of the two
-  if (now.bare) return parent.postMessage({ design: to }, location.origin);
   navigate(addressOf({ ...now, page, at, sample }));
 }
 

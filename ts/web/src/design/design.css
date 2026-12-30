@@ -165,6 +165,12 @@
   font: var(--text-caption);
 }
 
+/* a part that does not wrap scrolls by itself, with room for its ring */
+.d-wide {
+  overflow-x: auto;
+  padding: var(--space-1);
+}
+
 /* the last thing above the window's foot, so that its list opens upward */
 .d-foot {
   max-width: 320px;
@@ -181,7 +187,7 @@
 }
 
 .d-frames.phone {
-  grid-template-columns: repeat(auto-fill, 392px);
+  grid-template-columns: repeat(auto-fill, min(100%, 392px));
 }
 
 .d-frames iframe {

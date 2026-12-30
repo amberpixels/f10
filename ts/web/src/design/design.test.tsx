@@ -8,7 +8,7 @@ import { EventSchema } from "../../../gen/f10/v1/events_pb";
 import { P } from "../api";
 import * as kit from "../kit";
 import { mount, settled, unmountAll } from "../kit/testing";
-import { navigate, route } from "../router";
+import { navigate, rename, route } from "../router";
 import { caller } from "../session";
 import { onEvent, project } from "../store";
 import { Bare, Content, onClick, Stylebook } from "./App";
@@ -114,12 +114,12 @@ describe("every page", () => {
 });
 
 describe("the stylebook", () => {
-  const link = (href: string, own?: string) => {
+  const link = (href: string, own?: string, app = false) => {
     const a = Object.assign(document.createElement("a"), { href });
     if (own) a.dataset.own = own;
     document.body.append(a);
     const e = new MouseEvent("click", { bubbles: true, cancelable: true });
-    a.addEventListener("click", (x) => onClick(x, false));
+    a.addEventListener("click", (x) => onClick(x, app));
     a.dispatchEvent(e);
     a.remove();
     return e.defaultPrevented;
@@ -175,6 +175,16 @@ describe("the stylebook", () => {
     expect(viewOf(route.value)).toEqual(view({ page: "foundations/colour", theme: "both", phone: true, at: "accent" }));
     dispatchEvent(new MessageEvent("message", { origin: "https://elsewhere.example", data: { design: "/design/controls/menu" } }));
     expect(viewOf(route.value).page).toBe("foundations/colour");
+  });
+
+  it("moves the page around a sample app too, whose route is its own", async () => {
+    const asked = vi.spyOn(parent, "postMessage").mockImplementation(() => {});
+    history.replaceState(null, "", "/design/screens/agents?sample=Full&bare=1");
+    rename("/agents?p=x");
+    history.replaceState(null, "", "/design/screens/agents?sample=Full&bare=1");
+    expect(link("/design", undefined, true)).toBe(true);
+    expect(asked).toHaveBeenCalledWith({ design: "/design" }, location.origin);
+    expect(route.value.path).toBe("/agents");
   });
 
   it("draws the one sample that fills a frame", async () => {

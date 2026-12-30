@@ -191,7 +191,7 @@ export const widgets: Page[] = [
     use: { MergeRailUse },
     sheets: ["today/mergerail.css", "today/daykey.css"],
     samples: [
-      { name: "Hover and focus", draw: () => <><As state="hover" of=".k"><MergeRail day={s.day} project={s.P} /></As><As state="focus" of=".k"><MergeRail day={s.day} project={s.P} /></As></> },
+      { name: "Hover and focus", draw: () => <><As state="hover" of=".k.f-agent"><MergeRail day={s.day} project={s.P} /></As><As state="focus" of=".k"><MergeRail day={s.day} project={s.P} /></As></> },
       ...days((t) => <MergeRail day={t.day} project={s.P} items={t.items} />),
     ],
   },
@@ -202,7 +202,7 @@ export const widgets: Page[] = [
     file: "today/DayBlocks.tsx",
     use: { DayBlocksUse },
     sheets: ["today/dayblocks.css", "today/daykey.css"],
-    samples: [{ name: "Hover", draw: () => <As state="hover" of=".blk"><DayBlocks day={s.day} project={s.P} /></As> }, ...days((t) => <DayBlocks day={t.day} project={s.P} items={t.items} />)],
+    samples: [{ name: "Hover", draw: () => <As state="hover" of=".blk.f-agent"><DayBlocks day={s.day} project={s.P} /></As> }, ...days((t) => <DayBlocks day={t.day} project={s.P} items={t.items} />)],
   },
   {
     slug: "view-options",
