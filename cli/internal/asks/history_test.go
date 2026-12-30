@@ -168,8 +168,17 @@ func TestSettleClosesWhatNobodyCanAnswer(t *testing.T) {
 	wt := t.TempDir()
 	text := "1. go? [yes | no]"
 
-	holding := &state.Run{Root: wt, Task: "FT-1", Ship: "blocked", Ask: text, AskAt: asked, Updated: asked}
-	moved := &state.Run{Root: wt, Task: "FT-1", Ship: "running", Updated: asked.Add(time.Minute)}
+	holding := &state.Run{
+		Session: "s1",
+		Root:    wt,
+		Task:    "FT-1",
+		Ship:    "blocked",
+		Ask:     text,
+		AskAt:   asked,
+		Updated: asked,
+	}
+	moved := &state.Run{Session: "s1", Root: wt, Task: "FT-1", Ship: "running", Updated: asked.Add(time.Minute)}
+	other := &state.Run{Session: "s2", Root: wt, Task: "FT-1", Ship: "running", Updated: asked.Add(time.Minute)}
 	elsewhere := &state.Run{Root: t.TempDir(), Task: "FT-2", Ship: "running", Updated: asked.Add(time.Minute)}
 
 	unknown := func(Ask) (bool, bool) { return false, false }
@@ -183,18 +192,28 @@ func TestSettleClosesWhatNobodyCanAnswer(t *testing.T) {
 		skill string
 		gone  bool
 	}{
-		"its run holds it":                    {runs: []*state.Run{holding}, pane: unknown},
-		"its agent went on":                   {runs: []*state.Run{moved, elsewhere}, pane: there, gone: true},
-		"a batch's agent went on":             {runs: []*state.Run{moved}, pane: unknown, drive: 3, gone: true},
-		"another session, its run holds it":   {runs: []*state.Run{moved, holding}, pane: unknown},
-		"its run is gone":                     {runs: []*state.Run{elsewhere}, pane: unknown, gone: true},
-		"its run is gone, its pane is there":  {pane: there},
-		"its pane closed":                     {runs: []*state.Run{holding}, pane: closed, gone: true},
-		"a batch outlives its run":            {pane: closed, drive: 3},
-		"finish's own question, no run asked": {runs: []*state.Run{moved}, pane: closed, drive: 3, skill: "finish"},
+		"its run holds it":                       {runs: []*state.Run{holding}, pane: unknown},
+		"its agent went on":                      {runs: []*state.Run{moved, elsewhere}, pane: there, gone: true},
+		"a batch's agent went on":                {runs: []*state.Run{moved}, pane: unknown, drive: 3, gone: true},
+		"another session went on, its own holds": {runs: []*state.Run{other, holding}, pane: unknown},
+		"a batch's, another session went on":     {runs: []*state.Run{other}, pane: unknown, drive: 3},
+		"its run is gone":                        {runs: []*state.Run{elsewhere}, pane: unknown, gone: true},
+		"its run is gone, its pane is there":     {pane: there},
+		"its pane closed":                        {runs: []*state.Run{holding}, pane: closed, gone: true},
+		"a batch outlives its run":               {pane: closed, drive: 3},
+		"finish's own question, no run asked":    {runs: []*state.Run{moved}, pane: closed, drive: 3, skill: "finish"},
 	} {
 		dir := t.TempDir()
-		a := Ask{Task: "FT-1", Root: "/r", Worktree: wt, Text: text, AskedAt: asked, Drive: c.drive, Skill: c.skill}
+		a := Ask{
+			Task:     "FT-1",
+			Root:     "/r",
+			Worktree: wt,
+			Text:     text,
+			AskedAt:  asked,
+			Session:  "s1",
+			Drive:    c.drive,
+			Skill:    c.skill,
+		}
 
 		if _, _, err := Raise(dir, a, asked); err != nil {
 			t.Fatal(err)

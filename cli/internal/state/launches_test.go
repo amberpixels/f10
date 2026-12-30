@@ -75,7 +75,7 @@ func TestPruneReclaimsLaunches(t *testing.T) {
 	}
 
 	now := time.Now()
-	old := now.Add(-pruneAge - time.Hour)
+	old := now.Add(-PruneAge - time.Hour)
 
 	if err := os.Chtimes(LaunchesPath(dir, "old"), old, old); err != nil {
 		t.Fatal(err)

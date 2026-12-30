@@ -301,9 +301,15 @@ func local(f Facts, find func(string) *row, all func() []*row) {
 		}
 	}
 
-	for id, asked := range l.Asks {
+	// a rider has its lead's question and may have one of its own: the open
+	// one counts, else the later, whatever order they are read in
+	for _, id := range slices.Sorted(maps.Keys(l.Asks)) {
+		asked := l.Asks[id]
+
 		for _, r := range append([]*row{find(id)}, ridersOf(all(), id)...) {
-			r.Asked = &asked
+			if r.Asked == nil || asked.over(*r.Asked) {
+				r.Asked = &asked
+			}
 		}
 	}
 
@@ -687,7 +693,9 @@ func (r *row) stage(withLocal bool, since time.Time) {
 
 	case r.asks():
 		set(StageAsksWaiting, FromLocal)
-	case blockAsks(r):
+	// the block counts a driven question too, and only a full read renews it:
+	// one answered since, or an agent at work, is newer than its count
+	case blockAsks(r) && !r.answered() && !r.running():
 		set(StageAsksWaiting, FromTrace)
 
 	// the stop was for the question, which is answered

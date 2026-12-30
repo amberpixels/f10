@@ -176,6 +176,15 @@ type Asked struct {
 	Stopped bool
 }
 
+// over reports a counting before b for a row that has both.
+func (a Asked) over(b Asked) bool {
+	if a.Open != b.Open {
+		return a.Open
+	}
+
+	return a.At.After(b.At)
+}
+
 // A Tip is a local branch's last commit, what a checkout with no host
 // shows in its feed.
 type Tip struct {

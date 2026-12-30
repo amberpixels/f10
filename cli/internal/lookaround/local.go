@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
@@ -307,6 +308,10 @@ func RefreshLocal(ctx context.Context, in LocalInputs, prefix string, old Local,
 	return &l
 }
 
+// foreign is the run roots found to be no worktree of a main checkout, by
+// both paths: a run of another project costs one git call, not one a read.
+var foreign sync.Map
+
 // newWorktrees adds the project's worktrees that a run stands in and l does
 // not know, such as one of a task started since the full read. Git is asked
 // only when a run stands outside every known one.
@@ -315,13 +320,42 @@ func newWorktrees(ctx context.Context, main string, runs []*state.Run, l *Local)
 		return slices.ContainsFunc(l.Worktrees, func(w Worktree) bool { return gitx.SamePath(w.Path, path) })
 	}
 
-	outside := func(r *state.Run) bool { return r.Root != "" && !known(r.Root) }
+	outside := func(r *state.Run) bool {
+		if r.Root == "" || known(r.Root) {
+			return false
+		}
+
+		_, elsewhere := foreign.Load(main + "\x00" + r.Root)
+
+		return !elsewhere
+	}
 	if main == "" || !slices.ContainsFunc(runs, outside) {
 		return
 	}
 
 	wts, err := gitx.Worktrees(ctx, main)
 	if err != nil {
+		return
+	}
+
+	var added []gitx.Worktree
+
+	for _, r := range runs {
+		if !outside(r) {
+			continue
+		}
+
+		i := slices.IndexFunc(wts, func(wt gitx.Worktree) bool { return gitx.SamePath(r.Root, wt.Path) })
+
+		switch {
+		case i < 0:
+			foreign.Store(main+"\x00"+r.Root, true)
+		case !slices.ContainsFunc(added, func(wt gitx.Worktree) bool { return wt.Path == wts[i].Path }):
+			added = append(added, wts[i])
+		}
+	}
+
+	if len(added) == 0 {
 		return
 	}
 
@@ -332,13 +366,7 @@ func newWorktrees(ctx context.Context, main string, runs []*state.Run, l *Local)
 		l.Branches = map[string]Branch{}
 	}
 
-	for _, wt := range wts {
-		if known(wt.Path) || !slices.ContainsFunc(runs, func(r *state.Run) bool {
-			return r.Root != "" && gitx.SamePath(r.Root, wt.Path)
-		}) {
-			continue
-		}
-
+	for _, wt := range added {
 		l.Worktrees = append(l.Worktrees, worktreeOf(ctx, main, def, wt))
 
 		if _, ok := l.Branches[wt.Branch]; !ok && wt.Branch != "" {

@@ -82,7 +82,7 @@ func (f *followedProject) raise(t *testing.T, r *state.Run, drive int) asks.Ask 
 
 	return testkit.Raised(t, asks.Dir(t.Context()), asks.Ask{
 		Task: "FT-1", Root: f.target.Layout.StorageRoot.Path(), Main: f.main(), Worktree: r.Root,
-		Text: r.Ask, AskedAt: r.AskAt, Drive: drive,
+		Text: r.Ask, AskedAt: r.AskAt, Session: r.Session, Drive: drive,
 	})
 }
 
@@ -242,4 +242,14 @@ func TestTheCardHasEveryAnsweredQuestion(t *testing.T) {
 		!got[0].GetAnsweredAt().AsTime().After(got[1].GetAnsweredAt().AsTime()) {
 		t.Errorf("questions = %v", got)
 	}
+}
+
+// A run reports nothing while its agent waits, so an old question stays.
+func TestAQuestionOutlivesTheRunsTTL(t *testing.T) {
+	f, run := asking(t)
+	run.AskAt = run.AskAt.Add(-30 * time.Hour)
+	run.Updated = run.AskAt
+	f.save(t, run)
+	f.raise(t, run, 0)
+	f.wantMove(t, lookaround.MoverPerson, "answer the question")
 }

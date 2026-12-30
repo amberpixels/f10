@@ -280,9 +280,9 @@ func RootOf(ctx context.Context, cwd string) string {
 	return cwd
 }
 
-// pruneAge is far past the TTL, so prune only reclaims files that already
+// PruneAge is far past the TTL, so prune only reclaims files that already
 // render nothing. Sessions end without notice, so every file outlives its run.
-const pruneAge = 7 * 24 * time.Hour
+const PruneAge = 7 * 24 * time.Hour
 
 // Prune drops the per-session files of long-dead sessions. f10 preamble wrote
 // .conventions and .preamble.<n>.md before skills carried their own prose.
@@ -315,7 +315,7 @@ func Prune(dir string, now time.Time) {
 			continue
 		}
 
-		if fi, err := e.Info(); err == nil && now.Sub(fi.ModTime()) > pruneAge {
+		if fi, err := e.Info(); err == nil && now.Sub(fi.ModTime()) > PruneAge {
 			_ = os.Remove(filepath.Join(dir, name))
 		}
 	}

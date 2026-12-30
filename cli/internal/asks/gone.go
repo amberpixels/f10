@@ -51,7 +51,8 @@ func CloseTasks(dir, root string, tasks []string, now time.Time) {
 type Pane func(a Ask) (exists, known bool)
 
 // Settle closes the open asks of the project at root, every project's when
-// empty, that no answer can reach any more. runs are the live runs.
+// empty, that no answer can reach any more. runs are every run on record: one
+// that waits on a question reports nothing, so its age says nothing.
 func Settle(dir, root string, runs []*state.Run, pane Pane, now time.Time) []Ask {
 	open, _ := OpenIn(dir, root)
 
@@ -84,7 +85,8 @@ func gone(a Ask, runs []*state.Run, pane Pane) bool {
 		switch {
 		case r.Ask != "" && (r.AskAt.Equal(a.AskedAt) || strings.TrimSpace(r.Ask) == a.Text):
 			held = true
-		case r.Updated.After(a.AskedAt):
+		// another session in the worktree says nothing of the one that asked
+		case a.Session != "" && r.Session == a.Session && r.Updated.After(a.AskedAt):
 			moved = true
 		}
 	}

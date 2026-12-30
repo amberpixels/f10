@@ -291,6 +291,11 @@ func merge(prev *Ask, a Ask) bool {
 		prev.Pane, changed = a.Pane, true
 	}
 
+	// and so is its session
+	if a.Session != "" && a.Session != prev.Session {
+		prev.Session, changed = a.Session, true
+	}
+
 	if prev.Drive == 0 && a.Drive != 0 {
 		prev.Drive, changed = a.Drive, true
 	}

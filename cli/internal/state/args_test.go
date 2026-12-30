@@ -35,7 +35,7 @@ func TestPruneDropsOldPreambleParts(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	old := now.Add(-pruneAge - time.Hour)
+	old := now.Add(-PruneAge - time.Hour)
 	if err := os.Chtimes(part, old, old); err != nil {
 		t.Fatal(err)
 	}

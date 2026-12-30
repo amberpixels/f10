@@ -27,7 +27,7 @@ func SettleAsks(ctx context.Context, dir, root string) {
 
 	now := time.Now()
 
-	runs, err := state.List(state.Dir(ctx), now, state.TTL())
+	runs, err := state.List(state.Dir(ctx), now, state.PruneAge)
 	if err != nil {
 		return
 	}
