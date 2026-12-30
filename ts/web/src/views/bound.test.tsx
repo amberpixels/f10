@@ -1,88 +1,223 @@
 import { create } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AskSchema } from "../../../gen/agents/v1/asks_pb";
+import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { EventSchema } from "../../../gen/f10/v1/events_pb";
-import { KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
+import type { KnownProject } from "../../../gen/f10/v1/projects_pb";
+import { P } from "../api";
+import { settled } from "../kit/testing";
 import { notifyAsk } from "../notify";
 import { navigate, rename } from "../router";
-import { bind, inboxOf, keepProject, onEvent, ourAsks, project, projects, projectsRead, setProject } from "../store";
+import { caller } from "../session";
+import {
+  api, bind, hrefTo, inboxOf, inWorktree, keepProject, keyOf, nameOf, onEvent, opening, openProject, ourAsks, ours, project, projects, projectsRead, refreshProjects, rememberTitles, sameProject, setProject,
+  settle, taskTitle,
+} from "../store";
+import { known, knowing, resolving } from "../testing";
 
 vi.mock("../notify", async (orig) => ({ ...(await orig<typeof import("../notify")>()), notifyAsk: vi.fn(async () => {}) }));
 
-const ID = "github.com/acme/widgets";
-const OTHER = "github.com/acme/gadgets";
-const HERE = "/code/widgets";
+const widgets = known("widgets");
+const gadgets = known("gadgets");
+const HERE = widgets.checkout;
 
 const ask = (id: string, main: string) => create(AskSchema, { id, labels: { main, task: "FT-1" } });
 
+/** What the daemon knows, the listed ones among it. */
+let all: KnownProject[];
+let resolve: ReturnType<typeof vi.spyOn>;
+
 beforeEach(() => {
-  projects.value = [ID, OTHER].map((id) => create(KnownProjectSchema, { id, name: id.split("/").pop() }));
-  projectsRead.value = "ok";
-  setProject(ID);
+  all = [widgets, gadgets];
+  caller.value = create(CallerSchema, { local: true });
+  resolve = vi.spyOn(api.projects, "resolveProject").mockImplementation(resolving(() => all) as never) as never;
+  vi.spyOn(api.projects, "listProjects").mockImplementation((async () => ({ projects: all })) as never);
+  knowing(widgets, gadgets);
+  openProject(widgets);
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.mocked(notifyAsk).mockClear();
-  projects.value = [];
-  projectsRead.value = "loading";
   bind(false);
   rename("/");
   setProject("");
+  projects.value = [];
+  projectsRead.value = "loading";
+  caller.value = null;
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe("the project a tab holds", () => {
-  it("is moved by an address that names another, in the tab's own storage", () => {
-    navigate(`/inbox?p=${encodeURIComponent(OTHER)}`);
-    expect(project.value).toBe(OTHER);
-    expect(sessionStorage.getItem("f10.tab.project")).toBe(OTHER);
+  it("is moved by an address that names another, in the tab's own storage", async () => {
+    navigate("/gadgets/inbox");
+    expect(project.value).toBe(gadgets.checkout);
+    expect(JSON.parse(sessionStorage.getItem("f10.tab.project")!)).toMatchObject({ slug: "gadgets", checkout: gadgets.checkout });
     // a mistyped one would open every later tab
     expect(localStorage.getItem("f10.project")).toBeNull();
 
+    // an old address has a path, a worktree's too, or an id
     navigate(`/now?root=${encodeURIComponent("/code/widgets.FT-2-slug")}`);
     expect(project.value).toBe(HERE);
+    navigate(`/now?p=${encodeURIComponent(gadgets.id)}`);
+    expect(opening.value.is).toBe("loading");
+    await settled();
+    expect(project.value).toBe(gadgets.checkout);
     navigate("/now");
-    expect(project.value).toBe(HERE);
+    expect(project.value).toBe(gadgets.checkout);
   });
 
-  it("stays as it is for the same project under its other name", () => {
-    navigate(`/task?p=${encodeURIComponent(HERE)}&t=FT-1`);
-    expect(project.value).toBe(ID);
+  it("is asked for where the list does not have it", async () => {
+    all = [...all, known("fresh")];
+    navigate("/fresh/now");
+    // the page before stays the tab's until then, and none is drawn
+    expect([opening.value.is, project.value]).toEqual(["loading", HERE]);
+    await settled();
+    expect([opening.value.is, project.value]).toEqual(["open", "/code/fresh"]);
+    expect(hrefTo("/code/fresh", { page: "now" })).toBe("/fresh/now");
+  });
+
+  it("is a choice between several, and none for a name nobody has", async () => {
+    all = [known("pier", "north"), known("pier", "south")];
+    navigate("/pier/now");
+    await settled();
+    expect(opening.value).toMatchObject({ is: "which", name: "pier", choices: all });
+    navigate("/quay/now");
+    await settled();
+    expect(opening.value).toEqual({ is: "unknown", name: "quay" });
+
+    resolve.mockRejectedValue(new ConnectError("the daemon is restarting", Code.Unavailable));
+    navigate("/quay/inbox");
+    await settled();
+    expect(opening.value.is).toBe("failed");
+    // Back to the one that was open
+    navigate("/widgets/inbox");
+    expect([opening.value.is, project.value]).toEqual(["open", HERE]);
+  });
+
+  it("drops the answer to an address that was left", async () => {
+    let answer = (_: unknown) => {};
+    resolve.mockImplementation((() => new Promise((r) => (answer = r))) as never);
+    navigate("/fresh/now");
+    navigate("/gadgets/now");
+    answer({ project: known("fresh") });
+    await settled();
+    expect(project.value).toBe(gadgets.checkout);
   });
 
   it("starts at the address, then the tab's, then the one last opened", async () => {
+    const written = (p: KnownProject) => JSON.stringify({ id: p.id, name: p.name, slug: p.slug, checkout: p.checkout });
     const first = async () => {
       vi.resetModules();
-      return (await import("../store")).project.value;
+      const s = await import("../store");
+      return [s.project.value, s.opening.value.is];
     };
-    localStorage.setItem("f10.project", "last");
-    sessionStorage.removeItem("f10.tab.project");
+    localStorage.setItem("f10.project", written(widgets));
+    sessionStorage.clear();
     history.replaceState(null, "", "/");
-    expect(await first()).toBe("last");
+    expect(await first()).toEqual([HERE, "open"]);
 
-    // another tab opening another project changes nothing here
-    localStorage.setItem("f10.project", "elsewhere");
-    expect(await first()).toBe("last");
-
-    history.replaceState(null, "", "/now?p=named");
-    expect(await first()).toBe("named");
+    sessionStorage.setItem("f10.tab.project", written(gadgets));
+    expect(await first()).toEqual([gadgets.checkout, "open"]);
+    // a reload opens at once on what the tab had
+    history.replaceState(null, "", "/gadgets/now");
+    expect(await first()).toEqual([gadgets.checkout, "open"]);
+    // another one is asked for before any page draws
+    history.replaceState(null, "", "/fresh/now");
+    expect((await first())[1]).toBe("loading");
+    // and so is an id kept from before projects had names
+    history.replaceState(null, "", "/");
+    sessionStorage.setItem("f10.tab.project", widgets.id);
+    expect(await first()).toEqual(["", "loading"]);
   });
 
-  it("is a worktree's main checkout, on a first load too", async () => {
-    vi.resetModules();
-    history.replaceState(null, "", `/task?p=${encodeURIComponent("/code/widgets.FT-2-x")}&t=FT-2`);
-    expect((await import("../store")).project.value).toBe(HERE);
-    expect(sessionStorage.getItem("f10.tab.project")).toBe(HERE);
+  it("asks about the open one too when the page starts, because its name may be shared by now", async () => {
+    navigate("/widgets/now");
+    all = [known("widgets", "north"), known("widgets", "south")];
+    await settle(true);
+    expect(opening.value.is).toBe("which");
   });
 
   it("is remembered once by the tab that moved to it, not by a tab in the background", () => {
-    keepProject(ID);
-    expect(localStorage.getItem("f10.project")).toBe(ID);
+    navigate("/gadgets/now");
+    keepProject(gadgets.checkout);
+    expect(localStorage.getItem("f10.project")).toContain('"slug":"gadgets"');
     // another tab opens another project, and this one reads on
-    localStorage.setItem("f10.project", OTHER);
-    keepProject(ID);
-    expect(localStorage.getItem("f10.project")).toBe(OTHER);
+    localStorage.setItem("f10.project", "other");
+    keepProject(gadgets.checkout);
+    expect(localStorage.getItem("f10.project")).toBe("other");
+  });
+
+  it("is what was typed for a token that gets no names, at an address without it", () => {
+    caller.value = create(CallerSchema, { token: "phone", procedures: [P.listAsks] });
+    projects.value = [];
+    setProject("");
+    navigate(`/inbox?p=${encodeURIComponent("/old/widgets")}`);
+    expect(project.value).toBe("/old/widgets");
+    expect(resolve).not.toHaveBeenCalled();
+    expect(hrefTo(project.value, { page: "inbox" })).toBe("/inbox");
+    expect(hrefTo(project.value, { page: "task", task: "FT-1" })).toBeUndefined();
+  });
+});
+
+describe("which project a checkout is of", () => {
+  it("is asked once for a worktree whose name does not say it", async () => {
+    // someone's pull request, and a task whose title was not read
+    for (const tree of ["/code/widgets.fix-login", "/code/widgets.FT-12"]) {
+      rememberTitles(tree, [{ id: `T${tree.length}-1`, title: "Read early" }]);
+      expect(sameProject(tree, HERE)).toBe(false);
+      await settled();
+      expect([keyOf(tree), inWorktree(tree), ours(tree), hrefTo(tree, { page: "now" })]).toEqual([HERE, true, true, "/widgets/now"]);
+      expect(taskTitle(HERE, `T${tree.length}-1`)).toBe("Read early");
+    }
+    expect(resolve).toHaveBeenCalledTimes(2);
+    keyOf("/code/widgets.fix-login");
+    keyOf("/code/widgets.FT-2-slug");
+    expect(resolve).toHaveBeenCalledTimes(2);
+    expect(inWorktree(HERE)).toBe(false);
+  });
+
+  it("tells two of one name apart, and two clones", async () => {
+    const north = known("widgets", "north");
+    knowing(widgets, north);
+    rememberTitles(north.checkout, [{ id: "FT-1", title: "North's" }]);
+    expect(taskTitle(HERE, "FT-1")).toBe("");
+    expect(ours(north.checkout)).toBe(false);
+    expect(hrefTo(north.checkout, { page: "now" })).toBe("/north-widgets/now");
+    const clone = { ...widgets, checkout: "/old/widgets", slug: "acme-widgets-1a2b3c" };
+    knowing(widgets, clone);
+    expect(ours("/old/widgets")).toBe(false);
+    expect(hrefTo("/old/widgets", { page: "now" })).toBe("/acme-widgets-1a2b3c/now");
+  });
+
+  it("is told apart on a page by its short name, only where the plain one is shared", () => {
+    knowing(widgets, { ...known("widgets", "north") }, { ...known("next"), name: "Next.js", slug: "next-js" });
+    expect(["/code/widgets", "/north/widgets", "/code/next", "/code/stray"].map(nameOf)).toEqual(["widgets", "north-widgets", "Next.js", "stray"]);
+  });
+
+  it("is asked again with the next list when the call failed, and no link leads there meanwhile", async () => {
+    resolve.mockRejectedValueOnce(new ConnectError("restarting", Code.Unavailable));
+    expect(hrefTo("/code/gadgets.pr", { page: "now" })).toBeUndefined();
+    await settled();
+    expect(hrefTo("/code/gadgets.pr", { page: "now" })).toBeUndefined();
+    await refreshProjects();
+    hrefTo("/code/gadgets.pr", { page: "now" });
+    await settled();
+    expect(hrefTo("/code/gadgets.pr", { page: "now" })).toBe("/gadgets/now");
+  });
+
+  it("follows a name that changes while the tab is open, a project the list does not have included", async () => {
+    all = [...all, known("fresh")];
+    navigate("/fresh/now");
+    await settled();
+    vi.mocked(api.projects.listProjects).mockImplementation((async () => ({ projects: [{ ...widgets, slug: "acme-widgets" }] })) as never);
+    all = all.map((p) => ({ ...p, slug: `acme-${p.name}` }));
+    await refreshProjects();
+    expect(hrefTo("/code/fresh", { page: "now" })).toBe("/acme-fresh/now");
+    expect(hrefTo(HERE, { page: "now" })).toBe("/acme-widgets/now");
   });
 });
 
@@ -97,22 +232,26 @@ describe("the asks of a tab", () => {
     expect(ourAsks(asks)!.map((a) => a.id)).toEqual(["a", "b"]);
   });
 
-  it("notify a tab the f10 web command opened of its own project alone, and any other tab of all", () => {
-    const raise = (id: string, main: string) =>
+  it("notify a tab the f10 web command opened of its own project alone, and any other tab of all", async () => {
+    const raise = async (id: string, main: string) => {
       onEvent(create(EventSchema, { kind: "ask_raised", payload: { case: "askRaised", value: { ask: ask(id, main) } } }));
+      await settled();
+    };
     const told = () => vi.mocked(notifyAsk).mock.calls.map((c) => [c[0].id, c[1]]);
 
-    raise("a", "/code/gadgets");
-    expect(told()).toEqual([["a", `/inbox?p=${encodeURIComponent(OTHER)}`]]);
+    await raise("a", "/code/gadgets");
+    expect(told()).toEqual([["a", "/gadgets/inbox"]]);
 
     bind();
-    raise("b", "/code/gadgets");
-    raise("c", HERE);
-    expect(told().slice(1)).toEqual([["c", `/inbox?p=${encodeURIComponent(ID)}`]]);
+    await raise("b", "/code/gadgets");
+    // the name is read again first, or a tab that has the new one would not be found
+    all = [{ ...widgets, slug: "acme-widgets" }, gadgets];
+    await raise("c", HERE);
+    expect(told().slice(1)).toEqual([["c", "/acme-widgets/inbox"]]);
   });
 
   it("open in the inbox that lists them", () => {
-    expect(inboxOf("/code/renamed")).toBe(`/inbox?p=${encodeURIComponent(ID)}`);
-    expect(inboxOf("/code/gadgets.FT-9-x")).toBe(`/inbox?p=${encodeURIComponent(OTHER)}`);
+    expect(inboxOf("/code/renamed")).toBe("/widgets/inbox");
+    expect(inboxOf("/code/gadgets.FT-9-x")).toBe("/gadgets/inbox");
   });
 });

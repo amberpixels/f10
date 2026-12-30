@@ -7,9 +7,8 @@ import { KeyLink } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
-import { href } from "../router";
 import { caller, can } from "../session";
-import { api, rememberTitles } from "../store";
+import { api, hrefTo, rememberTitles } from "../store";
 import { type Answer, Gone, StandupPick } from "../task/StandupPick";
 
 /** How often an open pick is read again: it writes no row for the event stream to carry. */
@@ -112,7 +111,7 @@ export function PickView(props: { id: string }) {
       )}
       {newer && (
         <Notice>
-          Another standup is asking what comes next. <a href={href("/pick", { id: newer })}>Open its pick</a>
+          Another standup is asking what comes next. <a href={hrefTo("", { page: "pick", id: newer })}>Open its pick</a>
         </Notice>
       )}
       {missing && (
@@ -144,6 +143,6 @@ export function PickLine() {
   }, []);
   if (!id) return null;
   return (
-    <Notice action={<KeyLink href={href("/pick", { id })}>Pick tasks</KeyLink>}>A standup is asking what comes next.</Notice>
+    <Notice action={<KeyLink href={hrefTo("", { page: "pick", id })}>Pick tasks</KeyLink>}>A standup is asking what comes next.</Notice>
   );
 }

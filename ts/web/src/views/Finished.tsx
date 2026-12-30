@@ -13,10 +13,10 @@ import { Skeleton } from "../kit/Skeleton";
 import "../now/now.css";
 import { ViewOptions } from "../now/ViewOptions";
 import { listingOfDay, type Listing } from "../now/read";
-import { href } from "../router";
 import { caller, can } from "../session";
+import type { How } from "../places";
 import { PageFrame } from "../shell/PageFrame";
-import { api, dayChanged, rememberRequests, rememberTitles } from "../store";
+import { api, dayChanged, hrefTo, rememberRequests, rememberTitles } from "../store";
 import { landedWord, RowLinks, TaskLink } from "../task/links";
 import { ListingBody, NOW_BLOCKS, NOW_KNOWN, remember } from "./Now";
 
@@ -124,7 +124,7 @@ export function FinishedView(props: { project: string; date: string; until: stri
     };
   }, [project, from, to, mayRead, mayDay]);
 
-  const at = (q: { d?: string; until?: string }) => href("/finished", { p: project, ...q });
+  const at = (date?: string, how?: How) => hrefTo(project, { page: "finished", date }, how);
   const day = saved?.saved;
   const hasDay = !!day && (day.saved || day.tasks.length > 0 || day.moved.length > 0);
   const declared = hasDay ? templateOf(project, "now") : "";
@@ -140,21 +140,21 @@ export function FinishedView(props: { project: string; date: string; until: stri
       end={hasDay && !template && view}
     >
       <nav class="f-finished-nav" aria-label="Other dates">
-        <a href={href("/now", { p: project })}>Back to Now</a>
+        <a href={hrefTo(project, { page: "now" })}>Back to Now</a>
         {date ? (
           <>
-            <a href={at({ until: date })}>All dates</a>
-            {day?.earlier && <a href={at({ d: day.earlier })}>Earlier plan: {shortDate(day.earlier)}</a>}
-            {day?.later && <a href={at({ d: day.later })}>Later plan: {shortDate(day.later)}</a>}
+            <a href={at("", { until: date })}>All dates</a>
+            {day?.earlier && <a href={at(day.earlier)}>Earlier plan: {shortDate(day.earlier)}</a>}
+            {day?.later && <a href={at(day.later)}>Later plan: {shortDate(day.later)}</a>}
             {declared && (
-              <a href={href("/finished", { p: project, d: date, builtin: template && "1" })}>{template ? "Built-in page" : "Project's page"}</a>
+              <a href={at(date, { builtin: template && "1" })}>{template ? "Built-in page" : "Project's page"}</a>
             )}
           </>
         ) : (
           <>
-            <a href={at({ until: addDays(from, -1) })}>Earlier</a>
-            {to < today && <a href={at({ until: later })}>Later</a>}
-            {lastDay && <a href={at({ d: lastDay })}>Last saved plan: {shortDate(lastDay)}</a>}
+            <a href={at("", { until: addDays(from, -1) })}>Earlier</a>
+            {to < today && <a href={at("", { until: later })}>Later</a>}
+            {lastDay && <a href={at(lastDay)}>Last saved plan: {shortDate(lastDay)}</a>}
           </>
         )}
       </nav>
@@ -168,7 +168,7 @@ export function FinishedView(props: { project: string; date: string; until: stri
         byDate(landed, zone).map((g) => (
           <section key={g.date} data-date={g.date}>
             <h2 class="f-finished-date">
-              <a href={at({ d: g.date })}>{longDate(g.date, today)}</a> <span class="f-muted">{g.tasks.length}</span>
+              <a href={at(g.date)}>{longDate(g.date, today)}</a> <span class="f-muted">{g.tasks.length}</span>
             </h2>
             <Landed tasks={g.tasks} project={project} />
           </section>
@@ -192,7 +192,7 @@ export function FinishedView(props: { project: string; date: string; until: stri
                   {builtin}
                 </div>
               }
-              builtinHref={href("/finished", { p: project, d: date, builtin: "1" })}
+              builtinHref={at(date, { builtin: "1" })}
               link={props.link}
             />
           ) : (

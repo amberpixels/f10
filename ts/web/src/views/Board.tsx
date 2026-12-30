@@ -10,7 +10,7 @@ import {
   type Window,
 } from "../../../gen/f10/v1/board_pb";
 import { message } from "../api";
-import { addsToName, ago, projectLabel, startOfToday } from "../format";
+import { addsToName, ago, startOfToday } from "../format";
 import { Button } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
@@ -19,7 +19,7 @@ import { Skeleton } from "../kit/Skeleton";
 import { mayExplain, Started, useExplain } from "../records/start";
 import "../records/records.css";
 import { PageFrame } from "../shell/PageFrame";
-import { api, everyone, rememberRequests, rememberTitles, setEveryone, taskTitle } from "../store";
+import { api, everyone, nameOf, rememberRequests, rememberTitles, setEveryone, taskTitle } from "../store";
 import { PlainName, prNumber, RowLinks, TaskLink } from "../task/links";
 import { cap } from "../task/progress";
 import "../task/row.css";
@@ -65,7 +65,7 @@ export const kindOf = (group: string) => KINDS[group] ?? cap(group);
 
 /** spanLine says what days the changes are of. The board falls back to the last working day while today has none. */
 export function spanLine(project: string, w: Window | undefined, now = new Date()): string {
-  const what = `What happened in ${projectLabel(project)}`;
+  const what = `What happened in ${nameOf(project)}`;
   if (!w?.since) return `${what}.`;
   const since = timestampDate(w.since);
   if (since >= startOfToday(now)) return `${what} today.`;

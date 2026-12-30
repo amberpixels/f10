@@ -58,6 +58,9 @@ func (s *Server) Remember(env []string) {
 	s.remember(env)
 }
 
+// StateDir is where the daemon keeps its files.
+func (s *Server) StateDir() string { return s.Dir }
+
 // SessionEnv is the newest local session's environment, nil before any
 // client registered one.
 func (s *Server) SessionEnv() []string {

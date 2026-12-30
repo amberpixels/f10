@@ -126,7 +126,9 @@ func (d *daemonService) OpenDashboard(
 
 	addr, code, reason := d.sup.openDashboard()
 
-	return connect.NewResponse(&f10v1.OpenDashboardResponse{Addr: addr, Code: code, Reason: reason}), nil
+	return connect.NewResponse(&f10v1.OpenDashboardResponse{
+		Addr: addr, Code: code, Reason: reason, NamesProjects: true,
+	}), nil
 }
 
 func (d *daemonService) ExchangeDashboardCode(

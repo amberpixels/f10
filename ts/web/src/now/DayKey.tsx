@@ -2,8 +2,7 @@ import type { ComponentChildren } from "preact";
 
 import { Icon } from "../kit/Icon";
 import { Tooltip } from "../kit/Tooltip";
-import { href } from "../router";
-import { taskTitle } from "../store";
+import { hrefTo, taskTitle } from "../store";
 import "./daykey.css";
 import { type Item, moveWords, sizeWords } from "./order";
 
@@ -34,7 +33,7 @@ export function DayKey(props: { item: Item; project: string; class: string; chil
           {...trigger}
           class={`${props.class} f-${x.side}${x.next ? " nx" : ""}`}
           data-task={x.id}
-          href={href("/task", { p: project, t: x.id })}
+          href={hrefTo(project, { page: "task", task: x.id })}
           aria-label={[`${x.n}`, [x.id, title].filter(Boolean).join(" "), facts, x.next && "Next in the order"].filter(Boolean).join(". ")}
         >
           {props.children}

@@ -2,30 +2,29 @@ import { useRef, useState } from "preact/hooks";
 
 import { Icon } from "../kit/Icon";
 import { Popover } from "../kit/Popover";
-import { route } from "../router";
 import { Session } from "./LiveState";
-import { type Tab, tabOf, tabs } from "./pages";
+import { placeNow, type Tab, tabOf, tabs } from "./pages";
 import { TabLink } from "./PageTabs";
 import { canOpen, openPanel } from "./panels";
 import "./tabbar.css";
 
 /** The pages a phone's bar has room for beside More. */
-const BAR = ["/now", "/inbox", "/agents"];
+const BAR: Tab["page"][] = ["now", "inbox", "agents"];
 
 /** TabBar is the pages on a phone: three, and More with the rest and the session. */
 export function TabBar() {
   const [open, setOpen] = useState(false);
   const key = useRef<HTMLButtonElement>(null);
   const all = tabs();
-  const more: Tab[] = all.filter((t) => !BAR.includes(t.path));
-  const inside = more.some((t) => t.path === tabOf(route.value.path));
+  const more: Tab[] = all.filter((t) => !BAR.includes(t.page));
+  const inside = more.some((t) => t.page === tabOf(placeNow()));
   return (
     <div class="f-frame f-tabs">
       <nav aria-label="Pages">
         {all
-          .filter((t) => BAR.includes(t.path))
+          .filter((t) => BAR.includes(t.page))
           .map((t) => (
-            <TabLink key={t.path} tab={t} bare={t.path !== "/inbox"} />
+            <TabLink key={t.page} tab={t} bare={t.page !== "inbox"} />
           ))}
       </nav>
       <Popover
@@ -44,7 +43,7 @@ export function TabBar() {
         {(more.length > 0 || canOpen("start")) && (
           <nav aria-label="More pages" onClick={() => setOpen(false)}>
             {more.map((t) => (
-              <TabLink key={t.path} tab={t} />
+              <TabLink key={t.page} tab={t} />
             ))}
             {canOpen("start") && (
               <button

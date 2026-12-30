@@ -10,6 +10,7 @@ import { caller } from "../session";
 import { countLine, originWords } from "../settings/model";
 import { tabs } from "../shell/pages";
 import { api } from "../store";
+import { known, knowing } from "../testing";
 import { SettingsView } from "./Settings";
 
 const MAIN = "/code/widgets/.f10/instructions/project.md";
@@ -62,9 +63,9 @@ function answer(s: Settings) {
   return vi.spyOn(api.projects, "getSettings").mockResolvedValue({ settings: s } as never);
 }
 
-async function open(address = "/settings?p=widgets") {
+async function open(address = "/widgets/settings") {
   navigate(address);
-  const root = mount(<SettingsView project="widgets" />);
+  const root = mount(<SettingsView project="/code/widgets" />);
   await settled();
   return root;
 }
@@ -73,6 +74,7 @@ const row = (key: string) => document.querySelector<HTMLElement>(`[data-setting=
 const key = (word: string) => [...document.querySelectorAll("button")].find((b) => b.textContent === word)!;
 
 beforeEach(() => {
+  knowing(known("widgets"));
   caller.value = create(CallerSchema, { local: true });
 });
 
@@ -168,9 +170,9 @@ describe("the settings page", () => {
   });
 
   it("is a tab only for a session that may read them", () => {
-    expect(tabs().at(-1)!.path).toBe("/settings");
+    expect(tabs().at(-1)!.page).toBe("settings");
     caller.value = create(CallerSchema, { token: "phone", procedures: [P.now] });
-    expect(tabs().map((t) => t.path)).toEqual(["/now"]);
+    expect(tabs().map((t) => t.page)).toEqual(["now"]);
   });
 });
 

@@ -43,6 +43,14 @@ const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement
 const PAGES = ["now", "finished", "candidates", "agents", "inbox", "servers", "explains", "audits", "standup"];
 
 describe("a screen", () => {
+  it("asks which project a shared name means, and says that nobody has one", async () => {
+    await open("opening", "A name that several have");
+    expect(text()).toContain("Which pier?");
+    unmountAll();
+    await open("opening", "A name nobody has");
+    expect(text()).toContain("No project is called quay");
+  });
+
   it.each(PAGES)("%s says that it is loading, under its title", async (slug) => {
     await open(slug, "Loading");
     expect(document.querySelector("h1")!.textContent).not.toBe("");

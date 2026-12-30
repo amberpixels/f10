@@ -64,6 +64,7 @@ export const P = {
   pick: proc(DayService, "getPick"),
   answerPick: proc(DayService, "answerPick"),
   projects: proc(ProjectService, "listProjects"),
+  resolve: proc(ProjectService, "resolveProject"),
   dashboard: proc(ProjectService, "getDashboard"),
   dashboardFile: proc(ProjectService, "getDashboardFile"),
   settings: proc(ProjectService, "getSettings"),

@@ -4,10 +4,9 @@ import { useEffect, useRef } from "preact/hooks";
 import { P } from "../api";
 import { caller, can } from "../session";
 import { leave } from "../unsent";
-import { pageHref, placeOf } from "./pages";
+import { pageHref, placeNow } from "./pages";
 import { canOpen, openPanel } from "./panels";
 import { canSwitch, switcherOpen } from "./ProjectSwitcher";
-import { route } from "../router";
 
 /**
  * A Key is a shortcut and its button in the key bar. shown is what the button
@@ -57,9 +56,9 @@ export function useFind(field: Field | undefined) {
 function find() {
   const field = finder.value?.();
   if (field) return field.focus();
-  if (!can(caller.value, P.candidates) || placeOf(route.value.path) === "/candidates") return;
+  if (!can(caller.value, P.candidates) || placeNow().page === "candidates") return;
   wanted = true;
-  leave(pageHref("/candidates"));
+  leave(pageHref("candidates"));
 }
 
 /** allKeysOpen is the panel that lists every key. */
@@ -123,7 +122,9 @@ export function onKey(e: KeyboardEvent) {
 /** useShortcuts listens for the shortcuts while the frame is up. */
 export function useShortcuts() {
   useEffect(() => {
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    // one of its own, because a frame that leaves is cleaned up after the next one is in
+    const on = (e: KeyboardEvent) => onKey(e);
+    document.addEventListener("keydown", on);
+    return () => document.removeEventListener("keydown", on);
   }, []);
 }

@@ -11,11 +11,11 @@ import { Button } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
-import { back as goBack, href, navigate, rename, route } from "../router";
+import { back as goBack, navigate, rename } from "../router";
 import { caller, can } from "../session";
 import { onPhone, useFull } from "../shell/full";
 import { PageHead } from "../shell/PageHead";
-import { agents, agentsError, askProject, asksError, openAsks, ours, project, refreshAgents, refreshSkills } from "../store";
+import { address, agents, agentsError, askProject, asksError, hrefTo, openAsks, ours, project, refreshAgents, refreshSkills } from "../store";
 import { cap } from "../task/progress";
 import { useUnsent } from "../unsent";
 
@@ -67,7 +67,7 @@ export function Agents() {
   const all = ourAgents();
   const groups = all ? groupsOf(all, project.value) : [];
   const rows = groups.flatMap((g) => g.rows);
-  const addressed = route.value.q.get("a") ?? "";
+  const addressed = address.value.q.get("a") ?? "";
   const ready = openAsks.value !== null || !!asksError.value || !can(caller.value, P.listAsks);
   const chosen = useChosen(rows, addressed, ready);
   // on a phone the panel is up only for an agent the address names
@@ -95,7 +95,7 @@ export function Agents() {
   const orphans = all ? Object.entries(texts).filter(([pane, t]) => t.text.trim() && pane !== chosen?.pane && !rows.some((r) => r.pane === pane)) : [];
 
   // the rest of the address stays as it came, so that a move between the list and a panel is told from leaving
-  const at = (pane = "") => href("/agents", { p: project.value, ...Object.fromEntries(route.value.q), a: pane });
+  const at = (pane = "") => hrefTo(project.value, { page: "agents" }, { ...Object.fromEntries(address.value.q), a: pane }) ?? "/";
   const choose = (pane: string) => {
     if (!onPhone()) return rename(at(pane));
     opened.current = pane;

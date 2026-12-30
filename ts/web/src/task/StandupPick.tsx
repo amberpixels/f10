@@ -10,8 +10,8 @@ import { Field } from "../kit/Field";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
 import { choices, composeReport, initialTicks, sameTicks, tickKey, type Choice } from "../pick";
-import { href } from "../router";
 import { useUnsent } from "../unsent";
+import { hrefTo, nameOf } from "../store";
 import { Document } from "./Document";
 import { PrLink, TaskLink } from "./links";
 import "./standuppick.css";
@@ -134,8 +134,8 @@ function Closed({ pick }: { pick: Pick }) {
       {repos.size > 0 && (
         <p class="days">
           {[...repos].map((d) => (
-            <a key={d} href={href("/now", { p: d })}>
-              Now in {d.split("/").pop()}
+            <a key={d} href={hrefTo(d, { page: "now" })}>
+              Now in {nameOf(d)}
             </a>
           ))}
         </p>

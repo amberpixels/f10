@@ -7,13 +7,17 @@ import { AskCard } from "../agents/AskCard";
 import { mount, q, settled, unmountAll } from "../kit/testing";
 import { renderMarkdown } from "../markdown";
 import { rememberRequests, rememberTitles, setProject } from "../store";
+import { known, knowing } from "../testing";
 import { Document, LinkedText } from "./Document";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
 const REPO = "https://github.com/acme/widgets";
 const NOTION = "https://www.notion.so/acme/Ferry-times-0123456789abcdef0123456789abcdef";
 
-beforeEach(() => setProject(P));
+beforeEach(() => {
+  knowing(known("widgets"));
+  setProject(P);
+});
 afterEach(() => {
   unmountAll();
   setProject("");
@@ -55,7 +59,7 @@ describe("a link in a text", () => {
   it("opens a task of this project here, with no arrow", () => {
     rememberTitles(P, [{ id: "WG-5", title: "Sort <it>", url: `${REPO}/issues/5` }, { id: "WG-6", title: "Load", url: NOTION, apiUrl: "https://www.notion.so/key6" }]);
     const to = (a: HTMLAnchorElement) => [said(a), a.getAttribute("href"), a.target, a.querySelectorAll("svg").length];
-    const page = (id: string) => `/task?p=${encodeURIComponent(P)}&t=${id}`;
+    const page = (id: string) => `/widgets/tasks/${id}`;
     expect(to(drawn(`${REPO}/issues/5`))).toEqual(["WG-5 Sort <it>", page("WG-5"), "", 0]);
     // any issue of the repository is known by the first
     expect(to(drawn(`${REPO}/issues/77`))).toEqual(["WG-77", page("WG-77"), "", 0]);
@@ -67,6 +71,12 @@ describe("a link in a text", () => {
     expect(drawn("[ZZ-9: Later](https://www.notion.so/x9)").target).toBe("_blank");
     expect(drawn(`${REPO}/issues/5#issuecomment-2`).target).toBe("_blank");
     expect(drawn("[WG-9 in the log](https://example.com/log)").target).toBe("_blank");
+  });
+
+  it("keeps the tracker's address of a task whose project has no name here", () => {
+    setProject("/code/stray");
+    rememberTitles("/code/stray", [{ id: "WG-5", title: "Sort", url: `${REPO}/issues/5` }]);
+    expect(drawn(`${REPO}/issues/5`).getAttribute("href")).toBe(`${REPO}/issues/5`);
   });
 
   it("says a request's state once somebody read it, and a task's page once its address is known", async () => {

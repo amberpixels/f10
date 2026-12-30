@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { render } from "preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
 import { BoardSchema, BoardTaskSchema, PrRefSchema, ProgressSchema, RowSchema, WhereSchema } from "../../../gen/f10/v1/board_pb";
@@ -8,10 +8,13 @@ import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { caller } from "../session";
 import { api } from "../store";
+import { known, knowing } from "../testing";
 import { HomeList, matches } from "./Home";
 import { PartTick } from "./Task";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 
 function mount(node: preact.ComponentChild) {
   const root = document.createElement("div");

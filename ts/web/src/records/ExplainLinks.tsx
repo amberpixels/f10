@@ -1,7 +1,7 @@
 import type { Record } from "../../../gen/f10/v1/records_pb";
 import { Icon } from "../kit/Icon";
+import { hrefTo } from "../store";
 import "../kit/tone.css";
-import { href } from "../router";
 import { LinkedText } from "../task/Document";
 import "../task/rows.css";
 import { changedWords, datesOf, titleOf } from "./words";
@@ -17,7 +17,7 @@ export function ExplainLinks({ records, project }: { records: Record[]; project:
           <li key={r.name}>
             <Icon name="file" size={16} class="f-muted" />
             <div class="grow">
-              <a href={href("/explain", { p: project, n: r.name })}>
+              <a href={hrefTo(project, { page: "explain", name: r.name })}>
                 <b>{titleOf(r)}</b>
               </a>
               {r.asked && (

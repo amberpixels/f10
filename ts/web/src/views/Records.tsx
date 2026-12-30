@@ -14,11 +14,12 @@ import { RunRows } from "../records/RunRows";
 import { doneCount, shownRuns, useExplainRuns } from "../records/runs";
 import "../records/records.css";
 import { changedWords, countWords, datesOf, titleOf } from "../records/words";
-import { href, navigate, rename } from "../router";
+import type { List } from "../places";
+import { navigate, rename } from "../router";
 import { useFind } from "../shell/keys";
 import { PageFrame } from "../shell/PageFrame";
 import { canOpen, openPanel } from "../shell/panels";
-import { api } from "../store";
+import { api, hrefTo } from "../store";
 import { LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
 import "../task/rows.css";
@@ -26,14 +27,14 @@ import "../task/rows.css";
 type Kind = RecordKind.EXPLAIN | RecordKind.AUDIT;
 
 const LISTS = [
-  { value: "/explains", label: "Explains" },
-  { value: "/audits", label: "Audits" },
+  { value: "explains", label: "Explains" },
+  { value: "audits", label: "Audits" },
 ];
 
 const PAGE = {
   [RecordKind.EXPLAIN]: {
-    path: "/explains",
-    one: "/explain",
+    page: "explains",
+    one: "explain",
     lead: "What was explained, to read again.",
     search: "Search by subject",
     empty: "No explain is saved yet",
@@ -41,15 +42,15 @@ const PAGE = {
     failed: "The explains were not read",
   },
   [RecordKind.AUDIT]: {
-    path: "/audits",
-    one: "/audit",
+    page: "audits",
+    one: "audit",
     lead: "How the work of a window fits together, and what was found.",
     search: "Search by window",
     empty: "No audit is saved yet",
     fill: "Run one here, or with /f10:audit in an agent.",
     failed: "The audits were not read",
   },
-};
+} as const;
 
 const STEP = 50;
 /** How long typing rests before the list is asked for. */
@@ -108,7 +109,7 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
   const look = (q: string) => {
     setText(q);
     // in the address, so Back from a record finds the same list
-    rename(href(page.path, { p: project, q: q.trim() }));
+    rename(hrefTo(project, { page: page.page }, { q: q.trim() }) ?? "/");
   };
   const explains = kind === RecordKind.EXPLAIN;
   const { runs } = useExplainRuns(explains ? project : "");
@@ -126,7 +127,7 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
       end={
         <>
           {kind === RecordKind.AUDIT && canOpen("audit") && <Button onClick={() => openPanel("audit")}>Run an audit</Button>}
-          <Segmented label="Which records" options={LISTS} value={page.path} onChange={(to) => to !== page.path && navigate(href(to, { p: project }))} />
+          <Segmented label="Which records" options={LISTS} value={page.page} onChange={(to) => to !== page.page && navigate(hrefTo(project, { page: to as List }) ?? "/")} />
         </>
       }
     >
@@ -145,7 +146,7 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
           {got.records.map((r) => (
             <li key={r.name} data-record={r.name}>
               <div class="grow">
-                <a href={href(page.one, { p: project, n: r.name })}>
+                <a href={hrefTo(project, { page: page.one, name: r.name })}>
                   <b>{titleOf(r)}</b>
                 </a>
                 {kind === RecordKind.AUDIT && <p class="f-muted">{countWords(r)}</p>}

@@ -216,6 +216,9 @@ message OpenDashboardResponse {
   string code = 2;
   // reason says why no listener is bound.
   string reason = 3;
+  // names_projects is true on a daemon whose page has addresses such as
+  // /widgets/now. An older one's page takes the project's path in p.
+  bool names_projects = 4;
 }
 
 message ExchangeDashboardCodeRequest {

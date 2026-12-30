@@ -61,6 +61,16 @@ In an explain read by beats, Enter or the right arrow is next and the left arrow
 - **A past date:** no edit, and a link back to Now.
 - **No known move:** a last group, "No move known".
 
+## Addresses and the lit tab
+
+- The path says what is shown, the project first: `/widgets/tasks/ABC-12`. The query has only how it is shown.
+- The lit tab is the section the address is in. A record lights Records, and what was finished lights Now.
+- A task's page, its files, its demo and a pick light no tab, on a phone too. One address looks the same whichever way the person came.
+- A task's page has the way back in its place: a link to the page the person came from, named after it. With none known, it leads to Now.
+- **A name several projects have:** EmptyState "Which widgets?", with a link per project to the same page there.
+- **A name no project has:** EmptyState "No project is called widgets". The switcher at the top has the others, or a Field takes one.
+- **A project that could not be asked for:** a Notice with "Try again".
+
 ## Phone
 
 - TabBar in place of PageTabs, no KeyBar, neither timeline.

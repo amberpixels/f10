@@ -19,8 +19,11 @@ import { closePanel, panel } from "../shell/panels";
 import { fromWords, RunAudit } from "../shell/RunAudit";
 import { agents, api, setProject, skills } from "../store";
 import { RecordsView } from "../views/Records";
+import { known, knowing } from "../testing";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 const TREE = "/c/widgets.audit-20260102-1200";
 const REST = 340;
 
@@ -196,13 +199,13 @@ describe("the page", () => {
 
   it("links an asking run to the Inbox", async () => {
     await open(run(SkillRunState.ASKING, { ask: "k" }));
-    expect(row().querySelector("a")!.getAttribute("href")).toContain("/inbox?");
+    expect(row().querySelector("a")!.getAttribute("href")).toBe("/widgets/inbox");
   });
 
   it("says at which part a run stopped and why, and keeps the way to its report", async () => {
     await open(run(SkillRunState.STOPPED, { step: "capture", why: "it reached a usage limit", report: "a" }));
     expect(row().textContent).toContain("It reached a usage limit. It was at: making the tasks");
-    expect(row().querySelector("a")!.getAttribute("href")).toContain("/audit?");
+    expect(row().querySelector("a")!.getAttribute("href")).toBe("/widgets/records/audits/a");
   });
 
   it("reads the list again once a report is saved", async () => {
@@ -257,10 +260,10 @@ describe("its agent and its asks", () => {
   });
 
   it("names an ask with no task by its skill", () => {
-    const ask = create(AskSchema, { id: "k", agent: "audit-1", labels: { run: "audit", main: "/c/widgets" }, questions: [create(QuestionSchema, { n: 1, text: "Go?", options: ["go", "stop"] })] });
+    const ask = create(AskSchema, { id: "k", agent: "audit-1", labels: { run: "audit", main: P }, questions: [create(QuestionSchema, { n: 1, text: "Go?", options: ["go", "stop"] })] });
     mount(<AskCard ask={ask} />);
     expect(q(".f-task a").textContent).toBe("Audit");
-    expect(q(".f-task a").getAttribute("href")).toContain("/audits?");
+    expect(q(".f-task a").getAttribute("href")).toBe("/widgets/records/audits");
     expect(askTitle(undefined, "", "audit")).toBe("The audit asks");
     expect(askTitle(undefined, "")).toBe("An agent asks");
   });

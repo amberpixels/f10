@@ -6,9 +6,10 @@ import { panel, type Panel } from "../../shell/panels";
 import { SignIn } from "../../shell/SignIn";
 import * as s from "../samples";
 import type { Mood } from "../daemon";
+import { type How, type Place, writeAddress } from "../../places";
 import type { Page, Sample } from "../types";
 
-const at = (path: string, q: Record<string, string> = {}) => `${path}?${new URLSearchParams({ p: s.P, ...q })}`;
+const at = (place: Place, how?: How) => writeAddress("harbor", place, how)!;
 const none = () => {};
 const HEIGHT = 820;
 
@@ -37,23 +38,32 @@ const opened = (which: Panel) => () => {
 const signIn = (name: string, props: Parameters<typeof SignIn>[0]): Sample => ({ name, at: "/", height: 560, draw: () => <SignIn {...props} /> });
 
 export const screens: Page[] = [
-  { slug: "now", title: "Now", frames: "one", samples: [...moods(at("/now")), { name: "With working days", mood: "workday", at: at("/now"), height: HEIGHT, draw: Screen }] },
-  { slug: "finished", title: "What was finished", frames: "one", samples: [...moods(at("/finished")), { name: "One date, with its saved Day", at: at("/finished", { d: s.pastDay.date }), height: HEIGHT, draw: Screen }] },
-  { slug: "candidates", title: "Candidates", frames: "one", samples: moods(at("/candidates")) },
-  { slug: "changes", title: "Changes", frames: "one", samples: moods(at("/board"), ["Full", "Loading", "Empty", "Failed"]) },
-  { slug: "agents", title: "Agents", frames: "one", samples: moods(at("/agents")) },
-  { slug: "inbox", title: "Inbox", frames: "one", samples: moods(at("/inbox")) },
-  { slug: "servers", title: "Servers", frames: "one", samples: [...moods(at("/servers")), { name: "A log open", at: at("/servers", { t: "HB-221", s: "web" }), height: HEIGHT, draw: Screen }] },
-  { slug: "settings", title: "Settings", frames: "one", samples: moods(at("/settings"), ["Full", "Loading", "Failed"]) },
-  { slug: "task", title: "A task", frames: "one", samples: moods(at("/task", { t: "HB-221" })) },
-  { slug: "file", title: "A file", frames: "one", samples: moods(at("/artifact", { t: "HB-221", k: "plan", n: "HB-221.md" }), ["Full", "Loading", "Failed"]) },
-  { slug: "explains", title: "Explains", frames: "one", samples: moods(at("/explains")) },
-  { slug: "explain", title: "An explain", frames: "one", samples: moods(at("/explain", { n: "HB-221" }), ["Full", "Loading", "Failed"]) },
-  { slug: "audits", title: "Audits", frames: "one", samples: moods(at("/audits")) },
-  { slug: "audit", title: "An audit", frames: "one", samples: moods(at("/audit", { n: "autumn" }), ["Full", "Loading", "Failed"]) },
-  { slug: "standup", title: "Standup", frames: "one", samples: moods(at("/pick")) },
-  { slug: "new-task", title: "New task", frames: "one", samples: [{ name: "Open", at: at("/now"), height: HEIGHT, draw: opened("new") }] },
-  { slug: "start-tasks", title: "Start tasks", frames: "one", samples: [{ name: "Open", at: at("/now"), height: HEIGHT, draw: opened("start") }] },
+  { slug: "now", title: "Now", frames: "one", samples: [...moods(at({ page: "now" })), { name: "With working days", mood: "workday", at: at({ page: "now" }), height: HEIGHT, draw: Screen }] },
+  { slug: "finished", title: "What was finished", frames: "one", samples: [...moods(at({ page: "finished" })), { name: "One date, with its saved Day", at: at({ page: "finished", date: s.pastDay.date }), height: HEIGHT, draw: Screen }] },
+  { slug: "candidates", title: "Candidates", frames: "one", samples: moods(at({ page: "candidates" })) },
+  { slug: "changes", title: "Changes", frames: "one", samples: moods(at({ page: "changes" }), ["Full", "Loading", "Empty", "Failed"]) },
+  { slug: "agents", title: "Agents", frames: "one", samples: moods(at({ page: "agents" })) },
+  { slug: "inbox", title: "Inbox", frames: "one", samples: moods(at({ page: "inbox" })) },
+  { slug: "servers", title: "Servers", frames: "one", samples: [...moods(at({ page: "servers" })), { name: "A log open", at: at({ page: "servers" }, { t: "HB-221", s: "web" }), height: HEIGHT, draw: Screen }] },
+  { slug: "settings", title: "Settings", frames: "one", samples: moods(at({ page: "settings" }), ["Full", "Loading", "Failed"]) },
+  { slug: "task", title: "A task", frames: "one", samples: moods(at({ page: "task", task: "HB-221" })) },
+  { slug: "file", title: "A file", frames: "one", samples: moods(at({ page: "file", task: "HB-221", kind: "plan", name: "HB-221.md" }), ["Full", "Loading", "Failed"]) },
+  { slug: "explains", title: "Explains", frames: "one", samples: moods(at({ page: "explains" })) },
+  { slug: "explain", title: "An explain", frames: "one", samples: moods(at({ page: "explain", name: "HB-221" }), ["Full", "Loading", "Failed"]) },
+  { slug: "audits", title: "Audits", frames: "one", samples: moods(at({ page: "audits" })) },
+  { slug: "audit", title: "An audit", frames: "one", samples: moods(at({ page: "audit", name: "autumn" }), ["Full", "Loading", "Failed"]) },
+  { slug: "standup", title: "Standup", frames: "one", samples: moods(at({ page: "pick", id: "p1" })) },
+  {
+    slug: "opening",
+    title: "Opening a project",
+    frames: "one",
+    samples: [
+      { name: "A name that several have", at: "/pier/now", height: 420, draw: Screen },
+      { name: "A name nobody has", at: "/quay/now", height: 420, draw: Screen },
+    ],
+  },
+  { slug: "new-task", title: "New task", frames: "one", samples: [{ name: "Open", at: at({ page: "now" }), height: HEIGHT, draw: opened("new") }] },
+  { slug: "start-tasks", title: "Start tasks", frames: "one", samples: [{ name: "Open", at: at({ page: "now" }), height: HEIGHT, draw: opened("start") }] },
   {
     slug: "sign-in",
     title: "Sign-in",

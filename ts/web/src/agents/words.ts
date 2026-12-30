@@ -1,7 +1,7 @@
 import { type Ask, AnswerSource, type Question } from "../../../gen/agents/v1/asks_pb";
 import { type Gate, PhaseStatus, type RunStatus } from "../../../gen/f10/v1/runs_pb";
-import { ago, projectLabel } from "../format";
-import { taskTitle } from "../store";
+import { ago } from "../format";
+import { nameOf, taskTitle } from "../store";
 import { cap, type Side } from "../task/progress";
 import { skillLine, skillTitle } from "../skills";
 import type { AgentRow, AgentState } from "./rows";
@@ -32,7 +32,7 @@ const bare = (step: string) => step.split(":")[0];
 export function titleOf(r: AgentRow): string {
   if (r.task) return r.run?.shipment?.title || taskTitle(r.root, r.task);
   if (r.skill) return skillTitle(r.skill);
-  return r.main ? `Main session of ${projectLabel(r.root)}` : r.label;
+  return r.main ? `Main session of ${nameOf(r.root)}` : r.label;
 }
 
 /** agentName is an agent in a sentence. */

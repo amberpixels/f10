@@ -141,7 +141,7 @@ function Rules({ rules }: { rules: CardRule[] }) {
   );
 }
 
-function Round({ round, href, readFix }: { round: FindingsRound; href: (r: FindingsRound) => string; readFix?: ReadFix }) {
+function Round({ round, href, readFix }: { round: FindingsRound; href: (r: FindingsRound) => string | undefined; readFix?: ReadFix }) {
   const said = [round.reviewer && `by ${round.reviewer}`, ago(round.file?.modified)].filter(Boolean).join(", ");
   return (
     <div class="f-round" data-round={round.round}>
@@ -183,7 +183,7 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
  * with the earlier rounds folded. A fold with a finding that still waits
  * starts open, since nothing that waits may be hidden.
  */
-export function Findings({ rounds, href, readFix }: { rounds: FindingsRound[]; href: (r: FindingsRound) => string; readFix?: ReadFix }) {
+export function Findings({ rounds, href, readFix }: { rounds: FindingsRound[]; href: (r: FindingsRound) => string | undefined; readFix?: ReadFix }) {
   const { last, before, old } = roundsOf(rounds);
   if (!last) return null;
   const list = (rs: FindingsRound[]) => rs.map((r) => <Round key={r.file?.name ?? r.round} round={r} href={href} readFix={readFix} />);

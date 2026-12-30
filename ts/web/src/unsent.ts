@@ -61,7 +61,8 @@ function staysOn(to: string): boolean {
   return next.pathname === path && rest(next.searchParams) === rest(q);
 }
 
-function mayLeave(to: string): boolean {
+/** mayLeave says whether a move may go on, and asks the person when it may not. */
+export function mayLeave(to: string): boolean {
   if (held.peek().size === 0 || (staysOn(to) && !overPage())) return true;
   leaving.value = to;
   return false;

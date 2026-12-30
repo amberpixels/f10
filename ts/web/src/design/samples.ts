@@ -49,8 +49,11 @@ import { type Item, itemsOf, type Size } from "../now/order";
 // The one project every page is about: a ferry company's booking site, which
 // nobody has. Times are counted from now, so that a sample never grows old.
 
-export const P = "github.com/acme/harbor";
 const MAIN = "/code/harbor";
+/** The sample project, as a page names one: by its main checkout. */
+export const P = MAIN;
+const known = (name: string, owner = "acme") =>
+  create(KnownProjectSchema, { id: `github.com/${owner}/${name}`, name, slug: owner === "acme" ? name : `${owner}-${name}`, checkout: `/code/${owner === "acme" ? "" : `${owner}/`}${name}` });
 const ZONE = "Europe/Lisbon";
 const NOTION = "https://www.notion.so/acme/harbor";
 const now = Date.now();
@@ -610,12 +613,10 @@ export const pick = create(PickSchema, {
 });
 export const answeredPick = create(PickSchema, { ...pick, state: PickState.ANSWERED, answer: create(PickAnswerSchema, { way: PickWay.PAGE, at: min(3), picked: [create(PickChoiceSchema, { project: "harbor", tasks: ["HB-214"] })], text: "## Next\n\n- Short sign-in links in boarding texts" }) });
 
-export const projects = [
-  [P, "harbor"],
-  ["github.com/acme/lighthouse", "lighthouse"],
-  ["github.com/acme/tides", "tides"],
-].map(([id, name]) => create(KnownProjectSchema, { id, name }));
-export const manyProjects = [...projects, ...["anchor", "buoy", "compass", "dock", "ferry", "gangway"].map((name) => create(KnownProjectSchema, { id: `github.com/acme/${name}`, name }))];
+export const projects = [known("harbor"), known("lighthouse"), known("tides")];
+export const manyProjects = [...projects, ...["anchor", "buoy", "compass", "dock", "ferry", "gangway"].map((name) => known(name))];
+/** Two projects that both go by `pier`. */
+export const piers = [known("pier", "north"), known("pier", "south")];
 
 const inFile = { text: "declared (main, frontmatter)", set: true, layer: "main", file: "/code/harbor/.f10/instructions/project.md" };
 const mine = (file: string) => ({ text: `declared (user, /home/ann/.f10/${file})`, set: true, layer: "user", file: `/home/ann/.f10/${file}` });

@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BoardSchema, BoardTaskSchema, BundleMemberSchema, PrRefSchema, ProgressSchema, RowSchema, SignOffSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
@@ -35,13 +35,16 @@ import { contrast } from "./contrast";
 import { blocksOf, dashboard, type ReadFile } from "./look";
 import { actionsOf, templateCall, type TemplateCall } from "./actions";
 import { listingOf, listingOfDay } from "../now/read";
+import { known, knowing } from "../testing";
 import { dayData, dayOf } from "./dayData";
 import { nowData } from "./nowData";
 import { NowTemplate, loadTemplate, Mismatch, READY_MS, type Link } from "./host";
 import { cssRefs, cssWith, FRAME_PATH, normalize, type FromFrame, type ToFrame } from "./protocol";
 import { applyColors, drawn, fillIn, logo, Theme } from "./theme";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 
 // the example in the docs is the template these tests run
 const EXAMPLE = resolve(__dirname, "../../../../docs/examples/web") + "/";
@@ -714,7 +717,7 @@ describe("the built-in page around a template", () => {
     expect(init.version).toBe(2);
     expect(Object.keys(init.files).sort()).toEqual(["lib/el.js", "now.css", "now.js"]);
     expect(init.theme.colors.accent).toBe("#0b5cad");
-    expect(init.data).toEqual(nowData(P, L(day()), actionsOf(2)));
+    expect(init.data).toEqual(nowData("github.com/acme/widgets", L(day()), actionsOf(2)));
     frame.say({ kind: "height", px: 640 });
     frame.say({ kind: "ready" });
     await settle();
@@ -790,9 +793,7 @@ describe("the built-in page around a template", () => {
     }
     expect(route.value.path).toBe("/");
     frame.say({ kind: "open", task: "ft-2" });
-    expect(route.value.path).toBe("/task");
-    expect(route.value.q.get("t")).toBe("FT-2");
-    expect(route.value.q.get("p")).toBe(P);
+    expect(route.value.path).toBe("/widgets/tasks/FT-2");
   });
 
   it("shows a template's error and a way to the built-in page", async () => {
@@ -917,7 +918,7 @@ describe("the Now page with a template", () => {
     expect(root.querySelector(".f-viewkey")).toBeNull();
     expect(keysNow().some((k) => k.key === "V")).toBe(false);
     const links = [...root.querySelectorAll(".f-now-head nav a")].map((a) => [a.textContent, a.getAttribute("href")]);
-    expect(links).toContainEqual(["Built-in page", `/now?p=${encodeURIComponent(P)}&builtin=1`]);
+    expect(links).toContainEqual(["Built-in page", `/widgets/now?builtin=1`]);
 
     frame.say({ kind: "ready" });
     frame.say({ kind: "act", id: 1, name: "putOff", args: { task: "FT-3", reason: "users are on" } });
@@ -1107,7 +1108,7 @@ describe("a project's theme", () => {
       return { name: req.name, contentType: f.type, content: f.bytes };
     }) as never);
 
-    navigate(`/now?p=${encodeURIComponent(P)}`);
+    navigate(`/widgets/now`);
     mount(<Theme />);
     await settle();
     expect(get).toHaveBeenCalledWith({ project: P });
@@ -1115,7 +1116,7 @@ describe("a project's theme", () => {
     expect(logo.value).toMatch(/^blob:/);
     expect(read.asked).toEqual(["logo.svg"]);
 
-    navigate(`/inbox?p=${encodeURIComponent(P)}`);
+    navigate(`/widgets/inbox`);
     await settle();
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#0b5cad");
 
@@ -1152,12 +1153,12 @@ describe("a project's theme", () => {
   it("keeps the built-in look for a caller who may not read it, and when the read fails", async () => {
     caller.value = create(CallerSchema, { token: "phone", procedures: [] });
     const get = vi.spyOn(api.projects, "getDashboard").mockRejectedValue(new Error("offline"));
-    navigate(`/now?p=${encodeURIComponent(P)}`);
+    navigate(`/widgets/now`);
     mount(<Theme />);
     await settle();
     expect(get).not.toHaveBeenCalled();
     caller.value = create(CallerSchema, { token: "phone", procedures: [procs.dashboard] });
-    navigate(`/project?p=${encodeURIComponent(P)}`);
+    navigate(`/widgets/candidates`);
     await settle();
     expect(get).toHaveBeenCalled();
     expect(dashboard.value).toBeNull();

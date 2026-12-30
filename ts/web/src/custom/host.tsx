@@ -5,10 +5,11 @@ import type { DashboardTheme } from "../../../gen/f10/v1/projects_pb";
 import { message } from "../api";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
-import { href, navigate } from "../router";
+import { navigate } from "../router";
 import { scheme } from "../scheme";
 import { dateIn } from "../day";
 import type { Listing } from "../now/read";
+import { hrefTo, projectAt } from "../store";
 import { actionsOf, templateCall, type TemplateCall } from "./actions";
 import { dayData, dayOf } from "./dayData";
 import type { ReadFile } from "./look";
@@ -158,7 +159,7 @@ export function NowTemplate(props: {
   read: ReadFile;
   perform?: (call: TemplateCall) => Promise<void>;
   builtin: ComponentChildren;
-  builtinHref: string;
+  builtinHref?: string;
   link?: Link;
 }) {
   const { project, template, listing, now, theme, read, perform } = props;
@@ -182,7 +183,9 @@ export function NowTemplate(props: {
   const data = (version: number) => {
     const { listing: l, now: at, perform: may } = live.current;
     const actions = may ? actionsOf(version, !!l.calendar) : [];
-    return version === 1 ? dayData(project, dayOf(l, at), actions) : nowData(project, l, actions);
+    // the id where there is one, as a template has always been given it
+    const id = projectAt(project)?.id ?? project;
+    return version === 1 ? dayData(id, dayOf(l, at), actions) : nowData(id, l, actions);
   };
   const dateless = !!listing.saved && bundle?.version !== 1;
 
@@ -233,7 +236,8 @@ export function NowTemplate(props: {
           // only a task the template was given: it names no address of its own
           const want = String(m.task ?? "").toUpperCase();
           const task = live.current.listing.tasks.map((t) => t.task?.id ?? "").find((t) => t !== "" && t.toUpperCase() === want);
-          if (task) navigate(href("/task", { p: project, t: task }));
+          const to = task && hrefTo(project, { page: "task", task });
+          if (to) navigate(to);
           return;
         }
         case "act": {

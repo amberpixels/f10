@@ -17,7 +17,7 @@ import { ServiceService } from "../../../gen/f10/v1/services_pb";
 import { TaskService } from "../../../gen/f10/v1/tasks_pb";
 import { clientsOver, P as PROC } from "../api";
 import { caller } from "../session";
-import { api, setProject } from "../store";
+import { api, openProject, projects } from "../store";
 import * as s from "./samples";
 
 /** How the sample daemon answers. "loading" never does, and "failed" refuses. "workday" is a project with working days. */
@@ -25,13 +25,21 @@ export type Mood = "full" | "empty" | "loading" | "failed" | "read-only" | "work
 
 const READS = [
   PROC.status, PROC.readTask, PROC.listAsks, PROC.artifacts, PROC.card, PROC.findTasks, PROC.board, PROC.now, PROC.finished, PROC.day, PROC.candidates, PROC.pick,
-  PROC.projects, PROC.dashboard, PROC.dashboardFile, PROC.events, PROC.follow, PROC.listAgents, PROC.listWorkspaces, PROC.listServices,
+  PROC.projects, PROC.resolve, PROC.dashboard, PROC.dashboardFile, PROC.events, PROC.follow, PROC.listAgents, PROC.listWorkspaces, PROC.listServices,
   PROC.listRecords, PROC.getRecord, PROC.settings,
 ];
 const everything = create(CallerSchema, { local: true });
 const reader: Caller = create(CallerSchema, { token: "phone", scopes: ["read"], procedures: READS });
 
 const pause = () => new Promise((r) => setTimeout(r, 400));
+
+/** resolveProject knows the listed projects, and two that share a name. */
+function resolveProject({ project: want }: { project: string }) {
+  if (want === "pier") return { choices: s.piers };
+  const project = s.projects.find((p) => p.slug === want || p.checkout === want);
+  if (!project) throw new ConnectError(`no project is called ${want}`, Code.NotFound);
+  return { project };
+}
 
 /** transport is a daemon in the page's memory. Nothing it is asked leaves the page. */
 function transport(mood: Mood) {
@@ -133,7 +141,7 @@ function transport(mood: Mood) {
         await new Promise((done) => ctx.signal.addEventListener("abort", done));
       },
     });
-    serve(ProjectService, { listProjects: () => ({ projects: s.projects }), getDashboard: () => ({}), getSettings: () => read({ settings: s.settings }) });
+    serve(ProjectService, { listProjects: () => ({ projects: s.projects }), resolveProject, getDashboard: () => ({}), getSettings: () => read({ settings: s.settings }) });
     serve(EventService, {
       follow: () => ({
         sources: [
@@ -153,5 +161,6 @@ function transport(mood: Mood) {
 export function samples(mood: Mood = "full") {
   Object.assign(api, clientsOver(transport(mood)));
   caller.value = mood === "read-only" ? reader : everything;
-  setProject(s.P);
+  projects.value = s.projects;
+  openProject(s.projects[0]);
 }

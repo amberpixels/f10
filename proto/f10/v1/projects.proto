@@ -8,6 +8,9 @@ service ProjectService {
   // ListProjects lists the projects the daemon watches or runs a batch in,
   // with the id every other request's project field takes.
   rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse);
+  // ResolveProject finds the project a name, an id or a path means, one the
+  // daemon does not watch included, and keeps its name for later addresses.
+  rpc ResolveProject(ResolveProjectRequest) returns (ResolveProjectResponse);
   // GetDashboard reads how a project wants f10 web drawn: its theme,
   // the blocks of each page, and a page's own template. A project that
   // declares nothing gets the built-in look.
@@ -31,12 +34,32 @@ message KnownProject {
   string name = 2;
   // watched is true when the daemon runs watch passes for it.
   bool watched = 3;
+  // slug is the project's short name in f10 web's addresses, such as widgets
+  // in /widgets/now. It is unique among the projects on this machine, and
+  // changes once another project of that name is known.
+  string slug = 4;
+  // checkout is the main checkout's path, which every request's project field
+  // takes too. Two clones of one repository share an id and differ in this.
+  string checkout = 5;
 }
 
 message ListProjectsRequest {}
 
 message ListProjectsResponse {
   repeated KnownProject projects = 1;
+}
+
+message ResolveProjectRequest {
+  // project is a slug, a project id, or a path in any of its checkouts. The
+  // path of a task's worktree that is gone still finds its main checkout.
+  string project = 1;
+}
+
+message ResolveProjectResponse {
+  // project is unset when several fit.
+  KnownProject project = 1;
+  // choices are the projects that all fit a slug or an id.
+  repeated KnownProject choices = 2;
 }
 
 // A Dashboard is how f10 web is drawn for a project. A declared value that

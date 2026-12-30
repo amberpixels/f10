@@ -1,75 +1,97 @@
 import { P } from "../api";
-import { href, route } from "../router";
+import { type List, type Place, readAddress, type Section, taskOf, writeAddress } from "../places";
+import { onOrigin } from "../router";
 import { caller, can } from "../session";
-import { hasServers, project } from "../store";
+import { address, hasServers, hrefTo, project } from "../store";
 
-export type Tab = { path: string; label: string };
+/** A Tab is a section of the band. Records is one, by its first list. */
+export type Tab = { page: Section | "explains"; label: string };
 
 /** The band's pages, most used first. A page the token cannot use is left out. */
 export function tabs(): Tab[] {
   const c = caller.value;
-  return [
-    { path: "/now", label: "Now", show: can(c, P.now) },
-    { path: "/inbox", label: "Inbox", show: can(c, P.listAsks) },
-    { path: "/agents", label: "Agents", show: can(c, P.listAgents) && can(c, P.listWorkspaces) },
-    { path: "/candidates", label: "Candidates", show: can(c, P.candidates) },
-    { path: "/board", label: "Changes", show: can(c, P.board) },
-    { path: "/explains", label: "Records", show: can(c, P.listRecords) && can(c, P.getRecord) },
+  const all: (Tab & { show: boolean })[] = [
+    { page: "now", label: "Now", show: can(c, P.now) },
+    { page: "inbox", label: "Inbox", show: can(c, P.listAsks) },
+    { page: "agents", label: "Agents", show: can(c, P.listAgents) && can(c, P.listWorkspaces) },
+    { page: "candidates", label: "Candidates", show: can(c, P.candidates) },
+    { page: "changes", label: "Changes", show: can(c, P.board) },
+    { page: "explains", label: "Records", show: can(c, P.listRecords) && can(c, P.getRecord) },
     // only for a project with services, so every other project's tabs are as they were
-    { path: "/servers", label: "Servers", show: can(c, P.listServices) && hasServers() },
-    { path: "/settings", label: "Settings", show: can(c, P.settings) },
-  ].filter((t) => t.show);
+    { page: "servers", label: "Servers", show: can(c, P.listServices) && hasServers() },
+    { page: "settings", label: "Settings", show: can(c, P.settings) },
+  ];
+  return all.filter((t) => t.show);
 }
 
-/** landing is the page `/` shows: Now, or the first page the token can use. */
-export function landing(): string {
-  return tabs()[0]?.path ?? "/inbox";
+/** landing is the page an address with no page shows: Now, or the first page the token can use. */
+export function landing(): { page: Section | List } {
+  return { page: tabs()[0]?.page ?? "inbox" };
 }
 
-/** The pages of a project, which a switch keeps. */
-const KEPT = ["/now", "/inbox", "/agents", "/candidates", "/board", "/explains", "/audits", "/servers", "/settings"];
+/** placeNow is the page that is up. A panel stands over the landing page. */
+export function placeNow(): Exclude<Place, { page: "home" | "panel" }> {
+  const { place } = address.value;
+  return place.page === "home" || place.page === "panel" ? landing() : place;
+}
 
-/** The addresses that open a panel over Now. */
-export const PANEL_AT: Record<string, "new" | "start" | undefined> = { "/capture": "new", "/start": "start" };
-
-/** What was finished, by date. It is a part of Now, and another project has other dates. */
-const FINISHED = "/finished";
-
-/** The pages of one task or one pick. Their address is left as it came: a run is found by the project it names. */
-const OF_ONE = ["/task", "/demo", "/artifact", "/pick"];
-
-/** The page of one record, and the list it is in. */
-const RECORD_IN: Record<string, string | undefined> = { "/explain": "/explains", "/audit": "/audits" };
+/** listOf is the list a record is in. */
+export const listOf = (p: Place): List | undefined => {
+  if (p.page === "explain" || p.page === "run" || p.page === "explains") return "explains";
+  return p.page === "audit" || p.page === "audits" ? "audits" : undefined;
+};
 
 /**
- * placeOf is the page a path shows. The candidates took the home's place and
- * its address, so a saved link still opens. `/` and a path no page has, such
- * as the old Runs page's, show the landing page.
+ * tabOf is the tab a page lights: the section its address is in. A task's
+ * pages and a pick are in none, because they are reached from many, and one
+ * address must look the same whichever way the person came.
  */
-export function placeOf(path: string): string {
-  if (path === "/project") return "/candidates";
-  return KEPT.includes(path) || path === FINISHED || OF_ONE.includes(path) || RECORD_IN[path] ? path : landing();
-}
-
-/** isOfOne says the page is about one task or one pick. */
-export const isOfOne = (path: string) => OF_ONE.includes(placeOf(path));
-
-/** tabOf is the tab a page is under: a task's own pages are under Now, and so is what was finished. Both lists of records are under one. */
-export function tabOf(path: string): string {
-  const place = placeOf(path);
-  if (RECORD_IN[place] || place === "/audits") return "/explains";
-  return isOfOne(path) || path === FINISHED ? "/now" : place;
+export function tabOf(p: Place): Tab["page"] | "" {
+  if (listOf(p)) return "explains";
+  if (p.page === "finished") return "now";
+  return taskOf(p) || p.page === "pick" ? "" : (p as { page: Tab["page"] }).page;
 }
 
 /** pageHref is a page of the tab's project. */
-export function pageHref(path: string): string {
-  return href(path, { p: project.value });
+export function pageHref(page: Section | List): string {
+  return hrefTo(project.value, { page }) ?? "/";
 }
 
-/** switchHref is where another project opens: on the page that is up. A record goes to its list, and a task, a file or what was finished to Now. */
-export function switchHref(to: string, from = route.value.path): string {
+/** switchPlace is what another project opens on: the page that is up. A record goes to its list, and a task, a file or what was finished to Now. */
+export function switchPlace(): Place {
+  const { place } = address.value;
   // such an address stays up only while no project is known, and its panel opens once one is
-  if (PANEL_AT[from]) return href(from, { p: to });
-  const place = RECORD_IN[from] ?? placeOf(from);
-  return href(KEPT.includes(place) ? place : landing(), { p: to });
+  if (place.page === "panel") return place;
+  const now = placeNow();
+  const list = listOf(now);
+  if (list) return { page: list };
+  return now.page === "finished" || tabOf(now) === "" ? landing() : now;
 }
+
+const placeOf = (to: string) => {
+  const url = new URL(to, location.origin);
+  return readAddress(url.pathname, url.searchParams);
+};
+
+// between the pages of one task the first way in stays, or its demo would lead back to the demo
+onOrigin((here, to, was) => {
+  const [a, b] = [placeOf(here), placeOf(to)];
+  return taskOf(a.place) && a.name === b.name && taskOf(a.place).toLowerCase() === taskOf(b.place).toLowerCase() ? was : here;
+});
+
+/**
+ * wayBack is the link at the top of a task's page. It leads to the page the
+ * person came from, as it was. A task opened directly leads to the landing page.
+ */
+export function wayBack(from: string): { href: string; label: string } {
+  const at = from ? placeOf(from) : undefined;
+  const known = at && (at.place.page === "home" || at.place.page === "panel" ? undefined : at.place);
+  const place = known ?? landing();
+  const to = known ? from : (hrefTo(project.value, place) ?? writeAddress("", place) ?? "/");
+  const label = taskOf(place) || (place.page === "pick" ? "the standup's pick" : place.page === "finished" ? "What was finished" : TITLES[tabOf(place)]);
+  return { href: to, label: `Back to ${label}` };
+}
+
+const TITLES: Record<string, string> = {
+  now: "Now", inbox: "Inbox", agents: "Agents", candidates: "Candidates", changes: "Changes", explains: "Records", servers: "Servers", settings: "Settings",
+};

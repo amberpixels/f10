@@ -1911,7 +1911,7 @@ Then it prints each watched project: the pass running now and since when, else i
   | scope | methods |
   |---|---|
   | any token | `Hello` |
-  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetNow`, `GetFinished`, `GetDay`, `ListDays`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `GetFindingFix`, `ListRecords`, `GetRecord`, `GetAuditWindow`, `ListSkillRuns`, `ListExplainRuns`, `ListProjects`, `GetDashboard`, `GetDashboardFile`, `GetSettings`, `ListBatches`, `ListServices` |
+  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetNow`, `GetFinished`, `GetDay`, `ListDays`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `GetFindingFix`, `ListRecords`, `GetRecord`, `GetAuditWindow`, `ListSkillRuns`, `ListExplainRuns`, `ListProjects`, `ResolveProject`, `GetDashboard`, `GetDashboardFile`, `GetSettings`, `ListBatches`, `ListServices` |
   | `answer` | `AnswerAsk` |
   | `steer` | `SendText`, `Forward` |
   | `start` | `Start`, `StartBatch`, `Resume`, `StopBatch`, `CreateTask`, `StartSkill`, `CloseSkill`, `StartExplain`, `AskExplain`, `StopExplain` |
@@ -2474,6 +2474,7 @@ Inside a session, `/f10:board` runs the command with the same flags and prints i
 
 `f10 web` opens the UI in the browser at the project's Candidates page, signed in as this machine's user.
 `--now` opens Now instead. `--link` prints the link and opens nothing.
+The link names the project by its short name, such as `/widgets/candidates` ([Addresses](web.md#addresses)). While an older daemon is still running, it has the checkout's path in `p` instead, which that daemon's page reads.
 It needs no Tailscale and no device token.
 [f10 web](web.md) describes the listener, the link, the session and the pages.
 

@@ -18,8 +18,8 @@ It needs no Tailscale and no device token.
   When the port is taken, the daemon binds a free one, and the command prints the address it got.
   When no port can be bound, the daemon keeps running and the command prints the reason and exits 1.
   The listener answers only a request named for `127.0.0.1` or `localhost` on its own port, so a page on another site that points a name at this machine reads nothing.
-- **The link.** The command prints `http://127.0.0.1:<port>/project?p=<main checkout>#code=<code>` and opens it. `--link` prints it and opens nothing.
-  In a worktree the link names the project's main checkout, and outside a project it opens the page's own landing.
+- **The link.** The command prints `http://127.0.0.1:<port>/<project>/candidates#code=<code>` and opens it. `--link` prints it and opens nothing.
+  In a worktree the link names the project all the same, and outside a project it opens the page's own landing.
   The code works once and for a minute. The page removes it from the address, exchanges it for the listener's token and keeps that token as it keeps a device token.
   So what a process list, a terminal's scrollback or the browser's history holds is a spent code, never the token.
 - **The session.** The token carries every scope, because its holder is the machine's user, and it lives only in the daemon's memory.
@@ -49,23 +49,63 @@ The bar at the foot has the shortcuts, each a button too: `N` new task, `S` star
 The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
 The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
 Each task opens its page ([The pages](#the-pages)).
-The Now tab is the tasks on the project's table ([the CLI reference](cli.md#now)), and `f10 web --now` opens the page there. Its address is `/now`. A saved link to `/day`, where it was as Today, leads there.
+The Now tab is the tasks on the project's table ([the CLI reference](cli.md#now)), and `f10 web --now` opens the page there.
 
-- **One project.** Every page is about one project, which the browser tab holds, so two tabs can hold two. The address names it as `p`, and a new tab starts on the project last opened.
+- **One project.** Every page is about one project, which the browser tab holds, so two tabs can hold two. [The address](#addresses) names it, and a new tab starts on the project last opened.
   The switcher lists the projects the daemon knows, each a link with the number of its agents waiting for an answer. It keeps the page. From a record it goes to that record's list. From a task, a file or what was finished it goes to Now, and from Servers too when the new project has none.
   A move that would lose text not yet sent asks first. That holds for the switcher, links, shortcuts, notifications and the browser's Back.
-  A session that cannot list projects types the project's id or its checkout's path there.
-  An ask or an agent is matched to a project by its checkout's directory name. One that matches no listed project shows in every tab, so nobody waits unseen.
+  A session that cannot list projects types the project's name, its id or its checkout's path there.
+  An ask or an agent belongs to the project whose main checkout its own is, or is a worktree of. One of no listed project shows in every tab, so nobody waits unseen.
   A tab `f10 web` opened notifies of its own project's asks, and any other session of every project's.
   The page of every project's Day, with `--all` and `--group`, is gone. Its API call, `ListDays`, stays in the API and answers `unimplemented`.
 
+## Addresses
+
+An address names the project first, then the page:
+
+| Page | Address |
+|---|---|
+| Now | `/widgets/now` |
+| What was finished, by date | `/widgets/now/finished`, `/widgets/now/finished/2026-12-29` |
+| Inbox, Agents, Candidates, Changes, Servers, Settings | `/widgets/inbox` and so on |
+| A task, its demo | `/widgets/tasks/ABC-12`, `/widgets/tasks/ABC-12/demo` |
+| A task's file | `/widgets/tasks/ABC-12/files/<kind>/<name>` |
+| Explains and audits | `/widgets/records/explains`, `/widgets/records/audits` |
+| One explain, one audit | `/widgets/records/explains/<name>`, `/widgets/records/audits/<name>` |
+| An explain that still runs | `/widgets/records/explains/run/<id>` |
+| A standup's pick | `/pick/<id>`, with no project, because a pick covers several |
+
+The path says what is shown. The query has only how it is shown, such as a search, a filter or the chosen agent.
+No address holds a folder of this machine.
+
+**The lit tab is the address's section.** A record lights Records, and what was finished lights Now. A task's page, its files, its demo and a pick light none, because they are reached from many pages.
+
+**A project's name** comes from the daemon (`ListProjects`, `ResolveProject`). It is in lower case. Every character but letters, digits, `_` and `-` becomes a `-`. The name is the first of these that no other project on this machine goes by:
+
+1. The repository's name, or the main checkout's folder with no remote.
+2. That with the owner in front: `acme-widgets`. With no remote, the parent folder is the owner, unless it is the home folder.
+3. That with six characters made from the checkout's path, which tells two clones of one repository apart.
+
+A repository that is the home folder itself is `home`.
+A name f10 web uses itself, such as `design` or `now`, is never a project's.
+The band and the switcher show a repository's own name, and this one where two projects would look the same.
+A name can change: once a second `widgets` is known, both get their owner in front. An open tab follows. The longer forms always work, and a saved link with the bare name opens a page that asks which project is meant.
+The daemon keeps the main checkouts it named in `projects.json` beside its socket, so an address also works for a project it does not watch. One whose folder is gone is dropped.
+
+**Old addresses**, such as `/task?p=<path>&t=ABC-12`, `/board` and `/day`, lead to the new ones in place. So Back does not return to them. Their `p` may be a project's id or a path, a worktree's too.
+A token without the `read` scope gets no names. Its addresses name no project, as `/inbox`, and the tab remembers which one was typed.
+
 ## The pages
 
-- **Candidates** (`/candidates`, also `/project`): the tasks that could join Now, read from saved data (`GetCandidates`). The ones you put off come first, each with its reason and when. Those already started are next, and their rows say how far each is and whose move it is. A row says why it is there only where that adds something, such as "Follow-up of" another task.
+The addresses below leave out the project's name.
+
+
+- **Candidates** (`/candidates`): the tasks that could join Now, read from saved data (`GetCandidates`). The ones you put off come first, each with its reason and when. Those already started are next, and their rows say how far each is and whose move it is. A row says why it is there only where that adds something, such as "Follow-up of" another task.
   **Add** puts a task into Now, and its row stays in place as "In Now". The row's menu marks it as not a candidate. With several rows ticked, a bar at the foot adds or marks all of them, one call after another. It counts only the ticked rows on the screen, and names each task that was refused.
   A search filters the pool as you type, and **Search the tracker too** asks the tracker for a task this machine has never seen (`FindTasks` with `tracker`). The filters are All, Has a PR, High priority and Follow-ups. Has a PR means an open one, and High priority includes urgent. Follow-ups leaves out a follow-up that its backlog status already brings in, because the pool gives each task one reason. A filter also shows the tasks past the pool's limit. The tasks marked as not candidates sit in a fold, each with "Bring back".
   "Everything on the board" at its end is your own tasks, then everyone else's folded past the first dozen, then the finished ones. The first two lists are grouped by whose move it is. It reads the board only once opened.
-- **A task** (`/task`): whose move it is first, then everything else that hangs on the task.
+- **A task** (`/tasks/<id>`): whose move it is first, then everything else that hangs on the task.
+  The link at the top leads back to the page the person came from, such as "Back to Candidates", with its search kept. A reload keeps it too. A task opened directly leads back to Now, or to the first page the token can use.
   The top has its id, its title, and links to its tracker, its request and its servers that are up. Below them is how far it is, with a date only under a step the tracker dates.
   The panel under it says what the move is and why. When the move is yours it has a yellow tab and one yellow key. A move of an agent or a teammate has neither, and what you may still do stays as plain keys. An open question of the task's agent is answered there, as in the inbox (`AnswerAsk`). While one is open, the page sends the agent nothing else, because it would take that as the answer. The page asks for an answer only while the inbox holds the question. From the answer until the agent goes on, the move is the agent's, "takes your answer".
   The keys come from the card's actions (`TaskCard.actions`) and the board's next command, and the page hides the ones the token's scopes do not reach.
@@ -85,8 +125,8 @@ The Now tab is the tasks on the project's table ([the CLI reference](cli.md#now)
   While a run holds the task, the page also shows that run's own read of the PR's checks, its flow, and a box that sends its agent a command or a note, as `f10 forward` does (`Forward`).
 - **A link in a text** looks like the ones at a task's top. It has the site's icon, a short name such as "PR #12" or "Issue #7", and an arrow. One with words of its own keeps them. The rule holds for a task's text, plans, explains, audits, findings and the questions agents ask. The full address is in its hint.
   A request says its state only where the page has read it already. A link to a task of the project opens it here, with no arrow. An address in code stays as written, and so does one with no `https://`.
-- **A file** (`/artifact`): one of a task's files under a link back to the task, 68 characters a line. A picture from another site is a link, because the page loads none.
-- **A demo report** (`/demo`): the report inside the page, in a frame that runs no script and shares nothing with the page around it. Above it are a link back to the task and one on to the next task in the home's order, to its demo when it has one. A report that was only published opens on its own site.
+- **A file** (`/tasks/<id>/files/<kind>/<name>`): one of a task's files under a link back to the task, 68 characters a line. A picture from another site is a link, because the page loads none.
+- **A demo report** (`/tasks/<id>/demo`): the report inside the page, in a frame that runs no script and shares nothing with the page around it. Above it are a link back to the task and one on to the next task in the home's order, to its demo when it has one. A report that was only published opens on its own site.
 - **Agents** (`/agents`): the project's agents, in the groups Needs you, Working, Done, Idle and No answer. An agent needs you while an open ask waits on it. The No answer group holds an agent whose state the agent host does not tell, such as one at a permission prompt. Agents of no listed project follow under their directory's name. Each shows its task and the step it is at, or why it stopped. The agent in a project's main checkout is the main session.
   Choosing one shows its panel, and the address keeps the choice as `a`. The panel has the agent's task and the steps of its flow, with the current one marked. With the `steer` scope it also has a box that sends the agent a prompt (`SendText`). An agent that asks shows its question in place of the box. An agent that an audit was started in is listed as the audit, with no task. On a phone the panel takes the whole screen.
 - **Inbox** (`/inbox`): a card per open ask, its defaults picked. A started audit's card is headed "Audit". An option written as `merge now - what happens then` shows its second half as a hint, and is sent whole. A live update never clears an answer being written.
@@ -94,32 +134,32 @@ The Now tab is the tasks on the project's table ([the CLI reference](cli.md#now)
   A row opens its question over the page, with nothing to press. It shows each question in full, with the choice that was taken and the default, and your own words where you typed some. It also says when it was asked and answered, and whether the agent got the answer. A question that closed because its batch was stopped says that nobody answered it.
   Every answered question is kept, under `history/` in the inbox's folder on this machine (`~/.claude/f10/inbox`). Nothing prunes it, and it never goes into the project's storage folder, which can be committed.
   An open question closes by itself once no answer can reach its agent. This happens in three cases: the agent went on without one, its task was finished, or its pane or run is gone and no batch holds it.
-- **Changes** (`/board`): what changed in the project today, the newest first. While today has nothing, it shows the last working day. Each row names its task and says what happened, the kind of change, the request and when. It opens the task's page. A request that names no task goes by its own title.
+- **Changes** (`/changes`): what changed in the project today, the newest first. While today has nothing, it shows the last working day. Each row names its task and says what happened, the kind of change, the request and when. It opens the task's page. A request that names no task goes by its own title.
   It shows your own tasks and the requests you took over, by the rule Now uses, and says how many more "Everyone" shows. "Everyone" names each one's person, and the browser keeps the choice. With no host login and no git email to know you by, it shows everyone's and says so.
   A request's title is shown only where it says something the task's name does not. `f10 board` in a terminal always shows everyone's.
 - **A request that merged** says "merged" once it reached the default branch, and its hint names the branch. One merged into another task's branch says "in ABC-12" until that one lands, on every page. For the moment between the merge and the next read of the board, the word is grey. [board.md](board.md#bundles) has the rule.
-- **What was finished** (`/finished`): what landed, by date (`GetFinished`). It lists two weeks at a time, the newest first. A task finished with no request says "Finished" and not "Merged". Now links to it, and it is under Now's tab.
-  A date opens a page of its own (`/finished?d=2026-12-28`). It has what landed on it, then the Day that was saved for it before Now, as it stood. The list links the newest saved Day, and that page the ones before it. A saved link to a past Day leads there too. Dates are in the browser's time zone.
+- **What was finished** (`/now/finished`): what landed, by date (`GetFinished`). It lists two weeks at a time, the newest first. A task finished with no request says "Finished" and not "Merged". Now links to it, and it is under Now's tab.
+  A date opens a page of its own (`/now/finished/2026-12-28`). It has what landed on it, then the Day that was saved for it before Now, as it stood. The list links the newest saved Day, and that page the ones before it. A saved link to a past Day leads there too. Dates are in the browser's time zone.
 - **Records**: what was explained and audited, read again with no call to a model. The tab opens the explains, and a switch goes to the audits. Both lists search by subject, an audit's being its window, and the address keeps the search.
-  - **Explains** (`/explains`): one row per explain. It has the subject, the task, the words asked and when it was written. An explain written again keeps its row, with the newest version. Two explains are versions of one when they are about the same thing and ask the same question. A row says "Its code changed since" only when the explain names its files and a later commit touched them. Two that read the same also show their time. A task's page links the ones about it.
-  - **An explain** (`/explain`) reads **Whole** or **By beats**, and the browser keeps the choice. By beats, **Next**, `Enter` or the right arrow adds the next beat under the last, and **Back** or the left arrow takes it away. A question asked while it was first read stands under its beat, with its answer. An explain saved before beats were reads whole.
+  - **Explains** (`/records/explains`): one row per explain. It has the subject, the task, the words asked and when it was written. An explain written again keeps its row, with the newest version. Two explains are versions of one when they are about the same thing and ask the same question. A row says "Its code changed since" only when the explain names its files and a later commit touched them. Two that read the same also show their time. A task's page links the ones about it.
+  - **An explain** (`/records/explains/<name>`) reads **Whole** or **By beats**, and the browser keeps the choice. By beats, **Next**, `Enter` or the right arrow adds the next beat under the last, and **Back** or the left arrow takes it away. A question asked while it was first read stands under its beat, with its answer. An explain saved before beats were reads whole.
     Its earlier versions are folded under its facts, each with its date, its time and how much of it was read. The page of an earlier one links the newest.
     How far the code moved since is among its facts.
   - **Explaining something** needs the `start` scope. "Explain this" stands on a task's page and on a task's file. On the task's page a field takes what you want to know, and left empty it explains the whole task. "Explain" stands on a request that has no task, on Changes, and beside a task's earlier requests. The Explains page is only a list. A concept, a path or a symbol is explained with `/f10:explain` in an agent.
     A saved explain that still answers is offered first, with "Explain it again" beside it.
     While it runs, its page says since when and has **Stop**. It then turns into the explain. Leaving the page stops nothing, and every device shows the run on the Explains page. One that failed says why, stays there for a day, and saves nothing.
   - **Asking about an explain** needs the same scope. "Ask about this" stands under each beat, and a box at the end asks about the whole. The answer is saved with the explain. A question that fails stays under its beat for a day, with the reason and "Ask again". What a run may read is in [the CLI reference](cli.md#remote).
-  - **Audits** (`/audits`): each audit's window, its date and how many findings it has. Where part of a report could not be read, the row gives only the count of bugs, or says that the findings are not counted.
+  - **Audits** (`/records/audits`): each audit's window, its date and how many findings it has. Where part of a report could not be read, the row gives only the count of bugs, or says that the findings are not counted.
     **Run an audit** opens a panel, for a token with the `start` scope. You pick the window: since the last audit, a ref, a date or everything. The panel shows what it holds before anything starts: its commits, its tasks, where most changed and what was costly to change (`GetAuditWindow`). With no agent host running, it says so and what to do.
     The audit runs in an agent of its own ([Started skills](cli.md#started-skills)). Until it is closed, it has a row over the list, which says what it does now, or where it stopped and why. **Close** ends one that is over. The row is read every five seconds until its report is saved, and the list again then.
-  - **An audit** (`/audit`) opens with its verdict, then its bugs and its clusters' findings. A finding is one row that opens in place to all the report says of it, and links the task it became ([`f10 audit link`](cli.md#audit)). A cluster's finding that is one of the bugs is named there and shown once. The other parts are folded. What is in no known shape is shown as text where it stands, so nothing of a report is left out.
+  - **An audit** (`/records/audits/<name>`) opens with its verdict, then its bugs and its clusters' findings. A finding is one row that opens in place to all the report says of it, and links the task it became ([`f10 audit link`](cli.md#audit)). A cluster's finding that is one of the bugs is named there and shown once. The other parts are folded. What is in no known shape is shown as text where it stands, so nothing of a report is left out.
 - **Settings** (`/settings`): what `f10 config` prints for this project and this machine. The page reads it through `GetSettings` and writes nothing.
   The first part is the project: its flows as their steps, what each pace changes, then every other setting by subject. The second is your own files in `~/.f10`, which every project shares, a missing one included.
   Each setting has a line on what it does, its value, and the file it is written in, or `default` and the like. "Set in a file" leaves out what nobody set, and the address keeps the choice. A setting of yours that the project sets too says that the project's wins.
   To change one, edit the file whose path the page shows with a key to copy it, then reload. The files are read each time the page opens.
   A wrong or unknown key is at the top, in the words `f10 config` uses. The page opens even when that key stops the project's commands.
   It reads the project's main checkout, so a worktree with instructions of its own can differ. [Another device](cli.md#settings-on-another-device) gets less.
-- **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The addresses `/capture` and `/start` open them over Now.
+- **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The old addresses `/capture` and `/start` open them over Now.
   New task creates a task (`CreateTask`). On demand it also adds the task to Now (`EditNow`) and starts it (`Start`). If one of these two is refused, it can be tried again alone, so the task is created only once.
   Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes. It opens with the tasks ticked on Candidates filled in.
   Each panel shows what the daemon answered, its warnings included. Closing one with text not sent, or while a call runs, asks first. The browser's Back closes the panel and keeps the page.
@@ -557,7 +597,7 @@ Each may be up to 8 MiB, and a template's files up to 24 MiB in all.
 
 - **It declares no version, or one this f10 web cannot give**: a notice says which version it reads and which f10 web gives, and the built-in page is drawn under it.
 - **A file is missing, a script throws, or the frame draws nothing within a few seconds**: the error's own text is shown, with a link to the built-in page. An inline script or a module script is named the same way.
-- **Always**: while a template is on, the page's header has a "Built-in page" link. It is an address of its own (`/now?...&builtin=1`), so it can be bookmarked and survives a reload.
+- **Always**: while a template is on, the page's header has a "Built-in page" link. It is an address of its own (`/<project>/now?builtin=1`), so it can be bookmarked and survives a reload.
 
 ### Reading the look over the API
 
