@@ -136,7 +136,7 @@ export function SettingsBody({ s, project, onlySet }: { s: Settings; project: st
       {problemsOf(s).map((p, i) => (
         <Problem key={i} p={p} />
       ))}
-      {!s.whole && <p class="f-muted">Commands, people, paths and free text say "{ELSEWHERE}".</p>}
+      {!s.whole && <p class="f-muted">People, paths, free text and every command but those under services say "{ELSEWHERE}".</p>}
       <Project s={s} project={project} onlySet={onlySet} />
       <section class="f-setpart" aria-label="This machine">
         <h2>This machine, for every project</h2>

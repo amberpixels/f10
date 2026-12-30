@@ -740,7 +740,7 @@ var Tools = []Tool{
 	{
 		Name:        "get_settings",
 		Procedure:   "/f10.v1.ProjectService/GetSettings",
-		Description: "GetSettings reads what a project and this machine are set to, each value with where it is written, as f10 config prints them. A call from another device gets no command, person, path or free text: those settings come with withheld set and no value.",
+		Description: "GetSettings reads what a project and this machine are set to, each value with where it is written, as f10 config prints them. A call from another device gets no person, path or free text, and no command but those of services, which ListServices gives too: such settings come with withheld set and no value.",
 		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project is a project id or the path of its main checkout.\",\"type\":\"string\"}},\"type\":\"object\"}",
 		NewRequest:  func() proto.Message { return &v11.GetSettingsRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {

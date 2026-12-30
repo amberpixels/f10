@@ -158,6 +158,7 @@ describe("the settings page", () => {
     expect(row("verify")!.textContent).toContain("Shown only on the computer f10 runs on");
     expect(row("groups")!.querySelector(".name")!.textContent).toBe("groups 2");
     expect(root.querySelector(".f-notice p")!.textContent).toContain("project.md has a problem.");
+    expect(root.textContent).toContain("every command but those under services say");
     expect(root.querySelector(".f-setpath")).toBeNull();
   });
 

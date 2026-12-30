@@ -705,8 +705,9 @@ export const ProjectService: GenService<{
   /**
    * GetSettings reads what a project and this machine are set to, each value
    * with where it is written, as f10 config prints them. A call from another
-   * device gets no command, person, path or free text: those settings come
-   * with withheld set and no value.
+   * device gets no person, path or free text, and no command but those of
+   * services, which ListServices gives too: such settings come with withheld
+   * set and no value.
    *
    * @generated from rpc f10.v1.ProjectService.GetSettings
    */

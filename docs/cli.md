@@ -371,7 +371,7 @@ A scoped problem (`herdr`, `statusline`, `remote`) is printed but affects only w
 `f10 config` prints a project's effective configuration, each value with where it came from ([project setup](project-setup.md)).
 It then prints **this machine**: `agents.md`, `paces.md`, `inbox.md`, `board.md`, `standup.md`, `atlas.md` and `remote/config.json` in `~/.f10`, each with its path, what it sets and the defaults of what it leaves out.
 
-- A problem in one of these files is printed under it. Only one in `agents.md`, `paces.md` or `inbox.md` also stops other commands, because only those are part of every project's settings.
+- A problem in one of these files is printed under it. Only one in `agents.md`, `paces.md` or `inbox.md` can also stop other commands, because only those are part of every project's settings.
 - What needs the checkouts under `F10_ROOTS`, such as an `atlas.md` project that matches none, is left to the command that reads them.
 - `--json` holds the same view. Each entry of `facts` has `about`, what the setting does, and `file`, where it is written. `layers` names each `project.md`, and `machine` holds your files.
 - The output holds commands, paths and people's names, so read it before you paste it somewhere.
