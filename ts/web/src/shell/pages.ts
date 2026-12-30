@@ -14,6 +14,7 @@ export function tabs(): Tab[] {
     { path: "/agents", label: "Agents", show: can(c, P.listAgents) && can(c, P.listWorkspaces) },
     { path: "/candidates", label: "Candidates", show: can(c, P.candidates) },
     { path: "/board", label: "Changes", show: can(c, P.board) },
+    { path: "/explains", label: "Records", show: can(c, P.listRecords) && can(c, P.getRecord) },
     // only for a project with services, so every other project's tabs are as they were
     { path: "/servers", label: "Servers", show: can(c, P.listServices) && hasServers() },
   ].filter((t) => t.show);
@@ -25,13 +26,16 @@ export function landing(): string {
 }
 
 /** The pages of a project, which a switch keeps. */
-const KEPT = ["/day", "/inbox", "/agents", "/candidates", "/board", "/servers"];
+const KEPT = ["/day", "/inbox", "/agents", "/candidates", "/board", "/explains", "/audits", "/servers"];
 
 /** The addresses that open a panel over Today. */
 export const PANEL_AT: Record<string, "new" | "start" | undefined> = { "/capture": "new", "/start": "start" };
 
 /** The pages of one task or one pick. Their address is left as it came: a run is found by the project it names. */
 const OF_ONE = ["/task", "/demo", "/artifact", "/pick"];
+
+/** The page of one record, and the list it is in. */
+const RECORD_IN: Record<string, string | undefined> = { "/explain": "/explains", "/audit": "/audits" };
 
 /**
  * placeOf is the page a path shows. The candidates took the home's place and
@@ -40,15 +44,17 @@ const OF_ONE = ["/task", "/demo", "/artifact", "/pick"];
  */
 export function placeOf(path: string): string {
   if (path === "/project") return "/candidates";
-  return KEPT.includes(path) || OF_ONE.includes(path) ? path : landing();
+  return KEPT.includes(path) || OF_ONE.includes(path) || RECORD_IN[path] ? path : landing();
 }
 
 /** isOfOne says the page is about one task or one pick. */
 export const isOfOne = (path: string) => OF_ONE.includes(placeOf(path));
 
-/** tabOf is the tab a page is under: a task's own pages are under Today. */
+/** tabOf is the tab a page is under: a task's own pages are under Today, and both lists of records under one. */
 export function tabOf(path: string): string {
-  return isOfOne(path) ? "/day" : placeOf(path);
+  const place = placeOf(path);
+  if (RECORD_IN[place] || place === "/audits") return "/explains";
+  return isOfOne(path) ? "/day" : place;
 }
 
 /** pageHref is a page of the tab's project. */
@@ -56,10 +62,10 @@ export function pageHref(path: string): string {
   return href(path, { p: project.value });
 }
 
-/** switchHref is where another project opens: on the page that is up, or on Today from a task, a file or a past day. */
+/** switchHref is where another project opens: on the page that is up, on its list from a record, or on Today from a task, a file or a past day. */
 export function switchHref(to: string, from = route.value.path): string {
   // such an address stays up only while no project is known, and its panel opens once one is
   if (PANEL_AT[from]) return href(from, { p: to });
-  const place = placeOf(from);
+  const place = RECORD_IN[from] ?? placeOf(from);
   return href(KEPT.includes(place) ? place : landing(), { p: to });
 }

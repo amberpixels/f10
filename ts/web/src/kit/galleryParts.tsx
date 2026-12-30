@@ -9,6 +9,7 @@ import { OutsideRow, ServerRow } from "../services/ServerRow";
 import { Bundle, type BundleActions } from "../task/Bundle";
 import { ExternalLink, PrLink, TaskLink, TrackerLink } from "../task/links";
 import { Mover } from "../task/Mover";
+import { OpenRow } from "../task/OpenRow";
 import { SignOff } from "../task/SignOff";
 import { TaskList } from "../task/TaskList";
 import { type TaskItem, TaskRow } from "../task/TaskRow";
@@ -170,6 +171,14 @@ export function Parts() {
         <Notice tone="bad" fix="Run the finish in a terminal." action={<Button>Try again</Button>}>
           This finish has questions the page cannot answer.
         </Notice>
+        <ul class="f-rows">
+          <OpenRow word="Verified" tone="f-warn" title="A cancelled sailing counts as on time" brief="B1, high severity" where="delays.go:88, board.go:12-40" links={[<TaskLink key="t" task={{ id: "HB-221" }} project={P} inline />]}>
+            <p>What the report says of it, in full.</p>
+          </OpenRow>
+          <OpenRow word="Low" tone="f-muted" title="Two helpers format a time, and a title long enough to need a second line on a phone">
+            <p>What the report says of it, in full.</p>
+          </OpenRow>
+        </ul>
         <Panel>A panel is one thing on a surface of its own.</Panel>
         <Panel tab="Your answer is needed">The one that needs you has the yellow tab.</Panel>
         <EmptyState title="Nothing waits for you" action={<Button>Add a task</Button>}>

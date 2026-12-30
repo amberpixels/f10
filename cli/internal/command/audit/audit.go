@@ -18,11 +18,13 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	recordscmd "github.com/amberpixels/f10/cli/internal/command/records"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/history"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/pain"
 	"github.com/amberpixels/f10/cli/internal/proposal"
+	"github.com/amberpixels/f10/cli/internal/records"
 	"github.com/amberpixels/f10/cli/internal/regression"
 	"github.com/amberpixels/f10/cli/internal/standup"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -45,6 +47,20 @@ func Command() *cli.Command {
 		Commands: []*cli.Command{
 			recordscmd.List(f10v1.RecordKind_RECORD_KIND_AUDIT),
 			recordscmd.Show(f10v1.RecordKind_RECORD_KIND_AUDIT),
+			{
+				Name: "link",
+				Usage: "tie a task to the findings of a report it was made from, in the report's Tasks section, " +
+					"and print `report: <path>`",
+				ArgsUsage: "<report>",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "task", Usage: "the task made from the findings, as an `ID`"},
+					&cli.StringSliceFlag{
+						Name:  "finding",
+						Usage: "a bug's number or a reviewer's id, as an `ID`; pass it again for each",
+					},
+				},
+				Action: runLink,
+			},
 			{
 				Name: "map",
 				Usage: "churn, tasks and pain per area over a range: review rounds, halts, replans, " +
@@ -126,6 +142,43 @@ func runMap(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	return m.Write(cmd.Writer)
+}
+
+func runLink(ctx context.Context, cmd *cli.Command) error {
+	if cmd.Args().Len() != 1 {
+		return ui.Refuse(
+			ui.ExitUsage,
+			"pass a name that "+edition.CLI()+" audit list prints",
+			"audit link: name one <report>",
+		)
+	}
+
+	refs := cmd.StringSlice("finding")
+	if cmd.String("task") == "" || len(refs) == 0 {
+		return ui.Refuse(ui.ExitUsage, "pass --task <id> and --finding <id>, once for each",
+			"audit link: a tie needs a task and its findings")
+	}
+
+	t, err := target.For(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
+	task := strings.TrimSpace(cmd.String("task"))
+
+	// the skill has the report's path at hand
+	name := strings.TrimSuffix(path.Base(cmd.Args().First()), ".md")
+
+	file, err := records.LinkTask(t.Layout.StorageRoot, name, task, refs)
+	if err != nil {
+		return ui.Refuse(ui.ExitUsage,
+			edition.CLI()+" audit list names the reports, and "+edition.CLI()+" audit show <name> prints one",
+			"audit link: %v", err)
+	}
+
+	_, err = fmt.Fprintln(cmd.Writer, "report: "+file)
+
+	return err
 }
 
 // mapOf is the whole map of rng. accept builds it too, so the candidate it

@@ -329,6 +329,10 @@ Its header records the sha the audit ran at, and the branch.
 `f10 audit list` and `f10 audit show` read the reports, and so does the API.
 The next audit with no window starts from that sha.
 
+Its bugs and its clusters' findings are in one fixed shape, which the audit step gives, so f10 can count them and f10 web can open each one.
+Older reports hold other shapes. f10 reads those it knows, and shows the rest as text.
+Once a finding becomes a task, `f10 audit link` ties the two in a `## Tasks` section at the end.
+
 ### Debug brief
 
 The debug brief is `<storage root>/debug/<TASK-ID>.md`, what `/f10:debug` found on a task.

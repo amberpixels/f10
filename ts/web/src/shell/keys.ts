@@ -9,8 +9,13 @@ import { canOpen, openPanel } from "./panels";
 import { canSwitch, switcherOpen } from "./ProjectSwitcher";
 import { route } from "../router";
 
-/** A Key is a shortcut and its button in the key bar. last puts it after the page's other keys, whichever came up first. */
-export type Key = { key: string; label: string; run: () => void; last?: boolean };
+/**
+ * A Key is a shortcut and its button in the key bar. shown is what the button
+ * prints for a key whose name is no letter, and unlisted is a second key for
+ * what another one lists. last puts it after the page's other keys, whichever
+ * came up first.
+ */
+export type Key = { key: string; label: string; run: () => void; shown?: string; unlisted?: boolean; last?: boolean };
 
 const own = signal<Key[]>([]);
 
@@ -84,6 +89,17 @@ function typing(el: Element | null): boolean {
   return !!at?.closest?.(TYPING);
 }
 
+/** taken says a press already does something where the focus is: Enter on a link or a key, an arrow in what scrolls sideways. */
+function taken(key: string, el: Element | null): boolean {
+  if (key === "ENTER") return !!el?.closest?.("a, button, summary");
+  if (key !== "ARROWLEFT" && key !== "ARROWRIGHT") return false;
+  if (el?.matches?.("input")) return true;
+  for (let at = el; at && at !== document.body && at !== document.documentElement; at = at.parentElement) {
+    if (at.scrollWidth > at.clientWidth && /auto|scroll/.test(getComputedStyle(at).overflowX)) return true;
+  }
+  return false;
+}
+
 /** keyOf is the shortcut a press names. On a layout with no Latin letters, the key's place decides. */
 export function keyOf(e: KeyboardEvent): string {
   const place = /^Key([A-Z])$/.exec(e.code)?.[1];
@@ -96,6 +112,7 @@ export function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   if (typing(e.target as Element | null) || document.querySelector(".f-drawer")) return;
   const name = keyOf(e);
+  if (taken(name, e.target as Element | null)) return;
   const key = keysNow().find((k) => k.key === name);
   if (!key) return;
   // or "/" would open the browser's own search, and the letter land in the field

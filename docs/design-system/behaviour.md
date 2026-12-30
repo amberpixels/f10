@@ -24,6 +24,7 @@ Screens: https://claude.ai/artifact/BQv4RY4iLApn4jeaXrjF8c
 ## Shortcuts
 
 N new task, S start tasks, P project, V view, / find, ? all keys.
+In an explain read by beats: Enter or → next, ← back.
 
 ## States
 
@@ -45,5 +46,8 @@ N new task, S start tasks, P project, V view, / find, ? all keys.
 
 - **Sign-in on the same machine:** the sign-in panel with a command to run, and no field.
 - **A file or a demo:** a TaskLink back, then the document, 68 characters a line.
+- **Records:** a Segmented between Explains and Audits, a SearchField, then striped rows. One tab for both.
+- **An explain:** a link back, its Facts, then a Segmented, "Whole" or "By beats", which is remembered. By beats, Next adds a beat under the last, and stays at the foot of a phone. A question and its answer stand under their beat.
+- **An audit:** a link back, its Facts, the verdict, then the findings as rows that open in place. Every other part is in a Fold. What the page cannot read is shown as text, where it stands.
 - **Standup:** StandupPick, then the text beside its preview.
 - **Task page, further down:** its servers, what it depends on, and a box to message its agent.

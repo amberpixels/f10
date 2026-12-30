@@ -219,6 +219,9 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
    $ f10 config
    $ f10 audit accept <range | all> --key <key> --file <path> --instruction <the text added> --report <the report's file name>
 5. Write the report to /work/app/.f10/audits/<YYYY-MM-DD-HHMM>-<sha7>.md; an accepted proposal's instruction file is the one other write.
+6. Tie each task the capture made to the findings it holds, once per task; a failure is one line in the report.
+   when: the capture created a task
+   $ f10 audit link <the report's file name> --task <id> --finding <bug number or id>
 
 f10 workbook · step brainstorm - an idea thought through before it becomes a task
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10

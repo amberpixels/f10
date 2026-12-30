@@ -86,6 +86,11 @@ message Record {
   // base is where an audit's range starts, and reviewers who read it.
   string base = 19;
   string reviewers = 20;
+  // bugs and findings are how many an audit holds, its bugs among the
+  // findings. Each is unset when the report has a part that could not be read
+  // as one, so a count is never too low, and always unset for an explain.
+  optional int32 bugs = 21;
+  optional int32 findings = 22;
 }
 
 message ListRecordsRequest {
@@ -129,6 +134,44 @@ message GetRecordResponse {
   repeated Beat beats = 4;
   // settled is what a paced read changed in the explanation.
   string settled = 5;
+  // sections are an audit's parts in the report's order. Joined, they hold
+  // everything text does but the section headings.
+  repeated AuditSection sections = 6;
+}
+
+// An AuditSection is one part of an audit report.
+message AuditSection {
+  // title is empty for what stands before the first heading.
+  string title = 1;
+  repeated AuditBlock blocks = 2;
+}
+
+// An AuditBlock is a piece of a section: a finding, or any other text.
+message AuditBlock {
+  // text is the piece as written, in markdown, a finding's too.
+  string text = 1;
+  // finding is unset for a piece that is not one, or is in no known shape.
+  AuditFinding finding = 2;
+}
+
+// An AuditFinding is one bug, or one finding of a cluster. What the report
+// does not say is empty.
+message AuditFinding {
+  // number is a bug's own, such as B3.
+  string number = 1;
+  // ids are what its reviewers called it, such as cart-3.
+  repeated string ids = 2;
+  string title = 3;
+  // state is verified, reported or fixed, and severity high, medium or low.
+  string state = 4;
+  string severity = 5;
+  // where is the places in the code, as the report writes them.
+  string where = 6;
+  // tasks are the tasks made from it.
+  repeated string tasks = 7;
+  // same_as is set on a cluster's finding that the bugs list too: that
+  // bug's place, from 1, among the findings that have no same_as.
+  int32 same_as = 8;
 }
 
 // A Beat is one claim of an explain, with the questions asked after it.

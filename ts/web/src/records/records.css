@@ -1,0 +1,76 @@
+.f-record .f-facts {
+  max-width: 68ch;
+}
+
+.f-record section,
+.f-beats,
+.f-beat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.f-beats {
+  gap: var(--space-5);
+}
+
+.f-beat {
+  /* under the band that stays at the top of a phone */
+  scroll-margin-top: 80px;
+}
+
+.f-beat:focus {
+  outline: none;
+}
+
+.f-beat .f-doc > :last-child,
+.f-asked .f-doc > :last-child {
+  margin-bottom: 0;
+}
+
+.f-asked {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 68ch;
+  padding-left: 14px;
+  border-left: 3px solid var(--line-strong);
+}
+
+.f-asked > b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.f-paces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.f-paces .at {
+  color: var(--muted);
+  font: var(--text-small);
+}
+
+@media (max-width: 600px) {
+  /* over the bar at the foot */
+  .f-paces.go {
+    position: sticky;
+    bottom: calc(56px + env(safe-area-inset-bottom));
+    z-index: 2;
+    margin: 0 -16px;
+    padding: var(--space-3) 16px;
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+
+  .f-paces.go .f-btn:last-child {
+    flex: 1;
+  }
+
+  .f-beat {
+    scroll-margin-bottom: 140px;
+  }
+}

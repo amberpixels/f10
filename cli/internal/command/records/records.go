@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -200,7 +201,12 @@ func Render(w io.Writer, kind f10v1.RecordKind, m *f10v1.ListRecordsResponse) {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 
 	for _, r := range m.GetRecords() {
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", r.GetName(), when(r), r.GetSubject(), Moved(r.GetMoved()))
+		cells := []string{r.GetName(), when(r), r.GetSubject(), Moved(r.GetMoved())}
+		if kind != explains {
+			cells = slices.Insert(cells, 3, Counted(r))
+		}
+
+		fmt.Fprintln(tw, strings.Join(cells, "\t"))
 	}
 
 	_ = tw.Flush()
@@ -208,6 +214,18 @@ func Render(w io.Writer, kind f10v1.RecordKind, m *f10v1.ListRecordsResponse) {
 	if more := int(m.GetTotal()) - len(m.GetRecords()); more > 0 {
 		fmt.Fprintf(w, "%d more: pass --limit %d\n", more, m.GetTotal())
 	}
+}
+
+// Counted says how many findings an audit holds, and what of it is not known.
+func Counted(r *f10v1.Record) string {
+	switch bugs, all := int(r.GetBugs()), int(r.GetFindings()); {
+	case r.Findings != nil:
+		return strconv.Itoa(all) + " " + textx.Plural(all, "finding", "findings")
+	case r.Bugs != nil:
+		return strconv.Itoa(bugs) + " " + textx.Plural(bugs, "bug", "bugs") + ", the rest not counted"
+	}
+
+	return "not counted"
 }
 
 // Moved says how far the code has moved since a record was written.
