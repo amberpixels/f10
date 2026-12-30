@@ -80,12 +80,17 @@ func standing(s skillrun.State) string {
 	return "is running"
 }
 
-// SkillRuns is the project's started skills with where each stands.
-func SkillRuns(ctx context.Context, t *target.Target) ([]skillrun.Status, error) {
-	return skillrun.All(ctx, t.Layout.StorageRoot, hostNow(ctx), time.Now())
+// SkillRuns is the project's started skills with where each stands on host.
+func SkillRuns(ctx context.Context, t *target.Target, host skillrun.Host) ([]skillrun.Status, error) {
+	return skillrun.All(ctx, t.Layout.StorageRoot, host, time.Now())
 }
 
-func hostNow(ctx context.Context) skillrun.Host {
+// ErrNoHost is a start with no agent host to open an agent in.
+var ErrNoHost = errors.New("no agent can be opened")
+
+// HostNow asks the agent host for its agents. Its Err is why none can be
+// opened: a host that was quit still looks reachable until it is asked.
+func HostNow(ctx context.Context) skillrun.Host {
 	b := agents.Agents("")
 	if err := b.Available(); err != nil {
 		return skillrun.Host{Err: err}
@@ -165,12 +170,17 @@ func StartSkill(ctx context.Context, t *target.Target, req SkillRequest) (skillr
 		return skillrun.Run{}, nil, fmt.Errorf("%w: %w", ErrSkillArgs, err)
 	}
 
+	host := HostNow(ctx)
+	if host.Err != nil {
+		return skillrun.Run{}, nil, fmt.Errorf("%w: %w", ErrNoHost, host.Err)
+	}
+
 	profile, _, err := defaultProfile(ctx, t, runplan.RunInput{})
 	if err != nil {
 		return skillrun.Run{}, nil, err
 	}
 
-	notes, err := makeRoom(ctx, t, sk.Name)
+	notes, err := makeRoom(ctx, t, host, sk.Name)
 	if err != nil {
 		return skillrun.Run{}, nil, err
 	}
@@ -196,8 +206,8 @@ func StartSkill(ctx context.Context, t *target.Target, req SkillRequest) (skillr
 }
 
 // makeRoom closes the skill's finished runs, and refuses over any other.
-func makeRoom(ctx context.Context, t *target.Target, skill string) ([]string, error) {
-	runs, err := SkillRuns(ctx, t)
+func makeRoom(ctx context.Context, t *target.Target, host skillrun.Host, skill string) ([]string, error) {
+	runs, err := SkillRuns(ctx, t, host)
 	if err != nil {
 		return nil, err
 	}
@@ -303,7 +313,7 @@ func CloseSkill(ctx context.Context, t *target.Target, skill string) (string, er
 	}
 	defer release()
 
-	runs, err := SkillRuns(ctx, t)
+	runs, err := SkillRuns(ctx, t, HostNow(ctx))
 	if err != nil {
 		return "", err
 	}

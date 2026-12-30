@@ -52,6 +52,7 @@ type seen struct {
 	open    *asks.Ask // the run's open ask
 	last    *asks.Ask // else the one answered last
 	step    string
+	asked   time.Time     // when the session's own ask was made, zero for none
 	wait    *state.Wait   // what the session waits on, nil while a turn runs
 	prompt  *state.Prompt // the last prompt the session took
 	left    time.Time     // when it last launched work that may still run
@@ -113,8 +114,11 @@ func where(r Run, s *seen) Status {
 	working := there && agent.Status == agentctl.StatusWorking
 
 	// an answer the agent has not taken up: the host loses sight of it for a
-	// moment after one
-	if s.last != nil && (s.prompt == nil || s.prompt.At.Before(s.last.AnsweredAt.Truncate(time.Second))) && !working {
+	// moment after one. A prompt typed in the pane is the answer itself, and
+	// is marked before the ask is claimed
+	if s.last != nil && s.last.By != asks.ByPane &&
+		(s.prompt == nil || s.prompt.At.Before(s.last.AnsweredAt.Truncate(time.Second))) &&
+		!working {
 		if s.now.Sub(s.last.AnsweredAt) < settle {
 			return is(Working, "")
 		}
@@ -136,7 +140,7 @@ func where(r Run, s *seen) Status {
 	ended := s.wait != nil && s.wait.Reason == observe.WaitTurn
 
 	switch {
-	case working:
+	case working, s.raising():
 		return is(Working, "")
 	case ended && there && s.awaitsLeft():
 		return is(Working, "")
@@ -157,6 +161,12 @@ func where(r Run, s *seen) Status {
 	}
 
 	return is(Stopped, "it may wait in its terminal")
+}
+
+// raising reports a question on its way to the inbox: the hook records the
+// turn's end just before it raises the ask.
+func (s *seen) raising() bool {
+	return !s.asked.IsZero() && s.now.Sub(s.asked) < settle && (s.last == nil || !s.last.AskedAt.Equal(s.asked))
 }
 
 func (s *seen) awaitsLeft() bool {
@@ -267,6 +277,10 @@ func (s *seen) session(dir string, sessions []*state.Run, r Run) {
 
 	id := sessions[i].Session
 	s.step = sessions[i].Step
+
+	if sessions[i].Ask != "" {
+		s.asked = sessions[i].AskAt
+	}
 
 	if w, ok := state.OpenWait(dir, id); ok {
 		s.wait = &w

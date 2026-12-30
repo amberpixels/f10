@@ -9,7 +9,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
-	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/skillrun"
 	"github.com/amberpixels/f10/cli/internal/start"
@@ -71,7 +70,9 @@ func (s *runService) ListSkillRuns(
 
 	ctx = inSession(ctx, s.sup, c, t)
 
-	runs, err := start.SkillRuns(ctx, t)
+	host := start.HostNow(ctx)
+
+	runs, err := start.SkillRuns(ctx, t, host)
 	if err != nil {
 		return nil, err
 	}
@@ -81,8 +82,8 @@ func (s *runService) ListSkillRuns(
 		out.Runs = append(out.Runs, skillRunOf(r))
 	}
 
-	if err := agents.Agents("").Available(); err != nil {
-		out.Blocked = err.Error()
+	if host.Err != nil {
+		out.Blocked = host.Err.Error()
 	}
 
 	return connect.NewResponse(out), nil
@@ -135,6 +136,8 @@ func skillError(err error) error {
 	switch {
 	case errors.Is(err, start.ErrNoSkillRun):
 		return connect.NewError(connect.CodeNotFound, err)
+	case errors.Is(err, start.ErrNoHost):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, start.ErrSkillArgs):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	}

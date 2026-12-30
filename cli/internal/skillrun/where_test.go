@@ -72,6 +72,21 @@ func TestWhere(t *testing.T) {
 		"an answer on its way, no slot": {run, seen{prompt: prompt, report: "a", wait: turn, last: &asks.Ask{AnsweredAt: ago(time.Second)}}, Working, ""},
 		"an answer never taken up":      {run, seen{agents: idle, prompt: prompt, report: "a", wait: turn, last: &asks.Ask{AnsweredAt: ago(5 * time.Minute)}}, Stopped, "its agent did not take up the answer"},
 		"an answer taken up and done":   {run, seen{agents: idle, prompt: &state.Prompt{At: ago(5 * time.Minute)}, report: "a", wait: turn, last: &asks.Ask{AnsweredAt: ago(5 * time.Minute)}}, Reported, ""},
+		"a pane answer marked a second early": {
+			run, seen{
+				agents: idle, prompt: &state.Prompt{At: ago(5*time.Minute + 50*time.Millisecond)}, report: "a", wait: turn,
+				last: &asks.Ask{By: asks.ByPane, AnsweredAt: ago(5*time.Minute - time.Second)},
+			}, Reported, "",
+		},
+		"a question on its way to the inbox": {
+			run, seen{agents: idle, prompt: prompt, report: "a", wait: turn, asked: ago(time.Second)}, Working, "",
+		},
+		"a question answered before": {
+			run, seen{
+				agents: idle, prompt: prompt, report: "a", wait: turn, asked: ago(time.Second),
+				last: &asks.Ask{By: asks.ByPane, AskedAt: ago(time.Second), AnsweredAt: ago(time.Second)},
+			}, Reported, "",
+		},
 	} {
 		c.seen.now, c.seen.step = now, "capture"
 

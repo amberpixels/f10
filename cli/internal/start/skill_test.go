@@ -28,9 +28,14 @@ type skillHost struct {
 
 	status  agentctl.Status
 	onStart func(name string) error
+	quit    error // what listing the agents fails with
 }
 
 func (h *skillHost) Agents(ctx context.Context) ([]agentctl.AgentInfo, error) {
+	if h.quit != nil {
+		return nil, h.quit
+	}
+
 	list, err := h.MemListing.Agents(ctx)
 
 	var out []agentctl.AgentInfo
@@ -174,6 +179,21 @@ func TestStartSkillRefusesBeforeItMakesAnything(t *testing.T) {
 	}
 }
 
+// A host that was quit still looks reachable, so it is asked first.
+func TestStartSkillAsksTheHostFirst(t *testing.T) {
+	r, tg, h := skillProject(t)
+	h.quit = errors.New("no server is running")
+
+	_, _, err := StartSkill(t.Context(), tg, auditAll)
+	if !errors.Is(err, ErrNoHost) || strings.Count(err.Error(), "no server is running") != 1 {
+		t.Errorf("err = %v, want the host's word once", err)
+	}
+
+	if strings.Contains(r.Git("branch", "--list", "audit/*"), "audit") || len(h.Spaces) != 0 {
+		t.Error("a start with no host made something")
+	}
+}
+
 func TestAFailedSkillStartLeavesNothing(t *testing.T) {
 	r, tg, h := skillProject(t)
 	h.onStart = func(string) error { return errors.New("the pane is busy") }
@@ -287,7 +307,7 @@ func TestAFinishedSkillMakesRoom(t *testing.T) {
 
 	h.status = agentctl.StatusIdle
 
-	runs, err := SkillRuns(t.Context(), tg)
+	runs, err := SkillRuns(t.Context(), tg, HostNow(t.Context()))
 	if err != nil || len(runs) != 1 || runs[0].State != skillrun.Reported ||
 		runs[0].Report != "2026-01-02-1000-aaaaaaa" {
 		t.Fatalf("runs = %+v, %v; want one reported", runs, err)

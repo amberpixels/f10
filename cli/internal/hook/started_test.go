@@ -54,30 +54,30 @@ func TestAStartedSkillsSessionHasARun(t *testing.T) {
 	}
 }
 
-// An audit has no phase, so nothing but the answer itself ends its ask.
-func TestAnAnswerEndsAPhaselessAsk(t *testing.T) {
-	env := testEnv(t)
-	env.PromptTyped = func(context.Context, string, string) (string, func()) { return "", func() {} }
+// A started audit has no phase, so nothing but the answer itself ends its
+// ask. A ci triage asks once ship is done too, and its drive reads the ask
+// to follow the answered turn instead of sending the step again.
+func TestAnAnswerEndsAStartedSkillsAsk(t *testing.T) {
+	const ask = "1. Go? [go | stop]"
 
-	err := state.Update(
-		t.Context(),
-		env.StateDir,
-		"s1",
-		hookLockWait,
-		fixedNow,
-		func(r *state.Run, _ bool) (bool, error) {
-			r.Skill, r.Root = "audit", "/work/acme"
+	for started, want := range map[string]string{"audit": "", "": ask} {
+		env := testEnv(t)
+		env.PromptTyped = func(context.Context, string, string) (string, func()) { return "", func() {} }
+		env.StartedSkill = func(context.Context, string) string { return started }
 
-			return true, r.SetAsk("1. Go? [go | stop]", "", fixedNow)
-		},
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
+		change := func(r *state.Run, _ bool) (bool, error) {
+			r.Root, r.Ship = "/work/acme", "done"
 
-	Dispatch(t.Context(), event(t, "s1", "UserPromptSubmit", ""), env)
+			return true, r.SetAsk(ask, "", fixedNow)
+		}
+		if err := state.Update(t.Context(), env.StateDir, "s1", hookLockWait, fixedNow, change); err != nil {
+			t.Fatal(err)
+		}
 
-	if r, err := state.Load(state.Path(env.StateDir, "s1")); err != nil || r.Ask != "" || !r.AskAt.IsZero() {
-		t.Errorf("run after the answer = %+v, %v", r, err)
+		Dispatch(t.Context(), event(t, "s1", "UserPromptSubmit", ""), env)
+
+		if r, err := state.Load(state.Path(env.StateDir, "s1")); err != nil || r.Ask != want {
+			t.Errorf("started %q: the ask after the answer = %q, %v; want %q", started, r.Ask, err, want)
+		}
 	}
 }

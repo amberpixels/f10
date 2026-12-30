@@ -183,7 +183,7 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 			if release != nil {
 				answers = true
 
-				answered(ctx, env, sid)
+				answered(ctx, env, sid, p.Cwd)
 				release()
 			}
 
@@ -463,11 +463,16 @@ func stopped(r *state.Run) *observe.SessionStopped {
 
 // answered moves a run stopped on its ask to running at the same leaf, as the
 // agent itself would on an answer. A drive then never raises the answered ask
-// again. A catchup's turn writes no phase.
-func answered(ctx context.Context, env *Env, sid string) {
+// again. A catchup's turn writes no phase. A started skill has none to move,
+// so its ask is dropped. Any other run with no stopped phase keeps its ask,
+// which is how a drive follows a ci triage answered in the pane.
+func answered(ctx context.Context, env *Env, sid, cwd string) {
 	if sid == "" {
 		return
 	}
+
+	// asked before the lock, since it runs git
+	started := env.StartedSkill != nil && cwd != "" && env.StartedSkill(ctx, cwd) != ""
 
 	_ = state.Update(ctx, env.StateDir, sid, hookLockWait, env.now(), func(r *state.Run, loaded bool) (bool, error) {
 		phase, stopped := r.StoppedPhase()
@@ -475,11 +480,12 @@ func answered(ctx context.Context, env *Env, sid string) {
 			return false, nil
 		}
 
-		// an audit has no phase to move
 		if !stopped {
-			r.LeaveAsk()
+			if started {
+				r.LeaveAsk()
+			}
 
-			return true, nil
+			return started, nil
 		}
 
 		return true, r.Set(phase, "running", r.Leaf)

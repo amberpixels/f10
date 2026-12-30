@@ -213,10 +213,11 @@ describe("the page", () => {
     expect(list.mock.calls.length).toBe(before + 1);
   });
 
-  it("reads a run that goes on every few seconds, and one that is over not at all", async () => {
+  it("reads a run every few seconds until its report is in, a stopped one too", async () => {
     vi.useFakeTimers();
     const read = vi.mocked(api.runs.listSkillRuns);
-    runs = [run(SkillRunState.WORKING)];
+    // stopped on a permission, which is given in its terminal
+    runs = [run(SkillRunState.STOPPED)];
     mount(<RecordsView project={P} kind={RecordKind.AUDIT} query="" />);
     await vi.advanceTimersByTimeAsync(100);
     const first = read.mock.calls.length;

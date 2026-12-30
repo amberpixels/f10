@@ -12,17 +12,20 @@ import { AUDIT, isOver, skillLine, skillState, skillTitle } from "../skills";
 import { agents, api, refreshAgents, refreshSkills, skillsOf } from "../store";
 import "../task/rows.css";
 
-// a run raises no event as it goes on, so the page reads while one is not over
+// a run raises no event as it goes on, so the page reads until its report is in. A stopped one can go on in its terminal
 const POLL_MS = 5000;
 
 /** AuditRuns is the audits that were started and not closed, over the saved ones. onReport hears of each report that was saved. */
 export function AuditRuns({ project, onReport }: { project: string; onReport: () => void }) {
   const runs = (skillsOf()?.runs ?? []).filter((r) => r.skill === AUDIT);
-  const going = runs.some((r) => !isOver(r));
+  const going = runs.some((r) => r.state !== SkillRunState.REPORTED);
 
   useEffect(() => {
     void refreshSkills(project);
     void refreshAgents();
+    const seen = () => document.visibilityState === "visible" && void refreshSkills(project);
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
   }, [project]);
   useEffect(() => {
     if (!going) return;
