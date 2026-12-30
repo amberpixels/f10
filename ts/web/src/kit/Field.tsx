@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX, TargetedEvent } from "preact";
-import { useId, useRef, useState } from "preact/hooks";
+import { useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import "./field.css";
 
@@ -20,6 +20,8 @@ interface Native {
 
 export interface FieldProps extends Native {
   label: string;
+  /** The label as it is drawn, where its words hold a link. */
+  drawn?: ComponentChildren;
   hideLabel?: boolean;
   hint?: ComponentChildren;
   /** Takes the hint's place and says how to fix the value. */
@@ -28,6 +30,8 @@ export interface FieldProps extends Native {
   mono?: boolean;
   multiline?: boolean;
   rows?: number;
+  /** The text area is as tall as its text, from rows up to a limit. */
+  grow?: boolean;
   type?: "text" | "time" | "number" | "password" | "url";
   value?: string;
   defaultValue?: string;
@@ -39,7 +43,7 @@ export interface FieldProps extends Native {
 
 /** Field is a text input, or a text area with multiline. */
 export function Field(props: FieldProps) {
-  const { label, hideLabel, hint, error, mono, multiline, rows, type, value, onInput, onCommit, ...native } = props;
+  const { label, drawn, hideLabel, hint, error, mono, multiline, rows, grow, type, value, onInput, onCommit, ...native } = props;
   const id = useId();
   // What is typed and not yet left. A caller that hears of commits alone still
   // passes the saved value, and any re-render would put that over the typing.
@@ -49,6 +53,15 @@ export function Field(props: FieldProps) {
   // the text as the field was entered, and whether anyone typed since
   const entered = useRef("");
   const typed = useRef(false);
+
+  const area = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = area.current;
+    // where the stylesheet can do it, it follows the width too
+    if (!grow || !el || globalThis.CSS?.supports?.("field-sizing", "content")) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  });
 
   // Not the change event: a time input sends one for each part typed.
   const commit = (el: Box) => {
@@ -88,11 +101,11 @@ export function Field(props: FieldProps) {
     <div class={`f-field${error ? " bad" : ""}${mono ? " mono" : ""}`}>
       {!hideLabel && (
         <label class="name" for={id}>
-          {label}
+          {drawn ?? label}
         </label>
       )}
       {multiline ? (
-        <textarea {...(box as JSX.IntrinsicElements["textarea"])} rows={rows ?? 3} />
+        <textarea {...(box as JSX.IntrinsicElements["textarea"])} ref={area} class={grow ? "grow" : undefined} style={grow ? { "--rows": rows ?? 3 } : undefined} rows={rows ?? 3} />
       ) : (
         <input {...({ ...box, type: type ?? "text" } as JSX.IntrinsicElements["input"])} />
       )}

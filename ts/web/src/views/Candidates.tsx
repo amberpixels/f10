@@ -24,7 +24,7 @@ import { caller, can } from "../session";
 import { useFind } from "../shell/keys";
 import { PageFrame } from "../shell/PageFrame";
 import { useSelected } from "../shell/panels";
-import { api, boardChanged, dayChanged, rememberTitles } from "../store";
+import { api, boardChanged, dayChanged, rememberRequests, rememberTitles } from "../store";
 import { RowLinks, TaskLink } from "../task/links";
 import { GuessNote, MoveLine } from "../task/Mover";
 import { cap, stepText } from "../task/progress";
@@ -324,6 +324,7 @@ export function CandidatesView({ project }: { project: string }) {
       const extra = mine === reads.current ? (await Promise.all(wordsFor(filter, query, res.more).map(ask))).flatMap((r) => r.candidates) : [];
       if (mine !== reads.current) return;
       const all = [...res.candidates, ...res.hidden, ...extra];
+      rememberRequests(all.map((x) => x.pr));
       rememberTitles(
         project,
         all.flatMap((x) => (x.task ? [x.task] : [])),

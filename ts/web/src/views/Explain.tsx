@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { type Beat, type GetRecordResponse, RecordKind } from "../../../gen/f10/v1/records_pb";
+import { type Beat, type GetRecordResponse, type Record as Saved, RecordKind } from "../../../gen/f10/v1/records_pb";
 import { choice } from "../choice";
 import { ago } from "../format";
-import { Button } from "../kit/Button";
+import { Button, KeyLink } from "../kit/Button";
+import { Fold } from "../kit/Fold";
+import { Notice } from "../kit/Notice";
 import { Segmented } from "../kit/Segmented";
 import { Answering, type Ask, AskBox } from "../records/Asking";
 import { RecordPage, untitled } from "../records/RecordPage";
 import { RunPage } from "../records/RunPage";
 import { doneCount, useExplainRuns } from "../records/runs";
 import { useRecord } from "../records/useRecord";
-import { movedWords } from "../records/words";
+import { movedWords, versionWords } from "../records/words";
+import { href } from "../router";
 import { useKeys } from "../shell/keys";
-import { Document } from "../task/Document";
+import { Document, LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
 import { useUnsent } from "../unsent";
 
@@ -44,14 +47,36 @@ function ExplainPage({ project, name }: { project: string; name: string }) {
       title={title}
       facts={[
         ["Task", r?.task && <TaskLink task={{ id: r.task }} project={project} inline />],
-        ["Asked", r?.asked],
+        ["Asked", r?.asked && <LinkedText text={r.asked} />],
         ["Written", ago(r?.written)],
         ["Branch", r?.branch],
         ["The code", r && movedWords(r.moved) + (r.uncommitted ? ". It read work that no commit held" : "")],
       ]}
     >
+      {read.got && <Versions versions={read.got.versions} open={read.got.record?.name ?? name} project={project} />}
       {read.got && <Reading got={read.got} title={title} ask={{ project, name, runs, typed, type }} />}
     </RecordPage>
+  );
+}
+
+/** Versions links the earlier times an explain was written, and from one of them the newest. */
+function Versions({ versions, open, project }: { versions: Saved[]; open: string; project: string }) {
+  const [newest, ...before] = versions;
+  if (!newest || before.length === 0) return null;
+  const to = (r: Saved) => href("/explain", { p: project, n: r.name });
+  return (
+    <>
+      {newest.name !== open && (
+        <Notice action={<KeyLink href={to(newest)}>Open the newest</KeyLink>}>This is an earlier version. It was explained again since.</Notice>
+      )}
+      <Fold summary={`${before.length} earlier ${before.length === 1 ? "version" : "versions"}`}>
+        <ul class="f-rows">
+          {before.map((r) => (
+            <li key={r.name}>{r.name === open ? <b>{versionWords(r)}, open now</b> : <a href={to(r)}>{versionWords(r)}</a>}</li>
+          ))}
+        </ul>
+      </Fold>
+    </>
   );
 }
 
@@ -111,7 +136,7 @@ function BeatPart({ beat, n, paced, ask }: { beat: Beat; n: number; paced?: bool
         <div key={i} class="f-asked">
           <b>
             <span class="f-sr">Question: </span>
-            {q.question}
+            <LinkedText text={q.question} />
           </b>
           <Document text={q.answer} />
         </div>

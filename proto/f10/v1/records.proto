@@ -109,6 +109,9 @@ message ListRecordsRequest {
   // limit is the most records to return, 50 when 0.
   int32 limit = 5;
   CallerContext caller = 6;
+  // latest keeps the newest version of each explain. The others are in
+  // GetRecordResponse.versions.
+  bool latest = 7;
 }
 
 message ListRecordsResponse {
@@ -140,6 +143,10 @@ message GetRecordResponse {
   // sections are an audit's parts in the report's order. Joined, they hold
   // everything text does but the section headings.
   repeated AuditSection sections = 6;
+  // versions are the times this explain was written, newest first, the one
+  // that is open included. Empty when it was written once. Their moved is
+  // not set.
+  repeated Record versions = 7;
 }
 
 // An AuditSection is one part of an audit report.

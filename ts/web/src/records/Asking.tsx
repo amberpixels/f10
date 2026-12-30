@@ -7,6 +7,7 @@ import { Button } from "../kit/Button";
 import { Notice } from "../kit/Notice";
 import { caller, can } from "../session";
 import { api } from "../store";
+import { LinkedText } from "../task/Document";
 import { MessageBox } from "../task/MessageBox";
 import { endWords, type ExplainRuns, isRunning, lostQuestions, since } from "./runs";
 import { StopKey } from "./StopKey";
@@ -36,7 +37,7 @@ export function Answering({ ask, n }: { ask: Ask; n: number }) {
         <div key={r.id} class="f-asked" role="status">
           <b>
             <span class="f-sr">Question: </span>
-            {r.question}
+            <LinkedText text={r.question} />
           </b>
           {isRunning(r) ? (
             <span class="f-paces">

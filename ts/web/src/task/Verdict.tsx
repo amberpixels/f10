@@ -1,6 +1,7 @@
 import type { CardVerdict } from "../../../gen/f10/v1/artifacts_pb";
 import { Fold } from "../kit/Fold";
 import "../kit/tone.css";
+import { LinkedText } from "./Document";
 import { cap } from "./progress";
 import "./rows.css";
 
@@ -18,7 +19,11 @@ export function Verdict({ verdict: v, href }: { verdict: CardVerdict; href?: str
         )}
         <span class="f-small f-muted"> {[v.judged && `on the ${v.judged}`, v.done].filter(Boolean).join(", ")}</span>
       </p>
-      {v.reason && <p>{cap(v.reason)}</p>}
+      {v.reason && (
+        <p>
+          <LinkedText text={cap(v.reason)} />
+        </p>
+      )}
     </div>
   );
 }

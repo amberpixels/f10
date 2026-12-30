@@ -5,7 +5,7 @@ import { PrintedSchema } from "../../../gen/f10/v1/caller_pb";
 import type { RunStatus, Subtask } from "../../../gen/f10/v1/runs_pb";
 import { message, P } from "../api";
 import { caller, can } from "../session";
-import { api, rememberTitles, runs } from "../store";
+import { api, rememberRequests, rememberTitles, runs } from "../store";
 
 /** RunRead is one answer of the run status, and key names the task it answers for. */
 type RunRead = { key: string; status: RunStatus | null; subtasks: Subtask[]; error: string };
@@ -72,6 +72,7 @@ export function useRun(root: string, task: string, acted = 0): RunRead | null {
         // another task's page, or none, took the flight over
         if (flight.current !== f) return;
         rememberTitles(root, next.subtasks);
+        rememberRequests(next.subtasks.map((s) => ({ url: s.pr, state: s.prState, heldBy: s.prHeldBy, landedOn: s.prLandedOn })));
         last.current = next;
         setRead(next);
       } while (f.again);

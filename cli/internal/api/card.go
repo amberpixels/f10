@@ -62,7 +62,7 @@ func (s *artifactService) GetTaskCard(
 				return nil
 			}
 
-			return taskOf(r, doc)
+			return taskOf(t, r, doc)
 		},
 		ed:          edition.From(ctx),
 		clickMerges: t.Effective.ClickMerges(),
@@ -96,7 +96,7 @@ func (s *artifactService) GetTaskCard(
 		},
 		explains: func(id string) []*f10v1.Record {
 			// a folder that cannot be read leaves the section out, not the card
-			recs, _ := records.List(t.Layout.StorageRoot, records.Filter{Kind: records.Explain, Task: id})
+			recs, _ := records.List(t.Layout.StorageRoot, records.Filter{Kind: records.Explain, Task: id, Latest: true})
 
 			return recordsOf(ctx, main, recs)
 		},

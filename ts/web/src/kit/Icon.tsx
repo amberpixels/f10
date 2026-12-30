@@ -37,24 +37,37 @@ export type IconName = keyof typeof STROKE | keyof typeof FILL;
 
 export const iconNames = [...Object.keys(STROKE), ...Object.keys(FILL)] as IconName[];
 
-/** Icon is drawn in the colour of the text and hidden from a screen reader, so a word or a label always goes with it. */
-export function Icon({ name, size = 15, class: cls }: { name: IconName; size?: number; class?: string }) {
+type Look = { name: IconName; size?: number; class?: string };
+
+function attributes({ name, size = 15, class: cls }: Look) {
   const fill = name in FILL;
-  const d = fill ? FILL[name as keyof typeof FILL] : STROKE[name as keyof typeof STROKE];
+  return {
+    class: cls ? `f-icon ${cls}` : "f-icon",
+    width: size,
+    height: size,
+    viewBox: "0 0 16 16",
+    "aria-hidden": "true" as const,
+    fill: fill ? "currentColor" : "none",
+    stroke: fill ? "none" : "currentColor",
+    "stroke-width": name === "more" ? 2.4 : 1.6,
+    "stroke-linecap": "round" as const,
+    "stroke-linejoin": "round" as const,
+  };
+}
+
+const pathOf = (name: IconName) => (name in FILL ? FILL[name as keyof typeof FILL] : STROKE[name as keyof typeof STROKE]);
+
+/** Icon is drawn in the colour of the text and hidden from a screen reader, so a word or a label always goes with it. */
+export function Icon(look: Look) {
   return (
-    <svg
-      class={cls ? `f-icon ${cls}` : "f-icon"}
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      aria-hidden="true"
-      fill={fill ? "currentColor" : "none"}
-      stroke={fill ? "none" : "currentColor"}
-      stroke-width={name === "more" ? 2.4 : 1.6}
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d={d} />
+    <svg {...attributes(look)}>
+      <path d={pathOf(look.name)} />
     </svg>
   );
+}
+
+/** iconHTML is an Icon as markup, for a text that is set as HTML. */
+export function iconHTML(look: Look): string {
+  const all = Object.entries(attributes(look)).map(([k, v]) => `${k}="${v}"`);
+  return `<svg ${all.join(" ")}><path d="${pathOf(look.name)}"></path></svg>`;
 }

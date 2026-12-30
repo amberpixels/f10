@@ -5,7 +5,7 @@ import { ago } from "../format";
 import { Fold } from "../kit/Fold";
 import { Icon } from "../kit/Icon";
 import "../kit/tone.css";
-import { Document } from "./Document";
+import { Document, LinkedText } from "./Document";
 import { FixCommit } from "./FixCommit";
 import { cap } from "./progress";
 import "./rows.css";
@@ -127,8 +127,12 @@ function Rules({ rules }: { rules: CardRule[] }) {
           <li key={i}>
             {STATES[r.state] && <span class={`word ${STATES[r.state][1]}`}>{STATES[r.state][0]}</span>}
             <div class="grow">
-              {r.text}
-              {r.note && <p class="f-muted">{cap(r.note)}</p>}
+              <LinkedText text={r.text} />
+              {r.note && (
+                <p class="f-muted">
+                  <LinkedText text={cap(r.note)} />
+                </p>
+              )}
             </div>
           </li>
         ))}

@@ -106,6 +106,8 @@ describe("Now on a working day", () => {
     await settled();
     expect(must.mock.calls).toEqual([["FT-2", false]]);
 
+    [...document.querySelectorAll<HTMLButtonElement>(".f-edit button")].find((b) => b.textContent === "Put off")!.click();
+    await settled();
     const form = document.querySelector<HTMLFormElement>('form[data-form="put-off"]')!;
     for (const [name, value] of [["to", "2027-01-04"], ["before", "07:00"], ["reason", "users are on"]]) form.querySelector<HTMLInputElement>(`[name="${name}"]`)!.value = value;
     form.requestSubmit();

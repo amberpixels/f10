@@ -64,18 +64,12 @@
 
 .f-explain-form {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  align-items: start;
+  justify-items: start;
   gap: var(--space-3);
 }
 
-.f-explain-form > .f-btn {
-  /* beside the boxes, under their names */
-  margin-top: 24px;
-}
-
-.f-explain-form > .f-notice {
-  grid-column: 1 / -1;
+.f-explain-form > :is(.f-field, .f-notice) {
+  width: 100%;
 }
 
 .f-ask {
@@ -85,14 +79,6 @@
 }
 
 @media (max-width: 600px) {
-  .f-explain-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .f-explain-form > .f-btn {
-    margin-top: 0;
-  }
-
   /* over the bar at the foot */
   .f-paces.go {
     position: sticky;

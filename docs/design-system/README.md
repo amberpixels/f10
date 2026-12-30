@@ -31,8 +31,10 @@ No pills, no gradients, no cards in cards, no pixel fonts.
 | host's mark, PR # or MR !, checks, arrow | the request, in a new tab |
 | window, address, arrow | a running app, in a new tab |
 | underlined words | another page or file of f10, in this tab |
+| icon, words, arrow in a text | what the address is, in a new tab |
 
 An arrow means the link leaves f10.
+No text shows a bare address: a link without words of its own gets the short name it has everywhere else.
 
 ## Type
 

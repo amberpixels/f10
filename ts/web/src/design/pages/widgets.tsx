@@ -54,23 +54,26 @@ export function ViewOptionsUse() {
 }
 
 /** Editing holds what is typed and saved, as Now does. */
-function Editing({ task, busy = "", back }: { task: typeof next; busy?: string; back?: string }) {
-  const [draft, setDraft] = useState<Draft>({ back });
-  const edits: Edits = { earlier: none, later: none, group: none, note: none, putOff: none, remove: none };
+function Editing({ task, busy = "", saved, start = {} }: { task: typeof next; busy?: string; saved?: "group" | "note"; start?: Draft }) {
+  const [draft, setDraft] = useState<Draft>(start);
+  const edits: Edits = { up: none, down: none, group: none, note: none, putOff: none, remove: none };
   return (
     <TaskEdit
       task={task}
-      place={2}
-      of={6}
+      order={["HB-198", task.task!.id, "HB-250", "HB-236", "HB-207", "HB-260"]}
+      saved={saved}
       groups={s.day.groups}
       draft={draft}
-      patch={(d) => setDraft({ ...draft, ...d })}
+      patch={(d) => setDraft((was) => ({ ...was, ...d }))}
       edits={edits}
       busy={(what) => what === busy}
       onClose={none}
     />
   );
 }
+
+const LONG_NOTE =
+  "It changes how a delay is counted, so tell the harbour office before it lands. The old table stays for a week, and the export reads both until then. Mara checks the first evening.";
 
 const IDLE: RowState = { ticked: new Set(["HB-250"]), tick: none, added: new Set(["HB-236"]), busy: [], refused: new Map() };
 
@@ -232,11 +235,13 @@ export const widgets: Page[] = [
     text: "TaskEdit",
     file: "now/TaskEdit.tsx",
     keys: [["Escape", "Close it"]],
-    sheets: ["now/taskedit.css"],
+    sheets: ["now/taskedit.css", "kit/tone.css"],
     samples: [
       { name: "Open", draw: () => <Editing task={next} /> },
       { name: "An order that is being saved", draw: () => <Editing task={delays} busy="order" /> },
-      { name: "Going back to the candidates", draw: () => <Editing task={fares} back="" /> },
+      { name: "Going back to the candidates", draw: () => <Editing task={fares} start={{ open: "back" }} /> },
+      { name: "A new group", draw: () => <Editing task={next} start={{ adding: "after the ferry fair" }} /> },
+      { name: "A long note, just saved", draw: () => <Editing task={next} saved="note" start={{ note: LONG_NOTE }} /> },
     ],
   },
   {

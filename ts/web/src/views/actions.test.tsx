@@ -422,7 +422,7 @@ describe("what was said about a task", () => {
   });
 
   it("leaves out of a task's text what the header says", () => {
-    expect(bodyOf("# FT-1: A title\n\nOPEN · created 2026-01-02 · https://x/1\n\nThe body · with a dot\n")).toBe("The body · with a dot\n");
+    expect(bodyOf("# FT-1: A title\n\nThe body · with a dot\n")).toBe("The body · with a dot\n");
     expect(bodyOf("The body alone")).toBe("The body alone");
   });
 });

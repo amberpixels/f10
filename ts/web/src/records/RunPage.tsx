@@ -7,6 +7,7 @@ import { Facts } from "../kit/Facts";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
 import { href, rename } from "../router";
+import { LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
 import { endWords, isRunning, since, useExplainRuns } from "./runs";
 import { mayExplain, Started, useExplain } from "./start";
@@ -39,7 +40,7 @@ export function RunPage({ project, run }: { project: string; run: string }) {
           <Facts
             rows={[
               ["Task", r.task && <TaskLink task={{ id: r.task }} project={project} inline />],
-              ["Asked", r.asked],
+              ["Asked", r.asked && <LinkedText text={r.asked} />],
             ]}
           />
           {isRunning(r) && (

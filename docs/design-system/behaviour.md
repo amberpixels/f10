@@ -71,9 +71,10 @@ In an explain read by beats, Enter or the right arrow is next and the left arrow
 
 - **Sign-in on the same machine:** the sign-in panel with a command to run, and no field.
 - **A file or a demo:** a TaskLink back, then the document, 68 characters a line.
-- **Records:** a Segmented between Explains and Audits, a SearchField, then striped rows. One tab for both. On Explains, a form of two Fields and a key comes first, then a row per explain that runs or failed. Over the audits, a started one has a row of its own: its state in a word, its window, what it does now, then Close once it is over.
+- **Records:** a Segmented between Explains and Audits, a SearchField, then striped rows. One tab for both. On Explains, a row per explain that runs or failed comes first. An explain is one row at its newest version. Its date stands alone at the end, and the row says more only when the files it names changed since. An empty list points to a task's page. Over the audits, a started one has a row of its own: its state in a word, its window, what it does now, then Close once it is over.
 - **Run an audit:** a panel. An OptionGroup for the window, then what the window holds, then the key. The key stays off while the window is empty or cannot be read, and while no agent can be opened.
-- **An explain:** a link back, its Facts, then a Segmented with "Whole" and "By beats". The choice is remembered. By beats, Next adds a beat under the last, and stays at the foot of a phone. A question and its answer stand under their beat.
+- **An explain:** a link back, its Facts, then a Segmented with "Whole" and "By beats". The choice is remembered. By beats, Next adds a beat under the last, and stays at the foot of a phone. A question and its answer stand under their beat. Earlier versions are in a Fold under the Facts, and an earlier one has a Notice that links the newest.
+- **Explaining a task:** on its page, a Field "What you want to know" over the key "Explain this". Empty is the whole task.
 - **An explain that runs:** a link back, its Facts, then a Notice with Stop. The Notice says "Running since 14:02". One that failed has a Notice with the reason and "Try again".
 - **A question to an explain:** a quiet key under the beat, "Ask about this", opens a MessageBox there. While it is answered, the question stands under the beat with "Answering since 14:05" and Stop. One that failed stands there with a Notice and "Ask again".
 - **An explain that is still current:** a Notice under the key that was pressed, with "Open it", then "Explain it again".

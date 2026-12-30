@@ -19,7 +19,7 @@ import { Skeleton } from "../kit/Skeleton";
 import { mayExplain, Started, useExplain } from "../records/start";
 import "../records/records.css";
 import { PageFrame } from "../shell/PageFrame";
-import { api, everyone, rememberTitles, setEveryone, taskTitle } from "../store";
+import { api, everyone, rememberRequests, rememberTitles, setEveryone, taskTitle } from "../store";
 import { PlainName, prNumber, RowLinks, TaskLink } from "../task/links";
 import { cap } from "../task/progress";
 import "../task/row.css";
@@ -202,6 +202,7 @@ export function Board({ project }: { project: string }) {
           BoardView.CHANGES,
           (b, more) => {
             if (gone) return;
+            rememberRequests((b?.feed?.rows ?? []).map((r) => r.pr));
             rememberTitles(
               project,
               (b?.feed?.rows ?? []).flatMap((r) => (r.task?.ref ? [r.task.ref] : [])),

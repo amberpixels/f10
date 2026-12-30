@@ -7,7 +7,7 @@ import { message, P } from "../api";
 import { blocksOf } from "../custom/look";
 import { ago } from "../format";
 import { caller, can } from "../session";
-import { api, boardChanged, homeOrder, rememberTitles } from "../store";
+import { api, boardChanged, homeOrder, rememberRequests, rememberTitles } from "../store";
 import { EmptyState } from "../kit/EmptyState";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
@@ -118,6 +118,7 @@ export function orderOf(rows: Row[]): string[] {
 /** remember keeps a board's titles for the pages that hold an id alone. */
 export function remember(proj: string, b: BoardMsg | null) {
   if (!b) return;
+  rememberRequests(b.rows.map((r) => r.where?.pr));
   rememberTitles(
     proj,
     b.rows.flatMap((r) => (r.task?.ref ? [r.task.ref] : [])),

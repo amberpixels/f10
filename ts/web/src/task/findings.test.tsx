@@ -151,7 +151,7 @@ it("folds the task's rules and the other sections", () => {
     {
       rules: [
         { text: "one flag", state: "held", note: "a run" },
-        { text: "no crash", state: "broken", note: "1.1" },
+        { text: "no crash", state: "broken", note: "1.1, https://github.com/acme/widgets/pull/12" },
         { text: "a line in no shape" },
       ],
       sections: [{ title: "Categories", text: "- tests and docs: 1" }],
@@ -161,6 +161,7 @@ it("folds the task's rules and the other sections", () => {
   const folds = [...root.querySelectorAll(".f-fold")];
   expect(folds.map((f) => f.querySelector("summary")!.textContent)).toEqual(["The task's rules: 1 held, 1 broken", "Categories"]);
   expect([...folds[0].querySelectorAll(".word")].map((w) => w.textContent)).toEqual(["Held", "Broken"]);
+  expect(folds[0].querySelector("a .w")!.textContent).toBe("PR #12");
   expect(folds[1].querySelector("li")!.textContent).toBe("tests and docs: 1");
 });
 

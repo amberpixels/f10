@@ -2613,7 +2613,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
   - **The rest** is listed by whose move it is or in merge order. By move, yours come first, then agents', then others'. The merged tasks are folded under their count, with since when, such as "3 merged since 14:05". It says "finished" when one of them had no request. Then comes a line that links to the candidates.
   - **A task's key** is the one thing to do next. It merges and finishes, starts the task, sends its agent the next command, or has the agent fix what holds it. While its agent asks something the key is "Answer" and nothing is sent, because a command sent then would be taken as the answer.
   - **Finishing** shows what the finish would do, the request, its head and its checks first, and merges only on "Confirm and merge", as on the task's page. `M` opens it for the panel's task. Where only a person merges, the key opens the request.
-  - **Editing** needs the `day` scope. It moves a task earlier or later, changes its group or note, puts it off with a reason, or sends it back to the candidates. The field beside the title adds a task by id or title.
+  - **Editing** needs the `day` scope. It moves a task up or down in the merge order, changes its group or note, puts it off with a reason, or sends it back to the candidates. The field beside the title adds a task by id or title.
   - **What stands still** has a line of its own on the task ("Nothing happened since 18 Dec"), and the page says when many tasks are open.
 
   What was finished has a page by date ([f10 web](web.md#the-pages)), where a saved Day opens as it stood and takes no change.
