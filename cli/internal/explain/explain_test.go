@@ -163,7 +163,7 @@ func TestADraftReservesItsRecordsName(t *testing.T) {
 	}
 }
 
-// A task id names the file as it is; anything unsafe in it becomes a hyphen.
+// A task id names the file as it is, and anything unsafe in it becomes a hyphen.
 func TestKey(t *testing.T) {
 	t.Parallel()
 

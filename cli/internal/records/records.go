@@ -73,7 +73,7 @@ type Record struct {
 	dir, file string // under the storage root
 }
 
-// A Filter narrows a listing; an empty field narrows nothing.
+// A Filter narrows a listing, and an empty field narrows nothing.
 type Filter struct {
 	Kind    Kind
 	Task    string

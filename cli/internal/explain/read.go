@@ -249,8 +249,8 @@ func (r *reader) askOnce(ctx context.Context, q Question) (Reply, error) {
 	}
 }
 
-// finish writes the record: every beat, the unread ones too, since they were
-// paid for, and how many the reader saw. A saved explain only ends.
+// finish writes the record, with how many beats the reader saw. The unread
+// ones stay in it, since they were paid for. A saved explain only ends.
 func (r *reader) finish() error {
 	unread := len(r.d.Beats) - r.shown
 

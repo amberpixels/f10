@@ -1,5 +1,6 @@
-// Package explain is the f10 explain noun: the saved explains, the calls a
-// run saves one with, and the reader pane of a paced one (modes/paced.md).
+// Package explain is the f10 explain noun. It lists and opens the saved
+// explains and holds the calls a run saves one with. It also opens and runs
+// the reader pane of a paced one (modes/paced.md).
 package explain
 
 import (

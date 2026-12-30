@@ -72,7 +72,7 @@ var Table = []Rule{
 	{Prefix: "internal/stack", Rank: 2, Peers: true},
 	{Prefix: "internal/worktree", Rank: 2, Peers: true},
 	{Prefix: "internal/archive", Rank: 2, Peers: true},
-	{Prefix: "internal/explain", Rank: 2, Peers: true}, // an explain's saved file: header, beats, questions
+	{Prefix: "internal/explain", Rank: 2, Peers: true}, // the file an explain is saved in
 	{Prefix: "internal/records", Rank: 2, Peers: true}, // the saved explains and audits, listed and opened
 	{Prefix: "internal/runplan", Rank: 2, Peers: true},
 	{Prefix: "internal/reviews", Rank: 2, Peers: true},
