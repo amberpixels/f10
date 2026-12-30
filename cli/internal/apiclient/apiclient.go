@@ -45,6 +45,8 @@ type Clients struct {
 	Bundle f10v1connect.BundleServiceClient
 	// Records lists and opens the saved explains and audits
 	Records f10v1connect.RecordServiceClient
+	// Explains starts and stops explains
+	Explains f10v1connect.ExplainServiceClient
 	// Services runs and lists the project's declared services
 	Services f10v1connect.ServiceServiceClient
 	Agents   agentsv1connect.AgentServiceClient
@@ -109,6 +111,7 @@ func over(c *http.Client, base string, local bool) *Clients {
 		Now:       f10v1connect.NewNowServiceClient(hc, base),
 		Bundle:    f10v1connect.NewBundleServiceClient(hc, base),
 		Records:   f10v1connect.NewRecordServiceClient(hc, base),
+		Explains:  f10v1connect.NewExplainServiceClient(hc, base),
 		Services:  f10v1connect.NewServiceServiceClient(hc, base),
 		Agents:    agentsv1connect.NewAgentServiceClient(hc, base),
 		Inbox:     agentsv1connect.NewInboxServiceClient(hc, base),
@@ -136,6 +139,10 @@ func (t handlerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 
 	return rec.Result(), nil
 }
+
+// InProcess reports handlers that run in this process, so what a call leaves
+// running ends with the command.
+func (c *Clients) InProcess() bool { return c.inProcess }
 
 // Caller is where cmd runs, for a request's caller context: its directory
 // and -C checkout, its session and workspace, its environment when the
@@ -273,6 +280,12 @@ func (InProcess) RunDrive(daemon.DriveSpec) (daemon.Started, error) {
 
 // Working counts nothing: only a daemon drains.
 func (InProcess) Working() func() { return func() {} }
+
+// Background lasts as long as this process, so a command that starts such
+// work waits for it.
+func (InProcess) Background() (context.Context, func(), error) {
+	return context.Background(), func() {}, nil
+}
 
 // Nudge wakes nothing: only a daemon runs a watch pass.
 func (InProcess) Nudge(string, string, string, bool) {}

@@ -18,6 +18,7 @@ import { DaemonService } from "../../gen/f10/v1/daemon_pb";
 import { DayService } from "../../gen/f10/v1/day_pb";
 import { NowService } from "../../gen/f10/v1/now_pb";
 import { EventService } from "../../gen/f10/v1/events_pb";
+import { ExplainService } from "../../gen/f10/v1/explains_pb";
 import { ProjectService } from "../../gen/f10/v1/projects_pb";
 import { RecordService } from "../../gen/f10/v1/records_pb";
 import { RunService } from "../../gen/f10/v1/runs_pb";
@@ -74,6 +75,10 @@ export const P = {
   restartService: proc(ServiceService, "restartService"),
   listRecords: proc(RecordService, "listRecords"),
   getRecord: proc(RecordService, "getRecord"),
+  explain: proc(ExplainService, "startExplain"),
+  askExplain: proc(ExplainService, "askExplain"),
+  stopExplain: proc(ExplainService, "stopExplain"),
+  explainRuns: proc(ExplainService, "listExplainRuns"),
   serviceLogs: proc(ServiceService, "watchServiceLogs"),
 };
 
@@ -113,6 +118,7 @@ export type Clients = {
   agents: Client<typeof AgentService>;
   services: Client<typeof ServiceService>;
   records: Client<typeof RecordService>;
+  explains: Client<typeof ExplainService>;
 };
 
 export function clientsOver(transport: Transport): Clients {
@@ -131,6 +137,7 @@ export function clientsOver(transport: Transport): Clients {
     agents: createClient(AgentService, transport),
     services: createClient(ServiceService, transport),
     records: createClient(RecordService, transport),
+    explains: createClient(ExplainService, transport),
   };
 }
 

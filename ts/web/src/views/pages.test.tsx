@@ -343,7 +343,7 @@ describe("the task card", () => {
 
   it("draws every part a task has", async () => {
     const root = await page(fullCard);
-    expect(texts(root, ".part > h2")).toEqual(["Last review", "Verdict", "Depends on", "Details", "Files"]);
+    expect(texts(root, ".part > h2")).toEqual(["Last review", "Verdict", "Depends on", "Details", "Files", "Explains"]);
     expect(texts(root, "h1")).toEqual(["Three quick repairs"]);
     expect(root.querySelector(".f-facts")!.textContent).toContain("1 approved, 2 findings open");
     expect(root.querySelector('a[href="https://example.com/pull/30"]')).not.toBeNull();
@@ -372,12 +372,12 @@ describe("the task card", () => {
 
   it("draws no section for a part that does not exist", async () => {
     const root = await page(create(TaskCardSchema, { task: ref("FT-5", "Nothing yet") }));
-    expect(texts(root, ".part > h2")).toEqual(["Details"]);
+    expect(texts(root, ".part > h2")).toEqual(["Details", "Explains"]);
     expect(root.querySelector(".f-road")).toBeNull();
     expect(root.querySelector(".f-move")).toBeNull();
 
     const one = await page(create(TaskCardSchema, { task: ref("FT-5"), plan: file(ArtifactKind.PLAN, "FT-5", "Plan") }));
-    expect(texts(one, ".part > h2")).toEqual(["Details", "Files"]);
+    expect(texts(one, ".part > h2")).toEqual(["Details", "Files", "Explains"]);
     expect(one.querySelector(".aside a")!.getAttribute("href")).toBe(`/artifact?p=${encodeURIComponent(P)}&t=FT-5&k=plan&n=FT-5`);
   });
 

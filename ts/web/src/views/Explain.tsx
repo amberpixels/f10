@@ -5,12 +5,16 @@ import { choice } from "../choice";
 import { ago } from "../format";
 import { Button } from "../kit/Button";
 import { Segmented } from "../kit/Segmented";
+import { Answering, type Ask, AskBox } from "../records/Asking";
 import { RecordPage, untitled } from "../records/RecordPage";
+import { RunPage } from "../records/RunPage";
+import { doneCount, useExplainRuns } from "../records/runs";
 import { useRecord } from "../records/useRecord";
 import { movedWords } from "../records/words";
 import { useKeys } from "../shell/keys";
 import { Document } from "../task/Document";
 import { TaskLink } from "../task/links";
+import { useUnsent } from "../unsent";
 
 /** How an explain is read, kept for the next one. */
 export const readingWay = choice("f10.explain.way", [
@@ -19,12 +23,17 @@ export const readingWay = choice("f10.explain.way", [
 ]);
 
 /** ExplainView is one saved explain. Another starts the page afresh, at its first beat. */
-export function ExplainView(props: { project: string; name: string }) {
+export function ExplainView({ run, ...props }: { project: string; name: string; run?: string }) {
+  if (run && !props.name) return <RunPage key={`${props.project}\n${run}`} project={props.project} run={run} />;
   return <ExplainPage key={`${props.project}\n${props.name}`} {...props} />;
 }
 
 function ExplainPage({ project, name }: { project: string; name: string }) {
-  const read = useRecord(project, RecordKind.EXPLAIN, name);
+  const runs = useExplainRuns(project);
+  const [typed, setTyped] = useState<Record<number, string>>({});
+  useUnsent(Object.values(typed).some((t) => t.trim()));
+  const type = (n: number, text: string) => setTyped((was) => ({ ...was, [n]: text }));
+  const read = useRecord(project, RecordKind.EXPLAIN, name, doneCount((runs.runs ?? []).filter((r) => r.question && r.record === name)));
   const r = read.got?.record;
   const title = r?.subject || name;
   return (
@@ -41,12 +50,12 @@ function ExplainPage({ project, name }: { project: string; name: string }) {
         ["The code", r && movedWords(r.moved) + (r.uncommitted ? ". It read work that no commit held" : "")],
       ]}
     >
-      {read.got && <Reading got={read.got} title={title} />}
+      {read.got && <Reading got={read.got} title={title} ask={{ project, name, runs, typed, type }} />}
     </RecordPage>
   );
 }
 
-function Reading({ got, title }: { got: GetRecordResponse; title: string }) {
+function Reading({ got, title, ask }: { got: GetRecordResponse; title: string; ask: Ask }) {
   const byBeats = readingWay.now.value === "beats";
   const next = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState(0);
@@ -80,22 +89,23 @@ function Reading({ got, title }: { got: GetRecordResponse; title: string }) {
       </div>
       {intro && <Document text={intro} />}
       {byBeats ? (
-        <Paced beats={got.beats} settled={got.settled} keys={next} />
+        <Paced beats={got.beats} settled={got.settled} keys={next} ask={ask} />
       ) : (
         <div class="f-beats">
           {got.beats.map((b, i) => (
-            <BeatPart key={i} beat={b} />
+            <BeatPart key={i} beat={b} n={i + 1} ask={ask} />
           ))}
           <Settled text={got.settled} />
+          <AskBox ask={ask} n={0} />
         </div>
       )}
     </>
   );
 }
 
-function BeatPart({ beat, n }: { beat: Beat; n?: number }) {
+function BeatPart({ beat, n, paced, ask }: { beat: Beat; n: number; paced?: boolean; ask: Ask }) {
   return (
-    <section class="f-beat" data-beat={n} tabIndex={n ? -1 : undefined}>
+    <section class="f-beat" data-beat={n} tabIndex={paced ? -1 : undefined}>
       <Document text={beat.text} />
       {beat.questions.map((q, i) => (
         <div key={i} class="f-asked">
@@ -106,6 +116,8 @@ function BeatPart({ beat, n }: { beat: Beat; n?: number }) {
           <Document text={q.answer} />
         </div>
       ))}
+      <Answering ask={ask} n={n} />
+      <AskBox ask={ask} n={n} />
     </section>
   );
 }
@@ -121,7 +133,8 @@ function Settled({ text }: { text: string }) {
 }
 
 /** Paced shows the beats up to the one being read. Going on adds one under it and calls nobody. */
-function Paced({ beats, settled, keys }: { beats: Beat[]; settled: string; keys: { current: HTMLDivElement | null } }) {
+function Paced(props: { beats: Beat[]; settled: string; keys: { current: HTMLDivElement | null }; ask: Ask }) {
+  const { beats, settled, keys, ask } = props;
   const [at, setAt] = useState(1);
   const list = useRef<HTMLDivElement>(null);
   const last = at === beats.length;
@@ -148,9 +161,10 @@ function Paced({ beats, settled, keys }: { beats: Beat[]; settled: string; keys:
     <>
       <div ref={list} class="f-beats" aria-live="polite">
         {beats.slice(0, at).map((b, i) => (
-          <BeatPart key={i} beat={b} n={i + 1} />
+          <BeatPart key={i} beat={b} n={i + 1} paced ask={ask} />
         ))}
         {last && <Settled text={settled} />}
+        {last && <AskBox ask={ask} n={0} />}
       </div>
       <div ref={keys} class="f-paces go">
         <span class="at">

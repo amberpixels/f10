@@ -54,7 +54,45 @@
   font: var(--text-small);
 }
 
+.f-explain-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.f-explain-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.f-explain-form > .f-btn {
+  /* beside the boxes, under their names */
+  margin-top: 24px;
+}
+
+.f-explain-form > .f-notice {
+  grid-column: 1 / -1;
+}
+
+.f-ask {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 68ch;
+}
+
 @media (max-width: 600px) {
+  .f-explain-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .f-explain-form > .f-btn {
+    margin-top: 0;
+  }
+
   /* over the bar at the foot */
   .f-paces.go {
     position: sticky;

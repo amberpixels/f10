@@ -122,6 +122,7 @@ func TestListenerServesMCPByTokenScope(t *testing.T) {
 		"list_artifacts",
 		"list_asks",
 		"list_batches",
+		"list_explain_runs",
 		"list_projects",
 		"list_records",
 		"list_services",

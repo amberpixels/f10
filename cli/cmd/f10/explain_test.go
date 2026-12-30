@@ -1,12 +1,15 @@
 package main
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/seam"
+	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -194,5 +197,40 @@ func TestExplainSaveStaysUntracked(t *testing.T) {
 		Output(); err != nil ||
 		len(out) > 0 {
 		t.Errorf("git status after a save = %q, %v, want a clean tree", out, err)
+	}
+}
+
+// The command and f10 web start the same run. Where no daemon runs, the
+// command makes it itself and waits.
+func TestExplainStart(t *testing.T) {
+	repo := testkit.TracedRepo(t, "DM-1/retry", "")
+	t.Chdir(repo)
+
+	reply := shell.Result{Stdout: `{"structured_output":{"title":"T","intro":"","beats":["It retries."],"paths":[]}}`}
+
+	seam.Swap(t, &shell.LookPath, func(string) (string, error) { return "/bin/claude", nil })
+	seam.Swap(t, &shell.CaptureGroup,
+		func(context.Context, string, string, string, ...string) (shell.Result, error) { return reply, nil })
+
+	if out := runApp(t, "explain", "start", "retry", "budget").must(t); !strings.Contains(out, "It retries.\n") ||
+		!strings.Contains(out, "\nexplain: retry-budget.") {
+		t.Errorf("printed\n%s", out)
+	}
+
+	res := runApp(t, "explain", "start", "--detach", "x")
+	if demoExit(res.err) != ui.ExitUsage {
+		t.Errorf("--detach with no daemon: %v", res.err)
+	}
+
+	reply = shell.Result{Stdout: `{"is_error":true,"api_error":"no_credential","result":"Not logged in"}`, Code: 1}
+
+	if res = runApp(
+		t,
+		"explain",
+		"start",
+		"other",
+	); res.err == nil ||
+		!strings.Contains(res.err.Error(), "nobody is signed in") {
+		t.Errorf("a signed-out run: %v", res.err)
 	}
 }

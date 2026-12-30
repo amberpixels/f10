@@ -145,6 +145,9 @@ func AgentLineFor(m runplan.AgentMap, step, kind, settings string) AgentLine {
 	switch {
 	case step == facts.AgentKeyDefault:
 		reach = defaultReach
+	case step == facts.ExplainStep:
+		// no Agent tool: the profile goes on claude's own command line
+		reach, toolModel, toolEffort = facts.ExplainReach, "", ""
 	case !ok:
 		reach = AgentReachNone
 	}

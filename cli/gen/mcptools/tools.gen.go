@@ -618,6 +618,66 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "start_explain",
+		Procedure:   "/f10.v1.ExplainService/StartExplain",
+		Description: "StartExplain starts an explain and answers once it runs. When a saved explain still answers the same question, it returns that instead.",
+		InputSchema: "{\"$defs\":{\"f10.v1.TaskFile\":{\"additionalProperties\":false,\"description\":\"A TaskFile is one of a task's files, as ArtifactService lists it.\",\"properties\":{\"kind\":{\"description\":\"ARTIFACT_KIND_DEMO: the demo report and the files it references, such as screenshots; ARTIFACT_KIND_FINDINGS: a review round's findings\",\"enum\":[\"ARTIFACT_KIND_UNSPECIFIED\",\"ARTIFACT_KIND_PLAN\",\"ARTIFACT_KIND_SPIKE\",\"ARTIFACT_KIND_HANDOFF\",\"ARTIFACT_KIND_DEMO\",\"ARTIFACT_KIND_VERDICT\",\"ARTIFACT_KIND_FINDINGS\"],\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"task\":{\"type\":\"string\"}},\"type\":\"object\"}},\"additionalProperties\":false,\"properties\":{\"again\":{\"description\":\"again starts a run even when a saved explain is still current.\",\"type\":\"boolean\"},\"asked\":{\"description\":\"asked is what the reader wants to know about it.\",\"type\":\"string\"},\"file\":{\"allOf\":[{\"$ref\":\"#/$defs/f10.v1.TaskFile\"}],\"description\":\"Set at most one of text, task, request, file, run.\"},\"project\":{\"description\":\"project is a project id or the path of its checkout.\",\"type\":\"string\"},\"request\":{\"description\":\"request is a pull or merge request's number. Set at most one of text, task, request, file, run.\",\"type\":\"integer\"},\"run\":{\"description\":\"run is a run that ended, whose subject to explain again, in the words asked then when asked is empty. Set at most one of text, task, request, file, run.\",\"type\":\"string\"},\"task\":{\"description\":\"Set at most one of text, task, request, file, run.\",\"type\":\"string\"},\"text\":{\"description\":\"text is a concept, a symbol, a path in the checkout, a task id or a request as `#12` or its url. Set at most one of text, task, request, file, run.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.StartExplainRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewExplainServiceClient(hc, baseURL, opts...).StartExplain(ctx, connect.NewRequest(req.(*v11.StartExplainRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "ask_explain",
+		Procedure:   "/f10.v1.ExplainService/AskExplain",
+		Description: "AskExplain starts the answer to a question about a saved explain.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"beat\":{\"description\":\"beat is the beat the question is under, from 1, and 0 the whole explain.\",\"type\":\"integer\"},\"name\":{\"description\":\"name is the saved explain, as ListRecords gives it.\",\"type\":\"string\"},\"project\":{\"type\":\"string\"},\"question\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.AskExplainRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewExplainServiceClient(hc, baseURL, opts...).AskExplain(ctx, connect.NewRequest(req.(*v11.AskExplainRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "stop_explain",
+		Procedure:   "/f10.v1.ExplainService/StopExplain",
+		Description: "StopExplain ends a run, which then leaves nothing behind.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"type\":\"string\"},\"run\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.StopExplainRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewExplainServiceClient(hc, baseURL, opts...).StopExplain(ctx, connect.NewRequest(req.(*v11.StopExplainRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "list_explain_runs",
+		Procedure:   "/f10.v1.ExplainService/ListExplainRuns",
+		Description: "ListExplainRuns lists the project's runs of the last week, newest first.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"type\":\"string\"},\"run\":{\"description\":\"run narrows the list to one run.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.ListExplainRunsRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewExplainServiceClient(hc, baseURL, opts...).ListExplainRuns(ctx, connect.NewRequest(req.(*v11.ListExplainRunsRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "get_now",
 		Procedure:   "/f10.v1.NowService/GetNow",
 		Description: "GetNow reads Now. With check it first asks the host about the requests of its tasks, and records each one that merged or closed.",

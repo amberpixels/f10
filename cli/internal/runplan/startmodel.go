@@ -14,8 +14,11 @@ import (
 
 // ClaudeSettingsPath is the user's claude settings file, under
 // CLAUDE_CONFIG_DIR when set.
-func ClaudeSettingsPath() string {
-	dir := os.Getenv("CLAUDE_CONFIG_DIR")
+func ClaudeSettingsPath() string { return ClaudeSettingsIn(os.Getenv("CLAUDE_CONFIG_DIR")) }
+
+// ClaudeSettingsIn is ClaudeSettingsPath for a CLAUDE_CONFIG_DIR of another
+// environment, "" for none set.
+func ClaudeSettingsIn(dir string) string {
 	if dir == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {

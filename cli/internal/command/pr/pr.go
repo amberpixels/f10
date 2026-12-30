@@ -285,68 +285,9 @@ func runPRDiff(ctx context.Context, cmd *cli.Command) error {
 		ui.Warnf(cmd.ErrWriter, "no PR read (%v), so the base is the recorded or default branch", s.LookupErr)
 	}
 
-	var out string
-
-	if s.Number > 0 && !s.Here {
-		h, err := hostops.HostOf(t)
-		if err != nil {
-			return err
-		}
-
-		if out, err = h.PullDiff(ctx, s.Number); err != nil {
-			return err
-		}
-
-		if cmd.Bool("name-only") {
-			out = PatchFiles(out)
-		}
-	} else {
-		base, err := s.Base(ctx, cmd.ErrWriter)
-		if err != nil {
-			return err
-		}
-
-		dir := cmp.Or(s.Path, s.Main)
-
-		args := []string{"diff"}
-		if cmd.Bool("name-only") {
-			args = append(args, "--name-only")
-		}
-
-		head := s.HeadRef()
-		if s.Here {
-			if head, err = reviews.CapturedHead(ctx, dir); err != nil {
-				return err
-			}
-		}
-
-		into, tree, err := reviews.MergedTree(ctx, dir, head, base)
-		if err == nil {
-			out, err = gitx.Exec(ctx, dir, append(args, into, tree)...)
-		}
-
-		// a conflicting branch has no merged tree, and one main already holds
-		// merges to nothing; explain and judge still read its change after the
-		// merge, so both diff from the fork point
-		if err != nil || out == "" {
-			why := "main already holds it"
-			if err != nil {
-				why = fmt.Sprintf("it does not merge: %v", err)
-			}
-
-			ui.Warnf(cmd.ErrWriter,
-				"%s merged into %s shows nothing new (%s), so the diff is from where it forked",
-				s.Branch, base, why)
-
-			from, err := stack.ForkPoint(ctx, dir, head, base)
-			if err != nil {
-				return err
-			}
-
-			if out, err = gitx.Exec(ctx, dir, append(args, from, head)...); err != nil {
-				return err
-			}
-		}
+	out, err := s.Diff(ctx, t, cmd.ErrWriter, cmd.Bool("name-only"))
+	if err != nil {
+		return err
 	}
 
 	if out == "" {
@@ -356,22 +297,6 @@ func runPRDiff(ctx context.Context, cmd *cli.Command) error {
 	_, err = fmt.Fprintln(cmd.Writer, out)
 
 	return err
-}
-
-// PatchFiles is the paths a unified diff touches, for a host diff with no
-// --name-only of its own.
-func PatchFiles(patch string) string {
-	var files []string
-
-	for line := range strings.SplitSeq(patch, "\n") {
-		if rest, ok := strings.CutPrefix(line, "diff --git "); ok {
-			if _, b, ok := strings.Cut(rest, " b/"); ok {
-				files = append(files, b)
-			}
-		}
-	}
-
-	return strings.Join(files, "\n")
 }
 
 // DescribedLines say how the request's text stands against its head, from

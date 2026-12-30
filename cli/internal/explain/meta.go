@@ -34,6 +34,11 @@ type Meta struct {
 	// Read is how many beats a paced reader saw, and Total how many there were.
 	// Both are 0 for a plain explain and for a read whose end nobody saw
 	Read, Total int
+	// About is what the daemon explained, as `task FT-12` or `path a/b`, and
+	// Given a hash of what the run was handed. Both are empty for an explain
+	// written in a session
+	About string
+	Given string
 }
 
 // Render is the header's lines, one per value set. A value is folded to one
@@ -74,6 +79,9 @@ func (m Meta) Render() string {
 	if m.Total > 0 {
 		add("read", strconv.Itoa(m.Read)+" of "+strconv.Itoa(m.Total))
 	}
+
+	add("about", m.About)
+	add("given", m.Given)
 
 	return b.String()
 }
@@ -135,5 +143,9 @@ func setMeta(m *Meta, key, value string) {
 		read, total, _ := strings.Cut(value, " of ")
 		m.Read, _ = strconv.Atoi(read)
 		m.Total, _ = strconv.Atoi(total)
+	case "about":
+		m.About = value
+	case "given":
+		m.Given = value
 	}
 }

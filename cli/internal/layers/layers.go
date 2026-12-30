@@ -137,6 +137,7 @@ var Table = []Rule{
 	// commands and the API share
 	{Prefix: "internal/board", Rank: 3},
 	{Prefix: "internal/taskwrite", Rank: 3},
+	{Prefix: "internal/explainrun", Rank: 4}, // the explains the daemon runs a model for
 	// the status moments f10 writes onto a tracker, through tasksource
 	{Prefix: "internal/taskstatus", Rank: 3},
 

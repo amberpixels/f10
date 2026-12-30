@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { type AuditBlockSchema, GetRecordResponseSchema, MovedSchema, MovedState, RecordKind, RecordSchema } from "../../../gen/f10/v1/records_pb";
+import { P as PROC } from "../api";
 import { mount, press, q, settled, type, unmountAll } from "../kit/testing";
 import { ExplainLinks } from "../records/ExplainLinks";
 import { countWords, movedWords, rangeWords } from "../records/words";
@@ -324,7 +325,8 @@ describe("an audit", () => {
 });
 
 describe("a task's explains", () => {
-  it("links them from its page, and draws no part for none", async () => {
+  it("links them from its page, and draws no part for none where none can be started", async () => {
+    caller.value = create(CallerSchema, { procedures: [PROC.card, PROC.getRecord, PROC.listRecords] });
     vi.spyOn(api.runs, "getRunStatus").mockResolvedValue({ runs: [], subtasks: [] } as never);
     const card = vi.spyOn(api.artifacts, "getTaskCard");
     for (const explains of [[record("grace")], []]) {

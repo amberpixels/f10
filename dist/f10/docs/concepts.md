@@ -352,8 +352,10 @@ A raw report's brief is saved under a short slug until `/f10:capture` makes its 
 ### Explain record
 
 The explain record is `<storage root>/explains/<key>.<time>.md`, one per `/f10:explain`, plain or paced.
+An explain that f10 web or `f10 explain start` ran leaves one too.
 The key is the task id, else a slug of the subject, and the time is UTC.
 A second explain of a subject gets a file of its own, and no record is ever replaced or deleted.
+One only gains the questions asked about it later in f10 web, with their answers.
 
 It opens with header lines that f10 writes:
 
@@ -361,6 +363,9 @@ It opens with header lines that f10 writes:
 - `branch` and `commit` it was written at, with `uncommitted: yes` when it read work no commit held
 - `written`, `session` and `agent`
 - `mode`, plain or paced, and for a paced one `read: <n> of <total>`
+- for one the daemon ran, `about`, such as `task FT-12` or `path cli/stack`, and `given`.
+  `given` is a hash of the diff, the task and the plan it was made from.
+  The two say whether it still answers the same question.
 
 Under them come a title, the subject and the **beats**, each under a `## <n>` heading.
 Each question a reader asked stands with its answer under the beat it followed, and `## Settled` says what the answers changed.
@@ -370,6 +375,8 @@ A record from before the header existed is listed and read as plain text.
 `f10 explain list` and `f10 explain show` read the records, and so does the API.
 Each says how far the code has moved since: the commits on its branch, or only those that touched its paths.
 A branch that is gone is said to be gone.
+
+While the daemon runs one, `<storage root>/explains/runs/<id>.json` says since when, and how it ended. It stays a week. A run that fails or is stopped leaves no record.
 
 A paced run keeps `<key>.<time>.draft.md` while it goes on.
 Inside Herdr, `f10 explain read` runs in a split beside the chat, shows the beats and writes the record.

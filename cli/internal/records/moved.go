@@ -85,6 +85,23 @@ func (m *Mover) Of(ctx context.Context, r Record) Moved {
 
 var commitID = regexp.MustCompile(`^[0-9a-f]{7,64}$`)
 
+// SameAt reports that the code r explains reads at commit as it did when r was
+// written, under r's paths when it has any. Mover counts on r's own branch,
+// which says nothing of another checkout. What git cannot compare is not the same.
+func SameAt(ctx context.Context, dir string, r Record, commit string) bool {
+	if !commitID.MatchString(r.Commit) || !commitID.MatchString(commit) {
+		return false
+	}
+
+	if r.Commit == commit {
+		return true
+	}
+
+	_, same, err := gitx.Read(ctx, dir, append([]string{"diff", "--quiet", r.Commit, commit, "--"}, r.Paths...)...)
+
+	return same && err == nil
+}
+
 func unknown(reason string) Moved { return Moved{State: Unknown, Reason: reason} }
 
 // tips are the branch's local tip, then origin's, the ones that exist.

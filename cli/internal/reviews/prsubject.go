@@ -68,6 +68,13 @@ func (s prSubject) HeadRef() string {
 	return "refs/heads/" + s.Branch
 }
 
+// A NotStartedError is a task with no change to read yet.
+type NotStartedError struct{ ID string }
+
+func (e NotStartedError) Error() string {
+	return e.ID + " has no branch here or on origin and no PR: start it first"
+}
+
 // PullNumberOf is the request a token names, or 0: a url, #n, !n, or a bare
 // number, always a request here; a task is named with its prefix or url.
 func PullNumberOf(token string) int {
@@ -155,7 +162,7 @@ func ResolvePRSubject(ctx context.Context, t *target.Target, token string) (prSu
 			}
 
 			if p.Number == 0 {
-				return s, fmt.Errorf("%s has no branch here or on origin and no PR: start it first", r.ID)
+				return s, NotStartedError{r.ID}
 			}
 
 			s.Branch, s.remote, s.Number, s.Target, s.HeadSHA = want, true, p.Number, p.Base, p.HeadSHA

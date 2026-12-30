@@ -23,6 +23,13 @@ var SpawnerReach = map[string]string{
 	"audit":   "the audit's reviewers, subagents",
 }
 
+// ExplainStep is the step the daemon itself runs a model for.
+const ExplainStep = "explain"
+
+// ExplainReach is what runs on ExplainStep's key. In a session the step runs
+// inline, so the key reaches only the explains f10 starts.
+const ExplainReach = "the explains the daemon runs, confined to reading"
+
 // SpawningSteps are SpawnerReach's steps, sorted.
 var SpawningSteps = slices.Sorted(maps.Keys(SpawnerReach))
 
@@ -44,7 +51,8 @@ func CheckAgentKey(key string, steps []string) error {
 		return fmt.Errorf("agents.%s: a key is default, a step, or step.kind", key)
 	case scoped && !slices.Contains(TaskKinds, kind):
 		return fmt.Errorf("agents.%s: %s is not a task kind (%s)", key, kind, strings.Join(TaskKinds, ", "))
-	case steps != nil && !slices.Contains(steps, step) && !slices.Contains(SpawningSteps, step):
+	case steps != nil && !slices.Contains(steps, step) && !slices.Contains(SpawningSteps, step) &&
+		step != ExplainStep:
 		return fmt.Errorf("agents.%s: no flow has a %s entry ("+edition.CLI()+" flow lists them)", key, step)
 	}
 

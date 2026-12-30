@@ -413,6 +413,41 @@
       "required": [],
       "type": "object"
     },
+    "explain_changed": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/explain_changed.v1"
+        }
+      ]
+    },
+    "explain_changed.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "type": "boolean"
+        },
+        "record": {
+          "type": "string"
+        },
+        "run": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "f10.v1.AgentProfile": {
       "additionalProperties": false,
       "properties": {

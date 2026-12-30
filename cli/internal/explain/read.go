@@ -23,7 +23,7 @@ const AskTimeout = 5 * time.Minute
 
 // ErrSaved is the reply to a question about a saved explain: the session
 // that wrote it may be long gone, and reading one calls no model.
-var ErrSaved = errors.New("a saved explain answers no questions: ask in a session")
+var ErrSaved = errors.New("a saved explain answers no questions: ask in a session or on its page")
 
 // Replay shows a saved explain one beat at a time, each with the questions
 // asked under it then. It writes nothing and calls no model.

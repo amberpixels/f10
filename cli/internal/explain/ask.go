@@ -56,11 +56,13 @@ func (f Fork) Ask(ctx context.Context, q Question) (Reply, error) {
 		return Reply{}, err
 	}
 
-	if res.Code != 0 {
+	reply, err := ParseResult(res.Stdout)
+	// a failed run says why in its reply, where it wrote one
+	if res.Code != 0 && !isRefusal(err) {
 		return Reply{}, fmt.Errorf("claude exited %d: %s", res.Code, firstLine(res.Stderr+res.Stdout))
 	}
 
-	return ParseResult(res.Stdout)
+	return reply, err
 }
 
 // ForkArgs is the fork's command line. --tools removes every other tool,
@@ -120,22 +122,64 @@ func Prompt(q Question) string {
 	return b.String()
 }
 
-// ParseResult reads `claude -p --output-format json`. The schema's reply is
-// in structured_output. An older CLI leaves it as JSON in result. A reply
-// that is not JSON at all is kept as the answer alone.
-func ParseResult(stdout string) (Reply, error) {
-	var out struct {
-		Result           string          `json:"result"`
-		IsError          bool            `json:"is_error"`
-		StructuredOutput json.RawMessage `json:"structured_output"`
-	}
+// An Envelope is what `claude -p --output-format json` prints around the
+// model's reply.
+type Envelope struct {
+	Result           string          `json:"result"`
+	IsError          bool            `json:"is_error"`
+	StructuredOutput json.RawMessage `json:"structured_output"`
+	// APIError names a failure before any call, such as no_credential, and
+	// APIStatus is the status of a call that failed
+	APIError  string `json:"api_error"`
+	APIStatus int    `json:"api_error_status"`
+}
+
+// A RefusalError is a run that Claude ended with an error of its own.
+type RefusalError struct{ Envelope }
+
+func (e *RefusalError) Error() string {
+	return cmp.Or(firstLine(e.Result), "claude reported an error")
+}
+
+func isRefusal(err error) bool {
+	_, ok := errors.AsType[*RefusalError](err)
+
+	return ok
+}
+
+// ParseEnvelope reads the envelope, an error reply as a RefusalError.
+func ParseEnvelope(stdout string) (Envelope, error) {
+	var out Envelope
 
 	if err := json.Unmarshal([]byte(stdout), &out); err != nil {
-		return Reply{}, fmt.Errorf("reading claude's reply: %w", err)
+		return Envelope{}, fmt.Errorf("reading claude's reply: %w", err)
 	}
 
 	if out.IsError {
-		return Reply{}, errors.New(cmp.Or(firstLine(out.Result), "claude reported an error"))
+		return out, &RefusalError{out}
+	}
+
+	return out, nil
+}
+
+// Decode reads the schema's reply into v. It is in structured_output, and an
+// older CLI leaves it as JSON in result. It reports false for neither.
+func (e Envelope) Decode(v any) bool {
+	for _, raw := range [][]byte{e.StructuredOutput, []byte(unfence(e.Result))} {
+		if len(raw) > 0 && json.Unmarshal(raw, v) == nil {
+			return true
+		}
+	}
+
+	return false
+}
+
+// ParseResult reads the answer to a question. A reply that is not JSON at
+// all is kept as the answer alone.
+func ParseResult(stdout string) (Reply, error) {
+	out, err := ParseEnvelope(stdout)
+	if err != nil {
+		return Reply{}, err
 	}
 
 	if r, ok := decodeReply(out.StructuredOutput); ok {

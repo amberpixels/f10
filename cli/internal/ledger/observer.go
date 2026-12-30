@@ -74,6 +74,10 @@ const (
 	// the wrapper that runs it
 	ServiceChanged = "service_changed"
 
+	// ExplainChanged is an explain the daemon runs reaching a state, or a
+	// question under a saved one doing so
+	ExplainChanged = "explain_changed"
+
 	PlanSaved         = "plan_saved"
 	PlanSuperseded    = "plan_superseded"
 	SpikeSaved        = "spike_saved"

@@ -8,6 +8,10 @@ import { Notice } from "../kit/Notice";
 import { SearchField } from "../kit/SearchField";
 import { Segmented } from "../kit/Segmented";
 import "../kit/tone.css";
+import { RunRows } from "../records/RunRows";
+import { doneCount, shownRuns, useExplainRuns } from "../records/runs";
+import { ExplainForm, mayExplain } from "../records/start";
+import "../records/records.css";
 import { countWords, whenWords } from "../records/words";
 import { href, navigate, rename } from "../router";
 import { useFind } from "../shell/keys";
@@ -30,7 +34,7 @@ const PAGE = {
     lead: "What was explained, to read again.",
     search: "Search by subject",
     empty: "No explain is saved yet",
-    fill: "/f10:explain in an agent saves each one it writes.",
+    fill: "Explain something above, or with /f10:explain in an agent.",
     failed: "The explains were not read",
   },
   [RecordKind.AUDIT]: {
@@ -103,6 +107,12 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
     // in the address, so Back from a record finds the same list
     rename(href(page.path, { p: project, q: q.trim() }));
   };
+  const explains = kind === RecordKind.EXPLAIN;
+  const { runs } = useExplainRuns(explains ? project : "");
+  const done = doneCount(runs);
+  useEffect(() => {
+    if (done) void again.current();
+  }, [done]);
   const more = got ? got.total - got.records.length : 0;
 
   return (
@@ -111,6 +121,8 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
       lead={page.lead}
       end={<Segmented label="Which records" options={LISTS} value={page.path} onChange={(to) => to !== page.path && navigate(href(to, { p: project }))} />}
     >
+      {explains && mayExplain() && <ExplainForm project={project} />}
+      {explains && <RunRows runs={shownRuns(runs)} project={project} />}
       <SearchField label={page.search} value={text} onInput={look} inputRef={search} />
       {error && (
         <Notice tone="bad" action={<Button onClick={() => void read()}>Try again</Button>}>
