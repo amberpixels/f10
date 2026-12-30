@@ -1,0 +1,517 @@
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { timestampFromMs } from "@bufbuild/protobuf/wkt";
+
+import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v1/agents_pb";
+import { AnswerSource, AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
+import {
+  ArtifactKind,
+  ArtifactSchema,
+  CardActionKind,
+  CardActionSchema,
+  CardFindingSchema,
+  CardVerdictSchema,
+  FindingsRoundSchema,
+  TaskCardSchema,
+} from "../../../gen/f10/v1/artifacts_pb";
+import { BoardSchema, BundleMemberSchema, FeedRowSchema, NextSchema, PrRefSchema, ProgressSchema, RowSchema, SignOffSchema } from "../../../gen/f10/v1/board_pb";
+import {
+  CandidateWhySchema,
+  DayCandidateSchema,
+  DayCarriedSchema,
+  DayMovedSchema,
+  DaySchema,
+  DayTaskSchema,
+  DayTaskState,
+  type Day,
+  PickAnswerSchema,
+  PickChoiceSchema,
+  PickSchema,
+  PickState,
+  PickTaskSchema,
+  PickWay,
+} from "../../../gen/f10/v1/day_pb";
+import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
+import { KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
+import { GetRecordResponseSchema, MovedState, RecordKind } from "../../../gen/f10/v1/records_pb";
+import { CheckSchema, FinishPreviewSchema, GateSchema, HeadChecksSchema, PhaseStatus, RunSchema, RunStatusSchema, ShipmentSchema } from "../../../gen/f10/v1/runs_pb";
+import { ListServicesResponseSchema, OutsideServerSchema, ServiceDeclSchema, ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb";
+import { TaskRefSchema, TaskSchema } from "../../../gen/f10/v1/tasks_pb";
+import { dateIn, dayAfter } from "../day";
+import type { TaskItem } from "../task/TaskRow";
+import type { Finishing } from "../today/DayFinish";
+import { type Item, itemsOf, type Size } from "../today/order";
+
+// The one project every page is about: a ferry company's booking site, which
+// nobody has. Times are counted from now, so that a sample's today is today.
+
+export const P = "github.com/acme/harbor";
+const MAIN = "/code/harbor";
+const ZONE = "Europe/Lisbon";
+const NOTION = "https://www.notion.so/acme/harbor";
+const now = Date.now();
+export const min = (n: number) => timestampFromMs(now - n * 60_000);
+const hub = (n: number) => `https://github.com/acme/harbor/pull/${n}`;
+export const gitlabMr = "https://gitlab.com/acme/harbor/-/merge_requests/92";
+
+export const ref = (id: string, title = "", url = NOTION) => create(TaskRefSchema, { id, title, url });
+export const pr = (number: number, checks = "", state = "open") => create(PrRefSchema, { number, checks, state, url: hub(number) });
+export const progress = (o: MessageInitShape<typeof ProgressSchema>) => create(ProgressSchema, o);
+export const you = (step: string, move: string, o: MessageInitShape<typeof ProgressSchema> = {}) => progress({ step, mover: "person", viewer: true, move, ...o });
+
+const T = {
+  delays: "Timetable tab that shows the delays of each sailing",
+  dates: "Reopened tickets keep their first finish date",
+  mask: "Mask customer data in the dev database",
+  fares: "Fare editor: one control kit for every field",
+  links: "Short sign-in links in boarding texts",
+  rules: "Replace fare sections with rules per route type",
+};
+
+export const suggestions = [
+  { id: "HB-221", title: T.delays, why: "Built, your move" },
+  { id: "HB-175", title: T.rules, why: "Follow-up of HB-221" },
+  { id: "HB-219", title: T.dates },
+];
+export const flows = [
+  { value: "Project default", hint: "plan, build, review, PR, finish" },
+  { value: "local", hint: "Stops before anything is pushed" },
+  { value: "prose", hint: "For docs: build, cleanup, PR" },
+];
+export const models = [
+  { value: "Opus", group: "Claude" },
+  { value: "Sonnet", group: "Claude" },
+  { value: "Haiku", group: "Claude" },
+  { value: "Local model", group: "Other", disabled: true, hint: "Not set up on this machine" },
+];
+export const offices = ["Athens", "Berlin", "Cairo", "Dublin", "Kyiv", "Lisbon", "New York", "Oslo", "Rome", "San Jose"];
+export const log = Array.from({ length: 40 }, (_, i) => `GET /timetable?week=${i} 200 in ${10 + i}ms`).join("\n");
+
+export const items: TaskItem[] = [
+  { task: ref("HB-221", T.delays), pr: pr(386, "green"), progress: you("built", "review it again: 1 commit came after the review") },
+  {
+    task: ref("HARBOR-12345", "A long id, and a title long enough to need a second line in every width but the widest of them all"),
+    pr: pr(352, "red"),
+    progress: you("built", "it conflicts with main, and an agent can settle that"),
+  },
+  { task: ref("HB-219", T.dates), pr: pr(384, "pending"), progress: progress({ step: "reviewed", round: 2, mover: "agent", move: "fixing 2 review findings" }) },
+  { task: ref("HB-207", T.mask), pr: pr(379, "green"), progress: progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }) },
+  { task: ref("HB-198", T.fares, ""), progress: progress({ step: "planned", mover: "blocked", move: "waiting on HB-207" }) },
+  { title: "A request that names no task", pr: { number: 351, url: hub(351), state: "open" } },
+  { task: ref("HB-175", T.rules), pr: pr(350, "", "merged"), progress: progress({ step: "done" }) },
+];
+
+export const members = [
+  create(BundleMemberSchema, {
+    task: ref("HB-198", T.fares),
+    progress: progress({ step: "reviewed", round: 2, mover: "agent" }),
+    signOff: create(SignOffSchema, { who: "Mara", given: true }),
+  }),
+  create(BundleMemberSchema, {
+    task: ref("HB-219", T.dates),
+    progress: progress({ step: "built", move: "ships with HB-198" }),
+    signOff: create(SignOffSchema, { who: "You", viewer: true }),
+    pr: pr(361, "", "merged"),
+  }),
+  create(BundleMemberSchema, { task: ref("HB-220", "A member nobody has to accept"), progress: progress({ step: "ready" }) }),
+];
+
+const server = (service: string, state: ServiceState, o: MessageInitShape<typeof ServiceRunSchema> = {}) =>
+  create(ServiceRunSchema, { service, state, task: ref("HB-221", T.delays), declared: true, run: service, startedBy: "agent", startedAt: min(120), stateAt: min(4), ...o });
+export const servers = [
+  server("web", ServiceState.READY, { port: 3221, url: "http://localhost:3221", startedBy: "person" }),
+  server("api", ServiceState.STARTING, { port: 4221, url: "http://localhost:4221", startedBy: "dashboard" }),
+  server("worker", ServiceState.EXITED, { exitCode: 1 }),
+  server("seed", ServiceState.EXITED, { exitCode: 0 }),
+  server("docs", ServiceState.STOPPED, { port: 5221, note: "node (pid 4242) still listens on port 5221" }),
+  server("mail", ServiceState.GONE, { declared: false }),
+  server("assets", ServiceState.NOT_STARTED, { run: "", port: 6221 }),
+];
+export const shared = server("postgres", ServiceState.READY, { task: undefined, port: 5432, url: "http://localhost:5432" });
+export const outside = create(OutsideServerSchema, { command: "node", pid: 4211, dir: MAIN, port: 5173, url: "http://localhost:5173" });
+export const services = create(ListServicesResponseSchema, {
+  declared: ["web", "api", "worker", "seed", "docs", "assets", "postgres"].map((name) => create(ServiceDeclSchema, { name, shared: name === "postgres" })),
+  runs: servers,
+  shared: [shared],
+  outside: [outside],
+});
+
+const dayTask = (id: string, title: string, o: MessageInitShape<typeof DayTaskSchema>) =>
+  create(DayTaskSchema, { task: ref(id, title), state: DayTaskState.PLANNED, additions: 120, deletions: 14, ...o });
+const next = (command: string) => create(NextSchema, { command });
+
+export const today: string = dateIn(ZONE, now);
+const dayBefore = (date: string) => {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+};
+const yesterday = dayBefore(today);
+
+/** A day that has every kind of task. */
+export const day = create(DaySchema, {
+  date: today,
+  zone: ZONE,
+  saved: true,
+  editable: true,
+  earlier: yesterday,
+  next: "HB-214",
+  handOrder: true,
+  checkedAt: min(1),
+  groups: [
+    create(DayGroupSchema, { name: "merge now", reason: "reviewed and green, with nothing to wait for" }),
+    create(DayGroupSchema, { name: "read closely", reason: "it touches sign-in" }),
+  ],
+  tasks: [
+    dayTask("HB-201", "Boarding passes load in one request", { state: DayTaskState.FINISHED, pr: pr(370, "", "merged"), landedAt: min(120), progress: progress({ step: "done" }) }),
+    dayTask("HB-214", T.links, {
+      pr: pr(381, "green"),
+      progress: you("ready", "sanity check and merge"),
+      next: next("f10 finish HB-214"),
+      group: "read closely",
+      note: "After the deploy, set up the short domain and its certificate, check one text on a real phone, and only then turn the switch on.",
+      additions: 346,
+      deletions: 31,
+    }),
+    dayTask("HB-221", T.delays, {
+      pr: pr(386, "green"),
+      progress: you("built", "review it again: 1 commit after the review"),
+      next: next("/f10:review HB-221"),
+      after: [ref("HB-207", T.mask)],
+      window: create(DayWindowSchema, { end: min(-25), zone: ZONE }),
+      must: true,
+      alone: true,
+    }),
+    dayTask("HB-198", T.fares, {
+      pr: pr(360, "red"),
+      progress: you("built", "review it", { holds: ["checks-red"] }),
+      settle: "/f10:ci HB-198",
+      carried: create(DayCarriedSchema, { from: yesterday, reason: "users were on" }),
+      group: "read closely",
+      note: "Tell support before it ships",
+      members,
+    }),
+    dayTask("HB-230", "A task nobody has started", { progress: you("idea", "start it"), next: next("f10 start HB-230") }),
+    dayTask("HB-219", T.dates, { pr: pr(384, "pending"), progress: progress({ step: "built", mover: "agent", move: "fixing 2 review findings" }), note: "Wait for the migration", noteOutdated: true }),
+    dayTask("HB-207", T.mask, { pr: pr(379, "green"), progress: progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }) }),
+    dayTask("HB-216", "Mask crew records in the dev database", { state: DayTaskState.CLOSED, pr: pr(382, "", "closed") }),
+  ],
+  moved: [create(DayMovedSchema, { task: ref("HB-240", "Crew rosters by port"), to: dayAfter(today), reason: "deploys alone" })],
+  candidates: [create(DayCandidateSchema, { task: ref("HB-250", "Rename the port field") })],
+  candidatesMore: 11,
+});
+export const emptyDay = create(DaySchema, { date: today, zone: ZONE, editable: true });
+export const pastDay = create(DaySchema, { ...day, date: yesterday, earlier: "", later: today, editable: false, handOrder: false, candidates: [], candidatesMore: 0 });
+
+const NAMES: [string, string][] = [
+  ["Short sign-in links in boarding texts, behind a switch", "Short links"],
+  ["Timetable tab that shows the delays of each sailing", "Delays tab"],
+  ["Refund email names the wrong port", "Refund typo"],
+  ["Replace fare sections with rules that are set per route type", "Fare rules"],
+  ["Seat map loads once per visit instead of on every step", "Seat map"],
+  ["Reopened tickets keep the date they were first finished", "Finish dates"],
+  ["Rename the crew flag in the sign-in settings", "Crew flag"],
+  ["Fare editor: one control kit, label row, comments and an AI field for every document", "Fare editor"],
+  ["Mask the personal data of customers in the dev database", "Mask customers"],
+  ["Mask crew records in the dev database", ""],
+];
+const MOVERS = [
+  you("ready", "merge it"),
+  you("built", "review it"),
+  progress({ step: "built", mover: "agent", move: "working on it" }),
+  progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }),
+  undefined,
+];
+
+/** A Case is a day for the timelines: a word per task, its size, "!" where it ships alone and "<n" where it lands after task n. */
+const CASES: [string, string, number][] = [
+  ["One task", "M", 0],
+  ["Seven", "M M M<1 M M M M<3", 2],
+  ["Eleven, all sizes", "L S S M S<1 M<1 S !XL M S<9 S", 3],
+  ["Twenty, sizes not known", Array(20).fill("?").join(" "), 4],
+  ["Twenty of all sizes", "S S S S S S S M M L XL M<1 S<1 S !L M M<9 S L<17 M", 4],
+  ["A chain of twenty", Array.from({ length: 20 }, (_, i) => (i ? `M<${i}` : "M")).join(" "), 0],
+  ["Twenty large ones", Array(20).fill("L").join(" "), 0],
+];
+
+export const timelines: { name: string; day: Day; items: Item[] }[] = CASES.map(([name, words, done]) => {
+  const specs = words.split(" ").map((w) => /^(!?)([A-Z?]+)(?:<(\d+))?$/.exec(w)!);
+  const id = (i: number) => `HB-${200 + i}`;
+  const d = create(DaySchema, {
+    next: id(1),
+    tasks: [
+      ...Array.from({ length: done }, (_, i) => dayTask(`HB-${100 + i}`, "Landed", { state: DayTaskState.FINISHED })),
+      ...specs.map(([, alone, , after], i) =>
+        dayTask(id(i + 1), NAMES[i % 10][0], {
+          label: NAMES[i % 10][1],
+          alone: !!alone,
+          after: after ? [ref(id(Number(after)))] : [],
+          progress: MOVERS[Math.floor((i * 5) / specs.length)],
+        }),
+      ),
+    ],
+  });
+  return { name, day: d, items: itemsOf(d).map((x, i) => (specs[i][2] === "?" ? x : { ...x, size: specs[i][2] as Size, known: true })) };
+});
+
+const finishing = (o: Partial<Finishing>): Finishing => ({ task: "HB-214", card: null, preview: null, looking: false, busy: false, error: null, ...o });
+export const preview = (o: MessageInitShape<typeof FinishPreviewSchema> = {}) =>
+  create(FinishPreviewSchema, { does: "merge", pr: hub(381), prNumber: 381, head: "495de050aa", checks: create(HeadChecksSchema, { state: "green" }), ...o });
+const finishCard = (kind: CardActionKind) =>
+  create(TaskCardSchema, { after: ref("HB-207", T.mask), pr: pr(381, "green"), actions: [create(CardActionSchema, { kind })] });
+export const finishings: [string, Finishing][] = [
+  ["Reading what it would do", finishing({ looking: true })],
+  ["Ready to confirm", finishing({ card: finishCard(CardActionKind.FINISH), preview: preview() })],
+  ["Sent", finishing({ preview: preview(), busy: true })],
+  [
+    "Failed checks",
+    finishing({
+      preview: preview({
+        checks: create(HeadChecksSchema, { state: "red", failed: [create(CheckSchema, { name: "lint", url: "https://ci.example/lint" }), create(CheckSchema, { name: "test" })] }),
+      }),
+    }),
+  ],
+  ["Only a person merges", finishing({ card: finishCard(CardActionKind.OPEN_PR) })],
+  ["Refused", finishing({ error: { reason: "Its head moved since it was shown.", fix: "look again" } })],
+];
+
+const candidate = (id: string, title: string, o: MessageInitShape<typeof DayCandidateSchema> = {}) => create(DayCandidateSchema, { task: ref(id, title), ...o });
+export const candidates = [
+  candidate("HB-233", "Cabin plans open on the right deck", { pr: pr(391, "green"), progress: you("reviewed", "merge it"), priority: "high", why: create(CandidateWhySchema, { rule: "open", text: "open PR" }) }),
+  candidate("HB-236", "Late arrivals are shown on the pier screens", { progress: progress({ step: "planned", mover: "agent", move: "building it" }), priority: "medium" }),
+  candidate("HB-250", "Rename the port field", { priority: "low", why: create(CandidateWhySchema, { rule: "followup", text: "follow-up of", related: ref("HB-221", T.delays) }) }),
+  candidate("HB-252", "Refund emails name the sailing", { removed: true, reason: "waits for the new texts" }),
+];
+export const hiddenCandidates = [candidate("HB-190", "Dark mode for the printed tickets", { hidden: true })];
+
+const worktree = (id: string) => `${MAIN}.${id}-slug`;
+export const ask = create(AskSchema, {
+  id: "ask-1",
+  agent: "claude-hb-198",
+  askedAt: min(6),
+  labels: { main: MAIN, worktree: worktree("HB-198"), task: "HB-198", batch: "12" },
+  questions: [
+    create(QuestionSchema, {
+      n: 1,
+      text: "Who should get a reminder?",
+      options: ["the person who booked - one message per booking", "every passenger with an email - up to 9 messages for one booking", "nobody"],
+    }),
+    create(QuestionSchema, { n: 2, text: "What should the subject say?" }),
+  ],
+});
+export const oneQuestion = create(AskSchema, { ...ask, id: "ask-2", agent: "claude-hb-207", labels: { main: MAIN, task: "HB-207" }, questions: [create(QuestionSchema, { n: 1, text: "Merge it now?", options: ["merge now - it deploys at once", "wait"] })] });
+export const answered = create(AskSchema, {
+  id: "ask-0",
+  agent: "claude-hb-207",
+  labels: { main: MAIN, task: "HB-207" },
+  questions: [create(QuestionSchema, { n: 1, text: "Mask the notes too?", options: ["yes", "no"] })],
+  answer: "1. yes",
+  answeredBy: AnswerSource.API,
+  answeredAt: min(50),
+  deliveredAt: min(50),
+});
+
+export const workspaces = [
+  create(WorkspaceSchema, { id: "w0", label: "harbor", path: MAIN }),
+  ...["HB-198", "HB-219", "HB-236", "HB-201"].map((id) => create(WorkspaceSchema, { id, label: id, path: worktree(id) })),
+];
+const agent = (id: string, status: AgentStatus) => create(AgentSchema, { name: `claude-${id.toLowerCase()}`, paneId: `p-${id}`, workspaceId: id, status });
+export const agents = [
+  create(AgentSchema, { name: "claude", paneId: "p-main", workspaceId: "w0", status: AgentStatus.IDLE }),
+  agent("HB-198", AgentStatus.IDLE),
+  agent("HB-219", AgentStatus.WORKING),
+  agent("HB-236", AgentStatus.UNKNOWN),
+  agent("HB-201", AgentStatus.DONE),
+];
+
+const gates = (at: number) =>
+  ["implement", "pr", "review", "judge", "cleanup"].map((step, i) => create(GateSchema, { step, judged: step === "judge" ? "change" : "", state: i < at ? "done" : i === at ? "running" : "upcoming" }));
+const run = (id: string, title: string, at: number, ship: PhaseStatus) =>
+  create(RunStatusSchema, {
+    run: create(RunSchema, { task: id, root: worktree(id), plan: PhaseStatus.DONE, ship, leaf: ["implement", "pr", "review", "judge", "cleanup"][at], updated: min(2) }),
+    gates: gates(at),
+    shipment: create(ShipmentSchema, { task: id, title }),
+  });
+export const runs = [
+  run("HB-198", T.fares, 2, PhaseStatus.RUNNING),
+  run("HB-219", T.dates, 2, PhaseStatus.RUNNING),
+  run("HB-236", "Late arrivals are shown on the pier screens", 0, PhaseStatus.RUNNING),
+  run("HB-201", "Boarding passes load in one request", 5, PhaseStatus.DONE),
+];
+
+const file = (kind: ArtifactKind, name: string, o: MessageInitShape<typeof ArtifactSchema> = {}) =>
+  create(ArtifactSchema, { kind, name, modified: min(90), contentType: "text/markdown", ...o });
+export const verdicts = [
+  create(CardVerdictSchema, { file: file(ArtifactKind.VERDICT, "1.md"), judged: "plan", verdict: "rethink", reason: "The delays are already in the feed, so no second store is needed", done: "asked" }),
+  create(CardVerdictSchema, { file: file(ArtifactKind.VERDICT, "2.md"), judged: "change", verdict: "proceed with changes", reason: "Right shape, and one query runs per row", done: "2 changes built" }),
+];
+export const rounds = [
+  create(FindingsRoundSchema, {
+    file: file(ArtifactKind.FINDINGS, "round-1.md"),
+    round: 1,
+    reviewer: "local",
+    findings: [create(CardFindingSchema, { id: "1", title: "A cancelled sailing shows as on time", severity: "major", verdict: "fixed", where: "timetable/delays.go:41" })],
+  }),
+  create(FindingsRoundSchema, {
+    file: file(ArtifactKind.FINDINGS, "round-2.md"),
+    round: 2,
+    reviewer: "local",
+    findings: [
+      create(CardFindingSchema, { id: "1", title: "The tab reads the whole season on every open", severity: "major", verdict: "fixed", where: "timetable/tab.go:88" }),
+      create(CardFindingSchema, { id: "2", title: "The empty week has no words of its own", severity: "minor", verdict: "skipped", reason: "the page above says it" }),
+      create(CardFindingSchema, { id: "3", title: "Delays under a minute are hidden", severity: "minor", verdict: "ask", reason: "nothing says from when a delay counts" }),
+      create(CardFindingSchema, { id: "4", title: "A port with no pier fails to load", severity: "minor" }),
+    ],
+  }),
+];
+
+export const card = create(TaskCardSchema, {
+  task: ref("HB-221", T.delays),
+  pr: pr(386, "green"),
+  progress: you("built", "review it again: 1 commit came after the review"),
+  plan: file(ArtifactKind.PLAN, "HB-221.md", { title: "Plan" }),
+  handoff: file(ArtifactKind.HANDOFF, "HB-221.md"),
+  earlierPlans: [file(ArtifactKind.PLAN, "HB-221.1.md", { archived: true })],
+  verdicts,
+  rounds,
+  after: ref("HB-207", T.mask),
+  services: servers.slice(0, 2),
+  signOff: create(SignOffSchema, { who: "You", viewer: true }),
+  actions: [create(CardActionSchema, { kind: CardActionKind.FINISH })],
+});
+/** Cards of one task on each kind of move. */
+export const cards = {
+  you: card,
+  agent: create(TaskCardSchema, { ...card, progress: progress({ step: "built", mover: "agent", move: "fixing 2 review findings" }), actions: [] }),
+  other: create(TaskCardSchema, { ...card, progress: progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }), actions: [] }),
+  blocked: create(TaskCardSchema, { ...card, progress: progress({ step: "planned", mover: "blocked", move: "waiting on HB-207" }), actions: [] }),
+};
+export const bareCard = create(TaskCardSchema, { task: card.task, progress: you("idea", "start it"), actions: [create(CardActionSchema, { kind: CardActionKind.START })] });
+export const task = create(TaskSchema, {
+  ref: card.task,
+  state: "In progress",
+  created: min(60 * 24 * 11),
+  markdown: "# Timetable tab\n\nPassengers call to ask whether a sailing is late.\n\n- A tab lists each sailing with its delay.\n- A cancelled one says so.\n",
+});
+export const planText = `# HB-221: Timetable tab
+
+Size: normal - one page and one query
+
+## Stages
+
+1. **Read the delays.** The feed has them already, so nothing new is stored.
+2. **Draw the tab.** One row per sailing, the late ones first.
+
+| state | shown as |
+|---|---|
+| late | \`+12 min\` |
+| cancelled | Cancelled |
+`;
+
+export const explain = create(GetRecordResponseSchema, {
+  record: {
+    kind: RecordKind.EXPLAIN,
+    name: "HB-221",
+    subject: "How a delay reaches the timetable",
+    title: "How a delay reaches the timetable",
+    asked: "is it just a cron job?",
+    task: "HB-221",
+    branch: "HB-221/timetable-tab",
+    written: min(90),
+    moved: { state: MovedState.COUNTED, commits: 4 },
+  },
+  text: "",
+  intro: "The path from the harbour's feed to the page.",
+  beats: [
+    { text: "**The feed is read every minute.** `sailings.Poll` writes each change as a row and never edits one." },
+    { text: "**A delay is worked out when it is asked for.** It is the last row against the planned time.", questions: [{ question: "Why not store it?", answer: "A corrected row would leave the stored one wrong." }] },
+    { text: "**The page follows the rows.** A new one is sent to every open timetable." },
+  ],
+  settled: "It is no cron job: the page is told of each change.",
+});
+export const oldExplain = create(GetRecordResponseSchema, {
+  record: { kind: RecordKind.EXPLAIN, name: "fares", subject: "Fare rules", title: "Fare rules", written: min(60 * 24 * 40), moved: { state: MovedState.UNKNOWN, reason: "the record names no commit" } },
+  text: "# Fare rules\n\nA fare is the first rule that fits the route and the day.",
+});
+export const audit = create(GetRecordResponseSchema, {
+  record: {
+    kind: RecordKind.AUDIT,
+    name: "autumn",
+    subject: "since HB-198, the fare editor",
+    base: "v41",
+    commit: "4ff1d34aa0",
+    reviewers: "booking, timetable, history",
+    written: min(60 * 24 * 3),
+    bugs: 1,
+    findings: 2,
+    moved: { state: MovedState.COUNTED, commits: 12 },
+  },
+  text: "",
+  sections: [
+    { blocks: [{ text: "window: since HB-198, the fare editor\nbase: v41\n" }] },
+    { title: "Verdict", blocks: [{ text: "The booking side holds. The timetable works out a delay in two places." }] },
+    {
+      title: "Bugs",
+      blocks: [
+        {
+          text: "### B1 - a cancelled sailing counts as on time - verified\n- where: delays.go:88\n- Its delay is empty, and empty reads as none.\n",
+          finding: { number: "B1", ids: ["timetable-1"], title: "a cancelled sailing counts as on time", state: "verified", severity: "high", where: "delays.go:88", tasks: ["HB-221"] },
+        },
+      ],
+    },
+    {
+      title: "Phases",
+      blocks: [
+        { text: "#### Cluster A - one delay (minor)\n" },
+        { text: "- **timetable-1** (B1) - say cancelled\n", finding: { number: "B1", ids: ["timetable-1"], title: "say cancelled", severity: "high", sameAs: 1 } },
+        { text: "- **timetable-2** - two helpers format a time\n  target: one helper\n", finding: { ids: ["timetable-2"], title: "two helpers format a time", severity: "low", where: "board.go:12, delays.go:40" } },
+      ],
+    },
+    { title: "Pain map", blocks: [{ text: "- timetable: 2 review rounds against 1\n" }] },
+    { title: "Probes" },
+  ],
+});
+export const board = create(BoardSchema, {
+  readerKnown: true,
+  rows: items.flatMap((t, i) => (t.task ? [create(RowSchema, { key: t.task.id, task: { ref: ref(t.task.id, t.task.title) }, progress: t.progress, mine: i < 3, stage: t.progress?.step ?? "", where: t.pr ? { pr: t.pr } : undefined })] : [])),
+  feed: {
+    rows: [
+      create(FeedRowSchema, { group: "merged", key: "HB-175", task: { ref: ref("HB-175", T.rules) }, pr: pr(350, "", "merged"), summary: "merged", at: min(30), mine: true, who: { person: "You" } }),
+      create(FeedRowSchema, { group: "updated", key: "HB-219", task: { ref: ref("HB-219", T.dates) }, pr: pr(384, "pending"), summary: "2 commits, checks are running", at: min(50), mine: true, who: { person: "You" } }),
+      create(FeedRowSchema, { group: "new-tasks", key: "HB-250", task: { ref: ref("HB-250", "Rename the port field") }, summary: "written", at: min(200), who: { person: "Mara" } }),
+      create(FeedRowSchema, { group: "started", key: "#351", pr: { ...pr(351), title: "A request that names no task" }, summary: "opened", at: min(240), who: { person: "Mara" } }),
+    ],
+    quiet: { count: 9 },
+  },
+  window: { since: min(60 * 6) },
+});
+export const emptyBoard = create(BoardSchema, { readerKnown: true, window: { since: min(60 * 6) } });
+
+const offer = (id: string, title: string, section: string, o: MessageInitShape<typeof PickTaskSchema> = {}) =>
+  create(PickTaskSchema, { task: ref(id, title), checkout: MAIN, section, line: `- ${title}`, ...o });
+export const pick = create(PickSchema, {
+  id: "pick-1",
+  state: PickState.OPEN,
+  date: today,
+  zone: ZONE,
+  checkout: MAIN,
+  waiting: true,
+  report: "## Yesterday\n\n- Boarding passes load in one request\n\n## Next\n\n<!-- next -->\n",
+  projects: [
+    {
+      name: "harbor",
+      tasks: [
+        offer("HB-240", "Crew rosters by port", "near", { fixed: true, why: "It deploys alone." }),
+        offer("HB-214", T.links, "near", { ticked: true, why: "Reviewed, and its checks pass.", pr: pr(381, "green") }),
+        offer("HB-250", "Rename the port field", "start", { why: "Follow-up of the timetable tab." }),
+      ],
+    },
+  ],
+});
+export const answeredPick = create(PickSchema, { ...pick, state: PickState.ANSWERED, answer: create(PickAnswerSchema, { way: PickWay.PAGE, at: min(3), picked: [create(PickChoiceSchema, { project: "harbor", tasks: ["HB-214"] })], text: "## Next\n\n- Short sign-in links in boarding texts" }) });
+
+export const projects = [
+  [P, "harbor"],
+  ["github.com/acme/lighthouse", "lighthouse"],
+  ["github.com/acme/tides", "tides"],
+].map(([id, name]) => create(KnownProjectSchema, { id, name }));
+export const manyProjects = [...projects, ...["anchor", "buoy", "compass", "dock", "ferry", "gangway"].map((name) => create(KnownProjectSchema, { id: `github.com/acme/${name}`, name }))];

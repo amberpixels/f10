@@ -38,6 +38,7 @@ Live updates come from `WatchEvents`.
 Once you allow notifications (**Notify me**), a new ask shows a notification while the page or the installed app runs. Nothing is pushed to a closed app.
 Over HTTPS, add the page to the home screen to install it.
 The app's source is `ts/web`. `just web::build` rebuilds `cli/internal/webui/dist`, which the binary embeds.
+Its design has pages of its own at `/design` ([The stylebook](#the-stylebook)).
 
 ## Moving around
 
@@ -135,6 +136,33 @@ With no page open the daemon makes none of these reads, and a hidden tab stops c
   Where the host names no such time, the wait doubles up to fifteen minutes.
   Today, Candidates and a task's page say so once at the top, with when the source last answered. For a rate limit they also say when reading resumes. The rows stay as last read.
   The bar at the foot of every page says when each source was last read, or that it was not.
+
+## The stylebook
+
+The design of f10 web is at `/design` on the same address, such as `http://127.0.0.1:7411/design`.
+The list of all keys (`?`) links to it.
+It has a page for each colour, type and spacing foundation, each component and each screen, drawn by f10 web's own code from sample data.
+It needs no sign-in and no project, and its policy lets it call nothing, so it never shows or changes yours.
+
+- A page has the design's words on the part, every state, the keys it answers, a piece of code and the tokens it uses.
+- **Light**, **Dark** and **Both**, and **Phone**, change how the stylebook is shown and nothing else. They are in the address, so a link keeps them.
+- `/` goes to the field that finds a page.
+- A link inside a sample goes nowhere. A line at the foot says where it would lead.
+
+A project's own theme is not applied there.
+
+### Adding a page
+
+The source is `ts/web/src/design`, and `just web::design` builds it and serves it alone.
+
+1. Write what the part is for in `docs/design-system/components/<Name>/README.md`.
+2. Add an entry to its section's list in `ts/web/src/design/pages/`: a title, the text's name, the part's file and its sheets.
+3. Export a function named `<Name>Use` beside it and name it in `use`. It is drawn first, and its own source is the code the page shows.
+4. Add a sample per state. Shared sample data is in `samples.ts`. A part that fills the screen takes `frames`, and a view that calls the daemon gets its answer from `daemon.ts`.
+
+A test fails when a component the kit exports has no page.
+It also fails when a text has no page, when a page names a text that is not there, and when a page leaves out a sheet its part imports.
+A token needs no step: its value and its role are read from the design's files.
 
 ## A project's own look
 

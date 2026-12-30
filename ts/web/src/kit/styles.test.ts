@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import { expect, it } from "vitest";
 
 import { contrast } from "../custom/contrast";
+import { PAIRS } from "./pairs";
 
 const src = join(import.meta.dirname, "..");
 // the eval report and the lab are pages of their own, with sheets of their own
@@ -54,13 +55,6 @@ const setOf = (theme: string) => {
 
 it.each(["light", "dark"])("keeps words and edges readable in %s", (theme) => {
   const t = setOf(theme);
-  const low = (words: string[], grounds: string[], least: number) =>
-    words.flatMap((w) => grounds.filter((g) => !(contrast(t[w], t[g])! >= least)).map((g) => `${w} on ${g}`));
-
-  expect(low(["text", "muted", "agent", "ok", "warn", "bad", "merged"], ["bg", "surface", "stripe"], 4.5)).toEqual([]);
-  // red is left out: no part draws it on a picked row or a list's head
-  expect(low(["text", "muted", "agent", "ok", "warn", "merged"], ["raised"], 4.5)).toEqual([]);
-  expect(low(["accent-text"], ["accent"], 4.5)).toEqual([]);
-  expect(low(["frame-text"], ["frame"], 4.5)).toEqual([]);
-  expect(low(["line-strong", "focus"], ["bg", "surface", "stripe"], 3)).toEqual([]);
+  const low = PAIRS.flatMap((p) => p.colours.flatMap((c) => p.grounds.filter((g) => !(contrast(t[c], t[g])! >= p.least)).map((g) => `${c} on ${g}`)));
+  expect(low).toEqual([]);
 });

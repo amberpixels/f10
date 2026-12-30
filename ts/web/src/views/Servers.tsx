@@ -4,7 +4,7 @@ import type { ListServicesResponse, OutsideServer, ServiceRun } from "../../../g
 import { P } from "../api";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
-import { navigate, rename, route } from "../router";
+import { back as goBack, navigate, rename, route } from "../router";
 import { countLine, groupRuns, isPicked, logHref, type Picked, pickedIn, pickedOf } from "../servers";
 import { ServerLog } from "../services/ServerLog";
 import { OutsideRow, ServerRow } from "../services/ServerRow";
@@ -106,7 +106,7 @@ export function ServersView({ project }: { project: string }) {
     navigate(logHref(project, p));
   };
   const back = () => {
-    if (pushed.current === open) history.back();
+    if (pushed.current === open) goBack();
     else rename(logHref(project, null));
   };
 

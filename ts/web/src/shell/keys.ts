@@ -84,7 +84,7 @@ const TYPING =
   "input, textarea, select, [contenteditable], [role=combobox], [role=menu], [role=listbox], [role=dialog], [role=alertdialog]";
 
 /** typing says a press is text, or belongs to an open list or panel. A box that is ticked or picked takes no letters. */
-function typing(el: Element | null): boolean {
+export function typing(el: Element | null): boolean {
   const at = el?.matches?.("input[type=checkbox], input[type=radio]") ? el.parentElement : el;
   return !!at?.closest?.(TYPING);
 }

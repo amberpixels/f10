@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { FollowedSource } from "../../../gen/f10/v1/events_pb";
 import { ago } from "../format";
 import { SidePanel } from "../kit/SidePanel";
+import { onLink } from "../router";
 import { failing, sources } from "../store";
 import { allKeysOpen, keysNow } from "./keys";
 import "./keybar.css";
@@ -57,6 +58,10 @@ export function AllKeys() {
         ))}
       </ul>
       <p class="f-muted">Keys work while you are not typing.</p>
+      {/* the panel is drawn outside the frame, whose own handler asks before typed text is lost */}
+      <p onClick={onLink}>
+        <a href="/design">The design of these pages, part by part</a>
+      </p>
     </SidePanel>
   );
 }

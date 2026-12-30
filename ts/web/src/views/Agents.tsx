@@ -10,7 +10,7 @@ import { P } from "../api";
 import { Button } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
-import { href, navigate, rename, route } from "../router";
+import { back as goBack, href, navigate, rename, route } from "../router";
 import { caller, can } from "../session";
 import { onPhone, useFull } from "../shell/full";
 import { PageHead } from "../shell/PageHead";
@@ -97,7 +97,7 @@ export function Agents() {
     navigate(at(pane));
   };
   const back = () => {
-    if (opened.current === addressed) history.back();
+    if (opened.current === addressed) goBack();
     else {
       opened.current = addressed;
       rename(at());

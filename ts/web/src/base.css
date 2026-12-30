@@ -17,6 +17,7 @@
 
 [data-theme="light"] {
   color-scheme: light;
+  /* over the page while a panel is open */
   --veil: rgb(12 35 36 / 0.45);
 }
 
