@@ -318,9 +318,10 @@ func finishedFacts(ship Shipment, gates []gate, link bool) []render.Fact {
 	return append(rows, gateFacts(gates)...)
 }
 
-// hookStatusDeadline is how long the hook's status for a task may read,
+// HookStatusDeadline is how long the hook's status for a task may read,
 // below the 5 second timeout hooks.json gives the hook.
-const hookStatusDeadline = 3 * time.Second
+// A test that reads real repositories swaps it for a longer one.
+var HookStatusDeadline = 3 * time.Second
 
 // StatusText is what `f10 status --plain` prints for session in dir, bare
 // or for token, and whether the model must take the turn: the output holds
@@ -340,7 +341,7 @@ func StatusText(ctx context.Context, dir, session, token string) (string, bool) 
 	} else {
 		// a task with no run asks the tracker and the host; past the deadline
 		// the model takes the turn, inside the hook's own timeout
-		ctx, cancel := context.WithTimeout(ctx, hookStatusDeadline)
+		ctx, cancel := context.WithTimeout(ctx, HookStatusDeadline)
 		defer cancel()
 
 		rd, ok := taskReader(ctx, dir, token)
