@@ -80,17 +80,19 @@ No address holds a folder of this machine.
 
 **The lit tab is the address's section.** A record lights Records, and what was finished lights Now. A task's page, its files, its demo and a pick light none, because they are reached from many pages.
 
-**A project's name** comes from the daemon (`ListProjects`, `ResolveProject`), in lower case and with a `-` for every character but letters, digits, `_` and `-`. It is the first of these that no other project on this machine goes by:
+**A project's name** comes from the daemon (`ListProjects`, `ResolveProject`). It is in lower case. Every character but letters, digits, `_` and `-` becomes a `-`. The name is the first of these that no other project on this machine goes by:
 
 1. The repository's name, or the main checkout's folder with no remote.
 2. That with the owner in front: `acme-widgets`. With no remote, the parent folder is the owner, unless it is the home folder.
 3. That with six characters made from the checkout's path, which tells two clones of one repository apart.
 
+A repository that is the home folder itself is `home`.
 A name f10 web uses itself, such as `design` or `now`, is never a project's.
-So a name can change: once a second `widgets` is known, both get their owner in front. An open tab follows. The longer forms always work, and a saved link with the bare name opens a page that asks which project is meant.
+The band and the switcher show a repository's own name, and this one where two projects would look the same.
+A name can change: once a second `widgets` is known, both get their owner in front. An open tab follows. The longer forms always work, and a saved link with the bare name opens a page that asks which project is meant.
 The daemon keeps the main checkouts it named in `projects.json` beside its socket, so an address also works for a project it does not watch. One whose folder is gone is dropped.
 
-**Old addresses**, such as `/task?p=<path>&t=ABC-12`, `/board`, `/day` and `/project`, lead to the new ones in place, so Back does not return to them. Their `p` may be a path, a worktree's too, or a project's id.
+**Old addresses**, such as `/task?p=<path>&t=ABC-12`, `/board` and `/day`, lead to the new ones in place. So Back does not return to them. Their `p` may be a project's id or a path, a worktree's too.
 A token without the `read` scope gets no names. Its addresses name no project, as `/inbox`, and the tab remembers which one was typed.
 
 ## The pages

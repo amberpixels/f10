@@ -163,7 +163,7 @@ func projectAt(ctx context.Context, dir string) projectname.Project {
 
 // mainCheckout is the main checkout path is in, "" when it is in no project.
 // A finished task's worktree is gone, so its main checkout is read off its
-// name, <main>.<branch>: a dot in it may be the main checkout's own, so the
+// name, <main>.<branch>. A dot in it may be the main checkout's own, so the
 // longest part that is a project counts.
 func mainCheckout(ctx context.Context, path string, known map[string]bool) string {
 	path = filepath.Clean(path)

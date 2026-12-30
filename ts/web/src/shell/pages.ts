@@ -80,8 +80,8 @@ onOrigin((here, to, was) => {
 });
 
 /**
- * wayBack is the link at the top of a task's page: to the page the person came
- * from as it was, or to the landing page when the task was opened directly.
+ * wayBack is the link at the top of a task's page. It leads to the page the
+ * person came from, as it was. A task opened directly leads to the landing page.
  */
 export function wayBack(from: string): { href: string; label: string } {
   const at = from ? placeOf(from) : undefined;
