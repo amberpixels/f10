@@ -210,7 +210,8 @@ func incoming(ctx context.Context, cmd *cli.Command, mode string) (string, expla
 		Mode:    mode,
 	}
 
-	// the id it is listed by, however it was typed; with none, no task is guessed
+	// the id it is listed by, however it was typed. An empty one would be looked
+	// up as the branch's task, which the explain may not be about
 	if task := strings.TrimSpace(cmd.String("task")); task != "" {
 		d.Meta.Task = t.IDOf(ctx)(task)
 	}
@@ -293,8 +294,8 @@ func locate(ctx context.Context, t *target.Target, change string, m *explain.Met
 		return nil
 	}
 
-	// a merged or closed request's branch was deleted; an open one's, such as
-	// a fork's, was never here
+	// a merged or closed request's branch was deleted, and an open one's, such
+	// as a fork's, was never here
 	h, err := hostops.HostOf(t)
 	if err != nil {
 		return err

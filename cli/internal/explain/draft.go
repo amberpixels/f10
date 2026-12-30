@@ -60,7 +60,7 @@ func ParseBody(text string) Draft {
 		d      Draft
 		header []string
 		part   []string
-		end    func(string) // stores the part being read; nil in the header
+		end    func(string) // stores the part being read, nil in the header
 		fence  string
 	)
 

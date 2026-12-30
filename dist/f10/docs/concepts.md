@@ -325,9 +325,9 @@ It holds the question, the answer, its evidence, the recommendation and the foll
 ### Audit report
 
 The audit report is `<storage root>/audits/<YYYY-MM-DD-HHMM>-<sha7>.md`, one per `/f10:audit`.
-Its header records the sha the audit ran at, and the branch.
-`f10 audit list` and `f10 audit show` read the reports, and so does the API.
+Its header records the branch and the sha the audit ran at.
 The next audit with no window starts from that sha.
+`f10 audit list` and `f10 audit show` read the reports, and so does the API.
 
 ### Debug brief
 

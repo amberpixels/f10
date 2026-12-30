@@ -31,8 +31,8 @@ type Meta struct {
 	Session     string
 	Agent       string // the agent host's id for the pane the asking agent ran in
 	Mode        string
-	// Read is how many beats a paced reader saw, Total how many there were;
-	// both 0 for a plain explain and for a read whose end nobody saw
+	// Read is how many beats a paced reader saw, and Total how many there were.
+	// Both are 0 for a plain explain and for a read whose end nobody saw
 	Read, Total int
 }
 

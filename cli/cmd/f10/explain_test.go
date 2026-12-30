@@ -133,8 +133,8 @@ func TestExplainDraftSavedFromChat(t *testing.T) {
 	}
 }
 
-// A path is found from a subfolder however it is spelled, one that names
-// nothing is left out aloud, a bare task number is the task, and text that
+// A path is found from a subfolder however it is spelled, and one that names
+// nothing is left out with a warning. A bare number names the task. Text that
 // looks like a header stays text.
 func TestExplainSaveReadsWhatWasMeant(t *testing.T) {
 	repo := testkit.TracedRepo(t, "DM-1/retry", "")

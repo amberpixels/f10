@@ -111,7 +111,7 @@ func (s *recordService) GetRecord(
 		Record: recordsOf(ctx, repoOf(t), []records.Record{rec})[0], Text: text,
 	}
 
-	// only a record with the header has beats f10 wrote; an old one is its text
+	// only a record with the header has beats f10 wrote: an old one is its text
 	if _, _, ok := explain.ParseMeta(text); ok && kind == records.Explain {
 		d := explain.Parse(text)
 		out.Text, out.Intro, out.Settled = d.Text(), d.Header, d.Settled
