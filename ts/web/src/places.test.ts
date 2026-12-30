@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { type Place, readAddress, writeAddress } from "./places";
+import { OLD as WORDS, type Place, readAddress, writeAddress } from "./places";
 import { switchPlace, tabOf } from "./shell/pages";
 import { navigate } from "./router";
 
@@ -102,6 +104,14 @@ describe("an old address", () => {
     expect(read("/capture?p=x").place).toEqual({ page: "panel", panel: "new" });
     expect(read("/start").place).toEqual({ page: "panel", panel: "start" });
     expect(writeAddress("widgets", { page: "panel", panel: "start" })).toBe("/start?p=widgets");
+  });
+});
+
+describe("a word the app uses itself", () => {
+  it("is no project's name for the daemon", () => {
+    const go = readFileSync(join(import.meta.dirname, "../../../cli/internal/projectname/projectname.go"), "utf8");
+    const reserved = [.../reserved = map\[string\]bool\{([^}]*)\}/.exec(go)![1].matchAll(/"(\w+)": true/g)].map((m) => m[1]);
+    expect(reserved).toEqual(expect.arrayContaining([...Object.keys(WORDS), "pick", "records", "tasks", "design", "assets"]));
   });
 });
 
