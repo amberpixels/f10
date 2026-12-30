@@ -15,8 +15,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
-// A Window is what an audit was asked to cover, as typed: everything, since a
-// ref or a date, or since the last audit when both are empty.
+// A Window is what an audit was asked to cover, as typed. Since is a ref or a
+// date. With both fields empty it is since the last audit.
 type Window struct {
 	Since string
 	All   bool
@@ -72,8 +72,8 @@ const (
 type Span struct {
 	// Range is what the map takes: `<base>..<head>`, or `all`
 	Range string `json:"range"`
-	// From is how the start was found, and Start what it was found as: a
-	// tag, a ref, a date or an audit's name
+	// From is how the start was found. Start is the tag, ref, date or audit
+	// name it was found by
 	From  string `json:"from"`
 	Start string `json:"start,omitempty"`
 	Base  string `json:"base,omitempty"` // the start's commit, "" for all

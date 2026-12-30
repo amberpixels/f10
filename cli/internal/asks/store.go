@@ -101,8 +101,8 @@ func ProjectHash(root string) string {
 	return hex.EncodeToString(sum[:4])
 }
 
-// Key names an ask: the project's hash, so two projects' FT-1 differ, and
-// its subject, the task id of all but a run with no task.
+// Key names an ask by its project's hash and its subject. The hash keeps two
+// projects' FT-1 apart.
 func Key(root, task string) string {
 	return ProjectHash(root) + "-" + strings.ToUpper(task)
 }

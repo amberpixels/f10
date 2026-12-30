@@ -117,7 +117,7 @@ The one place the audit speaks about the process is its **process proposals**, w
    - `base:` the range's start and its sha, or `all`.
    - `head:` HEAD's full sha, so the next audit with no window starts where this one ended.
    - `branch:` the branch checked out, exactly as git names it, so a reader can be told how far it has moved since.
-     An audit that nobody typed, but started from outside, is tied to its report by this line.
+     When the daemon started the audit, this line is also what ties the run to its report.
    - `reviewers:` the reviewer names, comma-separated.
 
    The sections follow:

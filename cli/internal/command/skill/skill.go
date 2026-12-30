@@ -1,7 +1,7 @@
 // Package skill is the f10 skill noun. It starts a skill that needs no task,
-// such as an audit, on the project, lists where each started one stands, and
-// closes one that is over. Every verb goes through the daemon, as f10 web's
-// own controls do.
+// such as an audit. It also lists where each started one stands and closes
+// one that is over. Every verb goes through the daemon, as f10 web's own
+// controls do.
 package skill
 
 import (

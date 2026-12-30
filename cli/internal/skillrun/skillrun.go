@@ -1,8 +1,8 @@
 // Package skillrun is a skill started on a project with no task, such as an
-// audit from f10 web: which skills may be, the record of each run, and where
-// one stands. The state is never written. It is read each time from the
-// agent host, the inbox, the session's run state and the saved report, so a
-// run that died is seen as stopped without having said so.
+// audit from f10 web. It holds which skills may be started, the record of
+// each run and where one stands. That state is never written, only read from
+// the agent host, the inbox, the session's run and the saved report. So a run
+// that died is seen as stopped without having said so.
 package skillrun
 
 import (

@@ -117,9 +117,9 @@ func where(r Run, s *seen) Status {
 
 	working := there && agent.Status == agentctl.StatusWorking
 
-	// an answer the agent has not taken up: the host loses sight of it for a
-	// moment after one. A prompt typed in the pane is the answer itself, and
-	// is marked before the ask is claimed
+	// An answer the agent has not taken up. The host loses sight of an agent
+	// for a moment after one. A prompt typed in the pane is the answer itself,
+	// and it is marked before the ask is claimed, so it is left out.
 	if s.last != nil && s.last.By != asks.ByPane &&
 		(s.prompt == nil || s.prompt.At.Before(s.last.AnsweredAt.Truncate(time.Second))) &&
 		!working {

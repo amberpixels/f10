@@ -297,7 +297,7 @@ type pendingLaunch struct {
 }
 
 // start starts the agent in ws, the workspace on path. It reports whether
-// text went on its command line; else the caller types it (promptStarted).
+// text went on its command line. If not, the caller types it (promptStarted).
 func (l *pendingLaunch) start(ctx context.Context, path string, ws agentctl.Opened, text string) (bool, error) {
 	// the prompt goes first: --add-dir takes every argument after it
 	first, argv := l.profile.PromptArgs(text)

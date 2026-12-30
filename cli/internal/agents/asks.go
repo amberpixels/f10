@@ -16,8 +16,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/render"
 )
 
-// FindOpen is the open ask a token names: a task id, a run's skill, or project:task where
-// two projects share one.
+// FindOpen is the open ask a token names. The token is a task id or a run's
+// skill, as project:task where two projects share one.
 func FindOpen(dir, token string) (asks.Ask, error) {
 	open, err := asks.Open(dir)
 	if err != nil {

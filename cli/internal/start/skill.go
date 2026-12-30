@@ -135,10 +135,10 @@ func mainOf(t *target.Target) string {
 	return t.Layout.CheckoutRoot
 }
 
-// StartSkill opens an agent on the project for a listed skill, in a worktree
-// of its own: the main checkout's workspace holds the person's session, which
-// the host would hand back, and its files can change under a long run. One
-// run of a skill at a time; a finished one is closed first.
+// StartSkill opens an agent on the project for a listed skill. It gets a
+// worktree of its own, because the host would hand back the person's session
+// in the main checkout, whose files can also change under a long run. One run
+// of a skill goes at a time, and a finished one is closed first.
 func StartSkill(ctx context.Context, t *target.Target, req SkillRequest) (skillrun.Run, []string, error) {
 	// a page that closes must not leave half a start behind
 	ctx = context.WithoutCancel(ctx)
