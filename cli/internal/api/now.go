@@ -368,7 +368,7 @@ func (src daySources) table(rows map[string]lookaround.Row) (onTable, error) {
 		}
 
 		n.putOff = off
-		n.entries = day.ReadOn(slices.Concat(back, n.entries), n.fold.Rows, *n.day)
+		n.entries = day.ReadOn(slices.Concat(back, n.entries), n.fold.Worked, *n.day)
 		n.changes = day.ChangesAt(n.entries, off, *n.day, src.now)
 	} else {
 		// with the calendar turned off nothing brings a task back

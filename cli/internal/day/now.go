@@ -45,8 +45,10 @@ type Now struct {
 	Since time.Time
 	// LastDay is the date of the newest saved Day, "" with none
 	LastDay string
-	// Rows is when each row was written, oldest first: somebody was at work then
-	Rows []time.Time
+	// Worked is when the person, or an agent they asked, changed the list,
+	// oldest first. The daemon records a landing or a tracker's status with
+	// nobody there, so those rows are not in it
+	Worked []time.Time
 	// Finishes are the finish rows of every task by key, on Now or not: a
 	// bundle's finish names its lead, which Now may hold by a member alone
 	Finishes map[string]Finish
@@ -248,7 +250,11 @@ func FoldNow(events []ledger.Event) Now {
 	f.seed(events[:first])
 
 	for i, e := range events {
-		f.now.Rows = append(f.now.Rows, e.At)
+		switch e.Kind {
+		case ledger.NowProposed, ledger.NowEdited, ledger.NowPutOff:
+			f.now.Worked = append(f.now.Worked, e.At)
+		}
+
 		f.read(i+1, e)
 	}
 

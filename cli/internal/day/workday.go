@@ -77,9 +77,9 @@ func Back(off []PutOff, on calendar.Workday, now time.Time) ([]Task, []PutOff) {
 }
 
 // ReadOn says of each open task what an earlier day left: since when it is
-// there, since when it had to be done, and whether its window closed. rows
-// are the times somebody was at work, as Now.Rows gives them.
-func ReadOn(tasks []Task, rows []time.Time, on calendar.Workday) []Task {
+// there, since when it had to be done, and whether its window closed. worked
+// is when somebody was at work, as Now.Worked gives it.
+func ReadOn(tasks []Task, worked []time.Time, on calendar.Workday) []Task {
 	out := slices.Clone(tasks)
 
 	for i := range out {
@@ -89,11 +89,11 @@ func ReadOn(tasks []Task, rows []time.Time, on calendar.Workday) []Task {
 		// one that is back is left over from the first day somebody worked
 		// since, and a day off was none
 		if t.Carried != nil {
-			at := slices.IndexFunc(rows, func(r time.Time) bool { return !r.Before(t.JoinedAt) })
+			at := slices.IndexFunc(worked, func(r time.Time) bool { return !r.Before(t.JoinedAt) })
 			if at < 0 {
 				joined = time.Time{}
 			} else {
-				joined = rows[at]
+				joined = worked[at]
 			}
 		}
 

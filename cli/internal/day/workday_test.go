@@ -57,7 +57,7 @@ func readAt(events []ledger.Event, now time.Time, facts map[string]Fact) string 
 	n, d := FoldNow(events), week.At(now)
 
 	back, still := Back(n.PutOff, d, now)
-	tasks := ReadOn(append(back, n.Tasks...), n.Rows, d)
+	tasks := ReadOn(append(back, n.Tasks...), n.Worked, d)
 
 	var out []string
 
@@ -135,6 +135,13 @@ func TestTheListReadOnAWorkingDay(t *testing.T) {
 				friday, on(dec(18, 17), offUntil("A-1", "2026-12-21", nil)), on(dec(28, 10), notedNow("A-2", "x")),
 			},
 			[]read{{dec(28, 11), "A-1 from:18, A-2 left:18"}, {dec(29, 9), "A-1 from:18 left:28, A-2 left:18"}},
+		},
+		{
+			"back over a day off, when only the daemon wrote a row",
+			[]ledger.Event{
+				friday, on(dec(18, 17), offUntil("A-1", "2026-12-21", nil)), on(dec(22, 10), landedNow("A-9", 9, Merged)),
+			},
+			[]read{{dec(28, 9), "A-1 from:18, A-2 left:18"}},
 		},
 		{
 			"a second proposal that says nothing of a must or a window",
