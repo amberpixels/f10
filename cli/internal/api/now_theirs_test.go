@@ -13,18 +13,15 @@ import (
 
 // planned saves a proposal as an earlier version did, with no check of
 // whose tasks it places.
-func planned(t *testing.T, src daySources, date string, tasks ...string) {
+func planned(t *testing.T, src daySources, tasks ...string) {
 	t.Helper()
 
-	p := proposal(tasks...)
-	p.Day = date
-
-	if err := src.write(ledger.DayProposed, ledger.Claimed, "", p); err != nil {
+	if err := src.write(ledger.NowProposed, ledger.Claimed, "", proposal(tasks...)); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func teammates(d *f10v1.Day) string {
+func teammates(d *f10v1.Now) string {
 	var out []string
 	for _, m := range d.GetTeammates() {
 		out = append(out, m.GetTask().GetId()+" "+m.GetWho())
@@ -33,8 +30,8 @@ func teammates(d *f10v1.Day) string {
 	return strings.Join(out, ", ")
 }
 
-// mixedDay is a Day whose rows are the reader's FT-1 and ben's others.
-func mixedDay(t *testing.T, rows ...lookaround.Row) daySources {
+// mixedNow is Now whose rows are the reader's FT-1 and ben's others.
+func mixedNow(t *testing.T, rows ...lookaround.Row) daySources {
 	t.Helper()
 
 	for i := range rows {
@@ -50,32 +47,32 @@ func mixedDay(t *testing.T, rows ...lookaround.Row) daySources {
 	return src
 }
 
-// A Day saved before a proposal could refuse a teammate's task holds one:
-// it is no open work of the reader's Day, and the Day says whose it is.
-func TestDayDropsATeammatesTaskPlannedEarlier(t *testing.T) {
-	src := mixedDay(t, factRow("FT-2", 12, lookaround.StepReady))
-	planned(t, src, src.today(), "FT-2", "FT-1")
+// A list saved before a proposal could refuse a teammate's task holds one:
+// it is no open work of the reader's, and Now says whose it is.
+func TestNowDropsATeammatesTaskPlannedEarlier(t *testing.T) {
+	src := mixedNow(t, factRow("FT-2", 12, lookaround.StepReady))
+	planned(t, src, "FT-2", "FT-1")
 
 	s := &dayService{}
 
-	d := mustDay(t, s, src, src.today())
-	if dayIDs(d) != "FT-1" || d.GetNext() != "FT-1" || len(d.GetGroups()) != 1 || teammates(d) != "FT-2 ben" {
-		t.Errorf("tasks = %s, next %s, groups %v, left %q", dayIDs(d), d.GetNext(), d.GetGroups(), teammates(d))
+	d := mustNow(t, s, src)
+	if nowIDs(d) != "FT-1" || d.GetNext() != "FT-1" || len(d.GetGroups()) != 1 || teammates(d) != "FT-2 ben" {
+		t.Errorf("tasks = %s, next %s, groups %v, left %q", nowIDs(d), d.GetNext(), d.GetGroups(), teammates(d))
 	}
 
 	// the person's word puts it back
-	if _, err := edit(src, &f10v1.DayEdited{
-		Task: "FT-2", Change: &f10v1.DayEdited_Added{Added: &f10v1.DayItem{}},
+	if err := edit(src, &f10v1.NowEdited{
+		Task: "FT-2", Change: &f10v1.NowEdited_Added{Added: &f10v1.DayItem{}},
 	}); err != nil {
 		t.Fatal(err)
 	}
 
-	if d := mustDay(t, s, src, src.today()); len(d.GetTasks()) != 2 || teammates(d) != "" {
-		t.Errorf("added: tasks = %s, left %q", dayIDs(d), teammates(d))
+	if d := mustNow(t, s, src); len(d.GetTasks()) != 2 || teammates(d) != "" {
+		t.Errorf("added: tasks = %s, left %q", nowIDs(d), teammates(d))
 	}
 }
 
-func TestDayKeepsWhatIsNotPlainlyATeammates(t *testing.T) {
+func TestNowKeepsWhatIsNotPlainlyATeammates(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		row  func(*lookaround.Row)
@@ -83,64 +80,35 @@ func TestDayKeepsWhatIsNotPlainlyATeammates(t *testing.T) {
 		{"taken over", func(r *lookaround.Row) { r.Where.Worktree = "/code/widgets.FT-2" }},
 		// a name no longer learned, or one two people authored under
 		{"not known to be a teammate's", func(r *lookaround.Row) { r.Theirs = false }},
-		// one taken over loses its worktree before the Day records the merge
+		// one taken over loses its worktree before Now records the merge
 		{"finished", func(r *lookaround.Row) { r.Progress.Step = lookaround.StepDone }},
 		{"in a bundle with the reader's", func(r *lookaround.Row) {
 			r.Bundle = &lookaround.Bundle{Members: []lookaround.Member{{Key: "FT-2"}, {Key: "FT-1"}}}
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			src := mixedDay(t, factRow("FT-2", 12, lookaround.StepReviewed))
+			src := mixedNow(t, factRow("FT-2", 12, lookaround.StepReviewed))
 			saved, _ := src.saved()
 			c.row(&saved.Rows[0])
 			src.saved = func() (lookaround.Board, bool) { return saved, true }
 
-			planned(t, src, src.today(), "FT-2", "FT-1")
+			planned(t, src, "FT-2", "FT-1")
 
-			if d := mustDay(t, &dayService{}, src, src.today()); len(d.GetTasks()) != 2 || teammates(d) != "" {
-				t.Errorf("tasks = %s, left %q", dayIDs(d), teammates(d))
+			if d := mustNow(t, &dayService{}, src); len(d.GetTasks()) != 2 || teammates(d) != "" {
+				t.Errorf("tasks = %s, left %q", nowIDs(d), teammates(d))
 			}
 		})
 	}
 }
 
-// Moving a task is the person's own act, so it stays where they put it.
-func TestDayKeepsATeammatesTaskPutOff(t *testing.T) {
-	src := mixedDay(t, factRow("FT-2", 12, lookaround.StepReady))
-	planned(t, src, src.today(), "FT-2", "FT-1")
-
-	if _, _, err := move(src, &f10v1.MoveTaskRequest{Task: "FT-2"}); err != nil {
-		t.Fatal(err)
-	}
-
-	next := at(src, monday.AddDate(0, 0, 1))
-	if d := mustDay(t, &dayService{}, next, next.today()); dayIDs(d) != "FT-2" || teammates(d) != "" {
-		t.Errorf("put off: tasks = %s, left %q", dayIDs(d), teammates(d))
-	}
-
-	if _, err := propose(next, proposal("FT-2", "FT-1")); err != nil {
-		t.Errorf("a proposal keeping the task put off: %v", err)
-	}
-}
-
-func TestAPastDayKeepsATeammatesTask(t *testing.T) {
-	past := mixedDay(t, factRow("FT-2", 12, lookaround.StepReady))
-	planned(t, past, past.today(), "FT-2", "FT-1")
-
-	date := past.today()
-	if d := mustDay(t, &dayService{}, at(past, monday.AddDate(0, 0, 1)), date); len(d.GetTasks()) != 2 {
-		t.Errorf("past: tasks = %s", dayIDs(d))
-	}
-}
-
-// The Day's own candidates and the Candidates page read one Day: a task
+// Now's own candidates and the Candidates page read one list: a task
 // tied to the one taken out is on neither.
 func TestATaskTakenOutBringsNoCandidate(t *testing.T) {
 	pool := []lookaround.PoolTask{poolTask("FT-41", "Backlog"), poolTask("FT-42", "Todo")}
 	pool[0].Mentions = []string{"FT-2"}
 
-	src := withPool(t, mixedDay(t, factRow("FT-2", 12, lookaround.StepReady)), &pool)
-	planned(t, src, src.today(), "FT-2", "FT-1")
+	src := withPool(t, mixedNow(t, factRow("FT-2", 12, lookaround.StepReady)), &pool)
+	planned(t, src, "FT-2", "FT-1")
 
 	s := &dayService{}
 	if v, got := mustPool(
@@ -148,10 +116,10 @@ func TestATaskTakenOutBringsNoCandidate(t *testing.T) {
 		s,
 		src,
 	), candidateIDs(
-		mustDay(t, s, src, src.today()),
+		mustNow(t, s, src),
 	); poolIDs(v) != got ||
 		got != "FT-42" {
-		t.Errorf("the page has %q, the Day %q, want FT-42 on both", poolIDs(v), got)
+		t.Errorf("the page has %q, Now %q, want FT-42 on both", poolIDs(v), got)
 	}
 }
 

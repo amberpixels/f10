@@ -109,6 +109,8 @@ func TestListenerServesMCPByTokenScope(t *testing.T) {
 		"get_dashboard",
 		"get_dashboard_file",
 		"get_day",
+		"get_finished",
+		"get_now",
 		"get_pick",
 		"get_record",
 		"get_run_status",

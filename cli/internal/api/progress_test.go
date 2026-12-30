@@ -67,19 +67,19 @@ func TestProgressIsTheSameOnEverySurface(t *testing.T) {
 			// a finished task with a follow-up is off the tracker, and the ledger names it
 			src.refs = func([]string) map[string]ledger.TaskRef { return map[string]ledger.TaskRef{"FT-1": {ID: "FT-1"}} }
 
-			if _, err := propose(src, proposal("FT-1")); err != nil {
+			if err := propose(src, proposal("FT-1")); err != nil {
 				t.Fatal(err)
 			}
 
-			onDay := mustDay(t, &dayService{}, src, "2026-12-28").GetTasks()[0].GetProgress()
+			onNow := mustNow(t, &dayService{}, src).GetTasks()[0].GetProgress()
 
 			cards := noSources(t)
 			cards.project = b.Project.ID
 			cards.saved = func() (lookaround.Board, bool) { return b, true }
 			onCard := taskCard(storage.Root(t.TempDir()), "FT-1", cards).GetProgress()
 
-			if !proto.Equal(onBoard, onDay) || !proto.Equal(onBoard, onCard) {
-				t.Errorf("progress differs:\nboard %v\nday   %v\ncard  %v", onBoard, onDay, onCard)
+			if !proto.Equal(onBoard, onNow) || !proto.Equal(onBoard, onCard) {
+				t.Errorf("progress differs:\nboard %v\nnow   %v\ncard  %v", onBoard, onNow, onCard)
 			}
 		})
 	}
@@ -132,22 +132,22 @@ func TestProgressTakesTheLiveRun(t *testing.T) {
 	}
 }
 
-// A follow-up request on a task the Day recorded as merged plans the task
-// again on that request, as part 2. A declared part one stays finished for
-// the Day and says what the task still owes.
-func TestDayReopensATaskItsFollowUpContinues(t *testing.T) {
+// A follow-up request on a task recorded as merged plans the task again on
+// that request, as part 2. A declared part one leaves the task on the table,
+// which says what it still owes.
+func TestNowReopensATaskItsFollowUpContinues(t *testing.T) {
 	row := dayRow("FT-1", "First", 11)
 	src, host := daySrc(t, monday, row)
 	s := &dayService{}
 
-	if _, err := propose(src, proposal("FT-1")); err != nil {
+	if err := propose(src, proposal("FT-1")); err != nil {
 		t.Fatal(err)
 	}
 
 	host.states[11] = forge.PullState{Status: forge.Merged, MergedAt: monday.Add(5 * time.Minute), Title: "First"}
 	s.check(t.Context(), src)
 
-	landed := mustDay(t, s, src, "2026-12-28").GetTasks()[0]
+	landed := mustNow(t, s, src).GetFinished()[0]
 	if landed.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_FINISHED ||
 		landed.GetProgress().GetStep() != lookaround.StepDone {
 		t.Fatalf("after the merge: %v", landed)
@@ -162,13 +162,13 @@ func TestDayReopensATaskItsFollowUpContinues(t *testing.T) {
 	}
 	src.saved = func() (lookaround.Board, bool) { return lookaround.Board{Rows: []lookaround.Row{held}}, true }
 
-	declared := mustDay(t, s, src, "2026-12-28").GetTasks()[0]
-	if declared.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_FINISHED ||
+	declared := mustNow(t, s, src).GetTasks()[0]
+	if declared.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_PLANNED ||
 		declared.GetProgress().GetLeft() != "the CLI half" || declared.GetProgress().GetPart() != 2 {
 		t.Errorf("a declared part one: %v", declared)
 	}
 
-	// part two is being built with no request yet: the Day says so too
+	// part two is being built with no request yet: Now says so too
 	building := held
 	building.Progress = &lookaround.Progress{
 		Step: lookaround.StepBuilt, Mover: lookaround.MoverAgent, Move: "at implement",
@@ -176,7 +176,7 @@ func TestDayReopensATaskItsFollowUpContinues(t *testing.T) {
 	}
 	src.saved = func() (lookaround.Board, bool) { return lookaround.Board{Rows: []lookaround.Row{building}}, true }
 
-	if p := mustDay(t, s, src, "2026-12-28").GetTasks()[0].GetProgress(); p.GetStep() != lookaround.StepBuilt ||
+	if p := mustNow(t, s, src).GetTasks()[0].GetProgress(); p.GetStep() != lookaround.StepBuilt ||
 		p.GetPart() != 2 {
 		t.Errorf("a later part in flight with no request: %v", p)
 	}
@@ -189,7 +189,7 @@ func TestDayReopensATaskItsFollowUpContinues(t *testing.T) {
 	}
 	src.saved = func() (lookaround.Board, bool) { return lookaround.Board{Rows: []lookaround.Row{follow}}, true }
 
-	again := mustDay(t, s, src, "2026-12-28").GetTasks()[0]
+	again := mustNow(t, s, src).GetTasks()[0]
 	if again.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_PLANNED || again.GetPr().GetNumber() != 14 ||
 		again.GetProgress().GetStep() != lookaround.StepBuilt || again.GetProgress().GetPart() != 2 ||
 		again.GetLandedAt() != nil {

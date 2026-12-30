@@ -8,32 +8,38 @@ import "f10/v1/events.proto";
 import "f10/v1/tasks.proto";
 import "google/protobuf/timestamp.proto";
 
-// DayService is the Day: a project's plan for one date, folded from the
-// ledger's day_* rows, so every client reads the same one.
+// DayService reads the Days saved before NowService replaced them: each was
+// a project's plan for one date, folded from the ledger's day_* rows. It also
+// serves the standup's pick and the pool of candidates for Now.
 service DayService {
-  // GetDay reads the Day of a date. With check it first asks the host about
-  // the requests the Day and recent earlier Days left unfinished, and
-  // records each one that merged or closed.
+  // GetDay reads a saved Day as it stood. A past date is read as it is, and
+  // today's or a later one only with as_saved. Without it such a read is
+  // refused, because NowService.GetNow replaced it.
   rpc GetDay(GetDayRequest) returns (GetDayResponse);
-  // ProposeDay saves an agent's whole proposal. What a person changed
-  // stays as they changed it.
-  rpc ProposeDay(ProposeDayRequest) returns (ProposeDayResponse);
-  // EditDay saves one change a person made.
-  rpc EditDay(EditDayRequest) returns (EditDayResponse);
-  // MoveTask puts a task off to the next working day, or to a later date.
-  rpc MoveTask(MoveTaskRequest) returns (MoveTaskResponse);
+  // ProposeDay is refused: NowService.ProposeNow replaced it.
+  rpc ProposeDay(ProposeDayRequest) returns (ProposeDayResponse) {
+    option deprecated = true;
+  }
+  // EditDay is refused: NowService.EditNow replaced it.
+  rpc EditDay(EditDayRequest) returns (EditDayResponse) {
+    option deprecated = true;
+  }
+  // MoveTask is refused: NowService.PutOff replaced it.
+  rpc MoveTask(MoveTaskRequest) returns (MoveTaskResponse) {
+    option deprecated = true;
+  }
   // OpenPick saves the morning's question of one standup run: the tasks
   // it offers and its report. The first answer from any way in closes it.
   rpc OpenPick(OpenPickRequest) returns (OpenPickResponse);
   // GetPick reads a pick, open or closed.
   rpc GetPick(GetPickRequest) returns (GetPickResponse);
-  // AnswerPick answers an open pick, and adds each ticked task to today's
-  // Day of its repo as the person's own choice.
+  // AnswerPick answers an open pick, and adds each ticked task to
+  // Now of its repo as the person's own choice.
   rpc AnswerPick(AnswerPickRequest) returns (AnswerPickResponse);
   // CancelPick closes an open pick with no answer.
   rpc CancelPick(CancelPickRequest) returns (CancelPickResponse);
-  // GetCandidates reads the pool of tasks that could join the Day of a
-  // date, from saved data alone: no host and no tracker is asked.
+  // GetCandidates reads the pool of tasks that could join Now,
+  // from saved data alone: no host and no tracker is asked.
   rpc GetCandidates(GetCandidatesRequest) returns (GetCandidatesResponse);
   // MarkCandidate hides a task from the pool, or brings it back. Nothing is
   // written to the tracker.
@@ -98,14 +104,14 @@ message DayTeammate {
   string who = 2;
 }
 
-// A DayCandidate is a task that is not in the Day and could be: the
+// A DayCandidate is a task that is not in Now and could be: one put off, the
 // reader's open request or started work, a task of the tracker's backlog,
 // one of the deeper backlog tied to open work, or one the person removed.
 message DayCandidate {
   TaskRef task = 1;
   PrRef pr = 2;
   Progress progress = 3;
-  // removed marks a task the person took out of the Day, with their reason.
+  // removed marks a task the person sent back, with their reason.
   bool removed = 4;
   string reason = 5;
   // why says why the task is in the pool.
@@ -116,12 +122,16 @@ message DayCandidate {
   string status = 8;
   // hidden marks a task the person said is not a candidate.
   bool hidden = 9;
+  // put_off marks a task the person put off, with their reason, and
+  // put_off_at is when. Such tasks come first.
+  bool put_off = 10;
+  google.protobuf.Timestamp put_off_at = 11;
 }
 
 // A CandidateWhy is the reason a task is in the pool.
 message CandidateWhy {
-  // rule is the rule that admitted it: open request, started, backlog,
-  // related or removed.
+  // rule is the rule that admitted it: put off, open request, started,
+  // backlog, related or removed.
   string rule = 1;
   // text is the reason as a person reads it, such as "open PR" or
   // "follow-up of Three quick repairs".
@@ -133,8 +143,8 @@ message CandidateWhy {
 message GetCandidatesRequest {
   // project is the main checkout's path.
   string project = 1;
-  // date is the Day the pool is for, YYYY-MM-DD; empty is today.
-  string date = 2;
+  // date is ignored: Now has none.
+  string date = 2 [deprecated = true];
   // query narrows the answer to the tasks it matches by id, title, status,
   // priority or reason. It also reaches the tasks past the pool's limit
   // and the hidden ones.
@@ -143,7 +153,7 @@ message GetCandidatesRequest {
 }
 
 message GetCandidatesResponse {
-  // date is the Day answered for.
+  // date is today, YYYY-MM-DD.
   string date = 1;
   // candidates are closest to done first. With no query they are the
   // pool's first tasks, and more counts the rest.
@@ -211,6 +221,12 @@ message DayTask {
   // bundle, the lead first; empty for a task shipped alone. The Day names
   // a bundle once, by its lead.
   repeated BundleMember members = 22;
+  // joined_at is when the task joined Now, and moved_at when anything last
+  // happened to it. untouched says that was a week ago or more. All three
+  // are set for an open task of Now alone.
+  google.protobuf.Timestamp joined_at = 23;
+  google.protobuf.Timestamp moved_at = 24;
+  bool untouched = 25;
 }
 
 // DayCarried is where a carried task came from and how ready it was then.
@@ -246,9 +262,11 @@ message GetDayRequest {
   string project = 1;
   // date is YYYY-MM-DD; empty is today.
   string date = 2;
-  // check asks the host first.
-  bool check = 3;
+  // check is ignored: a saved Day asks no host.
+  bool check = 3 [deprecated = true];
   CallerContext caller = 4;
+  // as_saved asks for the Day as it was saved, whatever its date.
+  bool as_saved = 5;
 }
 
 message GetDayResponse {
@@ -323,12 +341,12 @@ enum PickWay {
 
 // A Pick is the morning's question of one standup run: which of the tasks
 // it offers come next. Its answer fills the report's Next section and adds
-// the ticked tasks to the Day.
+// the ticked tasks to Now.
 message Pick {
   string id = 1;
   PickState state = 2;
   google.protobuf.Timestamp opened_at = 3;
-  // date is YYYY-MM-DD in zone, the Day the ticked tasks go to.
+  // date is YYYY-MM-DD in zone, the day the pick was opened.
   string date = 4;
   string zone = 5;
   // checkout is where the standup that opened it runs.
@@ -362,7 +380,7 @@ message PickTask {
   TaskRef task = 1;
   // pr is unset for a task with no request yet.
   PrRef pr = 2;
-  // checkout is the main checkout of the repo whose Day the task goes to.
+  // checkout is the main checkout of the repo whose Now the task goes to.
   string checkout = 3;
   // section is near for a task close to done, start for one to start.
   string section = 4;
@@ -372,7 +390,7 @@ message PickTask {
   string line = 6;
   // ticked is how the task starts on the page.
   bool ticked = 7;
-  // fixed is a tick the person cannot clear here: a task put off to today.
+  // fixed is a tick the person cannot clear here. Nothing sets it any more.
   bool fixed = 8;
 }
 
@@ -382,7 +400,7 @@ message PickAnswer {
   string text = 2;
   PickWay way = 3;
   google.protobuf.Timestamp at = 4;
-  // failed names each ticked task its Day did not take, with why.
+  // failed names each ticked task Now did not take, with why.
   repeated string failed = 5;
 }
 

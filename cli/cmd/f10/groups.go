@@ -36,7 +36,7 @@ var groupOf = map[string]string{
 	"watch":   command.Workflow,
 	"board":   command.Workflow,
 	"web":     command.Workflow,
-	"day":     command.Workflow,
+	"now":     command.Workflow,
 	"bundle":  command.Workflow,
 	"inbox":   command.Workflow,
 	"standup": command.Workflow,

@@ -276,7 +276,7 @@ export async function refreshProjects() {
   }
 }
 
-/** dayChanged counts the Day's rows the stream brought, so an open Day reads itself again. */
+/** dayChanged counts the rows the stream brought that can change Now, so an open page of it reads itself again. */
 export const dayChanged = signal(0);
 
 /**
@@ -346,8 +346,10 @@ export function onEvent(e: Event) {
       if (!bound.value || ours(where)) void notifyAsk(ask, inboxOf(where), taskTitle(where, ask.labels.task ?? ""));
     }
   }
-  // a hidden or returned candidate changes the pool the Day's pages draw
-  if (e.kind.startsWith("day_") || e.kind === "candidate_marked") later("day");
+  // a finish takes a task off Now, and a hidden or returned candidate changes
+  // the pool beside it. A status the tracker changed counts for the board,
+  // which the same pages follow
+  if (e.kind.startsWith("now_") || e.kind === "task_finished" || e.kind === "candidate_marked") later("day");
   if (BOARD_KINDS.has(e.kind)) later("board");
   if (e.kind === "service_changed") later("servers");
   later("runs");

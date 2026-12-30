@@ -9,7 +9,7 @@ export type Tab = { path: string; label: string };
 export function tabs(): Tab[] {
   const c = caller.value;
   return [
-    { path: "/day", label: "Today", show: can(c, P.day) },
+    { path: "/day", label: "Today", show: can(c, P.now) },
     { path: "/inbox", label: "Inbox", show: can(c, P.listAsks) },
     { path: "/agents", label: "Agents", show: can(c, P.listAgents) && can(c, P.listWorkspaces) },
     { path: "/candidates", label: "Candidates", show: can(c, P.candidates) },

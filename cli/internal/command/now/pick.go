@@ -1,4 +1,4 @@
-package day
+package now
 
 import (
 	"context"
@@ -31,7 +31,7 @@ func pickCommand() *cli.Command {
 		Usage: "the morning's pick: a standup's question of what comes next, answered once in " +
 			edition.CLI() + " web or in the chat",
 		Description: "A standup opens a pick with the tasks it offers and its report, waits on it, and takes the " +
-			"first answer from either way in. The ticked tasks go into today's Day as the person's own choice.",
+			"first answer from either way in. The ticked tasks go into Now as the person's own choice.",
 		Commands: []*cli.Command{
 			{
 				Name:      "open",
@@ -108,8 +108,8 @@ func noPage(w io.Writer, why string) error {
 
 func pickOpen(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() != 1 {
-		return fmt.Errorf("day pick open takes one argument: a file, or - for stdin\n"+
-			"usage: %s day pick open <file | -> [--link]", edition.CLI())
+		return fmt.Errorf("now pick open takes one argument: a file, or - for stdin\n"+
+			"usage: %s now pick open <file | -> [--link]", edition.CLI())
 	}
 
 	data, err := readArg(cmd, cmd.Args().First())
@@ -176,7 +176,7 @@ type Outcome struct {
 	Picked []Picked `json:"picked"`
 	// Text is the report as the person left it
 	Text string `json:"text,omitempty"`
-	// Failed names each ticked task its Day did not take
+	// Failed names each ticked task Now did not take
 	Failed []string `json:"failed,omitempty"`
 	// Won is set by answer alone: false when the page had answered first
 	Won *bool `json:"won,omitempty"`
@@ -258,7 +258,7 @@ func Wait(
 
 func pickWait(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() != 1 {
-		return fmt.Errorf("day pick wait takes the pick's id\nusage: %s day pick wait <id>", edition.CLI())
+		return fmt.Errorf("now pick wait takes the pick's id\nusage: %s now pick wait <id>", edition.CLI())
 	}
 
 	id := cmd.Args().First()
@@ -294,7 +294,7 @@ func pickWait(ctx context.Context, cmd *cli.Command) error {
 		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
 	}
 
-	// the page's answer is readable before the Day's refusals are written
+	// the page's answer is readable before the refusals are written
 	// beside it, so an answer just given is read once more
 	if fresh := settleFor - time.Since(p.GetAnswer().GetAt().AsTime()); isPage(p) && fresh > 0 {
 		select {
@@ -311,7 +311,7 @@ func pickWait(ctx context.Context, cmd *cli.Command) error {
 	return printOutcome(cmd.Writer, OutcomeOf(p))
 }
 
-// settleFor is how long after a page's answer its Day writes may still run.
+// settleFor is how long after a page's answer its writes to Now may still run.
 const settleFor = 3 * time.Second
 
 func isPage(p *f10v1.Pick) bool {
@@ -334,8 +334,8 @@ func ReadAnswer(data []byte) (*f10v1.AnswerPickRequest, error) {
 
 func pickAnswer(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() != 2 {
-		return fmt.Errorf("day pick answer takes the pick's id and a file, or - for stdin\n"+
-			"usage: %s day pick answer <id> <file | ->", edition.CLI())
+		return fmt.Errorf("now pick answer takes the pick's id and a file, or - for stdin\n"+
+			"usage: %s now pick answer <id> <file | ->", edition.CLI())
 	}
 
 	data, err := readArg(cmd, cmd.Args().Get(1))
@@ -369,7 +369,7 @@ func pickAnswer(ctx context.Context, cmd *cli.Command) error {
 
 func pickCancel(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() != 1 {
-		return fmt.Errorf("day pick cancel takes the pick's id\nusage: %s day pick cancel <id>", edition.CLI())
+		return fmt.Errorf("now pick cancel takes the pick's id\nusage: %s now pick cancel <id>", edition.CLI())
 	}
 
 	c, caller, err := dial(ctx, cmd)

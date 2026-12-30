@@ -49,6 +49,7 @@ import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { drafts } from "../agents/drafts";
 import { P as procs } from "../api";
 import { landing, placeOf, switchHref, tabOf } from "../shell/pages";
+import { nowOf } from "../nowOf";
 import { caller, forgetToken, loopback, takeCode } from "../session";
 import { api, homeOrder, nextTask, openAsks, projects, projectsRead, runs, setProject } from "../store";
 import { askTitle } from "../notify";
@@ -147,7 +148,7 @@ const fullCard = create(TaskCardSchema, {
 // a task's page also asks the tracker and the Day, which most cases have nothing to say about
 beforeEach(() => {
   vi.spyOn(api.tasks, "getTask").mockResolvedValue({} as never);
-  vi.spyOn(api.day, "getDay").mockResolvedValue({} as never);
+  vi.spyOn(api.now, "getNow").mockResolvedValue({} as never);
   vi.spyOn(api.asks, "listAsks").mockResolvedValue({ open: [], answered: [] } as never);
 });
 
@@ -426,13 +427,13 @@ describe("the task card", () => {
     expect(asked()).toBe(2);
   });
 
-  it("gives the task's place in today's Day", async () => {
-    vi.spyOn(api.day, "getDay").mockResolvedValue({
-      day: { tasks: ["FT-1", "FT-5", "FT-9"].map((id, i) => create(DayTaskSchema, { task: ref(id), state: i ? DayTaskState.PLANNED : DayTaskState.FINISHED, note: "after the deploy", additions: 891, deletions: 53, must: true })) },
+  it("gives the task's place in Now", async () => {
+    vi.spyOn(api.now, "getNow").mockResolvedValue({
+      now: nowOf({ tasks: ["FT-1", "FT-5", "FT-9"].map((id, i) => create(DayTaskSchema, { task: ref(id), state: i ? DayTaskState.PLANNED : DayTaskState.FINISHED, note: "after the deploy", additions: 891, deletions: 53 })) }),
     } as never);
     const root = await page(create(TaskCardSchema, { task: ref("FT-5", "Sort") }));
     const facts = root.querySelector(".f-facts")!.textContent!;
-    expect(facts).toContain("1 of 2, must be done today");
+    expect(facts).toContain("1 of 2");
     expect(facts).toContain("after the deploy");
     expect(facts).toContain("+891");
   });

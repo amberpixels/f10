@@ -417,27 +417,6 @@ func TestRowsOfAnotherKindOrDateStayOut(t *testing.T) {
 	}
 }
 
-func TestPendingIsTodayAndTheRecentSavedDays(t *testing.T) {
-	t.Parallel()
-
-	noPR := item("FT-5", "merge now")
-	noPR.Pr = 0
-
-	l := Read([]ledger.Event{
-		proposed("2026-12-01", item("FT-0", "merge now")),
-		proposed(mon, item("FT-1", "merge now"), item("FT-2", "merge now"), noPR),
-		landed(mon, "FT-2", Merged),
-		proposed(wed, item("FT-3", "merge now"), noPR),
-	})
-
-	got := l.Pending(wed, 7)
-	want := []Pending{{mon, "FT-1", 104, Planned}, {wed, "FT-3", 104, Planned}, {wed, "FT-5", 0, Planned}}
-
-	if !slices.Equal(got, want) {
-		t.Errorf("pending = %+v, want %+v", got, want)
-	}
-}
-
 func TestMovedOpenIsWhatWasPutOffAndNotSettled(t *testing.T) {
 	t.Parallel()
 
@@ -459,8 +438,8 @@ func TestMovedOpenIsWhatWasPutOffAndNotSettled(t *testing.T) {
 	}
 }
 
-// A request closed unmerged can be reopened: its task stays asked about,
-// a later merge finishes it, and the close settles no move.
+// A request closed unmerged can be reopened: a later merge finishes its
+// task, and the close settles no move.
 func TestAClosedRequestIsNotSettled(t *testing.T) {
 	t.Parallel()
 
@@ -472,8 +451,8 @@ func TestAClosedRequestIsNotSettled(t *testing.T) {
 	}
 	l := Read(rows)
 
-	if got := l.Pending(mon, 7); len(got) != 1 || got[0].Task != "FT-1" || got[0].State != Closed {
-		t.Errorf("pending = %+v, want the closed task still asked about", got)
+	if one := find(t, l.Day(mon), "FT-1"); one.State != Closed {
+		t.Errorf("monday = %+v, want the task closed and not finished", one)
 	}
 
 	if two := find(t, l.Day(tue), "FT-2"); two.Carried == nil {

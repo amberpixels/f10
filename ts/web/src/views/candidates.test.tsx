@@ -13,7 +13,7 @@ import { api, dayChanged, onEvent } from "../store";
 import { P as procs } from "../api";
 import { q, settled } from "../kit/testing";
 import { CandidateGroups, CandidatesView, type CandidateActions } from "./Candidates";
-import { outside, POOL_STALE_MS, relationOf, stale } from "./pool";
+import { filtered, groupsOf, outside, POOL_STALE_MS, relationOf, stale } from "./pool";
 
 const P = "github.com/acme/widgets";
 
@@ -101,12 +101,25 @@ describe("the candidates", () => {
     expect(root.querySelector("button, input, .act, .pick")).toBeNull();
   });
 
+  it("lists what was put off first, with its reason, and in no other group", () => {
+    const off = create(DayCandidateSchema, {
+      task: ref("FT-60", "Split the store"), putOff: true, putOffAt: timestampFromDate(new Date(Date.now() - 2 * 3600_000)), reason: "users are on",
+      why: { rule: "put off", text: "put off" }, pr: { number: 60, state: "open" }, progress: { step: "ready" },
+    });
+    const rows = [...pool().candidates, off];
+    expect(groupsOf(rows).map((g) => g.name)).toEqual(["Put off", "Already started", "Not started"]);
+    expect(groupsOf(rows)[1].rows.map((c) => c.task!.id)).not.toContain("FT-60");
+    expect(filtered("pr", rows).map((c) => c.task!.id)).toContain("FT-60");
+    const root = mount(<CandidateGroups rows={rows} project={P} />);
+    expect([...rowOf(root, "FT-60").querySelectorAll("[data-why]")].map((e) => e.textContent)).toEqual(["Put off 2 h ago: users are on"]);
+  });
+
   it("offers only what the token may do", () => {
     const only = (actions: CandidateActions) => {
       const root = mount(<CandidateGroups rows={pool().candidates} project={P} actions={actions} />);
       return [!!labelled(root, "Add FT-2 to today"), [...rowOf(root, "FT-2").querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)];
     };
-    expect(only({ add: () => {} })).toEqual([true, ["Must be done today"]]);
+    expect(only({ add: () => {} })).toEqual([true, []]);
     expect(only({ hide: () => {} })).toEqual([false, ["Not a candidate"]]);
   });
 
@@ -129,16 +142,16 @@ describe("the Candidates page", () => {
       const hidden = all.candidates.filter((c) => gone.has(c.task!.id) && mark.mock.calls.some(([m]) => m.task === c.task!.id));
       return { ...all, candidates: all.candidates.filter((c) => !gone.has(c.task!.id)), hidden: [...all.hidden, ...hidden] };
     }) as never);
-    const editDay = vi.spyOn(api.day, "editDay").mockImplementation((async (r: { edit: { task: string } }) => void gone.add(r.edit.task)) as never);
+    const editNow = vi.spyOn(api.now, "editNow").mockImplementation((async (r: { edit: { task: string } }) => (gone.add(r.edit.task), {})) as never);
     const mark = vi.spyOn(api.day, "markCandidate").mockImplementation((async (r: { task: string }) => void gone.add(r.task)) as never);
     vi.spyOn(api.events, "follow").mockResolvedValue({ sources: [] } as never);
     const root = mount(<CandidatesView project={P} />);
     await settled();
-    return { root, get, editDay, mark, gone };
+    return { root, get, editNow, mark, gone };
   };
 
   it("keeps an added task in its place as In today, with the focus on it", async () => {
-    const { root, get, editDay, gone } = await open();
+    const { root, get, editNow, gone } = await open();
     expect(get).toHaveBeenCalledWith({ project: P, query: "" });
     expect(root.querySelector("h1")!.textContent).toBe("Candidates");
 
@@ -147,7 +160,7 @@ describe("the Candidates page", () => {
     add.click();
     await settled();
 
-    expect(editDay).toHaveBeenCalledWith({ project: P, edit: { task: "FT-40", change: { case: "added", value: { task: "FT-40", must: false } } } });
+    expect(editNow).toHaveBeenCalledWith({ project: P, edit: { task: "FT-40", change: { case: "added", value: { task: "FT-40" } } } });
     expect(get).toHaveBeenCalledTimes(2);
     expect(tasks(root)).toEqual(["FT-2", "FT-40", "FT-41", "FT-7"]);
     expect(rowOf(root, "FT-40").querySelector(".act")!.textContent).toBe("In today");
@@ -173,12 +186,8 @@ describe("the Candidates page", () => {
     expect(root.textContent).toContain("No candidate here");
   });
 
-  it("adds a task as one that must be done, and hides one, from its menu", async () => {
-    const { root, editDay, mark } = await open();
-    await choose(root, "FT-40", "Must be done today");
-    expect(editDay.mock.calls[0][0]).toMatchObject({ edit: { change: { case: "added", value: { task: "FT-40", must: true } } } });
-    expect(q("[data-said]", root).textContent).toContain("FT-40 is in Today, as one that must be done.");
-
+  it("hides a task from its menu, and brings it back", async () => {
+    const { root, mark } = await open();
     await choose(root, "FT-41", "Not a candidate");
     expect(mark).toHaveBeenCalledWith({ project: P, task: "FT-41", hidden: true });
     expect(tasks(root)).toEqual(["FT-2", "FT-40", "FT-7"]);
@@ -196,8 +205,8 @@ describe("the Candidates page", () => {
   });
 
   it("says under its row why a task was refused, and the row stays", async () => {
-    const { root, get, editDay } = await open();
-    editDay.mockRejectedValueOnce(new Error("the Day is past\nfix: open today's"));
+    const { root, get, editNow } = await open();
+    editNow.mockRejectedValueOnce(new Error("the Day is past\nfix: open today's"));
     labelled(root, "Add FT-40 to today").click();
     await settled();
     expect(rowOf(root, "FT-40").querySelector('[role="alert"]')!.textContent).toBe("the Day is past open today's");
@@ -225,7 +234,7 @@ describe("the Candidates page", () => {
   });
 
   it("adds what is ticked and on the screen, in order, and keeps the tick of one refused", async () => {
-    const { root, get, editDay } = await open();
+    const { root, get, editNow } = await open();
     expect(q("[data-picked]", root)).toBeNull();
     for (const id of ["FT-7", "FT-40", "FT-2"]) box(root, id).click();
     await settled();
@@ -241,19 +250,19 @@ describe("the Candidates page", () => {
 
     const reads = get.mock.calls.length;
     let answer = () => {};
-    editDay.mockImplementationOnce((() => new Promise<void>((r) => (answer = r))) as never);
-    editDay.mockRejectedValueOnce(new Error("no such task"));
+    editNow.mockImplementationOnce((() => new Promise((r) => (answer = () => r({})))) as never);
+    editNow.mockRejectedValueOnce(new Error("no such task"));
     button(root, "Add to today").click();
     await settled();
     // one call at a time, and nothing else starts meanwhile
     button(root, "Working").click();
     labelled(root, "Add FT-41 to today").click();
     await settled();
-    expect(editDay).toHaveBeenCalledTimes(1);
+    expect(editNow).toHaveBeenCalledTimes(1);
     answer();
     await settled();
 
-    expect(editDay.mock.calls.map((c) => (c[0] as { edit: { task: string } }).edit.task)).toEqual(["FT-2", "FT-40", "FT-7"]);
+    expect(editNow.mock.calls.map((c) => (c[0] as { edit: { task: string } }).edit.task)).toEqual(["FT-2", "FT-40", "FT-7"]);
     expect(get).toHaveBeenCalledTimes(reads + 1);
     expect(q("[data-said]", root).textContent).toContain("2 tasks are in Today.");
     expect(root.querySelectorAll('[role="alert"]')).toHaveLength(1);

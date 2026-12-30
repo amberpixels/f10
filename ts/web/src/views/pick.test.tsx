@@ -302,13 +302,13 @@ describe("a pick that is no longer open", () => {
     expect(root.querySelector(".f-notice .f-warn")).toBeNull();
   });
 
-  it("says the standup has the page's answer, and links the Day of each repo a tick went to", () => {
+  it("says the standup has the page's answer, and links the page of each repo a tick went to", () => {
     const root = mount(<StandupPick pick={answered(PickWay.PAGE)} onAnswer={async () => {}} />);
     expect(root.textContent).toContain("The standup has the answer");
     expect(root.querySelector(".f-notice .f-warn")).toBeNull();
     const day = root.querySelector(".days a")!;
-    expect(day.getAttribute("href")).toBe(`/day?p=${encodeURIComponent("/code/widgets")}&d=2026-12-28`);
-    expect(day.textContent).toBe("The Day of widgets");
+    expect(day.getAttribute("href")).toBe(`/day?p=${encodeURIComponent("/code/widgets")}`);
+    expect(day.textContent).toBe("Today in widgets");
   });
 
   it("names a tick the Day did not take", () => {

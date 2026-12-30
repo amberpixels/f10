@@ -7,6 +7,7 @@ import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message, P, refusal, type Refusal } from "../api";
 import { problems } from "../custom/theme";
 import { ago } from "../format";
+import { addToNow } from "../now";
 import { Button } from "../kit/Button";
 import { Checkbox } from "../kit/Checkbox";
 import { EmptyState } from "../kit/EmptyState";
@@ -41,8 +42,8 @@ const SEARCH_PAUSE_MS = 300;
  * which then says itself what was refused: the row may be out of sight.
  */
 export type CandidateActions = {
-  /** add puts the tasks into today's Day, as ones that must be done today when must is set. */
-  add?: (tasks: string[], must: boolean, atFoot?: boolean) => void;
+  /** add puts the tasks into Now. */
+  add?: (tasks: string[], atFoot?: boolean) => void;
   /** hide marks the tasks as not candidates, and with hidden false brings them back. */
   hide?: (tasks: string[], hidden: boolean, atFoot?: boolean) => void;
 };
@@ -113,6 +114,12 @@ function Second({ c, project }: { c: DayCandidate; project: string }) {
           )}
         </span>
       )}
+      {c.putOff && (
+        <span class="f-muted" data-why>
+          Put off {ago(c.putOffAt)}
+          {c.reason && `: ${c.reason}`}
+        </span>
+      )}
       {c.removed && (
         <span class="f-muted" data-why>
           Removed from Today{c.reason && `: ${c.reason}`}
@@ -154,18 +161,12 @@ export function CandidateRow(props: { c: DayCandidate; project: string; actions?
         <span class="act">
           {added && <InToday />}
           {free && add && (
-            <Button busy={running} busyLabel="Add" disabled={wait} aria-label={`Add ${task.id} to today`} onClick={() => add([task.id], false)}>
+            <Button busy={running} busyLabel="Add" disabled={wait} aria-label={`Add ${task.id} to today`} onClick={() => add([task.id])}>
               Add
             </Button>
           )}
-          {free && (
-            <Menu
-              label={`More for ${task.id}`}
-              items={[
-                ...(add ? [{ label: "Must be done today", disabled: wait || running, onSelect: () => add([task.id], true) }] : []),
-                ...(hide ? [{ label: "Not a candidate", disabled: wait || running, onSelect: () => hide([task.id], true) }] : []),
-              ]}
-            />
+          {free && hide && (
+            <Menu label={`More for ${task.id}`} items={[{ label: "Not a candidate", disabled: wait || running, onSelect: () => hide([task.id], true) }]} />
           )}
           {c.hidden && hide && (
             <Button busy={running} busyLabel="Bring back" disabled={wait} aria-label={`Bring back ${task.id}`} onClick={() => hide([task.id], false)}>
@@ -183,7 +184,7 @@ export function CandidateRow(props: { c: DayCandidate; project: string; actions?
   );
 }
 
-/** CandidateGroups is the rows in two groups, those already started first. */
+/** CandidateGroups is the rows in groups, what was put off first. */
 export function CandidateGroups(props: { rows: DayCandidate[]; project: string; actions?: CandidateActions; state?: RowState }) {
   return (
     <div class="f-groups" data-block="candidates">
@@ -229,7 +230,7 @@ function Outside(props: { tasks: TaskRef[]; project: string; add?: CandidateActi
                   {added ? (
                     <InToday />
                   ) : (
-                    <Button busy={running} busyLabel="Add" disabled={state.busy.length > 0 && !running} aria-label={`Add ${t.id} to today`} onClick={() => add([t.id], false)}>
+                    <Button busy={running} busyLabel="Add" disabled={state.busy.length > 0 && !running} aria-label={`Add ${t.id} to today`} onClick={() => add([t.id])}>
                       Add
                     </Button>
                   )}
@@ -466,12 +467,12 @@ export function CandidatesView({ project }: { project: string }) {
   };
 
   const actions: CandidateActions = {
-    add: can(c, P.editDay)
-      ? (tasks, must, atFoot) =>
+    add: can(c, P.editNow)
+      ? (tasks, atFoot) =>
           void send(
             tasks,
-            (task) => api.day.editDay({ project, edit: { task, change: { case: "added", value: { task, must } } } }),
-            (done) => (done.length === 0 ? null : { text: `${tasksWord(done)} ${done.length > 1 ? "are" : "is"} in Today${must ? ", as one that must be done" : ""}.` }),
+            (task) => addToNow(project, task),
+            (done) => (done.length === 0 ? null : { text: `${tasksWord(done)} ${done.length > 1 ? "are" : "is"} in Today.` }),
             { stays: true, atFoot },
           )
       : undefined,
@@ -625,7 +626,7 @@ export function CandidatesView({ project }: { project: string }) {
                         </Button>
                       )}
                       {actions.add && (
-                        <Button kind="primary" busy={inBulk} busyLabel="Working" disabled={busy.length > 0 && !inBulk} onClick={() => actions.add!(names(picked), false, true)}>
+                        <Button kind="primary" busy={inBulk} busyLabel="Working" disabled={busy.length > 0 && !inBulk} onClick={() => actions.add!(names(picked), true)}>
                           Add to today
                         </Button>
                       )}

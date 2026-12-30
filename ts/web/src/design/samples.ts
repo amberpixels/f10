@@ -36,7 +36,7 @@ import { GetRecordResponseSchema, MovedState, RecordKind } from "../../../gen/f1
 import { CheckSchema, FinishPreviewSchema, GateSchema, HeadChecksSchema, PhaseStatus, RunSchema, RunStatusSchema, ShipmentSchema } from "../../../gen/f10/v1/runs_pb";
 import { ListServicesResponseSchema, OutsideServerSchema, ServiceDeclSchema, ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb";
 import { TaskRefSchema, TaskSchema } from "../../../gen/f10/v1/tasks_pb";
-import { dateIn, dayAfter } from "../day";
+import { dateIn } from "../day";
 import type { TaskItem } from "../task/TaskRow";
 import type { Finishing } from "../today/DayFinish";
 import { type Item, itemsOf, type Size } from "../today/order";
@@ -178,7 +178,6 @@ export const day = create(DaySchema, {
       next: next("/f10:review HB-221"),
       after: [ref("HB-207", T.mask)],
       window: create(DayWindowSchema, { end: min(-25), zone: ZONE }),
-      must: true,
       alone: true,
     }),
     dayTask("HB-198", T.fares, {
@@ -195,7 +194,7 @@ export const day = create(DaySchema, {
     dayTask("HB-207", T.mask, { pr: pr(379, "green"), progress: progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }) }),
     dayTask("HB-216", "Mask crew records in the dev database", { state: DayTaskState.CLOSED, pr: pr(382, "", "closed") }),
   ],
-  moved: [create(DayMovedSchema, { task: ref("HB-240", "Crew rosters by port"), to: dayAfter(today), reason: "deploys alone" })],
+  moved: [create(DayMovedSchema, { task: ref("HB-240", "Crew rosters by port"), to: today, reason: "deploys alone" })],
   candidates: [create(DayCandidateSchema, { task: ref("HB-250", "Rename the port field") })],
   candidatesMore: 11,
 });
@@ -276,6 +275,7 @@ export const finishings: [string, Finishing][] = [
 
 const candidate = (id: string, title: string, o: MessageInitShape<typeof DayCandidateSchema> = {}) => create(DayCandidateSchema, { task: ref(id, title), ...o });
 export const candidates = [
+  candidate("HB-240", "Crew rosters by port", { pr: pr(377, "green"), progress: you("ready", "merge it"), putOff: true, putOffAt: min(180), reason: "deploys alone", why: create(CandidateWhySchema, { rule: "put off", text: "put off" }) }),
   candidate("HB-233", "Cabin plans open on the right deck", { pr: pr(391, "green"), progress: you("reviewed", "merge it"), priority: "high", why: create(CandidateWhySchema, { rule: "open", text: "open PR" }) }),
   candidate("HB-236", "Late arrivals are shown on the pier screens", { progress: progress({ step: "planned", mover: "agent", move: "building it" }), priority: "medium" }),
   candidate("HB-250", "Rename the port field", { priority: "low", why: create(CandidateWhySchema, { rule: "followup", text: "follow-up of", related: ref("HB-221", T.delays) }) }),

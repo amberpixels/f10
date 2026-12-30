@@ -278,7 +278,7 @@ describe("the inbox", () => {
     openAsks.value = [];
     vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({ card: create(TaskCardSchema, { task: { id: "FT-7" } }) } as never);
     vi.spyOn(api.tasks, "getTask").mockResolvedValue({} as never);
-    vi.spyOn(api.day, "getDay").mockResolvedValue({} as never);
+    vi.spyOn(api.now, "getNow").mockResolvedValue({} as never);
     mount(<TaskView root={MAIN} task="FT-7" />);
     await settled();
     expect(notices()[0]).toContain("not delivered");

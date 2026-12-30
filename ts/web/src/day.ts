@@ -100,14 +100,6 @@ export function longDate(date: string, today = date): string {
   return date.slice(0, 4) === today.slice(0, 4) ? text : `${text} ${date.slice(0, 4)}`;
 }
 
-/** dayAfter is the date after date, as YYYY-MM-DD: the first day a task can move to. */
-export function dayAfter(date: string): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return "";
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
-
 /** dateIn is the date it is in zone, as YYYY-MM-DD. */
 export function dateIn(zone: string, now: number): string {
   const opts: Intl.DateTimeFormatOptions = { year: "numeric", month: "2-digit", day: "2-digit" };
@@ -116,10 +108,4 @@ export function dateIn(zone: string, now: number): string {
   } catch {
     return new Intl.DateTimeFormat("en-CA", opts).format(now);
   }
-}
-
-/** moveLabel names a move to the next working day. Only the server knows the working days, so it says tomorrow only from today, before no weekend. */
-export function moveLabel(date: string, today: string): string {
-  const day = noon(date).getUTCDay();
-  return date === today && day !== 5 && day !== 6 ? "Move to tomorrow" : "Move to the next working day";
 }

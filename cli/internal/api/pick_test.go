@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/daypick"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
@@ -43,9 +44,7 @@ func pickRepos(t *testing.T, boards map[string][]lookaround.Row) (pickSources, m
 		}
 		src.events = func() ([]ledger.Event, error) {
 			return ledger.ReadEvents(t.Context(), ledger.Path(t.Context()),
-				ledger.Filter{Project: src.place.Project, Kinds: []string{
-					ledger.DayProposed, ledger.DayEdited, ledger.DayTaskMoved, ledger.DayTaskLanded,
-				}})
+				ledger.Filter{Project: src.place.Project, Kinds: day.NowKinds})
 		}
 
 		repos[checkout] = src
@@ -91,35 +90,30 @@ func pageAnswer(id string, picked ...*f10v1.PickChoice) *f10v1.AnswerPickRequest
 	return &f10v1.AnswerPickRequest{Id: id, Picked: picked, Text: "the report", Way: f10v1.PickWay_PICK_WAY_PAGE}
 }
 
-func dayOf(t *testing.T, src daySources) *f10v1.Day {
+func nowOf(t *testing.T, src daySources) *f10v1.Now {
 	t.Helper()
 
-	return mustDay(t, &dayService{}, src, src.today())
+	return mustNow(t, &dayService{}, src)
 }
 
 func TestOpenPickFillsTitlesRequestsAndTicks(t *testing.T) {
 	srcOf, repos := pickRepos(t, map[string][]lookaround.Row{
-		"/w/shop": {dayRow("AB-1", "Board title", 11), dayRow("AB-2", "In the Day", 12), dayRow("AB-3", "Put off", 13)},
+		"/w/shop": {dayRow("AB-1", "Board title", 11), dayRow("AB-2", "In Now", 12), dayRow("AB-3", "Put off", 13)},
 	})
 	shop := repos["/w/shop"]
 
-	// AB-2 is in today's Day, and AB-3 was put off to today on Friday
-	friday := monday.AddDate(0, 0, -3)
-	if _, err := propose(at(shop, friday), proposal("AB-3")); err != nil {
+	// AB-2 is in Now, and AB-3 was put off
+	if err := propose(shop, proposal("AB-2", "AB-3")); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, _, err := move(at(shop, friday), &f10v1.MoveTaskRequest{Task: "AB-3", Reason: "late"}); err != nil {
-		t.Fatal(err)
-	}
-
-	if _, err := propose(shop, proposal("AB-2")); err != nil {
+	if err := putOff(shop, "AB-3", "late"); err != nil {
 		t.Fatal(err)
 	}
 
 	p, err := offered(srcOf, pickOffer(&f10v1.PickProject{Name: "shop", Tasks: []*f10v1.PickTask{
 		pickTask("AB-1", "Offer title", "/w/shop", daypick.Near),
-		pickTask("AB-2", "In the Day", "/w/shop", daypick.Near),
+		pickTask("AB-2", "In Now", "/w/shop", daypick.Near),
 		pickTask("AB-3", "Put off", "/w/shop", daypick.Near),
 	}}), "/w/session")
 	if err != nil {
@@ -133,11 +127,11 @@ func TestOpenPickFillsTitlesRequestsAndTicks(t *testing.T) {
 	}
 
 	if got := tasks[1]; !got.GetTicked() || got.GetFixed() {
-		t.Errorf("a task in today's Day: ticked %v, fixed %v", got.GetTicked(), got.GetFixed())
+		t.Errorf("a task in Now: ticked %v, fixed %v", got.GetTicked(), got.GetFixed())
 	}
 
-	if got := tasks[2]; !got.GetTicked() || !got.GetFixed() {
-		t.Errorf("a task put off to today: ticked %v, fixed %v", got.GetTicked(), got.GetFixed())
+	if got := tasks[2]; got.GetTicked() || got.GetFixed() {
+		t.Errorf("a task put off: ticked %v, fixed %v", got.GetTicked(), got.GetFixed())
 	}
 
 	if p.GetDate() != "2026-12-28" || p.GetZone() != "Europe/Berlin" || p.GetCheckout() != "/w/session" {
@@ -179,15 +173,15 @@ func TestOpenPickRefusals(t *testing.T) {
 	}
 }
 
-// One tick adds one task to the Day as the person's own, and a task the
+// One tick adds one task to Now as the person's own, and a task the
 // Day already holds gets no second row.
-func TestAnswerPickAddsTheTicksToTheDay(t *testing.T) {
+func TestAnswerPickAddsTheTicksToNow(t *testing.T) {
 	srcOf, repos := pickRepos(t, map[string][]lookaround.Row{
 		"/w/shop": {dayRow("AB-1", "First", 11), dayRow("AB-2", "Second", 12), dayRow("AB-3", "Third", 0)},
 	})
 	shop, dir := repos["/w/shop"], t.TempDir()
 
-	if _, err := propose(shop, proposal("AB-2")); err != nil {
+	if err := propose(shop, proposal("AB-2")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -207,9 +201,9 @@ func TestAnswerPickAddsTheTicksToTheDay(t *testing.T) {
 		t.Errorf("picked = %q, want the offer's order", ids)
 	}
 
-	d := dayOf(t, shop)
-	if dayIDs(d) != "AB-2 AB-3" {
-		t.Errorf("the Day holds %q", dayIDs(d))
+	d := nowOf(t, shop)
+	if nowIDs(d) != "AB-2 AB-3" {
+		t.Errorf("Now holds %q", nowIDs(d))
 	}
 
 	if yours := d.GetTasks()[1].GetYours(); len(yours) != 1 || yours[0] != "added" {
@@ -221,22 +215,22 @@ func TestAnswerPickAddsTheTicksToTheDay(t *testing.T) {
 	edits := 0
 
 	for _, e := range events {
-		if e.Kind == ledger.DayEdited {
+		if e.Kind == ledger.NowEdited {
 			edits++
 		}
 	}
 
 	if edits != 1 {
-		t.Errorf("%d rows added, want one: AB-2 was in the Day already", edits)
+		t.Errorf("%d rows added, want one: AB-2 was in Now already", edits)
 	}
 
 	// a later proposal that leaves the ticked task out does not drop it
-	if _, err := propose(shop, proposal("AB-1")); err != nil {
+	if err := propose(shop, proposal("AB-1")); err != nil {
 		t.Fatal(err)
 	}
 
-	if ids := dayIDs(dayOf(t, shop)); !strings.Contains(ids, "AB-3") {
-		t.Errorf("after a proposal without it, the Day holds %q", ids)
+	if ids := nowIDs(nowOf(t, shop)); !strings.Contains(ids, "AB-3") {
+		t.Errorf("after a proposal without it, Now holds %q", ids)
 	}
 }
 
@@ -256,16 +250,16 @@ func TestAnAddBeforeAnyProposalStays(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := propose(shop, proposal("AB-2")); err != nil {
+	if err := propose(shop, proposal("AB-2")); err != nil {
 		t.Fatal(err)
 	}
 
-	if ids := dayIDs(dayOf(t, shop)); !strings.Contains(ids, "AB-1") || !strings.Contains(ids, "AB-2") {
-		t.Errorf("the Day holds %q", ids)
+	if ids := nowIDs(nowOf(t, shop)); !strings.Contains(ids, "AB-1") || !strings.Contains(ids, "AB-2") {
+		t.Errorf("Now holds %q", ids)
 	}
 }
 
-// The second answer gets the first, and writes nothing to the Day.
+// The second answer gets the first, and writes nothing to Now.
 func TestTheSecondAnswerGetsTheFirst(t *testing.T) {
 	srcOf, repos := pickRepos(t, map[string][]lookaround.Row{
 		"/w/shop": {dayRow("AB-1", "First", 11), dayRow("AB-2", "Second", 12)},
@@ -295,8 +289,8 @@ func TestTheSecondAnswerGetsTheFirst(t *testing.T) {
 		t.Errorf("the loser was told %v", a)
 	}
 
-	if ids := dayIDs(dayOf(t, shop)); ids != "AB-1" {
-		t.Errorf("the Day holds %q, want the winner's tick alone", ids)
+	if ids := nowIDs(nowOf(t, shop)); ids != "AB-1" {
+		t.Errorf("Now holds %q, want the winner's tick alone", ids)
 	}
 }
 
@@ -333,14 +327,14 @@ func TestAnswerPickRefusals(t *testing.T) {
 		t.Errorf("an answer to a cancelled pick: %v", err)
 	}
 
-	if ids := dayIDs(dayOf(t, shop)); ids != "" {
-		t.Errorf("the Day holds %q", ids)
+	if ids := nowIDs(nowOf(t, shop)); ids != "" {
+		t.Errorf("Now holds %q", ids)
 	}
 }
 
-// A project with two repos: a task goes to the Day of the repo the offer
+// A project with two repos: a task goes to Now of the repo the offer
 // names for it, and two projects each get their own.
-func TestAnAnswerWritesToEachReposOwnDay(t *testing.T) {
+func TestAnAnswerWritesToEachReposOwnNow(t *testing.T) {
 	srcOf, repos := pickRepos(t, map[string][]lookaround.Row{
 		"/w/shop":     {dayRow("AB-1", "No request yet", 0)},
 		"/w/shop-web": {dayRow("AB-2", "Request in the second repo", 21)},
@@ -371,14 +365,14 @@ func TestAnAnswerWritesToEachReposOwnDay(t *testing.T) {
 	}
 
 	for checkout, want := range map[string]string{"/w/shop": "AB-1", "/w/shop-web": "AB-2", "/w/blog": "CD-1"} {
-		if ids := dayIDs(dayOf(t, repos[checkout])); ids != want {
-			t.Errorf("%s's Day holds %q, want %q", checkout, ids, want)
+		if ids := nowIDs(nowOf(t, repos[checkout])); ids != want {
+			t.Errorf("%s's Now holds %q, want %q", checkout, ids, want)
 		}
 	}
 }
 
 // A candidate no source on this machine knows opens, is ticked and lands
-// in the Day by the title the offer gave.
+// in Now by the title the offer gave.
 func TestACandidateTheLedgerNeverSaw(t *testing.T) {
 	srcOf, repos := pickRepos(t, map[string][]lookaround.Row{"/w/shop": {dayRow("AB-1", "First", 11)}})
 	shop, dir := repos["/w/shop"], t.TempDir()
@@ -393,14 +387,14 @@ func TestACandidateTheLedgerNeverSaw(t *testing.T) {
 		t.Fatalf("answer: won %v, failed %v, %v", won, got.GetAnswer().GetFailed(), err)
 	}
 
-	d := dayOf(t, shop)
+	d := nowOf(t, shop)
 	if len(d.GetTasks()) != 1 || d.GetTasks()[0].GetTask().GetTitle() != "From the tracker alone" {
-		t.Errorf("the Day holds %v", d.GetTasks())
+		t.Errorf("Now holds %v", d.GetTasks())
 	}
 }
 
 // A candidate whose board row has a key and no task, and which the ledger
-// never saw, still lands in the Day by the title the offer gave.
+// never saw, still lands in Now by the title the offer gave.
 func TestACandidateTheBoardKeepsOnlyByKey(t *testing.T) {
 	row := dayRow("AB-7", "", 17)
 	row.Task = nil
@@ -418,49 +412,29 @@ func TestACandidateTheBoardKeepsOnlyByKey(t *testing.T) {
 		t.Fatalf("answer: won %v, failed %v, %v", won, got.GetAnswer().GetFailed(), err)
 	}
 
-	d := dayOf(t, shop)
+	d := nowOf(t, shop)
 	if len(d.GetTasks()) != 1 || d.GetTasks()[0].GetTask().GetTitle() != "Merged and closed" ||
 		d.GetTasks()[0].GetPr().GetNumber() != 17 {
-		t.Errorf("the Day holds %v", d.GetTasks())
+		t.Errorf("Now holds %v", d.GetTasks())
 	}
 }
 
-// A fixed tick counts whatever the answer names, and a Day that refuses a
-// task is named on the answer, which still stands.
-func TestFixedTicksAndARefusedAdd(t *testing.T) {
-	srcOf, repos := pickRepos(t, map[string][]lookaround.Row{
-		"/w/shop": {dayRow("AB-1", "First", 11), dayRow("AB-3", "Put off", 13)},
-	})
-	shop, dir := repos["/w/shop"], t.TempDir()
-
-	friday := monday.AddDate(0, 0, -3)
-	if _, err := propose(at(shop, friday), proposal("AB-3")); err != nil {
-		t.Fatal(err)
-	}
-
-	if _, _, err := move(at(shop, friday), &f10v1.MoveTaskRequest{Task: "AB-3"}); err != nil {
-		t.Fatal(err)
-	}
+// A task Now refuses is named on the answer, which still stands.
+func TestARefusedAddIsNamedOnTheAnswer(t *testing.T) {
+	srcOf, _ := pickRepos(t, map[string][]lookaround.Row{"/w/shop": {dayRow("AB-1", "First", 11)}})
+	dir := t.TempDir()
 
 	p := mustOffer(t, srcOf, dir, pickOffer(&f10v1.PickProject{Name: "shop", Tasks: []*f10v1.PickTask{
-		pickTask("AB-3", "Put off", "/w/shop", daypick.Near), pickTask("AB-1", "First", "/w/shop", daypick.Near),
+		pickTask("AB-1", "First", "/w/shop", daypick.Near),
 	}}))
 
-	// answered a day late: the pick's Day is past and takes no change
-	late := func(checkout string) (daySources, error) {
-		src, err := srcOf(checkout)
+	// the checkout is gone by the time the answer comes
+	gone := func(string) (daySources, error) { return daySources{}, errors.New("no such checkout") }
 
-		return at(src, monday.AddDate(0, 0, 1)), err
-	}
-
-	got, won, err := answerPick(late, dir, pageAnswer(p.GetId(),
-		&f10v1.PickChoice{Project: "shop", Tasks: []string{"AB-1"}}), monday.AddDate(0, 0, 1))
+	got, won, err := answerPick(gone, dir, pageAnswer(p.GetId(),
+		&f10v1.PickChoice{Project: "shop", Tasks: []string{"AB-1"}}), monday)
 	if err != nil || !won {
 		t.Fatalf("answer: won %v, %v", won, err)
-	}
-
-	if ids := strings.Join(got.GetAnswer().GetPicked()[0].GetTasks(), " "); ids != "AB-3 AB-1" {
-		t.Errorf("picked = %q, want the fixed task with the tick", ids)
 	}
 
 	failed := got.GetAnswer().GetFailed()
@@ -471,5 +445,33 @@ func TestFixedTicksAndARefusedAdd(t *testing.T) {
 	stored, _ := daypick.Get(dir, p.GetId(), monday)
 	if len(stored.GetAnswer().GetFailed()) != 1 {
 		t.Errorf("the stored answer names %v", stored.GetAnswer().GetFailed())
+	}
+}
+
+// A task put off is back in Now once it is ticked: the tick is the
+// person's own word.
+func TestATickBringsBackATaskPutOff(t *testing.T) {
+	srcOf, repos := pickRepos(t, map[string][]lookaround.Row{"/w/shop": {dayRow("AB-1", "First", 11)}})
+	shop, dir := repos["/w/shop"], t.TempDir()
+
+	if err := propose(shop, proposal("AB-1")); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := putOff(shop, "AB-1", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	p := mustOffer(t, srcOf, dir, pickOffer(&f10v1.PickProject{Name: "shop", Tasks: []*f10v1.PickTask{
+		pickTask("AB-1", "First", "/w/shop", daypick.Near),
+	}}))
+
+	if _, _, err := answerPick(srcOf, dir, pageAnswer(p.GetId(),
+		&f10v1.PickChoice{Project: "shop", Tasks: []string{"AB-1"}}), monday); err != nil {
+		t.Fatal(err)
+	}
+
+	if n := nowOf(t, shop); nowIDs(n) != "AB-1" || len(n.GetHeld()) != 0 {
+		t.Errorf("Now = %s, held %v", nowIDs(n), n.GetHeld())
 	}
 }

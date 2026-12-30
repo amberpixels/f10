@@ -19,7 +19,6 @@ import (
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/board"
 	"github.com/amberpixels/f10/cli/internal/boardsnap"
-	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/candidates"
 	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/edition"
@@ -39,9 +38,10 @@ const (
 	// dayCheckEvery is how often the host is asked for one project, however
 	// many pages are open on it: the poller's interval.
 	dayCheckEvery = follow.RequestsEvery
-	// dayCheckDays is how far back a Day's unfinished requests stay asked
-	// about, so a check never grows with the history.
-	dayCheckDays = 14
+	// endedCheckDays is how long the request of a task that ended with no
+	// merge recorded stays asked about, so a check never grows with the
+	// history. A tracker closes a task before the merge is read.
+	endedCheckDays = 14
 )
 
 // dayStates reads where requests stand from the project's host, the way the
@@ -71,13 +71,14 @@ var dayStates = func(ctx context.Context, t *target.Target, numbers []int) (map[
 type dayService struct {
 	sup Supervisor
 
-	// poller reads the host for the Day and for every followed project, so
+	// poller reads the host for Now and for every followed project, so
 	// requests have one read path. Handler shares one with the event service
 	once   sync.Once
 	poller *follow.Poller
 }
 
-// daySources is where a Day's facts come from besides its rows.
+// daySources is where the facts of Now and of a saved Day come from besides
+// their rows.
 type daySources struct {
 	place ledger.Place
 	now   time.Time
@@ -97,10 +98,11 @@ type daySources struct {
 	// remember keeps a task's title for refs to find, nil where nothing is kept
 	remember func(refs ...ledger.TaskRef)
 	// states reads the host. What it gave before failing is still used
-	states   func(numbers []int) (map[int]forge.PullState, error)
-	workdays func() (calendar.Workdays, error)
-	events   func() ([]ledger.Event, error)
-	record   func(events ...ledger.Event)
+	states func(numbers []int) (map[int]forge.PullState, error)
+	events func() ([]ledger.Event, error)
+	record func(events ...ledger.Event)
+	// moved is when each task last had a row in the ledger. Nil knows none
+	moved func(ids []string) map[string]time.Time
 
 	// key names the project to the poller: its saved board's key
 	key string
@@ -145,16 +147,7 @@ func (src daySources) in(ctx context.Context) daySources {
 
 func (src daySources) today() string { return src.now.Format(time.DateOnly) }
 
-func (src daySources) log() (day.Log, error) {
-	events, err := src.events()
-	if err != nil {
-		return day.Log{}, err
-	}
-
-	return day.Read(events), nil
-}
-
-// write records one row of the Day, about task when it names one.
+// write records one row, about task when it names one.
 func (src daySources) write(kind, source, task string, payload proto.Message) error {
 	e, err := ledger.NewEvent(kind, payload)
 	if err != nil {
@@ -162,7 +155,7 @@ func (src daySources) write(kind, source, task string, payload proto.Message) er
 	}
 
 	e.Project, e.ProjectLocal, e.Checkout = src.place.Project, src.place.ProjectLocal, src.place.Checkout
-	e.Task, e.Source = task, source
+	e.Task, e.Source, e.At = task, source, src.now
 
 	src.record(e)
 
@@ -195,20 +188,16 @@ func (src daySources) dateOf(date string) (string, error) {
 	return date, nil
 }
 
-// openDate is dateOf for a write: a Day before today takes no change.
-func (src daySources) openDate(date string) (string, error) {
-	date, err := src.dateOf(date)
-	if err != nil {
-		return "", err
-	}
-
-	if date < src.today() {
-		return "", invalid("the Day of " + date + " is past, and a past Day takes no change")
-	}
-
-	return date, nil
+// replaced is the answer to a client that still works on today's Day. An
+// empty Day would read as nothing planned.
+func replaced(ctx context.Context) error {
+	return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf(
+		"the Day was replaced by Now, the tasks on the table with no date\n"+
+			"fix: reload the page, or update to a version that has `%s now`", edition.From(ctx).CLI(),
+	))
 }
 
+// GetDay reads a saved Day as it stood.
 func (s *dayService) GetDay(
 	ctx context.Context, req *connect.Request[f10v1.GetDayRequest],
 ) (*connect.Response[f10v1.GetDayResponse], error) {
@@ -224,8 +213,8 @@ func (s *dayService) GetDay(
 		return nil, err
 	}
 
-	if m.GetCheck() {
-		s.check(ctx, src)
+	if date >= src.today() && !m.GetAsSaved() {
+		return nil, replaced(ctx)
 	}
 
 	d, err := s.day(src, date)
@@ -236,73 +225,24 @@ func (s *dayService) GetDay(
 	return connect.NewResponse(&f10v1.GetDayResponse{Day: d}), nil
 }
 
+// ProposeDay, EditDay and MoveTask stay in the API, which drops nothing
+// inside v1, and change nothing.
 func (s *dayService) ProposeDay(
-	ctx context.Context, req *connect.Request[f10v1.ProposeDayRequest],
+	ctx context.Context, _ *connect.Request[f10v1.ProposeDayRequest],
 ) (*connect.Response[f10v1.ProposeDayResponse], error) {
-	m := req.Msg
-
-	src, err := s.sources(ctx, req, m.GetProject(), m.GetCaller())
-	if err != nil {
-		return nil, err
-	}
-
-	date, err := propose(src, m.GetProposal())
-	if err != nil {
-		return nil, err
-	}
-
-	d, err := s.day(src, date)
-	if err != nil {
-		return nil, err
-	}
-
-	return connect.NewResponse(&f10v1.ProposeDayResponse{Day: d}), nil
+	return nil, replaced(ctx)
 }
 
 func (s *dayService) EditDay(
-	ctx context.Context, req *connect.Request[f10v1.EditDayRequest],
+	ctx context.Context, _ *connect.Request[f10v1.EditDayRequest],
 ) (*connect.Response[f10v1.EditDayResponse], error) {
-	m := req.Msg
-
-	src, err := s.sources(ctx, req, m.GetProject(), m.GetCaller())
-	if err != nil {
-		return nil, err
-	}
-
-	date, err := edit(src, m.GetEdit())
-	if err != nil {
-		return nil, err
-	}
-
-	d, err := s.day(src, date)
-	if err != nil {
-		return nil, err
-	}
-
-	return connect.NewResponse(&f10v1.EditDayResponse{Day: d}), nil
+	return nil, replaced(ctx)
 }
 
 func (s *dayService) MoveTask(
-	ctx context.Context, req *connect.Request[f10v1.MoveTaskRequest],
+	ctx context.Context, _ *connect.Request[f10v1.MoveTaskRequest],
 ) (*connect.Response[f10v1.MoveTaskResponse], error) {
-	m := req.Msg
-
-	src, err := s.sources(ctx, req, m.GetProject(), m.GetCaller())
-	if err != nil {
-		return nil, err
-	}
-
-	date, to, err := move(src, m)
-	if err != nil {
-		return nil, err
-	}
-
-	d, err := s.day(src, date)
-	if err != nil {
-		return nil, err
-	}
-
-	return connect.NewResponse(&f10v1.MoveTaskResponse{Day: d, To: to}), nil
+	return nil, replaced(ctx)
 }
 
 func (s *dayService) poll() *follow.Poller {
@@ -386,11 +326,15 @@ func (s *dayService) sourcesOf(ctx context.Context, place ledger.Place, main str
 		states: func([]int) (map[int]forge.PullState, error) {
 			return nil, errors.New("this read asks no host")
 		},
-		workdays: scope.ReadWorkdays,
 		events: func() ([]ledger.Event, error) {
-			return ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{Project: place.Project, Kinds: day.Kinds})
+			return ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{Project: place.Project, Kinds: day.NowKinds})
 		},
 		record: func(events ...ledger.Event) { ledger.Record(ctx, events...) },
+		moved: func(ids []string) map[string]time.Time {
+			at, _ := ledger.LastMoved(ctx, ledger.Path(ctx), place.Project, ids)
+
+			return at
+		},
 		pool: func() (board.SavedPool, bool) {
 			cfg, _, err := scope.ReadBoardConfig()
 			if err != nil {
@@ -459,28 +403,6 @@ func (src daySources) unknown(rows map[string]lookaround.Row, ids []string) []st
 	return out
 }
 
-// validWindow checks a window and names the zone of one that names none.
-// nil and a window with neither end are both no window.
-func validWindow(w *f10v1.DayWindow, zone string) error {
-	if w.GetStart() == nil && w.GetEnd() == nil {
-		return nil
-	}
-
-	if w.GetZone() == "" {
-		w.Zone = zone
-	}
-
-	if _, err := time.LoadLocation(w.GetZone()); err != nil || w.GetZone() == "Local" {
-		return invalid("zone " + strconv.Quote(w.GetZone()) + " is not a zone like Europe/Berlin")
-	}
-
-	if w.GetStart() != nil && w.GetEnd() != nil && !w.GetEnd().AsTime().After(w.GetStart().AsTime()) {
-		return invalid("a window ends after it starts")
-	}
-
-	return nil
-}
-
 // labelMax is the longest label a proposal may give a task: what fits
 // a stop of the page's timeline.
 const labelMax = 40
@@ -534,7 +456,7 @@ func sized(src daySources, items []*f10v1.DayItem) {
 // whose says whether row is the reader's own, and whether it is a
 // teammate's the reader took over by starting it on this machine. With the
 // reader not known every row counts as theirs, so such a machine still
-// gets a Day.
+// gets a list.
 func (src daySources) whose() func(row lookaround.Row) (mine, taken bool) {
 	own, known := map[string]bool{}, false
 	if src.own != nil {
@@ -551,22 +473,13 @@ func (src daySources) whose() func(row lookaround.Row) (mine, taken bool) {
 	}
 }
 
-// askedFor reports a task the person put in the Day themselves: they added
-// it, or put it off to this date.
-func askedFor(t day.Task) bool {
-	return t.Carried != nil || slices.Contains(t.Yours, day.YoursAdded)
-}
+// askedFor reports a task the person put in Now themselves.
+func askedFor(t day.Task) bool { return slices.Contains(t.Yours, day.YoursAdded) }
 
-// openDay is the Day of date without the teammates' open tasks an earlier
-// proposal placed, and those tasks' rows. Every reader of today's Day takes
-// it from here, so the page, the candidates and the picker agree. A past
-// Day reads as it stood.
-func (src daySources) openDay(log day.Log, date string, rows map[string]lookaround.Row) (day.Day, []lookaround.Row) {
-	d := log.Day(date)
-	if date < src.today() {
-		return d, nil
-	}
-
+// mineOf splits tasks into the reader's and the rows of the teammates' open
+// tasks an earlier proposal placed. Every reader of Now takes it from here,
+// so the page, the candidates and the picker agree.
+func (src daySources) mineOf(tasks []day.Task, rows map[string]lookaround.Row) ([]day.Task, []lookaround.Row) {
 	whose := src.whose()
 
 	ours := func(row lookaround.Row) bool {
@@ -577,10 +490,10 @@ func (src daySources) openDay(log day.Log, date string, rows map[string]lookarou
 
 	var left []lookaround.Row
 
-	d.Tasks = slices.DeleteFunc(d.Tasks, func(t day.Task) bool {
+	kept := slices.DeleteFunc(slices.Clone(tasks), func(t day.Task) bool {
 		row, held := rows[strings.ToUpper(t.ID)]
 		// a finished task stays: one taken over has lost its worktree by then
-		done := t.State == day.Finished || row.Stage == lookaround.StageDone ||
+		done := row.Stage == lookaround.StageDone ||
 			row.Progress != nil && row.Progress.Step == lookaround.StepDone
 
 		if !held || done || askedFor(t) || ours(row) {
@@ -606,350 +519,19 @@ func (src daySources) openDay(log day.Log, date string, rows map[string]lookarou
 		return true
 	})
 
-	return d, left
-}
-
-// theirs refuses a proposal that places a teammate's task: one the board
-// holds that is neither the reader's nor taken over, unless the person
-// put it in the Day themselves.
-func (src daySources) theirs(rows map[string]lookaround.Row, date string, items []*f10v1.DayItem) error {
-	log, err := src.log()
-	if err != nil {
-		return err
-	}
-
-	asked := map[string]bool{}
-
-	for _, t := range log.Day(date).Tasks {
-		if askedFor(t) {
-			asked[strings.ToUpper(t.ID)] = true
-		}
-	}
-
-	whose := src.whose()
-
-	for i, it := range items {
-		row, held := rows[strings.ToUpper(it.GetTask())]
-		if !held || asked[strings.ToUpper(it.GetTask())] {
-			continue
-		}
-
-		if mine, taken := whose(row); !mine && !taken {
-			return invalid(fmt.Sprintf(
-				"tasks[%d]: %s is %s's, and a teammate's task gets into the Day only by the person's word\n"+
-					"fix: leave it out of the proposal",
-				i, it.GetTask(), row.Who.Person,
-			))
-		}
-	}
-
-	return nil
-}
-
-// propose saves a proposal and returns its date.
-func propose(src daySources, in *f10v1.DayProposed) (string, error) {
-	if in == nil {
-		return "", invalid("a proposal is needed")
-	}
-
-	p, _ := proto.Clone(in).(*f10v1.DayProposed)
-
-	date, err := src.openDate(p.GetDay())
-	if err != nil {
-		return "", err
-	}
-
-	p.Day, p.Zone = date, cmp.Or(p.GetZone(), src.zone)
-	if _, err := time.LoadLocation(p.GetZone()); err != nil || p.GetZone() == "Local" {
-		return "", invalid("zone " + strconv.Quote(p.GetZone()) + " is not a zone like Europe/Berlin")
-	}
-
-	var ids []string
-
-	for i, it := range p.GetTasks() {
-		if !artifactTask.MatchString(it.GetTask()) {
-			return "", invalid(fmt.Sprintf("tasks[%d]: %q is not a task id", i, it.GetTask()))
-		}
-
-		if slices.ContainsFunc(ids, func(id string) bool { return strings.EqualFold(id, it.GetTask()) }) {
-			return "", invalid(fmt.Sprintf("tasks[%d]: %s is in the proposal twice", i, it.GetTask()))
-		}
-
-		if err := validWindow(it.GetWindow(), p.GetZone()); err != nil {
-			return "", fmt.Errorf("tasks[%d] %s: %w", i, it.GetTask(), err)
-		}
-
-		it.Label = strings.TrimSpace(it.GetLabel())
-		if err := validLabel(it.GetLabel()); err != nil {
-			return "", fmt.Errorf("tasks[%d] %s: %w", i, it.GetTask(), err)
-		}
-
-		for _, h := range it.GetNoteWhile() {
-			if !slices.Contains(lookaround.Holds, h) {
-				return "", invalid(fmt.Sprintf(
-					"tasks[%d] %s: note_while %q is not one of %s",
-					i, it.GetTask(), h, strings.Join(lookaround.Holds, ", "),
-				))
-			}
-		}
-
-		if j := slices.IndexFunc(p.GetTasks()[:i], func(o *f10v1.DayItem) bool {
-			return it.GetLabel() != "" && strings.EqualFold(o.GetLabel(), it.GetLabel())
-		}); j >= 0 {
-			return "", invalid(fmt.Sprintf(
-				"tasks[%d] %s: its label %q is also the label of tasks[%d] %s",
-				i, it.GetTask(), it.GetLabel(), j, p.GetTasks()[j].GetTask(),
-			))
-		}
-
-		ids = append(ids, it.GetTask())
-	}
-
-	for i, o := range p.GetLeftOut() {
-		if !artifactTask.MatchString(o.GetTask()) {
-			return "", invalid(fmt.Sprintf("left_out[%d]: %q is not a task id", i, o.GetTask()))
-		}
-	}
-
-	rows := src.rows()
-	if unknown := src.unknown(rows, ids); len(unknown) > 0 {
-		return "", invalid("the project knows no task " + strings.Join(unknown, ", "))
-	}
-
-	if err := src.theirs(rows, date, p.GetTasks()); err != nil {
-		return "", err
-	}
-
-	if err := src.hidden(rows, date, p.GetTasks()); err != nil {
-		return "", err
-	}
-
-	for _, it := range p.GetTasks() {
-		fill(it, rows)
-	}
-
-	sized(src, p.GetTasks())
-
-	return date, src.write(ledger.DayProposed, ledger.Claimed, "", p)
-}
-
-// edit saves one change a person made and returns its date.
-//
-//nolint:cyclop // one case per kind of change, each with its own refusal
-func edit(src daySources, in *f10v1.DayEdited) (string, error) {
-	if in == nil || in.GetChange() == nil {
-		return "", invalid("a change is needed")
-	}
-
-	e, _ := proto.Clone(in).(*f10v1.DayEdited)
-
-	date, err := src.openDate(e.GetDay())
-	if err != nil {
-		return "", err
-	}
-
-	e.Day = date
-
-	log, err := src.log()
-	if err != nil {
-		return "", err
-	}
-
-	d := log.Day(date)
-
-	// the page names a bundle by its lead, and the ledger holds the member
-	// that stands for it: the change goes to that entry
-	stand := standIn(d, src.rows())
-	if e.GetTask() != "" {
-		e.Task = stand(e.GetTask())
-	}
-
-	if o := e.GetOrder(); o != nil {
-		for i, id := range o.GetTasks() {
-			o.Tasks[i] = stand(id)
-		}
-	}
-
-	inDay := func() error {
-		if !slices.ContainsFunc(d.Tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, e.GetTask()) }) {
-			return invalid("task " + strconv.Quote(e.GetTask()) + " is not in the Day of " + date)
-		}
-
-		return nil
-	}
-
-	switch c := e.GetChange().(type) {
-	case *f10v1.DayEdited_Order:
-		// an order that names no task gives the order back to the facts
-		if c.Order == nil {
-			c.Order = &f10v1.DayOrder{}
-		}
-
-		e.Task = ""
-	case *f10v1.DayEdited_Window:
-		if err := validWindow(c.Window, cmp.Or(d.Zone, src.zone)); err != nil {
-			return "", err
-		}
-
-		if c.Window == nil {
-			c.Window = &f10v1.DayWindow{}
-		}
-
-		if err := inDay(); err != nil {
-			return "", err
-		}
-	case *f10v1.DayEdited_Added:
-		if c.Added == nil {
-			c.Added = &f10v1.DayItem{}
-		}
-
-		task := cmp.Or(e.GetTask(), c.Added.GetTask())
-		if !artifactTask.MatchString(task) {
-			return "", invalid("task " + strconv.Quote(task) + " is not a task id")
-		}
-
-		rows := src.rows()
-		if unknown := src.unknown(rows, []string{task}); len(unknown) > 0 {
-			return "", invalid("the project knows no task " + task)
-		}
-
-		if err := validWindow(c.Added.GetWindow(), cmp.Or(d.Zone, src.zone)); err != nil {
-			return "", err
-		}
-
-		// a label is a proposal's, which checks it against the Day's other labels
-		e.Task, c.Added.Task, c.Added.Label = task, task, ""
-		fill(c.Added, rows)
-		sized(src, []*f10v1.DayItem{c.Added})
-	default:
-		if err := inDay(); err != nil {
-			return "", err
-		}
-	}
-
-	return date, src.write(ledger.DayEdited, ledger.Observed, e.GetTask(), e)
-}
-
-// clockWindow is a window given as times of day, read on date in zone. It
-// is nil when neither time is given.
-func clockWindow(start, end, zone, date string) (*f10v1.DayWindow, error) {
-	if start == "" && end == "" {
-		return nil, nil //nolint:nilnil // no window asked for
-	}
-
-	loc, err := time.LoadLocation(zone)
-	if err != nil || zone == "Local" {
-		return nil, invalid("zone " + strconv.Quote(zone) + " is not a zone like Europe/Berlin")
-	}
-
-	w := &f10v1.DayWindow{Zone: zone}
-
-	for _, c := range []struct {
-		clock string
-		into  **timestamppb.Timestamp
-	}{{start, &w.Start}, {end, &w.End}} {
-		if c.clock == "" {
-			continue
-		}
-
-		t, err := time.ParseInLocation(time.DateOnly+" 15:04", date+" "+c.clock, loc)
-		if err != nil {
-			return nil, invalid(strconv.Quote(c.clock) + " is not a time like 07:00")
-		}
-
-		*c.into = timestamppb.New(t)
-	}
-
-	return w, nil
-}
-
-// move puts a task off to the next working day, and returns the date it
-// left and the date it goes to.
-func move(src daySources, m *f10v1.MoveTaskRequest) (string, string, error) {
-	date, err := src.openDate(m.GetDate())
-	if err != nil {
-		return "", "", err
-	}
-
-	log, err := src.log()
-	if err != nil {
-		return "", "", err
-	}
-
-	d := log.Day(date)
-	named := standIn(d, src.rows())(m.GetTask())
-
-	at := slices.IndexFunc(d.Tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, named) })
-	if at < 0 {
-		return "", "", invalid("task " + strconv.Quote(m.GetTask()) + " is not in the Day of " + date)
-	}
-
-	if d.Tasks[at].State == day.Finished {
-		return "", "", invalid(
-			"task " + d.Tasks[at].ID + " is finished: its request merged, so there is nothing to put off",
-		)
-	}
-
-	workdays, err := src.workdays()
-	if err != nil {
-		return "", "", err
-	}
-
-	from, _ := time.ParseInLocation(time.DateOnly, date, src.now.Location())
-	to := calendar.NextWorkday(from, workdays).Format(time.DateOnly)
-
-	// a date the person named, which must be after the Day the task leaves
-	if named := strings.TrimSpace(m.GetTo()); named != "" {
-		if !day.ValidDate(named) {
-			return "", "", invalid("date " + strconv.Quote(named) + " is not a date like 2026-12-28")
-		}
-
-		if named <= date {
-			return "", "", invalid("a task moves to a later day, and " + named + " is not after " + date)
-		}
-
-		to = named
-	}
-
-	w, _ := proto.Clone(m.GetWindow()).(*f10v1.DayWindow)
-	if w == nil {
-		if w, err = clockWindow(
-			m.GetStartClock(),
-			m.GetEndClock(),
-			cmp.Or(m.GetZone(), d.Zone, src.zone),
-			to,
-		); err != nil {
-			return "", "", err
-		}
-	}
-
-	if err := validWindow(w, cmp.Or(d.Zone, src.zone)); err != nil {
-		return "", "", err
-	}
-	task := d.Tasks[at].ID
-	row := src.rows()[strings.ToUpper(task)]
-
-	// the record keeps how far the task was, in the bar's words: its step
-	// and its move, else the board's own for a row with no progress
-	stage, next := row.Stage, cmp.Or(row.Next.Text, row.Next.Command)
-	if p := src.progress(row); p != nil {
-		stage, next = stepText(p), cmp.Or(p.GetMove(), next)
-	}
-
-	return date, to, src.write(ledger.DayTaskMoved, ledger.Observed, task, &f10v1.DayTaskMoved{
-		Day: date, Task: task, To: to, Reason: strings.TrimSpace(m.GetReason()), Window: w,
-		Stage: stage, Next: next,
-	})
+	return kept, left
 }
 
 // check reads the host once for the project when a read is due, through the
-// poller, which records what landed. A failure only leaves the Day as folded.
+// poller, which records what landed. A failure only leaves Now as folded.
 func (s *dayService) check(ctx context.Context, src daySources) {
+	_ = src.endBundled() // the next check tries again
+
 	s.poll().Check(src.caller(ctx), src.key, src.project(), src.now)
 }
 
-// project binds the project to the poller: what to read, how, and the
-// Day's own record of what landed. Each read runs under the context the
+// project binds the project to the poller: what to read, how, and Now's
+// own record of what landed. Each read runs under the context the
 // poller gives it, never the one src was made under.
 func (src daySources) project() follow.Project {
 	p := follow.Project{
@@ -988,43 +570,7 @@ func at(src daySources, now time.Time) daySources {
 	return src
 }
 
-// pending is the tasks of today's Day and the recent saved Days the host has
-// not settled, each with the request the board found for it since.
-func (src daySources) pending() ([]day.Pending, error) {
-	log, err := src.log()
-	if err != nil {
-		return nil, err
-	}
-
-	pending := log.Pending(src.today(), dayCheckDays)
-	rows := src.rows()
-
-	for i := range pending {
-		p := &pending[i]
-
-		row := rows[strings.ToUpper(p.Task)]
-
-		// a member lands with its bundle's request, never with its own one
-		// merged into the bundle's branch
-		if row.In != "" {
-			p.PR = 0
-			if pr := rows[strings.ToUpper(row.In)].Where.PR; pr != nil {
-				p.PR = pr.Number
-			}
-
-			continue
-		}
-
-		// a task proposed with no request takes the one the board found since
-		if pr := row.Where.PR; p.PR == 0 && pr != nil {
-			p.PR = pr.Number
-		}
-	}
-
-	return pending, nil
-}
-
-// targets is the requests to read: the Day's pending ones, and every other
+// targets is the requests to read: Now's pending ones, and every other
 // open request on the saved board.
 func (src daySources) targets() ([]follow.Target, []follow.Target, error) {
 	pending, err := src.pending()
@@ -1072,19 +618,19 @@ func (src daySources) landed(states map[int]forge.PullState) error {
 
 		// a request already recorded as closed is asked about again, since it
 		// can be reopened and merged, and is not recorded as closed twice
-		if st.Status == forge.Closed && p.State == day.Closed {
+		if st.Status == forge.Closed && (p.State == day.Closed || p.Off) {
 			continue
 		}
 
-		landed := &f10v1.DayTaskLanded{
-			Day: p.Day, Task: p.Task, Pr: int32(p.PR), State: day.Merged, //nolint:gosec // a request number
-			At: timestamppb.New(st.MergedAt),
+		landed := &f10v1.NowLanded{
+			Task: p.Task, Pr: int32(p.PR), State: day.Merged, //nolint:gosec // a request number
+			At: timestamppb.New(st.MergedAt), Bundle: p.Bundle,
 		}
 		if st.Status == forge.Closed {
 			landed.State, landed.At = day.ClosedLanded, timestamppb.New(st.ClosedAt)
 		}
 
-		if werr := src.write(ledger.DayTaskLanded, ledger.Observed, p.Task, landed); werr != nil {
+		if werr := src.write(ledger.NowLanded, ledger.Observed, p.Task, landed); werr != nil {
 			err = errors.Join(err, werr)
 		}
 	}
@@ -1092,68 +638,15 @@ func (src daySources) landed(states map[int]forge.PullState) error {
 	return err
 }
 
-// day is the Day of date as the API carries it: the fold, with each task's
-// title, request and board state beside it.
-//
-//nolint:funlen // one message, built field by field
-func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
-	log, err := src.log()
-	if err != nil {
-		return nil, err
-	}
-
-	rows := src.rows()
-	d, left := src.openDay(log, date, rows)
-
-	// a past Day reads as it stood, so only today's and later ones fold
-	if date >= src.today() {
-		foldBundles(&d, rows)
-	}
-
-	// what the poller last read: a copy, since a read may be running meanwhile
-	check := s.poll().StatusOf(src.key)
-
-	runs := src.liveRuns()
-	facts := src.factsOf(d, rows, check.States, runs)
-
-	// a past Day reads as its rows left it: its tasks are settled
-	if date >= src.today() {
-		day.Arrange(&d, facts, src.now)
-	}
-
-	// every id the Day names, its title asked of the ledger where the board has none
+// namer gives each task id its ref: the board's, else what the ledger
+// remembers of it, else the id alone.
+func (src daySources) namer(rows map[string]lookaround.Row, ids []string) func(string) *f10v1.TaskRef {
 	var missing []string
 
-	want := func(id string) {
-		if rows[strings.ToUpper(id)].Task == nil || rows[strings.ToUpper(id)].Task.Title == "" {
+	for _, id := range ids {
+		if r := rows[strings.ToUpper(id)]; r.Task == nil || r.Task.Title == "" {
 			missing = append(missing, id)
 		}
-	}
-
-	for _, t := range d.Tasks {
-		want(t.ID)
-
-		for _, a := range t.After {
-			want(a)
-		}
-
-		if b := rows[strings.ToUpper(t.ID)].Bundle; b != nil {
-			for _, m := range b.Members {
-				want(m.Key)
-			}
-		}
-	}
-
-	for _, o := range d.LeftOut {
-		want(o.Task)
-	}
-
-	for _, m := range d.Moved {
-		want(m.Task)
-	}
-
-	for _, r := range left {
-		want(r.Key)
 	}
 
 	refs := map[string]ledger.TaskRef{}
@@ -1164,7 +657,7 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 		}
 	}
 
-	ref := func(id string) *f10v1.TaskRef {
+	return func(id string) *f10v1.TaskRef {
 		if r := rows[strings.ToUpper(id)]; r.Task != nil && r.Task.Title != "" {
 			return boardTaskOf(r.Task).GetRef()
 		}
@@ -1175,13 +668,56 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 
 		return &f10v1.TaskRef{Id: id}
 	}
+}
+
+// taskIDs is every id drawing tasks names: their own, what must land before
+// them and the members of a bundle.
+func taskIDs(tasks []day.Task, rows map[string]lookaround.Row) []string {
+	var ids []string
+
+	for _, t := range tasks {
+		ids = append(ids, t.ID)
+		ids = append(ids, t.After...)
+
+		if b := rows[strings.ToUpper(t.ID)].Bundle; b != nil {
+			for _, m := range b.Members {
+				ids = append(ids, m.Key)
+			}
+		}
+	}
+
+	return ids
+}
+
+// day is the saved Day of date as the API carries it: the fold as it stood,
+// with each task's title, request and board state beside it.
+//
+//nolint:lostfield // a saved Day takes no change, so it has no check, no candidates and no teammates
+func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
+	events, err := src.events()
+	if err != nil {
+		return nil, err
+	}
+
+	rows := src.rows()
+	d := day.Read(events).Day(date)
+	ids := taskIDs(d.Tasks, rows)
+
+	for _, o := range d.LeftOut {
+		ids = append(ids, o.Task)
+	}
+
+	for _, m := range d.Moved {
+		ids = append(ids, m.Task)
+	}
+
+	ref := src.namer(rows, ids)
+	runs := src.liveRuns()
+	states := s.poll().StatusOf(src.key).States
 
 	out := &f10v1.Day{
-		Date: d.Date, Zone: cmp.Or(d.Zone, src.zone), Saved: d.Saved, Editable: date >= src.today(),
-		Next: d.Next, Earlier: d.Earlier, Later: d.Later, CheckError: check.Host.Error, HandOrder: d.HandOrder,
-	}
-	if !check.Host.Answered.IsZero() {
-		out.CheckedAt = timestamppb.New(check.Host.Answered)
+		Date: d.Date, Zone: cmp.Or(d.Zone, src.zone), Saved: d.Saved,
+		Next: d.Next, Earlier: d.Earlier, Later: d.Later, HandOrder: d.HandOrder,
 	}
 
 	for _, g := range d.Groups {
@@ -1192,7 +728,7 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 
 	for _, t := range d.Tasks {
 		row, held := rows[strings.ToUpper(t.ID)]
-		task := dayTask(src, t, row, check.States, ref, runs)
+		task := dayTask(src, t, row, states, ref, runs)
 
 		if held {
 			_, task.TakenOver = whose(row)
@@ -1201,16 +737,8 @@ func (s *dayService) day(src daySources, date string) (*f10v1.Day, error) {
 		out.Tasks = append(out.Tasks, task)
 	}
 
-	if date >= src.today() {
-		out.Candidates, out.CandidatesMore = src.candidates(d, rows, facts, ref, runs)
-	}
-
 	for _, o := range d.LeftOut {
 		out.LeftOut = append(out.LeftOut, &f10v1.DayOut{Task: ref(o.Task), Reason: o.Reason, Yours: o.Yours})
-	}
-
-	for _, r := range left {
-		out.Teammates = append(out.Teammates, &f10v1.DayTeammate{Task: ref(r.Key), Who: r.Who.Person})
 	}
 
 	for _, m := range d.Moved {
@@ -1370,11 +898,11 @@ func stepText(p *f10v1.Progress) string {
 	return out
 }
 
-// factsOf is what the board knows of each task the order reads: the Day's
+// factsOf is what the board knows of each task the order reads: Now's
 // tasks and every other row, by the fold's key. A change's size is the
 // host's last word where the poller has one.
 func (src daySources) factsOf(
-	d day.Day, rows map[string]lookaround.Row, states map[int]forge.PullState, runs []*state.Run,
+	tasks []day.Task, rows map[string]lookaround.Row, states map[int]forge.PullState, runs []*state.Run,
 ) map[string]day.Fact {
 	out := map[string]day.Fact{}
 
@@ -1397,7 +925,7 @@ func (src daySources) factsOf(
 		out[day.Key(k)] = day.Fact{Known: true, Step: p.GetStep(), Holds: p.GetHolds(), Size: size(row, 0)}
 	}
 
-	for _, t := range d.Tasks {
+	for _, t := range tasks {
 		f, ok := out[day.Key(t.ID)]
 		if !ok {
 			continue
@@ -1437,9 +965,9 @@ func settleOf(ed edition.Edition, row lookaround.Row, p *f10v1.Progress) string 
 	return ""
 }
 
-// foldBundles makes each bundle one task of the Day, named by its lead,
+// foldBundles makes each bundle one task of Now, named by its lead,
 // since one request lands every member. The lead's own entry stands for
-// the bundle where the Day names it, else the first member's does, with its
+// the bundle where Now names it, else the first member's does, with its
 // note, window and after. The ledger keeps naming the members, so nothing
 // is rewritten: a task proposed alone can join a bundle a day later.
 func foldBundles(d *day.Day, rows map[string]lookaround.Row) {
@@ -1507,13 +1035,13 @@ func foldBundles(d *day.Day, rows map[string]lookaround.Row) {
 	d.Tasks = tasks
 }
 
-// standIn answers the id of the Day's entry that stands for a task.
-// That is the task's own entry. For a lead the Day names only through its
+// standIn answers the id of the entry of Now that stands for a task.
+// That is the task's own entry. For a lead Now names only through its
 // members, it is the first of those members.
-func standIn(d day.Day, rows map[string]lookaround.Row) func(string) string {
+func standIn(tasks []day.Task, rows map[string]lookaround.Row) func(string) string {
 	return func(id string) string {
 		in := func(want string) bool {
-			return slices.ContainsFunc(d.Tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, want) })
+			return slices.ContainsFunc(tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, want) })
 		}
 
 		b := rows[strings.ToUpper(id)].Bundle
@@ -1521,7 +1049,7 @@ func standIn(d day.Day, rows map[string]lookaround.Row) func(string) string {
 			return id
 		}
 
-		for _, t := range d.Tasks {
+		for _, t := range tasks {
 			if slices.ContainsFunc(
 				b.Members,
 				func(m lookaround.Member) bool { return strings.EqualFold(m.Key, t.ID) },

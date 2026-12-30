@@ -2,10 +2,8 @@ import type { ComponentChildren } from "preact";
 import { useId } from "preact/hooks";
 
 import type { DayTask } from "../../../gen/f10/v1/day_pb";
-import { dayAfter, taskId, zoneWords } from "../day";
+import { taskId } from "../day";
 import { Button } from "../kit/Button";
-import { Checkbox } from "../kit/Checkbox";
-import { DateField } from "../kit/DateField";
 import { Field } from "../kit/Field";
 import { Fold } from "../kit/Fold";
 import { cap } from "../task/progress";
@@ -16,10 +14,8 @@ import "./taskedit.css";
 export type Draft = {
   group?: string;
   note?: string;
-  moving?: boolean;
-  to?: string;
-  from?: string;
-  before?: string;
+  /** Putting it off was opened. */
+  off?: boolean;
   reason?: string;
   /** Sending it back to the candidates was asked for, with this reason so far. */
   back?: string;
@@ -29,11 +25,10 @@ export type Draft = {
 export type Edits = {
   earlier: () => void;
   later: () => void;
-  must: (on: boolean) => void;
   group: (name: string) => void;
   note: (text: string) => void;
-  /** move is unset where the person may not put a task off. */
-  move?: (reason: string, from: string, before: string, to: string) => void;
+  /** putOff is unset where the person may not put a task off. */
+  putOff?: (reason: string) => void;
   remove: (reason: string) => void;
 };
 
@@ -43,15 +38,9 @@ export type Edits = {
  */
 export function TaskEdit(props: {
   task: DayTask;
-  /** must is the person's own word, apart from a window that ends on the date. */
-  must: boolean;
   /** place is the task's place among the Day's open tasks, from 1. */
   place: number;
   of: number;
-  date: string;
-  zone: string;
-  /** today is "today", or "this day" on a page of another date. */
-  today: string;
   groups: { name: string; reason: string }[];
   draft: Draft;
   patch: (d: Draft) => void;
@@ -62,7 +51,7 @@ export function TaskEdit(props: {
   refused?: ComponentChildren;
   onClose: () => void;
 }) {
-  const { task: t, place, of, date, zone, today, groups, draft: d, patch: set, edits, busy, onClose } = props;
+  const { task: t, place, of, groups, draft: d, patch: set, edits, busy, onClose } = props;
   const list = useId();
   useUnsent(!!(d.reason || d.back));
   const reason = cap(groups.find((g) => g.name === t.group)?.reason ?? "");
@@ -97,7 +86,6 @@ export function TaskEdit(props: {
         <Button busy={busy("order")} disabled={place >= of} onClick={edits.later}>
           Later
         </Button>
-        <Checkbox label={`Must be done ${today}`} checked={props.must} disabled={busy("must")} onChange={edits.must} />
       </div>
       <div class="cols">
         <Field
@@ -121,42 +109,25 @@ export function TaskEdit(props: {
           ))}
         </datalist>
       </div>
-      {edits.move && (
-        <Fold summary="Move to another day" open={d.moving} onToggle={(moving) => moving !== !!d.moving && set({ moving })}>
+      {edits.putOff && (
+        <Fold summary="Put off" open={d.off} onToggle={(off) => off !== !!d.off && set({ off })}>
           <form
-            data-form="move"
+            data-form="put-off"
             onSubmit={(e) => {
               e.preventDefault();
-              // read from the form: a date typed and sent with Enter has not reached the draft yet
-              const f = new FormData(e.currentTarget);
-              const text = (k: string) => String(f.get(k) ?? "").trim();
-              edits.move!(text("reason"), text("from"), text("before"), text("to"));
+              edits.putOff!((d.reason ?? "").trim());
             }}
           >
-            <div class="cols">
-              <DateField
-                label="Day"
-                name="to"
-                value={d.to ?? ""}
-                min={dayAfter(date)}
-                zone={zone}
-                hint="Empty is the next working day."
-                onCommit={(to) => set({ to })}
-              />
-              <Field label="Not before" name="from" type="time" value={d.from ?? ""} onInput={(from) => set({ from })} />
-              <Field
-                label="Must land by"
-                name="before"
-                type="time"
-                value={d.before ?? ""}
-                hint={zone && `Times are ${zoneWords(zone)}.`}
-                onInput={(before) => set({ before })}
-              />
-            </div>
-            <Field label="Reason, if any" name="reason" value={d.reason ?? ""} onInput={(v) => set({ reason: v })} />
+            <Field
+              label="Reason, if any"
+              name="reason"
+              value={d.reason ?? ""}
+              hint="It goes to the top of the candidates."
+              onInput={(v) => set({ reason: v })}
+            />
             <div>
-              <Button type="submit" busy={busy("move")}>
-                Move it
+              <Button type="submit" busy={busy("put off")}>
+                Put it off
               </Button>
             </div>
           </form>

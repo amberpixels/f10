@@ -142,7 +142,7 @@ A base with no row on the board counts as done, so a reader with the checkout an
 ## Progress
 
 `progress` says how far a task is and whose move it is.
-It is one value that the Day, the home, the task card and `f10 day` each draw as a bar.
+It is one value that Now, the home, the task card and `f10 now` each draw as a bar.
 The stage stays beside it, because it orders and groups the board.
 
 | field | meaning |
@@ -233,11 +233,11 @@ They are in the order a move names them, and a reviewed part's move is the first
 | `merge-rules` | the host's merge rules are unmet with nothing above to explain it | another person |
 | `description` | the request's text is behind its head | an agent settles it |
 
-The Day orders its tasks by these ([cli.md](cli.md#day)): a part that waits for another person or a date is waiting, and one an agent can settle is not.
+Now orders its tasks by these ([cli.md](cli.md#now)): a part that waits for another person or a date is waiting, and one an agent can settle is not.
 The field is an optional addition, so the board's version does not move for it.
 
 A board answered from the saved snapshot holds run facts as old as its last full read.
-So the API lays each task's live run over the row's progress before it answers the board, the Day or the task card.
+So the API lays each task's live run over the row's progress before it answers the board, Now or the task card.
 A run that asks is the person's move, and a running one is the agent's.
 
 ### Parts
@@ -421,7 +421,7 @@ Its search for a task's earlier requests reads titles only.
 GitLab's notes give no ready-for-review or review-requested event, so there a request out of draft is not `started` by that alone and `owes` never names a requested reviewer; its commits are dated by their author date.
 On GitHub a commit counts by its committer date, since GitHub records no push time for a plain push: commits made before the window and pushed inside it do not count, and their request is quiet unless something else happened to it.
 The tracker collector reads open tasks through the driver's `list`, else the host's issues.
-Beside the list it reads the pool: the tracker's open tasks past the first page, which the day's candidates are drawn from ([cli.md](cli.md#day)).
+Beside the list it reads the pool: the tracker's open tasks past the first page, which the candidates are drawn from ([cli.md](cli.md#day)).
 On the host that is every open issue with its issue status and its parent, read a hundred at a time up to a thousand.
 Through a driver it is the tasks in the backlog statuses, read by its `in-status` verb.
 The pool is kept with the board's saved facts and makes no row, so the board's rows are the list's as before.

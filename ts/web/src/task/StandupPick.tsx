@@ -123,19 +123,19 @@ function Closed({ pick }: { pick: Pick }) {
     <>
       <Notice tone="ok">
         {byPage ? "Answered on this page" : "Answered in the chat"} {ago(a?.at)}.
-        {byPage && pick.waiting && " The standup has the answer, and writes the draft and the Day from it."}
+        {byPage && pick.waiting && " The standup has the answer, and writes the draft and the plan from it."}
       </Notice>
       {byPage && <Waiting pick={pick} />}
       {(a?.failed ?? []).map((f) => (
         <Notice key={f} tone="bad">
-          Not added to the Day: {f}
+          Not added to Today: {f}
         </Notice>
       ))}
       {days.size > 0 && (
         <p class="days">
           {[...days].map((d) => (
-            <a key={d} href={href("/day", { p: d, d: pick.date })}>
-              The Day of {d.split("/").pop()}
+            <a key={d} href={href("/day", { p: d })}>
+              Today in {d.split("/").pop()}
             </a>
           ))}
         </p>

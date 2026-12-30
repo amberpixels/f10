@@ -74,10 +74,42 @@ The hook records these from the agent's tool calls, so it does not depend on how
   It writes neither when a finish since the PR opened is on record.
   The check keys on the PR's opening, not its merge, because the merge time is the host's clock and the row's is this machine's.
 
+## Now
+
+Four kinds are a project's **Now**, the tasks on its table ([cli.md](cli.md#now)).
+No row holds the list whole: `f10 now` and the API fold these rows on every read.
+None names a date, and the fold reads no clock and no time zone, so the same rows give the same list at any time and place.
+- `now_proposed` has the source `claimed`.
+  It is a proposal: its groups and its tasks, which it adds or refreshes. It takes no task off.
+  `reopened` names the ones that had ended and that the board, read since, showed open again.
+  A task can carry `alone` and the holds its note is about (`note_while`). `window` and `must` are never written here, because both need a date.
+  A task's `pr`, `additions` and `deletions` are its request and the size of its change when the proposal was saved.
+- `now_edited` has the source `observed`.
+  It is one change a person made, held in one of its keys: `order`, `group`, `note`, `after`, `added` or `removed`.
+  An `order` that names no task gives the order back to the facts, and its row names no task.
+  `removed` sends the task back to the candidates, with the person's reason.
+- `now_put_off` has the source `observed`.
+  It is a task a person put off, with the reason. `stage` and `next` say how ready it was.
+- `now_landed` has the source `observed`.
+  It is the host's word that a task's request merged or closed. `state` says which, and `at` is the host's time of it.
+  A merge is written once per request.
+  `bundle` is the lead of the bundle the task ended with, empty for a task shipped alone.
+  A bundle that ends with no request to merge leaves a row per member with `pr` 0, and `finished` or `dropped` (closed as won't do) as its `state`, because the finish row names the lead alone.
+
+The fold reads two more kinds, because a task can end with no merged request.
+`task_finished` ends the task it names, and one with `wont_do` is not counted as finished.
+`task_status_changed` ends a task whose newest status is closed, until a later row says it is open again.
+
+Before the first `now_*` row, Now is what the Day's rows left.
+It holds the unfinished tasks of the latest Day and of any Day saved for a later date.
+The other tasks that were put off and have not landed count as put off.
+The latest Day is the newest one dated on or before the time the Days were last changed, read in the zone that Day was saved in.
+`day_*` rows written after the first `now_*` row are not read into Now.
+
 ## The Day
 
-Four kinds are a project's **Day**, its plan for one date ([cli.md](cli.md#day)).
-No row holds a Day whole: `f10 day` and the API fold these rows on every read, so a past date reads as it stood.
+Four kinds are a project's **Day**, its plan for one date, which Now replaced.
+Nothing writes them any more. `f10 now finished --day` and the API's `GetDay` fold them, so a past date reads as it stood.
 Each payload names its date in `day`, as `YYYY-MM-DD` in the Day's zone.
 - `day_proposed` has the source `claimed`.
   It is a whole proposal: its groups and its tasks. A task can carry `must`, `alone` and the holds its note is about (`note_while`).
@@ -121,10 +153,10 @@ A row is written once per change, never once per read, so a request that stands 
 - `task_signoff` is one change to who has to accept a task's work, or to whether they did.
   `needs` names the person, and an empty one says nobody has to. `given` records the acceptance, and false withdraws it.
   The last row of each sort wins, and naming another person leaves the sign-off owed again.
-  `f10 bundle signoff`, the Day's card and the task's page write it.
+  `f10 bundle signoff`, the Today page and the task's page write it.
   `status` is the status now and `was` the one before, empty for a task first seen.
   Where the tracker cannot say what changed, a task that left its list of open tasks is recorded as `closed` only when the tracker states that it is closed. Leaving the list is no proof, because the list is its first page.
-- `candidate_marked` is a person's word that a task is not a candidate for the Day, or is one again, with the source `observed`.
+- `candidate_marked` is a person's word that a task is not a candidate for Now, or is one again, with the source `observed`.
   `hidden` is false for a task brought back.
   `priority`, `status` and `rule` are what was true of the task when it was hidden: its tracker priority and status, and the rule that admitted it to the pool.
   The task comes back by itself once one of them differs. Nothing is written to the tracker.
@@ -142,14 +174,15 @@ A row is written once per change, never once per read, so a request that stands 
 - `f10 standup` reads the project's sessions active in the period ([cli.md](cli.md#standup)).
   It reads the `state_*` claims, which are asks, stops and the step a run is on.
   It also reads `task_halted`, `plan_saved`, `plan_superseded`, `spike_saved`, `review_round_opened`, `finding_verdict`, `judge_verdict`, `regression_found` and the step windows.
-- `f10 day`, the API's `DayService` and f10 web's Today page read the four `day_*` kinds, whatever their age.
-  `f10 standup` reads `day_task_moved` and `day_task_landed` for the tasks put off and not landed since.
+- `f10 now`, the API's `NowService` and f10 web's Today page read the `now_*` and `day_*` kinds, `task_finished` and `task_status_changed`, whatever their age.
+  `f10 standup` reads the same rows for the tasks put off in its period.
+- `f10 now` reads the newest row of any kind that names a task, `watch_reported` apart, for how long nothing happened to it.
 - The pool of candidates reads `candidate_marked`, the newest row for each task, whatever its age.
 - f10 web's Servers page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
 - The saved board reads `request_changed` and `task_status_changed`.
 - The board and `f10 finish` read `task_signoff`, whatever its age: a sign-off stands until someone changes it.
   The rows recorded after the board's file was read are laid over that file.
-  So `f10 day`, a task card and f10 web's Candidates page show a recorded change with no call to the host.
+  So `f10 now`, a task card and f10 web's Candidates page show a recorded change with no call to the host.
 - The API's `WatchEvents` streams every row in insertion order.
   Ask rows (`ask_raised`, `ask_answered`) have no project column, so the stream matches them to a project by their `main` label.
   `watch_reported` rows carry the project the watcher ran in.

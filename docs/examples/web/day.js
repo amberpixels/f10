@@ -75,12 +75,12 @@
           el(
             "button",
             {
-              "data-act": "tomorrow",
+              "data-act": "put-off",
               onclick: function () {
-                change("move", { task: task.id, reason: "moved from the project's page" });
+                change("move", { task: task.id, reason: "put off from the project's page" });
               },
             },
-            "Tomorrow",
+            "Put off",
           ),
       ),
     );

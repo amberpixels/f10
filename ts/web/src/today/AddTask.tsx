@@ -20,7 +20,7 @@ export function offered(day: Day, found: TaskRef[], typed: string): Suggestion[]
   const out = new Map<string, Suggestion>();
   const add = (s: Suggestion) => s.id && !out.has(s.id.toUpperCase()) && out.set(s.id.toUpperCase(), s);
   for (const c of day.candidates) {
-    const why = c.removed ? `You sent it back${c.reason && `: ${c.reason}`}` : [cap(c.why?.text ?? ""), c.progress && stepText(c.progress)].filter(Boolean).join(", ");
+    const why = c.putOff ? `You put it off${c.reason && `: ${c.reason}`}` : c.removed ? `You sent it back${c.reason && `: ${c.reason}`}` : [cap(c.why?.text ?? ""), c.progress && stepText(c.progress)].filter(Boolean).join(", ");
     add({ id: c.task?.id ?? "", title: c.task?.title ?? "", why });
   }
   for (const t of found) add({ id: t.id, title: t.title });

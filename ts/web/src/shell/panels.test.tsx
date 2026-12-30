@@ -4,13 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
-import { DayCandidateSchema, DaySchema } from "../../../gen/f10/v1/day_pb";
+import { DayCandidateSchema } from "../../../gen/f10/v1/day_pb";
 import { KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
 import { StartMode } from "../../../gen/f10/v1/runs_pb";
 import { P } from "../api";
 import { Shell } from "../app";
 import { mount, press, q, settled, type, unmountAll } from "../kit/testing";
 import { navigate, rename, route } from "../router";
+import { nowOf } from "../nowOf";
 import { caller, token } from "../session";
 import { agents, api, dayChanged, openAsks, project, projects, projectsRead, servers, setProject, workspaces } from "../store";
 import { leave, leaving } from "../unsent";
@@ -33,7 +34,7 @@ function later<T>() {
 let listed: () => Promise<{ projects: unknown[] }>;
 let createTask: ReturnType<typeof vi.spyOn>;
 let start: ReturnType<typeof vi.spyOn>;
-let editDay: ReturnType<typeof vi.spyOn>;
+let editNow: ReturnType<typeof vi.spyOn>;
 
 const known = (...ids: string[]) => ({ projects: ids.map((id) => create(KnownProjectSchema, { id, name: id.split("/").pop() })) });
 const task = { id: "FT-9", title: "Name the sailing", url: "https://github.com/acme/widgets/issues/9" };
@@ -67,12 +68,12 @@ beforeEach(() => {
   vi.spyOn(api.agents, "listAgents").mockResolvedValue({ agents: [] } as never);
   vi.spyOn(api.agents, "listWorkspaces").mockResolvedValue({ workspaces: [] } as never);
   vi.spyOn(api.services, "listServices").mockResolvedValue({ declared: [], runs: [], shared: [] } as never);
-  vi.spyOn(api.day, "getDay").mockResolvedValue({ day: create(DaySchema, { date: "2026-12-29", saved: true, editable: true }) } as never);
+  vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf({}) } as never);
   vi.spyOn(api.day, "getCandidates").mockResolvedValue({ candidates: [], hidden: [], notes: [], more: 0 } as never);
   vi.spyOn(api.board, "getBoard").mockResolvedValue({} as never);
   createTask = vi.spyOn(api.tasks, "createTask").mockResolvedValue({ task, printed: { stdout: "FT-9\n", stderr: "" } } as never) as never;
   start = vi.spyOn(api.runs, "start").mockResolvedValue(batch() as never) as never;
-  editDay = vi.spyOn(api.day, "editDay").mockResolvedValue({} as never) as never;
+  editNow = vi.spyOn(api.now, "editNow").mockResolvedValue({} as never) as never;
 });
 
 afterEach(() => {
@@ -219,7 +220,7 @@ describe("an old address", () => {
   });
 
   it("opens Today alone for a token that may not", async () => {
-    caller.value = create(CallerSchema, { procedures: [P.day, P.listAsks] });
+    caller.value = create(CallerSchema, { procedures: [P.now, P.listAsks] });
     await open("/start");
     expect(at()).toBe(to("/day"));
     expect(drawer()).toBeNull();
@@ -408,7 +409,7 @@ describe("New task", () => {
     expect(said()).toEqual(["Created FT-9 Name the sailing", "f10: FT-9 Name the sailing has no kind"]);
     expect(q(".f-answer .f-ext").getAttribute("href")).toBe(task.url);
     expect([field("Title").value, field("What and why").value]).toEqual(["", ""]);
-    expect(editDay).not.toHaveBeenCalled();
+    expect(editNow).not.toHaveBeenCalled();
     expect(start).not.toHaveBeenCalled();
 
     // the link stays in the app
@@ -424,10 +425,10 @@ describe("New task", () => {
     await settled();
     const before = dayChanged.value;
     await click("Create and start");
-    expect(editDay.mock.calls[0][0]).toMatchObject({ project: A, edit: { task: "FT-9", change: { case: "added", value: { task: "FT-9" } } } });
+    expect(editNow.mock.calls[0][0]).toMatchObject({ project: A, edit: { task: "FT-9", change: { case: "added", value: { task: "FT-9" } } } });
     expect(dayChanged.value).toBe(before + 1);
     expect(start).toHaveBeenCalledWith({ project: A, token: "FT-9", mode: StartMode.SHIP });
-    expect(editDay.mock.invocationCallOrder[0]).toBeLessThan(start.mock.invocationCallOrder[0]);
+    expect(editNow.mock.invocationCallOrder[0]).toBeLessThan(start.mock.invocationCallOrder[0]);
     expect(said()).toEqual(["Created FT-9 Name the sailing", "It is in Today.", "Batch 4 runs FT-9 Name the sailing"]);
     expect(today().checked).toBe(false);
   });
@@ -442,7 +443,7 @@ describe("New task", () => {
   });
 
   it("tries a refused step again alone, and makes no second task", async () => {
-    editDay.mockRejectedValueOnce(new ConnectError("the day is locked", Code.FailedPrecondition));
+    editNow.mockRejectedValueOnce(new ConnectError("the day is locked", Code.FailedPrecondition));
     start.mockRejectedValueOnce(new ConnectError("no agent host", Code.FailedPrecondition));
     await fill();
     today().click();

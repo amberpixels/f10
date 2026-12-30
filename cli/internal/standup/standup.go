@@ -17,7 +17,7 @@ import (
 )
 
 // Schema is the version of the report's JSON shape.
-const Schema = 3
+const Schema = 4
 
 // Where a PR or a task ended the period, least advanced first; Closed never
 // decides a task's state while anything else does.
@@ -204,7 +204,7 @@ type Report struct {
 	Other    Other
 	Reviewed []ReviewedPR
 	Drives   []Drive
-	Moved    []Moved
+	PutOff   []PutOff
 	Warnings []string
 }
 
@@ -384,7 +384,7 @@ func Group(in Input) Report {
 
 	if in.Ledger != nil {
 		rep.Drives = DriveSummaries(in.Repo, in.Ledger.Drives, since, in.Ledger.Until, active, shipped)
-		rep.Moved = movedTasks(in.Ledger.Days, tasks, since, in.Ledger.Until)
+		rep.PutOff = putOffTasks(in.Ledger.Now, tasks, since)
 	}
 
 	slices.SortFunc(rep.Tasks, func(a, b Task) int { return compareIDs(a.ID, b.ID) })

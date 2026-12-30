@@ -132,6 +132,10 @@ message Event {
     CandidateMarked candidate_marked = 44;
     TaskSignoff task_signoff = 45;
     ServiceChanged service_changed = 46;
+    NowProposed now_proposed = 47;
+    NowEdited now_edited = 48;
+    NowPutOff now_put_off = 49;
+    NowLanded now_landed = 50;
   }
 }
 
@@ -451,6 +455,8 @@ message Claim {
 // The day_* kinds are the Day: a project's plan for one date. The Day is
 // never stored whole: it is folded from these rows, so every change is kept.
 // Each payload names its date in day, as YYYY-MM-DD in the Day's zone.
+// Nothing writes them any more: the now_* kinds below replaced them, and a
+// saved Day is still read from them.
 
 // A DayWindow is when a task should land. Either end may be unset. zone is
 // the IANA name the times were given in, so a reader elsewhere prints them
@@ -572,6 +578,64 @@ message DayTaskLanded {
   google.protobuf.Timestamp at = 5;
 }
 
+// The now_* kinds are Now: the few tasks on a project's table, one standing
+// list with no date. It is folded from these rows and starts from the last
+// Day's, so no row names a day.
+
+// NowProposed is ledger kind now_proposed: a proposal an agent made. It adds
+// tasks to Now and refreshes the ones there, and takes none off. A window and
+// must are not used in Now.
+message NowProposed {
+  repeated DayGroup groups = 1;
+  repeated DayItem tasks = 2;
+  // reopened are the ones among tasks that had ended and that the board, read
+  // since, showed open again. The server fills it.
+  repeated string reopened = 3;
+}
+
+// NowEdited is ledger kind now_edited: one change a person made. It wins
+// over every proposal, earlier or later, while the task is on the table.
+message NowEdited {
+  // task is the task changed, empty for order.
+  string task = 1;
+  oneof change {
+    DayOrder order = 2;
+    string group = 3;
+    string note = 4;
+    DayAfter after = 5;
+    // added puts a task in Now, or back in it.
+    DayItem added = 6;
+    // removed sends the task back to the candidates, with the person's reason.
+    string removed = 7;
+  }
+}
+
+// NowPutOff is ledger kind now_put_off: a task a person put off. It heads
+// the candidates until the person adds it again.
+message NowPutOff {
+  string task = 1;
+  string reason = 2;
+  // stage and next are how ready the task was when it was put off.
+  string stage = 3;
+  string next = 4;
+}
+
+// NowLanded is ledger kind now_landed: the host's word that the request of a
+// task in Now merged, or closed unmerged. It also records that a bundle with
+// no request to merge took its members with it when it ended.
+message NowLanded {
+  string task = 1;
+  // pr is 0 for a bundle that ended with no request.
+  int32 pr = 2;
+  // state is merged or closed, and for a bundle that ended with no request
+  // finished, or dropped when it was closed as won't do.
+  string state = 3;
+  google.protobuf.Timestamp at = 4;
+  // bundle is the lead of the bundle the task ended with, empty for a task
+  // shipped alone.
+  string bundle = 5;
+}
+
 // RequestChanged is ledger kind request_changed: a read of the host found a
 // request standing differently from what was last known. Every field but
 // changed is where it stands now; a fact the read did not ask for is empty.
@@ -617,7 +681,7 @@ message TaskStatusChanged {
 }
 
 // CandidateMarked is ledger kind candidate_marked: a person's word that a
-// task is not a candidate for the Day, or is one again. It is kept on this
+// task is not a candidate for Now, or is one again. It is kept on this
 // machine and never written to the tracker.
 message CandidateMarked {
   string task = 1;

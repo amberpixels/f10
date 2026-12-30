@@ -5,10 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BoardFreshness, BoardSchema, BoardTaskSchema, PrRefSchema, RowSchema, WhereSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
-import { DaySchema, DayTaskSchema, DayTaskState } from "../../../gen/f10/v1/day_pb";
+import { DayTaskSchema, DayTaskState } from "../../../gen/f10/v1/day_pb";
 import { EventSchema, FollowedSourceSchema } from "../../../gen/f10/v1/events_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { clockTime } from "../format";
+import { nowOf } from "../nowOf";
 import { caller, forgetToken } from "../session";
 import { api, boardChanged, follow, FOLLOW_MS, onEvent, setProject, sources, start } from "../store";
 import { SourceNotice, sourceLine } from "./common";
@@ -167,32 +168,29 @@ describe("a change the daemon recorded", () => {
     expect(root.querySelector(".f-row .m")!.textContent).toBe("Merged");
   });
 
-  it("reads an open Day again with no host check, and the Day asks the host at no interval of its own", async () => {
+  it("reads Now again with no host check, and the page asks the host at no interval of its own", async () => {
     caller.value = create(CallerSchema, { local: true });
     vi.spyOn(api.events, "follow").mockResolvedValue({ sources: answering() } as never);
-    const day = create(DaySchema, {
-      date: "2026-12-29",
-      saved: true,
-      editable: true,
+    const now = nowOf({
       tasks: [create(DayTaskSchema, { task: create(TaskRefSchema, { id: "FT-2", title: "Three quick repairs" }), state: DayTaskState.PLANNED })],
     });
-    const getDay = vi.spyOn(api.day, "getDay").mockResolvedValue({ day } as never);
+    const getNow = vi.spyOn(api.now, "getNow").mockResolvedValue({ now } as never);
 
-    mount(<DayView project={P} date="2026-12-29" />);
+    mount(<DayView project={P} date="" />);
     await tick();
     await tick();
-    expect(getDay.mock.calls.map((c) => c[0])).toEqual([{ project: P, date: "2026-12-29", check: true }]);
+    expect(getNow.mock.calls.map((c) => c[0])).toEqual([{ project: P, check: true }]);
 
     vi.useFakeTimers();
     await vi.advanceTimersByTimeAsync(5 * 60_000);
     vi.useRealTimers();
-    expect(getDay).toHaveBeenCalledTimes(1);
+    expect(getNow).toHaveBeenCalledTimes(1);
 
     boardChanged.value++;
     await tick();
     await tick();
-    expect(getDay.mock.calls.length).toBe(2);
-    expect(getDay.mock.calls[1][0]).toEqual({ project: P, date: "2026-12-29", check: false });
+    expect(getNow.mock.calls.length).toBe(2);
+    expect(getNow.mock.calls[1][0]).toEqual({ project: P, check: false });
   });
 });
 

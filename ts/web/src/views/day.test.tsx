@@ -11,7 +11,9 @@ import { DayCandidateSchema, DayCarriedSchema, DayMovedSchema, DayOutSchema, Day
 import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
-import { longDate, moved, moveLabel, shortDate, sizeText, WARN_MS, windowLine, windowWarning } from "../day";
+import { dateIn, longDate, moved, shortDate, sizeText, WARN_MS, windowLine, windowWarning } from "../day";
+import { dayOf } from "../now";
+import { nowOf } from "../nowOf";
 import { caller } from "../session";
 import { api, dayChanged, openAsks, runs } from "../store";
 import { bundleSummary, type BundleActions } from "../task/Bundle";
@@ -99,8 +101,7 @@ const noop: DayActions = {
   note: async () => {},
   remove: async () => {},
   add: async () => {},
-  move: async () => "2026-12-30",
-  must: async () => {},
+  putOff: async () => {},
   resetOrder: async () => {},
 };
 
@@ -204,7 +205,7 @@ describe("how the Day is drawn", () => {
 });
 
 describe("the words of the Day", () => {
-  it("writes a date, a window with its zone, and where a move goes", () => {
+  it("writes a date, and a window with its zone", () => {
     expect(longDate("2026-12-29")).toBe("Tuesday, 29 December");
     expect(longDate("2027-01-04", "2026-12-29")).toBe("Monday, 4 January 2027");
     expect(shortDate("2026-12-28")).toBe("28 Dec");
@@ -212,10 +213,6 @@ describe("the words of the Day", () => {
     expect(windowLine(before7, 0)).toEqual({ text: "Must land before 07:00, Berlin time", warn: false });
     expect(windowLine(before7, seven.getTime() + 10 * 60_000).text).toContain("Closed 10 min ago");
     expect(windowLine(undefined, 0).text).toBe("");
-    // a Tuesday, a Friday, and a later day's page
-    expect(moveLabel("2026-12-29", "2026-12-29")).toBe("Move to tomorrow");
-    expect(moveLabel("2027-01-01", "2027-01-01")).toBe("Move to the next working day");
-    expect(moveLabel("2026-12-30", "2026-12-29")).toBe("Move to the next working day");
   });
 
   it("counts whose move the open tasks are, in one sentence", () => {
@@ -251,7 +248,7 @@ describe("the task on your move", () => {
     expect(panel.textContent).toContain("Green and reviewed");
     expect(panel.textContent).toContain("touches billing");
     expect(panel.textContent).toContain("+300 -100 lines");
-    expect(button("Move to tomorrow", panel)).toBeDefined();
+    expect(button("Put off", panel)).toBeDefined();
 
     expect(root.querySelector("#day-cards h2")!.textContent).toBe("The rest of today");
     expect([...root.querySelectorAll(".f-group")].map((g) => [g.getAttribute("data-side"), ...[...g.querySelectorAll(".f-row")].map((r) => r.getAttribute("data-task"))])).toEqual([
@@ -277,13 +274,13 @@ describe("the task on your move", () => {
     expect(document.querySelector(".f-next")!.id).toBe("day-task-FT-5");
   });
 
-  it("goes to the next working day with one key, and says where it went", async () => {
-    const move = vi.fn(async () => "2026-12-30");
-    mount(<DayBody day={two()} project={P} now={mid} actions={{ ...noop, move }} work={{}} />);
-    button("Move to tomorrow").click();
+  it("is put off with one key, and says where it went", async () => {
+    const putOff = vi.fn(async () => {});
+    mount(<DayBody day={two()} project={P} now={mid} actions={{ ...noop, putOff }} work={{}} />);
+    button("Put off").click();
     await settled();
-    expect(move.mock.calls).toEqual([["FT-3", "", "", ""]]);
-    expect(document.querySelector(".said")!.textContent).toContain("is moved to Wednesday, 30 December.");
+    expect(putOff.mock.calls).toEqual([["FT-3", ""]]);
+    expect(document.querySelector(".said")!.textContent).toContain("is put off. It leads the candidates.");
     expect(document.activeElement).toBe(document.querySelector(".said"));
   });
 });
@@ -342,7 +339,7 @@ describe("the rest of the page", () => {
     const root = mount(<DayBody day={day()} project={P} now={mid} />);
     const fold = root.querySelector("#day-finished") as HTMLDetailsElement;
     expect(fold.open).toBe(false);
-    expect(fold.querySelector("summary")!.textContent).toBe("1 merged today");
+    expect(fold.querySelector("summary")!.textContent).toBe("1 merged");
     expect(fold.querySelector(".f-row")!.id).toBe("day-task-FT-1");
     expect(fold.textContent).toContain("Merged 5 h ago");
 
@@ -537,10 +534,9 @@ describe("a task's key in the page", () => {
     await settled();
     key("FT-2", "edit").click();
     await settled();
-    render(<DayBody day={{ ...d, tasks: [{ ...d.tasks[0], note: "new note", must: true, yours: ["must"] }] }} project={P} now={mid} actions={noop} work={can} />, root);
+    render(<DayBody day={{ ...d, tasks: [{ ...d.tasks[0], note: "new note" }] }} project={P} now={mid} actions={noop} work={can} />, root);
     await settled();
     expect(document.querySelectorAll<HTMLInputElement>(".f-edit > .cols input")[1].value).toBe("new note");
-    expect(document.querySelector<HTMLInputElement>('.f-edit input[type="checkbox"]')!.checked).toBe(true);
     expect(document.querySelector(".f-finish")).not.toBeNull();
   });
 
@@ -605,7 +601,6 @@ describe("changing the Day", () => {
       (name: string) =>
       async (...args: unknown[]) => {
         calls.push([name, ...args]);
-        return "2027-01-04";
       };
     const actions = Object.fromEntries(Object.keys(noop).map((k) => [k, rec(k)])) as unknown as DayActions;
     mount(<DayBody day={editable()} project={P} now={mid} actions={actions} work={{}} />);
@@ -625,17 +620,12 @@ describe("changing the Day", () => {
     expect(button("Earlier").disabled).toBe(true);
     button("Later").click();
     await settled();
-    const must = edit.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-    must.click();
-    await settled();
+    // a day, a time and what must be done today all need a date
+    expect(edit.querySelector('input[type="checkbox"], input[type="time"], .f-cal')).toBeNull();
 
-    const field = (name: string) => edit.querySelector<HTMLInputElement>(`form[data-form="move"] [name="${name}"]`)!;
-    await typeIn(field("reason"), "users are on");
-    await typeIn(field("before"), "07:00");
-    // no earlier day can be chosen, and a day typed is sent with Enter
-    await typeIn(field("to"), "2027-01-04");
-    await press("Enter");
-    field("to").form!.requestSubmit();
+    const reason = edit.querySelector<HTMLInputElement>('form[data-form="put-off"] [name="reason"]')!;
+    await typeIn(reason, "users are on");
+    reason.form!.requestSubmit();
     await settled();
     // the task has left, so its edit is closed
     expect(document.querySelector(".f-edit")).toBeNull();
@@ -651,8 +641,7 @@ describe("changing the Day", () => {
     expect(calls).toEqual([
       ["resetOrder"],
       ["order", ["FT-3", "FT-2", "FT-4"]],
-      ["must", "FT-2", true],
-      ["move", "FT-2", "users are on", "", "07:00", "2027-01-04"],
+      ["putOff", "FT-2", "users are on"],
       ["remove", "FT-2", "not today"],
     ]);
   });
@@ -727,30 +716,17 @@ describe("changing the Day", () => {
     expect(document.activeElement).toBe(key("FT-2", "edit"));
   });
 
-  it("closes only the calendar with Escape while it is open", async () => {
-    mount(<DayBody day={editable()} project={P} now={mid} actions={noop} />);
-    key("FT-2", "edit").click();
-    await settled();
-    document.querySelector<HTMLElement>('.f-edit [aria-label="Pick a day for Day"]')!.click();
-    await settled(120);
-    expect(document.querySelector('.f-cal[data-state="open"]')).not.toBeNull();
-    await press("Escape");
-    await settled(120);
-    expect(document.querySelector('.f-cal[data-state="open"]')).toBeNull();
-    expect(document.querySelector(".f-edit")).not.toBeNull();
-  });
-
   it("keeps what is typed, and the task's place, over a live update", async () => {
     const d = editable();
     const root = mount(<DayBody day={d} project={P} now={mid} actions={noop} />);
     key("FT-2", "edit").click();
     await settled();
-    await typeIn(document.querySelector<HTMLInputElement>('form[data-form="move"] [name="reason"]')!, "users are on");
+    await typeIn(document.querySelector<HTMLInputElement>('form[data-form="put-off"] [name="reason"]')!, "users are on");
     const now = { ...d, tasks: d.tasks.map((t) => (t.task?.id === "FT-2" ? { ...t, progress: mine() } : t)) };
     render(<DayBody day={now} project={P} now={mid} actions={noop} />, root);
     await settled();
-    expect(document.querySelector<HTMLInputElement>('form[data-form="move"] [name="reason"]')!.value).toBe("users are on");
-    expect(document.activeElement).toBe(document.querySelector('form[data-form="move"] [name="reason"]'));
+    expect(document.querySelector<HTMLInputElement>('form[data-form="put-off"] [name="reason"]')!.value).toBe("users are on");
+    expect(document.activeElement).toBe(document.querySelector('form[data-form="put-off"] [name="reason"]'));
     expect(rowOf("FT-2")).not.toBeNull();
     // closed, it is the first on the reader's move
     button("Close").click();
@@ -762,11 +738,11 @@ describe("changing the Day", () => {
     const note = vi.fn(async () => {
       throw new Error("the Day is past");
     });
-    mount(<DayBody day={editable()} project={P} now={mid} actions={{ ...noop, note, move: undefined }} />);
+    mount(<DayBody day={editable()} project={P} now={mid} actions={{ ...noop, note, putOff: undefined }} />);
     key("FT-2", "edit").click();
     await settled();
     // no way to put a task off where that is not allowed
-    expect(document.querySelector('form[data-form="move"]')).toBeNull();
+    expect(document.querySelector('form[data-form="put-off"]')).toBeNull();
     const field = document.querySelectorAll<HTMLInputElement>(".f-edit > .cols input")[1];
     await typeIn(field, "late");
     await leave(field);
@@ -782,17 +758,17 @@ describe("changing the Day", () => {
     vi.spyOn(api.day, "getPick").mockResolvedValue({} as never);
     vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({} as never);
     vi.spyOn(api.runs, "getRunStatus").mockResolvedValue({ runs: [] } as never);
-    const getDay = vi.spyOn(api.day, "getDay").mockResolvedValue({ day: d } as never);
-    const root = mount(<DayView project={P} date="2026-12-29" />);
+    const getNow = vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(d) } as never);
+    const root = mount(<DayView project={P} date="" />);
     await settled();
-    return { root, getDay };
+    return { root, getNow };
   };
 
   it("draws a reorder at once and puts it back when it is refused", async () => {
     const waits = create(ProgressSchema, { step: "built", mover: "blocked" });
     await open(day({ tasks: ["FT-2", "FT-3", "FT-4"].map((i) => task(i, i, { progress: waits })) }));
     let refuse = (_: Error) => {};
-    const editDay = vi.spyOn(api.day, "editDay").mockImplementation((() => new Promise((_, no) => (refuse = no))) as never);
+    const editNow = vi.spyOn(api.now, "editNow").mockImplementation((() => new Promise((_, no) => (refuse = no))) as never);
     const ids = () => [...document.querySelectorAll("#day-cards .f-row")].map((r) => r.getAttribute("data-task"));
 
     key("FT-3", "edit").click();
@@ -801,8 +777,8 @@ describe("changing the Day", () => {
     button("Earlier").click();
     button("Earlier").click();
     await settled();
-    expect(editDay).toHaveBeenCalledTimes(1);
-    expect(editDay.mock.calls[0][0]).toMatchObject({ project: P, edit: { day: "2026-12-29", change: { case: "order", value: { tasks: ["FT-3", "FT-2", "FT-4"] } } } });
+    expect(editNow).toHaveBeenCalledTimes(1);
+    expect(editNow.mock.calls[0][0]).toMatchObject({ project: P, edit: { task: "", change: { case: "order", value: { tasks: ["FT-3", "FT-2", "FT-4"] } } } });
     expect(ids()).toEqual(["FT-3", "FT-2", "FT-4"]);
 
     refuse(new Error("the Day of 2026-12-29 is past"));
@@ -816,27 +792,32 @@ describe("changing the Day", () => {
     const pool = [...day().candidates, create(DayCandidateSchema, { task: ref("FT-990", "Rebuild it") })];
     const { root } = await open(day({ candidates: pool }));
     vi.spyOn(api.tasks, "findTasks").mockResolvedValue({ tasks: [] } as never);
-    const editDay = vi.spyOn(api.day, "editDay").mockResolvedValue({ day: day() } as never);
+    const editNow = vi.spyOn(api.now, "editNow").mockResolvedValue({ now: nowOf(day()) } as never);
     const field = root.querySelector<HTMLInputElement>(".f-day-add input")!;
     for (const text of ["rename", "FT-99"]) {
       await typeIn(field, text);
       await press("Enter");
     }
-    expect(editDay.mock.calls.map((c) => c[0].edit!.change)).toEqual([
+    expect(editNow.mock.calls.map((c) => c[0].edit!.change)).toEqual([
       { case: "added", value: { task: "FT-6" } },
       { case: "added", value: { task: "FT-99" } },
     ]);
   });
 
   it("hides every control from a device that may only read", async () => {
-    const { root } = await open(editable(), [procs.day]);
+    const { root } = await open(editable(), [procs.now]);
     expect(root.querySelectorAll('[id^="day-task-"]').length).toBe(4);
     expect([...root.querySelectorAll(".f-btn")].map((b) => b.textContent)).toEqual(["View"]);
     expect(root.querySelector(".f-day-add")).toBeNull();
   });
 
   it("says a past day is one, with the way back and nothing to change", async () => {
-    const { root } = await open(day({ date: "2026-12-20", editable: false, earlier: "2026-12-19" }));
+    caller.value = create(CallerSchema, { local: true });
+    const getDay = vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day({ date: "2026-12-20", editable: false, earlier: "2026-12-19" }) } as never);
+    const root = mount(<DayView project={P} date="2026-12-20" />);
+    await settled();
+    // as it was saved, so the last Day opens on its own date too
+    expect(getDay.mock.calls.map((c) => c[0])).toEqual([{ project: P, date: "2026-12-20", asSaved: true }]);
     expect(root.querySelector("h1")!.textContent).toContain("20 December");
     expect(root.textContent).toContain("A past day.");
     expect([...root.querySelectorAll("nav a")].map((a) => a.textContent)).toEqual(["Back to today", "Earlier: 19 Dec"]);
@@ -846,43 +827,43 @@ describe("changing the Day", () => {
   it("drops a slow read that a change overtook, and reads once more for all that moved meanwhile", async () => {
     const waits = create(ProgressSchema, { step: "built", mover: "blocked" });
     const plain = (note: string) => day({ tasks: [task("FT-2", "a", { progress: waits, note })] });
-    const { root, getDay } = await open(plain("old"));
+    const { root, getNow } = await open(plain("old"));
     let answer = (_: unknown) => {};
-    getDay.mockImplementationOnce((() => new Promise((r) => (answer = r))) as never);
+    getNow.mockImplementationOnce((() => new Promise((r) => (answer = r))) as never);
     dayChanged.value++;
     dayChanged.value++;
     await settled();
-    expect(getDay).toHaveBeenCalledTimes(2);
+    expect(getNow).toHaveBeenCalledTimes(2);
 
-    vi.spyOn(api.day, "editDay").mockResolvedValue({ day: plain("new") } as never);
+    vi.spyOn(api.now, "editNow").mockResolvedValue({ now: nowOf(plain("new")) } as never);
     key("FT-2", "edit").click();
     await settled();
     await typeIn(root.querySelectorAll<HTMLInputElement>(".f-edit > .cols input")[1], "new");
     await press("Escape");
     expect(root.textContent).toContain("new");
-    getDay.mockResolvedValue({ day: plain("new") } as never);
-    answer({ day: plain("old") });
+    getNow.mockResolvedValue({ now: nowOf(plain("new")) } as never);
+    answer({ now: nowOf(plain("old")) });
     await settled();
     expect(rowOf("FT-2").textContent).toContain("new");
-    expect(getDay).toHaveBeenCalledTimes(3);
+    expect(getNow).toHaveBeenCalledTimes(3);
   });
 
   it("reads the Day again when a run of one of its tasks moves, and not for another's", async () => {
-    const { getDay } = await open(day());
+    const { getNow } = await open(day());
     const run = (task: string, leaf: string) => ({ run: { task, leaf, root: "/code/widgets.FT-2-x", capture: 0, plan: 0, ship: 0, ask: "" } });
     const set = async (...list: ReturnType<typeof run>[]) => {
       runs.value = list as never;
       await settled();
     };
     await set();
-    expect(getDay).toHaveBeenCalledTimes(1);
+    expect(getNow).toHaveBeenCalledTimes(1);
     await set(run("FT-500", "pr"));
-    expect(getDay).toHaveBeenCalledTimes(1);
+    expect(getNow).toHaveBeenCalledTimes(1);
     await set(run("ft-2", "review"));
-    expect(getDay).toHaveBeenCalledTimes(2);
-    expect(getDay.mock.calls[1][0]).toMatchObject({ check: false });
+    expect(getNow).toHaveBeenCalledTimes(2);
+    expect(getNow.mock.calls[1][0]).toMatchObject({ check: false });
     await set(run("ft-2", "review"));
-    expect(getDay).toHaveBeenCalledTimes(2);
+    expect(getNow).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -998,10 +979,10 @@ describe("a bundle in the Day", () => {
   it("asks the server to sign off and reads the Day again with no host check", async () => {
     caller.value = create(CallerSchema, { local: true });
     vi.spyOn(api.day, "getPick").mockResolvedValue({} as never);
-    const getDay = vi.spyOn(api.day, "getDay").mockResolvedValue({ day: bundled() } as never);
+    const getNow = vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(bundled()) } as never);
     const signOff = vi.spyOn(api.bundle, "signOff").mockResolvedValue({} as never);
 
-    const root = mount(<DayView project={P} date="2026-12-29" />);
+    const root = mount(<DayView project={P} date="" />);
     await tick();
     await tick();
 
@@ -1010,25 +991,40 @@ describe("a bundle in the Day", () => {
     await tick();
 
     expect(signOff.mock.calls.map((c) => c[0])).toEqual([{ project: P, task: "FT-22", change: { case: "given", value: true } }]);
-    expect(getDay.mock.calls.at(-1)![0]).toEqual({ project: P, date: "2026-12-29", check: false });
+    expect(getNow.mock.calls.at(-1)![0]).toEqual({ project: P, check: false });
   });
 });
 
-describe("a Day that changed elsewhere", () => {
-  it("is read with a host check on opening, and again with none when a Day row arrives", async () => {
+describe("Now changed elsewhere", () => {
+  it("is read with a host check on opening, and again with none when a row arrives", async () => {
     caller.value = create(CallerSchema, { local: true });
     vi.spyOn(api.day, "getPick").mockResolvedValue({} as never);
-    const getDay = vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day() } as never);
+    const getNow = vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(day()) } as never);
 
-    mount(<DayView project={P} date="2026-12-29" />);
+    mount(<DayView project={P} date="" />);
     await tick();
     await tick();
-    expect(getDay.mock.calls.map((c) => c[0])).toEqual([{ project: P, date: "2026-12-29", check: true }]);
+    expect(getNow.mock.calls.map((c) => c[0])).toEqual([{ project: P, check: true }]);
 
     dayChanged.value++;
     await tick();
     await tick();
-    expect(getDay.mock.calls.length).toBe(2);
-    expect(getDay.mock.calls[1][0]).toEqual({ project: P, date: "2026-12-29", check: false });
+    expect(getNow.mock.calls.length).toBe(2);
+    expect(getNow.mock.calls[1][0]).toEqual({ project: P, check: false });
+  });
+});
+
+describe("Now as the page draws it", () => {
+  it("puts what finished ahead of the open tasks, and is of this moment whatever day it was read", async () => {
+    caller.value = create(CallerSchema, { local: true });
+    vi.spyOn(api.day, "getPick").mockResolvedValue({} as never);
+    const now = nowOf(day({ earlier: "2026-12-28" }));
+    for (const at of [mid, mid + 8 * 24 * 3600_000]) {
+      const d = dayOf(now, at);
+      expect(d.tasks.map((t) => t.task!.id)).toEqual(["FT-1", "FT-2", "FT-3", "FT-4"]);
+      expect([d.editable, d.saved, d.earlier]).toEqual([true, true, "2026-12-28"]);
+      expect(d.date).toBe(dateIn(d.zone, at));
+    }
+    expect(dayOf(nowOf({})).saved).toBe(false);
   });
 });

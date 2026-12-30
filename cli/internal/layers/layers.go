@@ -116,7 +116,7 @@ var Table = []Rule{
 	{Prefix: "internal/command/atlas", Rank: 3},
 	{Prefix: "internal/command/remote", Rank: 3},
 	{Prefix: "internal/command/web", Rank: 3},
-	{Prefix: "internal/command/day", Rank: 3},
+	{Prefix: "internal/command/now", Rank: 3},
 	{Prefix: "internal/command/bundle", Rank: 4}, // prints a member's sign-off as the Day's text does
 	{Prefix: "internal/command/mcp", Rank: 3},
 

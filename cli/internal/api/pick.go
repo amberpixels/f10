@@ -18,10 +18,11 @@ import (
 	"github.com/amberpixels/f10/cli/internal/daypick"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/lookaround"
 )
 
-// pickSources is the Day's sources for the repo at a checkout, so a pick
-// over several repos writes to each one's own Day. A test swaps it.
+// pickSources is the sources of the repo at a checkout, so a pick over
+// several repos writes to each one's own Now. A test swaps it.
 type pickSources func(checkout string) (daySources, error)
 
 func (s *dayService) pickSources(
@@ -123,7 +124,7 @@ func pickError(err error, id string) error {
 }
 
 // offered checks an offer and fills what the server knows: each task's
-// title and request, and the tick of a task today's Day already holds.
+// title and request, and the tick of a task Now already holds.
 //
 //nolint:cyclop,funlen // one refusal per way an offer can be wrong, each naming its entry
 func offered(srcOf pickSources, in *f10v1.Pick, from string) (*f10v1.Pick, error) {
@@ -139,9 +140,9 @@ func offered(srcOf pickSources, in *f10v1.Pick, from string) (*f10v1.Pick, error
 	p.Checkout = from
 
 	type repo struct {
-		src  daySources
-		rows map[string]bool
-		day  day.Day
+		src   daySources
+		rows  map[string]lookaround.Row
+		tasks []day.Task
 	}
 
 	repos := map[string]*repo{}
@@ -172,7 +173,7 @@ func offered(srcOf pickSources, in *f10v1.Pick, from string) (*f10v1.Pick, error
 				return nil, invalid(fmt.Sprintf("%s %s: section is %s or %s", at, id, daypick.Near, daypick.Start))
 			case t.GetCheckout() == "":
 				return nil, invalid(
-					fmt.Sprintf("%s %s: a task names the checkout of the repo whose Day it goes to", at, id),
+					fmt.Sprintf("%s %s: a task names the checkout of the repo whose Now it goes to", at, id),
 				)
 			}
 
@@ -185,24 +186,25 @@ func offered(srcOf pickSources, in *f10v1.Pick, from string) (*f10v1.Pick, error
 					return nil, fmt.Errorf("%s %s: checkout %s: %w", at, id, t.GetCheckout(), err)
 				}
 
-				log, err := src.log()
+				rows := src.rows()
+
+				n, err := src.table(rows)
 				if err != nil {
 					return nil, err
 				}
 
-				today, _ := src.openDay(log, src.today(), src.rows())
-				r = &repo{src: src, rows: map[string]bool{}, day: today}
+				r = &repo{src: src, rows: rows, tasks: n.tasks}
 				repos[t.GetCheckout()] = r
 
 				// the pick is for the day of the first repo it names
 				p.Date, p.Zone = cmp.Or(p.GetDate(), src.today()), cmp.Or(p.GetZone(), src.zone)
 			}
 
-			rows := r.src.rows()
+			rows := r.rows
 			row := rows[strings.ToUpper(id)]
 
 			// an assigned task can come from an adapter that remembers
-			// nothing: its title is kept, so the Day can add it later
+			// nothing: its title is kept, so Now can add it later
 			if len(r.src.unknown(rows, []string{id})) > 0 && r.src.remember != nil {
 				r.src.remember(ledger.TaskRef{ID: id, Title: t.GetTask().GetTitle(), URL: t.GetTask().GetUrl()})
 			}
@@ -212,14 +214,8 @@ func offered(srcOf pickSources, in *f10v1.Pick, from string) (*f10v1.Pick, error
 			}
 
 			t.Pr = prRefOf(row.Where.PR)
-			t.Ticked, t.Fixed = false, false
-
-			if k := slices.IndexFunc(
-				r.day.Tasks,
-				func(d day.Task) bool { return strings.EqualFold(d.ID, id) },
-			); k >= 0 {
-				t.Ticked, t.Fixed = true, r.day.Tasks[k].Carried != nil
-			}
+			t.Fixed = false
+			t.Ticked = slices.ContainsFunc(r.tasks, func(d day.Task) bool { return strings.EqualFold(d.ID, id) })
 		}
 	}
 
@@ -230,7 +226,7 @@ func offered(srcOf pickSources, in *f10v1.Pick, from string) (*f10v1.Pick, error
 	return p, nil
 }
 
-// answerPick claims the pick, then adds each ticked task its repo's Day
+// answerPick claims the pick, then adds each ticked task its repo's Now
 // does not hold as the person's own change. won is false when another way
 // in answered first: the pick then carries that answer.
 //
@@ -267,7 +263,7 @@ func answerPick(
 		return nil, false, pickError(err, m.GetId())
 	}
 
-	// the answer has reached the standup, so a Day that refuses a task is
+	// the answer has reached the standup, so a task Now refuses is
 	// named beside it, never an error of the answer
 	if failed := addPicked(srcOf, claimed); len(failed) > 0 {
 		claimed.Answer.Failed = failed
@@ -278,8 +274,7 @@ func answerPick(
 }
 
 // chosen is the answer's ticks in the offer's order, each checked as
-// offered, with the fixed ticks added: a task put off to today is next
-// whatever the answer says.
+// offered, with the ticks an older offer fixed added.
 func chosen(p *f10v1.Pick, in []*f10v1.PickChoice) ([]*f10v1.PickChoice, error) {
 	ticked := map[string]map[string]bool{}
 
@@ -326,8 +321,8 @@ func chosen(p *f10v1.Pick, in []*f10v1.PickChoice) ([]*f10v1.PickChoice, error) 
 	return out, nil
 }
 
-// addPicked adds the answer's tasks to the Day of each one's repo, and
-// names each one a Day refused.
+// addPicked adds the answer's tasks to Now of each one's repo, and names
+// each one refused.
 func addPicked(srcOf pickSources, p *f10v1.Pick) []string {
 	var failed []string
 
@@ -346,7 +341,7 @@ func addPicked(srcOf pickSources, p *f10v1.Pick) []string {
 				continue
 			}
 
-			if err := addToDay(srcOf, t.GetCheckout(), p.GetDate(), id); err != nil {
+			if err := addToNow(srcOf, t.GetCheckout(), id); err != nil {
 				failed = append(failed, c.GetProject()+" "+id+": "+err.Error())
 			}
 		}
@@ -355,25 +350,22 @@ func addPicked(srcOf pickSources, p *f10v1.Pick) []string {
 	return failed
 }
 
-func addToDay(srcOf pickSources, checkout, date, id string) error {
+func addToNow(srcOf pickSources, checkout, id string) error {
 	src, err := srcOf(checkout)
 	if err != nil {
 		return err
 	}
 
-	log, err := src.log()
+	n, err := src.table(src.rows())
 	if err != nil {
 		return err
 	}
 
-	d, _ := src.openDay(log, date, src.rows())
-	if slices.ContainsFunc(d.Tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, id) }) {
+	if slices.ContainsFunc(n.tasks, func(t day.Task) bool { return strings.EqualFold(t.ID, id) }) {
 		return nil
 	}
 
-	_, err = edit(src, &f10v1.DayEdited{
-		Day: date, Task: id, Change: &f10v1.DayEdited_Added{Added: &f10v1.DayItem{Task: id}},
+	return edit(src, &f10v1.NowEdited{
+		Task: id, Change: &f10v1.NowEdited_Added{Added: &f10v1.DayItem{Task: id}},
 	})
-
-	return err
 }

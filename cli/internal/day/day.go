@@ -2,6 +2,9 @@
 // which is the plan for that date. A Day holds its groups, its tasks in
 // order, what was left out and what was put off. Nothing stores a Day whole,
 // so every reader folds the same rows and every change stays on record.
+//
+// Nothing writes a Day any more. Now replaced it: the tasks on the table,
+// with no date, folded from the now_* rows and starting from the last Day.
 package day
 
 import (
@@ -27,6 +30,10 @@ const (
 const (
 	Merged       = "merged"
 	ClosedLanded = "closed"
+	// FinishedLanded and DroppedLanded are a member of a bundle that ended
+	// with no request, the second closed as won't do
+	FinishedLanded = "finished"
+	DroppedLanded  = "dropped"
 )
 
 // What a person can set on a task, as Task.Yours names it.
@@ -72,6 +79,8 @@ type Task struct {
 	// MustToday and NoteOutdated are set by Arrange, with a facts group
 	MustToday    bool
 	NoteOutdated bool
+	// JoinedAt is when the task joined Now, zero in a Day
+	JoinedAt time.Time
 }
 
 // Carried is where a carried task came from and how ready it was then.
@@ -119,15 +128,6 @@ type Day struct {
 	// Earlier and Later are the nearest saved Days around this one
 	Earlier string
 	Later   string
-}
-
-// A Pending is a task whose request the host may still merge: a planned
-// one, or one whose request closed unmerged, which can be reopened.
-type Pending struct {
-	Day   string
-	Task  string
-	PR    int
-	State string
 }
 
 type row struct {
@@ -316,12 +316,7 @@ func (l Log) Day(date string) Day {
 	have := map[string]bool{}
 
 	add := func(it *f10v1.DayItem, front bool) {
-		t := Task{
-			ID: it.GetTask(), Label: it.GetLabel(), Group: it.GetGroup(), Note: it.GetNote(), After: it.GetAfter(),
-			Window: window(it.GetWindow()), PR: int(it.GetPr()),
-			Additions: int(it.GetAdditions()), Deletions: int(it.GetDeletions()), State: Planned,
-			Must: it.GetMust(), Alone: it.GetAlone(), NoteWhile: it.GetNoteWhile(),
-		}
+		t := itemTask(it)
 
 		have[key(t.ID)] = true
 
@@ -631,37 +626,6 @@ func nextWhere(tasks []Task, ok func(Task) bool) string {
 	}
 
 	return ""
-}
-
-// Pending is the tasks the host has not settled: every unfinished task of
-// today, and those of the saved Days in the days before it. A request stays
-// asked about only that long, so the read never grows with the history.
-func (l Log) Pending(today string, days int) []Pending {
-	t, err := time.Parse(time.DateOnly, today)
-	if err != nil {
-		return nil
-	}
-
-	from := t.AddDate(0, 0, -days).Format(time.DateOnly)
-	dates := []string{}
-
-	for _, s := range l.Saved() {
-		if s >= from && s < today {
-			dates = append(dates, s)
-		}
-	}
-
-	var out []Pending
-
-	for _, date := range append(dates, today) {
-		for _, task := range l.Day(date).Tasks {
-			if task.State != Finished && (task.PR > 0 || date == today) {
-				out = append(out, Pending{Day: date, Task: task.ID, PR: task.PR, State: task.State})
-			}
-		}
-	}
-
-	return out
 }
 
 // MovedOpen is the tasks put off and not settled since, by their newest

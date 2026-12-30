@@ -1,37 +1,26 @@
-import type { MessageInitShape } from "@bufbuild/protobuf";
-import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
-import type { DayEditedSchema } from "../../../gen/f10/v1/events_pb";
+import type { NowChange } from "../now";
 
-export type DayChange = MessageInitShape<typeof DayEditedSchema>["change"];
+export type DayChange = NowChange;
 
-/** One change to the Day, as the built-in page makes it. */
+/** One change to Now, as the built-in page makes it. */
 export type DayCall =
   | { kind: "edit"; task: string; change: DayChange }
-  | { kind: "move"; task: string; reason: string; from: string; before: string; to?: string };
+  | { kind: "putOff"; task: string; reason: string };
 
 /**
- * The changes a template may ask for: the Day's own, each one recorded
+ * The changes a template may ask for: Now's own, each one recorded
  * change a person can change back, so none asks for a confirmation. No
- * other action is here, and one is added only on purpose.
+ * other action is here, and one is added only on purpose. A time to land in
+ * needs a date, which Now has none of, so there is no window.
  */
-export const DAY_ACTIONS = ["reorder", "group", "note", "after", "window", "add", "remove", "move"] as const;
+export const DAY_ACTIONS = ["reorder", "group", "note", "after", "add", "remove", "move"] as const;
 
 const text = (v: unknown): string | null => (typeof v === "string" ? v.trim() : null);
 const id = (v: unknown): string | null => text(v) || null;
 const optional = (v: unknown): string | null => (v === undefined || v === null ? "" : text(v));
 const ids = (v: unknown): string[] | null =>
   Array.isArray(v) && v.every((x) => typeof x === "string" && x.trim() !== "") ? v.map((x: string) => x.trim()) : null;
-const clock = (v: unknown): string | null => {
-  const s = optional(v);
-  return s === null || (s !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(s)) ? null : s;
-};
-const instant = (v: unknown): Date | null | undefined => {
-  if (v === undefined || v === null || v === "") return undefined;
-  const d = typeof v === "string" ? new Date(v) : null;
-  return d && !Number.isNaN(d.getTime()) ? d : null;
-};
-
 /**
  * dayCall reads what a template sent as a change to the Day. It returns why
  * not as a string: a name outside the table, or arguments of another shape.
@@ -61,16 +50,6 @@ export function dayCall(name: string, args: unknown): DayCall | string {
       const tasks = ids(a.after);
       return tasks ? edit({ case: "after", value: { tasks } }) : bad;
     }
-    case "window": {
-      const start = instant(a.start);
-      const end = instant(a.end);
-      const zone = optional(a.zone);
-      if (start === null || end === null || zone === null) return bad;
-      return edit({
-        case: "window",
-        value: { start: start && timestampFromDate(start), end: end && timestampFromDate(end), zone },
-      });
-    }
     case "add":
       return task ? edit({ case: "added", value: { task } }) : bad;
     case "remove": {
@@ -79,9 +58,9 @@ export function dayCall(name: string, args: unknown): DayCall | string {
     }
     default: {
       const reason = optional(a.reason);
-      const from = clock(a.notBefore);
-      const before = clock(a.landBy);
-      return task === null || reason === null || from === null || before === null ? bad : { kind: "move", task, reason, from, before };
+      // a template that still names a time is told, and nothing is dropped in silence
+      if (optional(a.notBefore) !== "" || optional(a.landBy) !== "") return `"${name}" takes no time: a task put off has no day to land on`;
+      return task === null || reason === null ? bad : { kind: "putOff", task, reason };
     }
   }
 }

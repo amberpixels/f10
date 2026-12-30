@@ -13,6 +13,7 @@ import { Flow } from "../agents/Flow";
 import { flowOf } from "../agents/words";
 import { message, P } from "../api";
 import { sizeText, windowText } from "../day";
+import { readNow } from "../now";
 import { ago, phaseWord } from "../format";
 import { Button } from "../kit/Button";
 import { Checkbox } from "../kit/Checkbox";
@@ -329,11 +330,10 @@ function TaskPage({ root, task }: { root: string; task: string }) {
 
   const day = dayChanged.value;
   useEffect(() => {
-    if (!can(c, P.day)) return;
+    if (!can(c, P.now)) return;
     let gone = false;
-    api.day
-      .getDay({ project: root, date: "", check: false })
-      .then((res) => !gone && setPlace(placeIn(res.day?.tasks ?? [], task)))
+    readNow(root, false)
+      .then((now) => !gone && setPlace(placeIn(now?.tasks ?? [], task)))
       // its place today is one fact among others, and the page stands without it
       .catch(() => {});
     return () => {

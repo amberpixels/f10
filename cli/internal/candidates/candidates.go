@@ -1,5 +1,5 @@
-// Package candidates builds the pool of tasks that could be done today.
-// They are the reader's open requests and started work, the tracker's
+// Package candidates builds the pool of tasks that could join Now. They are
+// the tasks the person put off, the reader's open requests and started work, the tracker's
 // backlog, and the deeper backlog's tasks tied to open work. Every rule
 // lives here, and the package reads nothing itself.
 package candidates
@@ -17,6 +17,7 @@ import (
 // The rules, strongest first. A task keeps the reason of the first rule
 // that admits it.
 const (
+	RulePutOff      = "put off"
 	RuleOpenRequest = "open request"
 	RuleStarted     = "started"
 	RuleBacklog     = "backlog"
@@ -71,18 +72,26 @@ type Mark struct {
 	At       time.Time
 }
 
+// A PutOff is a task the person put off, with their reason and when.
+type PutOff struct {
+	ID     string
+	Reason string
+	At     time.Time
+}
+
 // Input is everything the rules read.
 type Input struct {
 	Rows   []Row
 	Pool   []Task
 	Config Config
-	// Planned are the Day's planned tasks, which count as open work. Out are
-	// the tasks the pool leaves out: every task in the Day and every one
-	// put off from it
+	// Planned are Now's open tasks, which count as open work. Out are the
+	// tasks the pool leaves out: every task in Now and every one that ended
 	Planned []string
 	Out     []string
-	// Removed are the tasks the person took out of the Day, by id, with
-	// their reason
+	// PutOff are the tasks the person put off, newest first. They lead the
+	// pool in that order
+	PutOff []PutOff
+	// Removed are the tasks the person sent back, by id, with their reason
 	Removed map[string]string
 	// Marks are the person's hides and bring-backs, oldest first
 	Marks []Mark
@@ -102,13 +111,15 @@ type Candidate struct {
 	Priority string
 	Status   string
 	// Hidden marks a task the person said is not a candidate. Removed marks
-	// one they took out of the Day, with their Reason
-	Hidden  bool
-	Removed bool
-	Reason  string
+	// one they sent back and PutOff one they put off, with their Reason
+	Hidden   bool
+	Removed  bool
+	PutOff   bool
+	PutOffAt time.Time
+	Reason   string
 }
 
-// A Pool is the candidates of one Day.
+// A Pool is the candidates for Now.
 type Pool struct {
 	// Listed are the first Config.Limit candidates, closest to done first,
 	// and More counts the rest
@@ -129,6 +140,7 @@ type rule struct {
 // rules is every source of candidates, strongest first. A new source is
 // one entry here.
 var rules = []rule{
+	{RulePutOff, putOff},
 	{RuleOpenRequest, openRequests},
 	{RuleStarted, started},
 	{RuleBacklog, backlog},
@@ -155,6 +167,31 @@ func (b *build) title(id string) string {
 	}
 
 	return id
+}
+
+// putOff admits what the person put off, which no other rule may leave out.
+func putOff(b *build) []Candidate {
+	var out []Candidate
+
+	for _, p := range b.in.PutOff {
+		c := Candidate{ID: p.ID, Why: "put off", PutOff: true, PutOffAt: p.At, Reason: p.Reason}
+
+		for _, t := range b.in.Pool {
+			if upper(t.ID) == upper(p.ID) {
+				c.Priority, c.Status = t.Priority, t.Status
+			}
+		}
+
+		for _, r := range b.in.Rows {
+			if upper(r.ID) == upper(p.ID) {
+				c.Priority, c.Status = r.Priority, r.Status
+			}
+		}
+
+		out = append(out, c)
+	}
+
+	return out
 }
 
 func openRequests(b *build) []Candidate {
@@ -255,7 +292,7 @@ func related(b *build) []Candidate {
 	return out
 }
 
-// removed admits what the person took out of the Day and no other rule
+// removed admits what the person sent back and no other rule
 // holds, so a task sent back is always found.
 func removed(b *build) []Candidate {
 	var out []Candidate
@@ -343,7 +380,9 @@ func Build(in Input) Pool {
 		}
 	}
 
-	all = ordered(all, in.Order)
+	// what was put off leads, however far it is from done
+	at := len(slices.DeleteFunc(slices.Clone(all), func(c Candidate) bool { return !c.PutOff }))
+	all = slices.Concat(all[:at], ordered(all[at:], in.Order))
 
 	p := Pool{}
 

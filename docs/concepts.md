@@ -411,14 +411,16 @@ A run belongs to a task, or to the project when its service is shared.
 A **server started outside** is one f10 did not start, found by its listening port and its folder, and listed with an address and no log.
 `f10 service` and f10 web's Servers page show both ([cli.md](cli.md#services)).
 
-### The Day
+### Now
 
-The **Day** is a project's plan for one date: the tasks to land, in order.
-Each task is in a group such as "merge now" or "read closely".
-A task names what must land before it, and it can have a time window.
-`/f10:dashboard` proposes the Day and the page shows it as a timeline with a card per task.
-The Day is folded from a record of every change, so what a person changed outlasts any later proposal and a past date reads as it stood.
-A task finishes when the host says its request merged, never by a click.
+**Now** is the few tasks on a project's table, in order.
+It is one standing list with no date. A task stays until it is finished, put off or sent back, and no clock takes it off.
+Each task is in a group such as "merge now" or "read closely", and names what must land before it.
+`/f10:dashboard` proposes tasks for Now, and f10 web's Today page shows them as a timeline with a card per task.
+A proposal adds and refreshes, and takes nothing off.
+Now is folded from a record of every change, so what a person changed outlasts any later proposal.
+A task finishes when the host says its request merged or when `f10 finish` closes it, never by a click.
+The **Day** is what Now replaced: a plan for one date. Saved Days can still be read.
 
 While a page of f10 web is open and visible, the daemon keeps what it shows current.
 It reads the project's open requests in one batch every twenty seconds, and asks the tracker what changed every minute.
@@ -430,13 +432,13 @@ The saved board has the recorded changes laid over it, so a merge shows within a
 With no page open, or with the page hidden for over a minute, the daemon makes none of these reads.
 A source that fails is read less and less often until it answers, and a rate limit holds the reads until the host says it resets.
 The page says how old each card's facts are meanwhile.
-A task put off moves to the next working day with its reason, its window and how ready it was.
-`f10 standup --json` carries it (`docs/cli.md`, **Day**).
+A task put off heads the candidates, with its reason, since when and how ready it was.
+`f10 standup --json` carries it (`docs/cli.md`, **Now**).
 
 The **pick** is how a morning starts.
 `/f10:standup` offers the tasks close to done and the ones to start on one page of f10 web, each with why, and waits.
 The person ticks tasks, edits the report's Next section filled from them and confirms, or answers in the chat instead, and the first answer wins.
-The standup then drafts the report and writes the Day, with each ticked task in it as the person's own choice (`docs/cli.md`, **The morning's pick**).
+The standup then drafts the report and arranges Now, with each ticked task in it as the person's own choice (`docs/cli.md`, **The morning's pick**).
 
 ## Project binding
 

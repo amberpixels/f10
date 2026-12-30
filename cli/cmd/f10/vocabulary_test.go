@@ -354,7 +354,7 @@ func TestMessagesCallTheUIWeb(t *testing.T) {
 // uiProseKept are the lines of prose and of the page's source that keep the
 // word on purpose, keyed `file: a piece of the line`.
 var uiProseKept = map[string]string{
-	"README.md: | `dashboard` | the Day": "the skill's name",
+	"README.md: | `dashboard` | the tasks": "the skill's name",
 }
 
 func TestProseCallsTheUIWeb(t *testing.T) {

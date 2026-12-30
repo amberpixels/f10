@@ -283,7 +283,7 @@ func Waited(dir, id string, now time.Time) (*f10v1.Pick, error) {
 	return seen(p, now), nil
 }
 
-// Failed records the ticked tasks the Day did not take on the answered
+// Failed records the ticked tasks Now did not take on the answered
 // pick id.
 func Failed(dir, id string, failed []string) {
 	mu.Lock()

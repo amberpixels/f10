@@ -23,7 +23,7 @@ func factRow(id string, pr int, step string, holds ...string) lookaround.Row {
 	return r
 }
 
-func candidateIDs(d *f10v1.Day) string {
+func candidateIDs(d *f10v1.Now) string {
 	ids := make([]string, 0, len(d.GetCandidates()))
 	for _, c := range d.GetCandidates() {
 		ids = append(ids, c.GetTask().GetId())
@@ -34,7 +34,7 @@ func candidateIDs(d *f10v1.Day) string {
 
 // A task proposed as waiting on a conflict moves up on the next read once
 // the board says it is caught up and green, with no proposal in between.
-func TestDayMovesATaskWhenTheBoardsFactsChange(t *testing.T) {
+func TestNowMovesATaskWhenTheBoardsFactsChange(t *testing.T) {
 	rows := []lookaround.Row{
 		factRow("FT-1", 11, lookaround.StepReviewed),
 		factRow("FT-2", 12, lookaround.StepReviewed, lookaround.HoldConflict),
@@ -48,68 +48,48 @@ func TestDayMovesATaskWhenTheBoardsFactsChange(t *testing.T) {
 	p.Tasks[1].Group, p.Tasks[1].Note = "waiting", "conflicts with main"
 	p.Tasks[1].NoteWhile = []string{lookaround.HoldConflict}
 
-	if _, err := propose(src, p); err != nil {
+	if err := propose(src, p); err != nil {
 		t.Fatal(err)
 	}
 
 	s := &dayService{}
 
-	d := mustDay(t, s, src, src.today())
+	d := mustNow(t, s, src)
 	two := d.GetTasks()[1]
 
-	if dayIDs(d) != "FT-1 FT-2" || two.GetGroup() != day.GroupSettleFirst || two.GetNoteOutdated() ||
+	if nowIDs(d) != "FT-1 FT-2" || two.GetGroup() != day.GroupSettleFirst || two.GetNoteOutdated() ||
 		two.GetSettle() != "/acme:catchup" {
-		t.Errorf("with the conflict: %s, FT-2 = %v", dayIDs(d), two)
+		t.Errorf("with the conflict: %s, FT-2 = %v", nowIDs(d), two)
 	}
 
 	rows[1].Progress = &lookaround.Progress{Step: lookaround.StepReady}
 
-	d = mustDay(t, s, src, src.today())
+	d = mustNow(t, s, src)
 	two = d.GetTasks()[0]
 
-	if dayIDs(d) != "FT-2 FT-1" || two.GetGroup() != day.GroupMergeNow || !two.GetNoteOutdated() ||
+	if nowIDs(d) != "FT-2 FT-1" || two.GetGroup() != day.GroupMergeNow || !two.GetNoteOutdated() ||
 		two.GetSettle() != "" || d.GetNext() != "FT-2" {
-		t.Errorf("caught up: %s, FT-2 = %v", dayIDs(d), two)
+		t.Errorf("caught up: %s, FT-2 = %v", nowIDs(d), two)
 	}
 
 	// the person's order holds against the facts until they give it back
 	for _, tasks := range [][]string{{"FT-1", "FT-2"}, nil} {
-		e := &f10v1.DayEdited{Change: &f10v1.DayEdited_Order{Order: &f10v1.DayOrder{Tasks: tasks}}}
-		if _, err := edit(src, e); err != nil {
+		e := &f10v1.NowEdited{Change: &f10v1.NowEdited_Order{Order: &f10v1.DayOrder{Tasks: tasks}}}
+		if err := edit(src, e); err != nil {
 			t.Fatal(err)
 		}
 
-		d = mustDay(t, s, src, src.today())
-		if want := map[bool]string{true: "FT-1 FT-2", false: "FT-2 FT-1"}[len(tasks) > 0]; dayIDs(d) != want ||
+		d = mustNow(t, s, src)
+		if want := map[bool]string{true: "FT-1 FT-2", false: "FT-2 FT-1"}[len(tasks) > 0]; nowIDs(d) != want ||
 			d.GetHandOrder() != (len(tasks) > 0) {
-			t.Errorf("order %v: %s, hand %v", tasks, dayIDs(d), d.GetHandOrder())
+			t.Errorf("order %v: %s, hand %v", tasks, nowIDs(d), d.GetHandOrder())
 		}
-	}
-}
-
-// A past Day reads as its rows left it, whatever the board says now.
-func TestAPastDayIsNotArranged(t *testing.T) {
-	src, _ := daySrc(t, monday,
-		factRow("FT-1", 11, lookaround.StepBuilt), factRow("FT-2", 12, lookaround.StepReady))
-
-	p := proposal("FT-1", "FT-2")
-	p.Tasks[0].Group = "waiting"
-
-	if _, err := propose(src, p); err != nil {
-		t.Fatal(err)
-	}
-
-	later := at(src, monday.AddDate(0, 0, 1))
-
-	d := mustDay(t, &dayService{}, later, "2026-12-28")
-	if dayIDs(d) != "FT-1 FT-2" || d.GetTasks()[0].GetGroup() != "waiting" || len(d.GetCandidates()) != 0 {
-		t.Errorf("past day = %s, %v", dayIDs(d), d.GetTasks()[0])
 	}
 }
 
 // Only the reader's own tasks and the ones they took over get into a
-// proposal, and the same rows are the Day's candidates.
-func TestDayHoldsTheReadersWorkAlone(t *testing.T) {
+// proposal, and the same rows are the candidates.
+func TestNowHoldsTheReadersWorkAlone(t *testing.T) {
 	rows := []lookaround.Row{
 		factRow("FT-1", 11, lookaround.StepReviewed),
 		factRow("FT-2", 12, lookaround.StepReady),    // a teammate's
@@ -135,55 +115,56 @@ func TestDayHoldsTheReadersWorkAlone(t *testing.T) {
 		return map[string]bool{"FT-1": true, "FT-4": true, "FT-5": true, "FT-6": true}, true
 	}
 
-	_, err := propose(src, proposal("FT-1", "FT-2"))
+	err := propose(src, proposal("FT-1", "FT-2"))
 	// the refusal names whose it is, and its fix is to leave it out, never the command that lets it in
 	if err == nil || !strings.Contains(err.Error(), "tasks[1]: FT-2 is ana's") ||
-		!strings.Contains(err.Error(), "fix: leave it out") || strings.Contains(err.Error(), "day add") {
+		!strings.Contains(err.Error(), "fix: leave it out") || strings.Contains(err.Error(), "now add") {
 		t.Fatalf("a teammate's task: %v", err)
 	}
 
 	// a task nobody is named on is nobody else's
-	if _, err := propose(src, proposal("FT-1", "FT-7")); err != nil {
+	if err := propose(src, proposal("FT-1", "FT-7")); err != nil {
 		t.Fatalf("an unassigned task: %v", err)
 	}
 
-	if _, err := propose(src, proposal("FT-1", "FT-3")); err != nil {
+	if err := propose(src, proposal("FT-1", "FT-3")); err != nil {
 		t.Fatalf("a task taken over: %v", err)
 	}
 
 	s := &dayService{}
 
-	d := mustDay(t, s, src, src.today())
+	d := mustNow(t, s, src)
 	three := d.GetTasks()[1]
 	if three.GetTask().GetId() != "FT-3" || !three.GetTakenOver() || d.GetTasks()[0].GetTakenOver() {
 		t.Errorf("taken over = %v", d.GetTasks())
 	}
 
-	// closest to done first, with no teammate's task and none still an idea
-	if candidateIDs(d) != "FT-6 FT-5 FT-7" || d.GetCandidatesMore() != 0 {
+	// closest to done first, with no teammate's task and none still an idea.
+	// FT-7 is in Now from the first proposal, which the second did not take off
+	if candidateIDs(d) != "FT-6 FT-5" || d.GetCandidatesMore() != 0 {
 		t.Errorf("candidates = %s, %d more", candidateIDs(d), d.GetCandidatesMore())
 	}
 
 	// the person's word lets a teammate's task in, and a removed one is a candidate again
-	for _, e := range []*f10v1.DayEdited{
-		{Task: "FT-2", Change: &f10v1.DayEdited_Added{Added: &f10v1.DayItem{}}},
-		{Task: "FT-1", Change: &f10v1.DayEdited_Removed{Removed: "not today"}},
+	for _, e := range []*f10v1.NowEdited{
+		{Task: "FT-2", Change: &f10v1.NowEdited_Added{Added: &f10v1.DayItem{}}},
+		{Task: "FT-1", Change: &f10v1.NowEdited_Removed{Removed: "not today"}},
 	} {
-		if _, err := edit(src, e); err != nil {
+		if err := edit(src, e); err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	if _, err := propose(src, proposal("FT-2", "FT-3")); err != nil {
+	if err := propose(src, proposal("FT-2", "FT-3")); err != nil {
 		t.Fatalf("a task the person added: %v", err)
 	}
 
-	d = mustDay(t, s, src, src.today())
+	d = mustNow(t, s, src)
 
 	// a removed task is back in the pool at its own place, marked as removed
 	at := slices.IndexFunc(d.GetCandidates(), func(c *f10v1.DayCandidate) bool { return c.GetTask().GetId() == "FT-1" })
-	if dayIDs(d) != "FT-2 FT-3" || candidateIDs(d) != "FT-6 FT-1 FT-5 FT-7" || at < 0 {
-		t.Fatalf("day = %s, candidates = %s", dayIDs(d), candidateIDs(d))
+	if nowIDs(d) != "FT-2 FT-3 FT-7" || candidateIDs(d) != "FT-6 FT-1 FT-5" || at < 0 {
+		t.Fatalf("Now = %s, candidates = %s", nowIDs(d), candidateIDs(d))
 	}
 
 	if one := d.GetCandidates()[at]; !one.GetRemoved() || one.GetReason() != "not today" {
@@ -192,7 +173,7 @@ func TestDayHoldsTheReadersWorkAlone(t *testing.T) {
 
 	// a reader the board does not know gets every row, as before
 	src.own = nil
-	if _, err := propose(src, proposal("FT-2")); err != nil {
+	if err := propose(src, proposal("FT-2")); err != nil {
 		t.Errorf("an unknown reader: %v", err)
 	}
 }
@@ -205,7 +186,7 @@ func TestCandidatesAreCapped(t *testing.T) {
 
 	src, _ := daySrc(t, monday, rows...)
 
-	d := mustDay(t, &dayService{}, src, src.today())
+	d := mustNow(t, &dayService{}, src)
 	if len(d.GetCandidates()) != candidatesMax || d.GetCandidatesMore() != 3 {
 		t.Errorf("candidates = %d, %d more", len(d.GetCandidates()), d.GetCandidatesMore())
 	}
@@ -217,7 +198,7 @@ func TestProposeRefusesANoteAboutNoKnownHold(t *testing.T) {
 	p := proposal("FT-1")
 	p.Tasks[0].NoteWhile = []string{"mergeable"}
 
-	if _, err := propose(src, p); err == nil || !strings.Contains(err.Error(), `note_while "mergeable"`) {
+	if err := propose(src, p); err == nil || !strings.Contains(err.Error(), `note_while "mergeable"`) {
 		t.Errorf("err = %v", err)
 	}
 }

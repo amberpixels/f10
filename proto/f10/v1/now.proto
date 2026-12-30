@@ -1,0 +1,145 @@
+syntax = "proto3";
+
+package f10.v1;
+
+import "f10/v1/board.proto";
+import "f10/v1/caller.proto";
+import "f10/v1/day.proto";
+import "f10/v1/events.proto";
+import "f10/v1/tasks.proto";
+import "google/protobuf/timestamp.proto";
+
+// NowService is Now: the few tasks on a project's table. It is one standing
+// list with no date, folded from the ledger, so every client reads the same
+// one and no clock takes a task off it.
+service NowService {
+  // GetNow reads Now. With check it first asks the host about the requests
+  // of its tasks, and records each one that merged or closed.
+  rpc GetNow(GetNowRequest) returns (GetNowResponse);
+  // ProposeNow saves an agent's proposal. It adds tasks and refreshes the
+  // ones there, and takes none off. What a person set stays.
+  rpc ProposeNow(ProposeNowRequest) returns (ProposeNowResponse);
+  // EditNow saves one change a person made.
+  rpc EditNow(EditNowRequest) returns (EditNowResponse);
+  // PutOff takes a task off Now. It heads the candidates, with the reason.
+  rpc PutOff(PutOffRequest) returns (PutOffResponse);
+  // GetFinished reads what landed on a date or in a range of dates.
+  rpc GetFinished(GetFinishedRequest) returns (GetFinishedResponse);
+}
+
+// Now is the tasks on a project's table.
+message Now {
+  repeated DayGroup groups = 1;
+  // tasks are the open ones, in order. One whose request closed unmerged is
+  // among them, last.
+  repeated DayTask tasks = 2;
+  // next is the id of the first task nothing holds back, empty with none.
+  string next = 3;
+  // hand_order says a person's order stands, so no fact moves the tasks it
+  // names until they give the order back.
+  bool hand_order = 4;
+  // finished are the newest tasks that landed since finished_since, which is
+  // when the newest proposal was saved. finished_count counts them all.
+  repeated DayTask finished = 5;
+  int32 finished_count = 6;
+  google.protobuf.Timestamp finished_since = 7;
+  // checked_at is when the host was last asked, unset when never;
+  // check_error is why the last ask failed.
+  google.protobuf.Timestamp checked_at = 8;
+  string check_error = 9;
+  // candidates are the head of the pool GetCandidates reads, in its order,
+  // and candidates_more counts the ones not listed. Tasks put off lead it.
+  repeated DayCandidate candidates = 10;
+  int32 candidates_more = 11;
+  // teammates are the tasks a proposal placed that are somebody else's: they
+  // are not among tasks, because Now is the reader's.
+  repeated DayTeammate teammates = 12;
+  // many says so many tasks are open that the list is no longer a few.
+  bool many = 13;
+  // last_day is the date of the newest saved Day, empty with none.
+  string last_day = 14;
+  // held are the tasks the person put off or sent back. A proposal that
+  // places one is refused until the person adds it again.
+  repeated NowHeld held = 15;
+}
+
+// A NowHeld is a task a person took off Now.
+message NowHeld {
+  TaskRef task = 1;
+  string reason = 2;
+  // put_off is false for a task sent back.
+  bool put_off = 3;
+  google.protobuf.Timestamp at = 4;
+}
+
+message GetNowRequest {
+  // project is the main checkout's path.
+  string project = 1;
+  // check asks the host first.
+  bool check = 2;
+  CallerContext caller = 3;
+}
+
+message GetNowResponse {
+  Now now = 1;
+}
+
+message ProposeNowRequest {
+  string project = 1;
+  // proposal names its tasks by id. The server fills each task's request
+  // and the size of its change. A window and must are refused.
+  NowProposed proposal = 2;
+  CallerContext caller = 3;
+}
+
+message ProposeNowResponse {
+  Now now = 1;
+}
+
+message EditNowRequest {
+  string project = 1;
+  NowEdited edit = 2;
+  CallerContext caller = 3;
+}
+
+message EditNowResponse {
+  Now now = 1;
+}
+
+message PutOffRequest {
+  string project = 1;
+  string task = 2;
+  string reason = 3;
+  CallerContext caller = 4;
+}
+
+message PutOffResponse {
+  Now now = 1;
+}
+
+message GetFinishedRequest {
+  string project = 1;
+  // from and to are the first and the last date, YYYY-MM-DD in zone. An
+  // empty from is today, and an empty to is from.
+  string from = 2;
+  string to = 3;
+  // zone is an IANA name; empty is the zone of the machine that answers.
+  string zone = 4;
+  CallerContext caller = 5;
+}
+
+message GetFinishedResponse {
+  string from = 1;
+  string to = 2;
+  string zone = 3;
+  // tasks are the ones that landed, oldest first.
+  repeated FinishedTask tasks = 4;
+}
+
+// A FinishedTask is one landing: a task with two merged requests has two.
+message FinishedTask {
+  TaskRef task = 1;
+  // pr is unset for a task that finished with no request.
+  PrRef pr = 2;
+  google.protobuf.Timestamp landed_at = 3;
+}
