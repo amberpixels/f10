@@ -29,5 +29,9 @@
 | Source | GitHub, the tracker | KeyBar, Notice |
 | Standup | What comes next | StandupPick |
 | Change | what happened | ChangeList |
+| Setting | what it does, in words | SettingRow, SectionNav |
+| Flow | the steps of a task, in order | FlowEditor |
+| Pace | Speed | OptionGroup |
+| Ceiling | Limits | SettingRow |
 
 Never on screen: viewer, mover, lead, ledger, settle, gate.
