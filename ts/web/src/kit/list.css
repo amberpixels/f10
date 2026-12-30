@@ -158,6 +158,21 @@
   white-space: nowrap;
 }
 
+.f-select {
+  width: fit-content;
+  min-width: min(140px, 100%);
+  max-width: min(320px, 100%);
+}
+
+/* holds the width of the longest value, so that choosing one moves nothing */
+.f-select .v::after {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  content: attr(data-widest);
+}
+
 .f-search {
   position: relative;
 }
@@ -175,6 +190,11 @@
 }
 
 @media (max-width: 600px) {
+  .f-select {
+    width: 100%;
+    max-width: none;
+  }
+
   .f-list .opt {
     min-height: 44px;
     padding-top: 12px;

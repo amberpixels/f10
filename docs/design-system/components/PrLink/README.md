@@ -9,3 +9,4 @@ A pull or merge request.
 - **in HB-198** is one merged into another task's branch that has not landed. It is grey, with an icon of its own. It turns to merged once that one lands, and never when that one is closed.
 - A branch no task owns goes by its own name, "in stage", while it has an open request.
 - One that merged before the board knows where to is a plain grey "merged" with no icon, since it may be either.
+- In a text it shows a state only where the page has read one already.

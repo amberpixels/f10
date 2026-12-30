@@ -16,7 +16,7 @@ import { caller } from "../session";
 import { KeyBar } from "../shell/KeyBar";
 import { useShortcuts } from "../shell/keys";
 import { placeOf, switchHref, tabOf, tabs } from "../shell/pages";
-import { api, setProject } from "../store";
+import { api, rememberTitles, setProject } from "../store";
 import { AuditView } from "./Audit";
 import { ExplainView, readingWay } from "./Explain";
 import { RecordsView } from "./Records";
@@ -101,7 +101,35 @@ describe("a list", () => {
     mount(<RecordsView project={P} kind={EXPLAIN} query="" />);
     await settled();
     expect(q(".f-rows a").getAttribute("href")).toBe(`/explain?p=${encodeURIComponent(P)}&n=archive%2FFT-1`);
-    expect(q(".f-rows").textContent).toMatch(/Asked: very short.*FT-1.*just now, 3 commits since/);
+    expect(q(".f-rows").textContent).toMatch(/Asked: very short.*FT-1just now$/);
+  });
+
+  it("shows a task's id once, and more of the code only where its files changed", async () => {
+    rememberTitles(P, [{ id: "FT-1", title: "Retry" }]);
+    const moved = { state: MovedState.COUNTED, commits: 3 };
+    const list = vi.spyOn(api.records, "listRecords").mockResolvedValue({
+      records: [
+        record("a", { task: "FT-1", subject: "FT-1: Retry", moved: { state: MovedState.UNKNOWN, reason: "the record names no commit" } }),
+        record("b", { task: "FT-1", subject: "FT-12: Retry", paths: ["a.go"], moved }),
+        record("c", { subject: "a.go", paths: ["a.go"], moved }),
+      ],
+      total: 3,
+    } as never);
+    mount(<RecordsView project={P} kind={EXPLAIN} query="" />);
+    await settled();
+    expect(list.mock.lastCall![0]).toMatchObject({ latest: true });
+    expect(all(".f-rows > li")).toEqual(["RetryFT-1just now", "FT-12: RetryFT-1. Its code changed sincejust now", "a.goIts code changed sincejust now"]);
+  });
+
+  it("tells two explains with one title apart by the question, else by the time", async () => {
+    const at = (h: number) => timestampFromDate(new Date(2026, 0, 5, h, 30));
+    vi.spyOn(api.records, "listRecords").mockResolvedValue({
+      records: [record("a", { subject: "Plan", written: at(9) }), record("b", { subject: "Plan", written: at(14) }), record("c", { subject: "Plan", asked: "why?", written: at(15) })],
+      total: 3,
+    } as never);
+    mount(<RecordsView project={P} kind={EXPLAIN} query="" />);
+    await settled();
+    expect(all(".f-rows > li").map((r) => r!.replace(/ 20\d\d/, ""))).toEqual(["Plan5 Jan, 09:30", "Plan5 Jan, 14:30", "PlanAsked: why?5 Jan"]);
   });
 
   it("says how many findings an audit has", async () => {
@@ -250,6 +278,22 @@ describe("an explain", () => {
     await open(create(GetRecordResponseSchema, { record: record("old", { subject: "old", title: "Merge" }), text: "# Merge\n\nWords.\n\n> Q: why?\n\nSo." }));
     expect(q(".f-seg")).toBeNull();
     expect(q(".f-doc").textContent).toMatch(/Merge\s*Words\.\s*Q: why\?\s*So\./);
+  });
+
+  it("opens its earlier versions, and says when it is one", async () => {
+    const at = (h: number) => timestampFromDate(new Date(2026, 0, 5, h, 30));
+    const versions = [record("grace", { written: at(15) }), record("old", { written: at(9), read: 3, beats: 7 })];
+    await open(create(GetRecordResponseSchema, { ...paced, versions }));
+    expect(q(".f-fold > summary").textContent).toBe("1 earlier version");
+    expect(q(".f-fold a").getAttribute("href")).toContain("n=old");
+    expect(q(".f-fold a").textContent).toMatch(/^5 Jan.*, 09:30, read 3 of 7$/);
+    expect(q(".f-notice")).toBeNull();
+    unmountAll();
+
+    await open(create(GetRecordResponseSchema, { ...paced, record: versions[1], versions }));
+    expect(q(".f-notice").textContent).toContain("This is an earlier version");
+    expect(q(".f-notice a").getAttribute("href")).toContain("n=grace");
+    expect(q(".f-fold a")).toBeNull();
   });
 
   it("says when the record is gone", async () => {

@@ -1,4 +1,4 @@
-import { signal } from "@preact/signals";
+import { computed, signal } from "@preact/signals";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
 import type { Agent, Workspace } from "../../gen/agents/v1/agents_pb";
@@ -13,6 +13,8 @@ import { debounced, runLive, type LiveState } from "./live";
 import { notifyAsk } from "./notify";
 import { href, projectIn, route } from "./router";
 import { caller, can, dropToken, token } from "./session";
+import { issueNumber, plainAddress, trackerOf, webAddress } from "./task/address";
+import type { PrLike } from "./task/links";
 import { leave } from "./unsent";
 
 export const api: Clients = clients(() => token.value, dropToken);
@@ -213,17 +215,69 @@ const titles = signal(new Map<string, string>());
 
 const titleKey = (proj: string, id: string) => `${projectLabel(proj)}|${id.toUpperCase()}`;
 
-export function rememberTitles(proj: string, tasks: { id?: string; title?: string }[]) {
-  const next = new Map(titles.value);
-  let changed = false;
-  for (const { id, title } of tasks) {
-    if (!id || !title) continue;
-    const k = titleKey(proj, id);
-    if (next.get(k) === title) continue;
-    next.set(k, title);
-    changed = true;
+/** Whose task each address is, and what the addresses of a project's issues open with and its ids too. */
+const addresses = signal(new Map<string, string>());
+
+/** The requests read so far, by address. */
+const requests = signal(new Map<string, PrLike>());
+
+/** linksKnown changes with anything a text's links are drawn from. */
+export const linksKnown = computed(() => ({ titles: titles.value, addresses: addresses.value, requests: requests.value }));
+
+/** put is map with entries set, or map itself when they change nothing: a page redraws for a new map. */
+function put<V>(map: Map<string, V>, entries: [string, V][]): Map<string, V> {
+  const news = entries.filter(([k, v]) => JSON.stringify(map.get(k)) !== JSON.stringify(v));
+  return news.length > 0 ? new Map([...map, ...news]) : map;
+}
+
+/** rememberTitles keeps the titles of proj's tasks, and where each is in its tracker. */
+export function rememberTitles(proj: string, tasks: { id?: string; title?: string; url?: string; apiUrl?: string }[]) {
+  const names: [string, string][] = [];
+  const places: [string, string][] = [];
+  for (const { id, title, url, apiUrl } of tasks) {
+    if (!id) continue;
+    if (title) names.push([titleKey(proj, id), title]);
+    for (const u of [url, apiUrl]) if (webAddress(u)) places.push([titleKey(proj, plainAddress(u!)), id]);
+    // one issue's address gives those of all the others
+    const n = issueNumber(url ?? "");
+    if (n && id.endsWith(`-${n}`)) places.push([titleKey(proj, plainAddress(url!).slice(0, -n.length)), id.slice(0, -n.length)]);
   }
-  if (changed) titles.value = next;
+  titles.value = put(titles.value, names);
+  addresses.value = put(addresses.value, places);
+}
+
+/** rememberRequests keeps the state of each request that was read, for the texts that link it. */
+export function rememberRequests(prs: (PrLike | undefined)[]) {
+  requests.value = put(
+    requests.value,
+    prs.flatMap((p) => {
+      if (!webAddress(p?.url) || !p?.state) return [];
+      const { number, url, state, draft, checks, heldBy, landedOn } = p;
+      return [[plainAddress(url!), { number, url, state, draft, checks, heldBy, landedOn }] as [string, PrLike]];
+    }),
+  );
+}
+
+/** requestAt is the request at url as it was last read, undefined for one nobody read. */
+export const requestAt = (url: string): PrLike | undefined => requests.value.get(plainAddress(url));
+
+/**
+ * taskAt is the id of proj's task at url, "" for none known. words are the
+ * link's own: f10 writes a link to a task with its id first.
+ */
+export function taskAt(proj: string, url: string, words = ""): string {
+  // a place in a task, such as a comment, is only in its tracker
+  if (new URL(url).hash) return "";
+  const at = plainAddress(url);
+  const known = addresses.value.get(titleKey(proj, at));
+  if (known) return known;
+  const n = issueNumber(url);
+  const prefix = n && addresses.value.get(titleKey(proj, at.slice(0, -n.length)));
+  if (prefix) return prefix + n;
+  const id = /^[A-Z][A-Z0-9]*-(?=\d+\b)\d+/.exec(words)?.[0] ?? "";
+  if (!id || (n ? !id.endsWith(`-${n}`) : !["Notion", "Linear"].includes(trackerOf(url).site))) return "";
+  const start = titleKey(proj, id.replace(/\d+$/, ""));
+  return [...titles.value.keys()].some((k) => k.startsWith(start)) ? id : "";
 }
 
 export function taskTitle(proj: string, id: string): string {

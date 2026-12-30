@@ -477,7 +477,14 @@ export const task = create(TaskSchema, {
   ref: card.task,
   state: "In progress",
   created: min(60 * 24 * 11),
-  markdown: "# Timetable tab\n\nPassengers call to ask whether a sailing is late.\n\n- A tab lists each sailing with its delay.\n- A cancelled one says so.\n",
+  labels: ["timetable"],
+  properties: [
+    { name: "Priority", value: "High" },
+    { name: "Assignee", value: "Mara" },
+    { name: "Quay", value: "North" },
+    { name: "Design", value: "https://www.figma.com/design/k3/Timetable" },
+  ],
+  text: "Passengers call to ask whether a sailing is late.\n\n- A tab lists each sailing with its delay.\n- A cancelled one says so.\n\nThe feed is read since https://github.com/acme/harbor/pull/386, and [the harbour office's list](https://www.notion.so/acme/Delays-0123456789abcdef0123456789abcdef) has the words.\n",
 });
 export const planText = `# HB-221: Timetable tab
 
@@ -515,6 +522,12 @@ export const explain = create(GetRecordResponseSchema, {
   ],
   settled: "It is no cron job: the page is told of each change.",
 });
+/** The same explain as it was first written. */
+export const firstExplain = create(GetRecordResponseSchema, {
+  ...explain,
+  record: { ...explain.record!, name: "HB-221.1", written: min(60 * 24 * 2), read: 2, beats: 3 },
+});
+explain.versions = firstExplain.versions = [explain.record!, firstExplain.record!];
 export const oldExplain = create(GetRecordResponseSchema, {
   record: { kind: RecordKind.EXPLAIN, name: "fares", subject: "Fare rules", title: "Fare rules", written: min(60 * 24 * 40), moved: { state: MovedState.UNKNOWN, reason: "the record names no commit" } },
   text: "# Fare rules\n\nA fare is the first rule that fits the route and the day.",

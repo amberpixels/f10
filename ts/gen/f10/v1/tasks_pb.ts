@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/tasks.proto.
  */
 export const file_f10_v1_tasks: GenFile = /*@__PURE__*/
-  fileDesc("ChJmMTAvdjEvdGFza3MucHJvdG8SBmYxMC52MSJCCgdUYXNrUmVmEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEgsKA3VybBgDIAEoCRIPCgdhcGlfdXJsGAQgASgJIpEBCgRUYXNrEhwKA3JlZhgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEg0KBXN0YXRlGAIgASgJEisKB2NyZWF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCG1hcmtkb3duGAQgASgJEg0KBWFmdGVyGAUgASgJEg4KBmxhYmVscxgGIAMoCSL/AgoRQ3JlYXRlVGFza1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRINCgV0aXRsZRgCIAEoCRIMCgRib2R5GAMgASgJEg4KBnN0YXR1cxgEIAEoCRIQCghwcmlvcml0eRgFIAEoCRIOCgZsYWJlbHMYBiADKAkSDgoGcGFyZW50GAcgASgJEj0KCnByb3BlcnRpZXMYCCADKAsyKS5mMTAudjEuQ3JlYXRlVGFza1JlcXVlc3QuUHJvcGVydGllc0VudHJ5EhAKCG1hcmtkb3duGAkgASgJEiUKBmNhbGxlchgKIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Eg0KBWNoZWNrGAsgASgIEgwKBGtpbmQYDCABKAkSEAoIYXNzaWduZWUYDSABKAkSEQoJbWlsZXN0b25lGA4gASgJEg0KBWFmdGVyGA8gASgJGjEKD1Byb3BlcnRpZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlUKEkNyZWF0ZVRhc2tSZXNwb25zZRIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSIAoHcHJpbnRlZBgCIAEoCzIPLmYxMC52MS5QcmludGVkImkKDkdldFRhc2tSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSCgoCaWQYAiABKAkSEwoLc2tpcF9pbWFnZXMYAyABKAgSJQoGY2FsbGVyGAQgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiPwoPR2V0VGFza1Jlc3BvbnNlEhoKBHRhc2sYASABKAsyDC5mMTAudjEuVGFzaxIQCghkb2N1bWVudBgCIAEoCSJSChBGaW5kVGFza3NSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDQoFcXVlcnkYAiABKAkSDQoFbGltaXQYAyABKAUSDwoHdHJhY2tlchgEIAEoCCIzChFGaW5kVGFza3NSZXNwb25zZRIeCgV0YXNrcxgBIAMoCzIPLmYxMC52MS5UYXNrUmVmMtABCgtUYXNrU2VydmljZRJDCgpDcmVhdGVUYXNrEhkuZjEwLnYxLkNyZWF0ZVRhc2tSZXF1ZXN0GhouZjEwLnYxLkNyZWF0ZVRhc2tSZXNwb25zZRI6CgdHZXRUYXNrEhYuZjEwLnYxLkdldFRhc2tSZXF1ZXN0GhcuZjEwLnYxLkdldFRhc2tSZXNwb25zZRJACglGaW5kVGFza3MSGC5mMTAudjEuRmluZFRhc2tzUmVxdWVzdBoZLmYxMC52MS5GaW5kVGFza3NSZXNwb25zZUKCAQoKY29tLmYxMC52MUIKVGFza3NQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_f10_v1_caller, file_google_protobuf_timestamp]);
+  fileDesc("ChJmMTAvdjEvdGFza3MucHJvdG8SBmYxMC52MSJCCgdUYXNrUmVmEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEgsKA3VybBgDIAEoCRIPCgdhcGlfdXJsGAQgASgJIskBCgRUYXNrEhwKA3JlZhgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEg0KBXN0YXRlGAIgASgJEisKB2NyZWF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCG1hcmtkb3duGAQgASgJEg0KBWFmdGVyGAUgASgJEg4KBmxhYmVscxgGIAMoCRIoCgpwcm9wZXJ0aWVzGAcgAygLMhQuZjEwLnYxLlRhc2tQcm9wZXJ0eRIMCgR0ZXh0GAggASgJIisKDFRhc2tQcm9wZXJ0eRIMCgRuYW1lGAEgASgJEg0KBXZhbHVlGAIgASgJIv8CChFDcmVhdGVUYXNrUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEg0KBXRpdGxlGAIgASgJEgwKBGJvZHkYAyABKAkSDgoGc3RhdHVzGAQgASgJEhAKCHByaW9yaXR5GAUgASgJEg4KBmxhYmVscxgGIAMoCRIOCgZwYXJlbnQYByABKAkSPQoKcHJvcGVydGllcxgIIAMoCzIpLmYxMC52MS5DcmVhdGVUYXNrUmVxdWVzdC5Qcm9wZXJ0aWVzRW50cnkSEAoIbWFya2Rvd24YCSABKAkSJQoGY2FsbGVyGAogASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQSDQoFY2hlY2sYCyABKAgSDAoEa2luZBgMIAEoCRIQCghhc3NpZ25lZRgNIAEoCRIRCgltaWxlc3RvbmUYDiABKAkSDQoFYWZ0ZXIYDyABKAkaMQoPUHJvcGVydGllc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiVQoSQ3JlYXRlVGFza1Jlc3BvbnNlEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIgCgdwcmludGVkGAIgASgLMg8uZjEwLnYxLlByaW50ZWQiaQoOR2V0VGFza1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIKCgJpZBgCIAEoCRITCgtza2lwX2ltYWdlcxgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCI/Cg9HZXRUYXNrUmVzcG9uc2USGgoEdGFzaxgBIAEoCzIMLmYxMC52MS5UYXNrEhAKCGRvY3VtZW50GAIgASgJIlIKEEZpbmRUYXNrc1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRINCgVxdWVyeRgCIAEoCRINCgVsaW1pdBgDIAEoBRIPCgd0cmFja2VyGAQgASgIIjMKEUZpbmRUYXNrc1Jlc3BvbnNlEh4KBXRhc2tzGAEgAygLMg8uZjEwLnYxLlRhc2tSZWYy0AEKC1Rhc2tTZXJ2aWNlEkMKCkNyZWF0ZVRhc2sSGS5mMTAudjEuQ3JlYXRlVGFza1JlcXVlc3QaGi5mMTAudjEuQ3JlYXRlVGFza1Jlc3BvbnNlEjoKB0dldFRhc2sSFi5mMTAudjEuR2V0VGFza1JlcXVlc3QaFy5mMTAudjEuR2V0VGFza1Jlc3BvbnNlEkAKCUZpbmRUYXNrcxIYLmYxMC52MS5GaW5kVGFza3NSZXF1ZXN0GhkuZjEwLnYxLkZpbmRUYXNrc1Jlc3BvbnNlQoIBCgpjb20uZjEwLnYxQgpUYXNrc1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_caller, file_google_protobuf_timestamp]);
 
 /**
  * A TaskRef names a task: its id, its title as the tracker holds it, and
@@ -95,6 +95,21 @@ export type Task = Message<"f10.v1.Task"> & {
    * @generated from field: repeated string labels = 6;
    */
   labels: string[];
+
+  /**
+   * properties are the tracker's other named fields, in its order. The
+   * status is state, and the labels are labels.
+   *
+   * @generated from field: repeated f10.v1.TaskProperty properties = 7;
+   */
+  properties: TaskProperty[];
+
+  /**
+   * text is markdown without its title and what the other fields say.
+   *
+   * @generated from field: string text = 8;
+   */
+  text: string;
 };
 
 /**
@@ -103,6 +118,30 @@ export type Task = Message<"f10.v1.Task"> & {
  */
 export const TaskSchema: GenMessage<Task> = /*@__PURE__*/
   messageDesc(file_f10_v1_tasks, 1);
+
+/**
+ * A TaskProperty is one named value a tracker keeps on a task.
+ *
+ * @generated from message f10.v1.TaskProperty
+ */
+export type TaskProperty = Message<"f10.v1.TaskProperty"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string value = 2;
+   */
+  value: string;
+};
+
+/**
+ * Describes the message f10.v1.TaskProperty.
+ * Use `create(TaskPropertySchema)` to create a new message.
+ */
+export const TaskPropertySchema: GenMessage<TaskProperty> = /*@__PURE__*/
+  messageDesc(file_f10_v1_tasks, 2);
 
 /**
  * @generated from message f10.v1.CreateTaskRequest
@@ -215,7 +254,7 @@ export type CreateTaskRequest = Message<"f10.v1.CreateTaskRequest"> & {
  * Use `create(CreateTaskRequestSchema)` to create a new message.
  */
 export const CreateTaskRequestSchema: GenMessage<CreateTaskRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_tasks, 2);
+  messageDesc(file_f10_v1_tasks, 3);
 
 /**
  * @generated from message f10.v1.CreateTaskResponse
@@ -239,7 +278,7 @@ export type CreateTaskResponse = Message<"f10.v1.CreateTaskResponse"> & {
  * Use `create(CreateTaskResponseSchema)` to create a new message.
  */
 export const CreateTaskResponseSchema: GenMessage<CreateTaskResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_tasks, 3);
+  messageDesc(file_f10_v1_tasks, 4);
 
 /**
  * @generated from message f10.v1.GetTaskRequest
@@ -276,7 +315,7 @@ export type GetTaskRequest = Message<"f10.v1.GetTaskRequest"> & {
  * Use `create(GetTaskRequestSchema)` to create a new message.
  */
 export const GetTaskRequestSchema: GenMessage<GetTaskRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_tasks, 4);
+  messageDesc(file_f10_v1_tasks, 5);
 
 /**
  * @generated from message f10.v1.GetTaskResponse
@@ -302,7 +341,7 @@ export type GetTaskResponse = Message<"f10.v1.GetTaskResponse"> & {
  * Use `create(GetTaskResponseSchema)` to create a new message.
  */
 export const GetTaskResponseSchema: GenMessage<GetTaskResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_tasks, 5);
+  messageDesc(file_f10_v1_tasks, 6);
 
 /**
  * @generated from message f10.v1.FindTasksRequest
@@ -341,7 +380,7 @@ export type FindTasksRequest = Message<"f10.v1.FindTasksRequest"> & {
  * Use `create(FindTasksRequestSchema)` to create a new message.
  */
 export const FindTasksRequestSchema: GenMessage<FindTasksRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_tasks, 6);
+  messageDesc(file_f10_v1_tasks, 7);
 
 /**
  * @generated from message f10.v1.FindTasksResponse
@@ -360,7 +399,7 @@ export type FindTasksResponse = Message<"f10.v1.FindTasksResponse"> & {
  * Use `create(FindTasksResponseSchema)` to create a new message.
  */
 export const FindTasksResponseSchema: GenMessage<FindTasksResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_tasks, 7);
+  messageDesc(file_f10_v1_tasks, 8);
 
 /**
  * TaskService creates and reads tracker tasks through the project's tracker.

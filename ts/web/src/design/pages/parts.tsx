@@ -1,6 +1,7 @@
 import { Button } from "../../kit";
 import { Bundle, type BundleActions } from "../../task/Bundle";
 import { FileList } from "../../task/FileList";
+import { Document } from "../../task/Document";
 import { ExternalLink, PrLink, TaskLink, TrackerLink } from "../../task/links";
 import { MoveLine, Mover } from "../../task/Mover";
 import { OpenRow } from "../../task/OpenRow";
@@ -15,6 +16,12 @@ import * as s from "../samples";
 import type { Page } from "../types";
 
 const [mine, long, agents, other, blocked, noTask, done] = s.items;
+const LINKED = [
+  "https://github.com/acme/harbor/pull/386 reads the feed, and https://gitlab.com/acme/quay/-/merge_requests/12 sends it.",
+  "[The harbour office's list of words](https://www.notion.so/acme/Delays-0123456789abcdef0123456789abcdef) says how a delay is named, see also https://www.notion.so/acme/Ferry-fair-0123456789abcdef0123456789abcdef and https://example.com/tides.",
+  "It follows https://github.com/other/feed/issues/7. In code an address stays: `https://github.com/acme/harbor/pull/386`.",
+].join("\n\n");
+
 const pause = () => new Promise<void>((r) => setTimeout(r, 400));
 
 /** Changes that are taken, all but one for "nobody", which is refused. */
@@ -192,6 +199,7 @@ export const parts: Page[] = [
         ),
       },
       { name: "Compact", draw: () => <TrackerLink task={mine.task!} compact /> },
+      { name: "In a text", draw: () => <Document text={LINKED} /> },
       { name: "Hover", draw: () => <As state="hover"><ExternalLink href="http://localhost:3221" icon="server" name="localhost:3221" /></As> },
     ],
   },

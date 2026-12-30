@@ -499,6 +499,7 @@ export const controls: Page[] = [
       { name: "Disabled", draw: () => <Field label="Reason" disabled defaultValue="Users are on" /> },
       { name: "Empty, with an example", draw: () => <Field label="Tasks" mono placeholder="HB-1 HB-2" /> },
       { name: "Several lines", draw: () => <Field label="Tell the agent" multiline mono defaultValue="/ship HB-221" /> },
+      { name: "A text that grows", draw: () => <Field label="Note" multiline grow rows={2} defaultValue={`${LONG}. ${LONG}. ${LONG}.`} /> },
       { name: "Long text", draw: () => <Field label={LONG} hint={LONG} defaultValue={LONG} /> },
     ],
   },

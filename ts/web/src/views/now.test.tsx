@@ -549,7 +549,7 @@ describe("a task's key in the page", () => {
     await settled();
     render(<ListingBody listing={L({ ...d, tasks: [{ ...d.tasks[0], note: "new note" }] })} project={P} now={mid} actions={noop} work={can} />, root);
     await settled();
-    expect(document.querySelectorAll<HTMLInputElement>(".f-edit > .cols input")[1].value).toBe("new note");
+    expect(document.querySelector<HTMLTextAreaElement>(".f-edit textarea")!.value).toBe("new note");
     expect(document.querySelector(".f-finish")).not.toBeNull();
   });
 
@@ -630,13 +630,17 @@ describe("changing the Day", () => {
     await settled();
     const edit = rowOf("FT-2").querySelector<HTMLElement>(".f-edit")!;
     // the place is among the open tasks, wherever the list draws them
-    expect(edit.textContent).toContain("Place 1 of 3");
-    expect(button("Earlier").disabled).toBe(true);
-    button("Later").click();
+    expect(edit.textContent).toContain("Merge order: 1 of 3");
+    expect(button("Move up").disabled).toBe(true);
+    expect(button("Move up").hasAttribute("aria-label")).toBe(false);
+    expect(button("Move down").getAttribute("aria-label")).toBe("Move down: merge after FT-3");
+    button("Move down").click();
     await settled();
     // a day, a time and what must be done today all need a date
     expect(edit.querySelector('input[type="checkbox"], input[type="time"], .f-cal')).toBeNull();
 
+    button("Put off", edit).click();
+    await settled();
     const reason = edit.querySelector<HTMLInputElement>('form[data-form="put-off"] [name="reason"]')!;
     await typeIn(reason, "users are on");
     reason.form!.requestSubmit();
@@ -660,30 +664,109 @@ describe("changing the Day", () => {
     ]);
   });
 
-  it("saves the group and the note on leaving the field, not on each keystroke", async () => {
+  const options = () => [...document.querySelectorAll<HTMLElement>(".f-edit [role=option]")];
+  const groupKey = () => document.querySelector<HTMLButtonElement>(".f-edit .f-select button")!;
+  const noteBox = () => document.querySelector<HTMLTextAreaElement>(".f-edit textarea")!;
+  const status = () => [...document.querySelectorAll(".f-edit .kept > [role=status]")].map((e) => e.textContent);
+
+  it("picks a group from all of them, and says once it is saved", async () => {
     const group = vi.fn(async () => {});
-    const note = vi.fn(async () => {});
-    mount(<ListingBody listing={L(editable())} project={P} now={mid} actions={{ ...noop, group, note }} />);
+    mount(<ListingBody listing={L(editable())} project={P} now={mid} actions={{ ...noop, group }} />);
     key("FT-2", "edit").click();
     await settled();
-    const [g, n] = [...document.querySelectorAll<HTMLInputElement>(".f-edit > .cols input")];
-    for (const [el, saved] of [
-      [g, group],
-      [n, note],
-    ] as const) {
-      await typeIn(el, "late");
-      expect(saved).not.toHaveBeenCalled();
-      await leave(el);
-      expect(saved.mock.calls).toEqual([["FT-2", "late"]]);
-    }
-    // an empty group is no choice, and an empty note clears it
-    await typeIn(g, "");
-    await leave(g);
-    expect(group).toHaveBeenCalledTimes(1);
-    expect(g.value).toBe("merge now");
-    await typeIn(n, "");
-    await leave(n);
-    expect(note.mock.calls.at(-1)).toEqual(["FT-2", ""]);
+    expect(groupKey().textContent).toBe("merge now");
+    groupKey().click();
+    await settled();
+    expect(options().map((o) => o.textContent)).toEqual(["merge nowGreen and reviewed", "read closely", "deploy alone", "waiting", "New group..."]);
+    // Escape closes the list and leaves the edit
+    await press("Escape");
+    expect(document.querySelector(".f-edit")).not.toBeNull();
+    expect(groupKey().getAttribute("aria-expanded")).toBe("false");
+    groupKey().click();
+    await settled();
+    options()[2].click();
+    await settled();
+    expect(group.mock.calls).toEqual([["FT-2", "deploy alone"]]);
+    expect(status()).toEqual(["Saved", ""]);
+    await typeIn(noteBox(), "x");
+    expect(status()).toEqual(["Saved", ""]);
+  });
+
+  it("adds a group, or picks the one that has the name, and takes the empty field away", async () => {
+    const group = vi.fn(async () => {});
+    const listing = L(editable());
+    const root = mount(<ListingBody listing={listing} project={P} now={mid} actions={{ ...noop, group }} />);
+    key("FT-2", "edit").click();
+    await settled();
+    const field = () => document.querySelector<HTMLInputElement>(".f-edit .adding input");
+    const add = async () => {
+      groupKey().click();
+      await settled();
+      options().at(-1)!.click();
+      await settled(200);
+      expect(document.activeElement).toBe(field());
+    };
+    await add();
+    await typeIn(field()!, "after the fair");
+    // a row that is drawn anew keeps it
+    render(<ListingBody listing={{ ...listing }} project={P} now={mid} actions={{ ...noop, group }} />, root);
+    await settled();
+    expect(field()!.value).toBe("after the fair");
+    await press("Enter");
+    expect(group.mock.calls).toEqual([["FT-2", "after the fair"]]);
+    expect(field()).toBeNull();
+    expect(document.activeElement).toBe(groupKey());
+
+    await add();
+    await typeIn(field()!, "Read Closely");
+    await leave(field()!);
+    expect(group.mock.lastCall).toEqual(["FT-2", "read closely"]);
+
+    await add();
+    field()!.blur();
+    await settled();
+    expect(field()).toBeNull();
+    expect(group).toHaveBeenCalledTimes(2);
+  });
+
+  it("saves the note on leaving it, as one line, and says so only once it is taken", async () => {
+    let refuse = false;
+    const note = vi.fn(async () => {
+      if (refuse) throw new Error("the disk is full");
+    });
+    mount(<ListingBody listing={L(editable())} project={P} now={mid} actions={{ ...noop, note }} />);
+    key("FT-2", "edit").click();
+    await settled();
+    await typeIn(noteBox(), "late");
+    expect(note).not.toHaveBeenCalled();
+    noteBox().value = "late \n and\nlong";
+    noteBox().dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await leave(noteBox());
+    expect(note.mock.calls).toEqual([["FT-2", "late and long"]]);
+    expect(status()).toEqual(["", "Saved"]);
+    // an empty note clears it
+    refuse = true;
+    await typeIn(noteBox(), "");
+    expect(status()).toEqual(["", ""]);
+    await leave(noteBox());
+    expect(note.mock.lastCall).toEqual(["FT-2", ""]);
+    expect(status()).toEqual(["", ""]);
+  });
+
+  it("opens one of its two forms at a time, and keeps what was typed in the other", async () => {
+    mount(<ListingBody listing={L(editable())} project={P} now={mid} actions={noop} />);
+    key("FT-2", "edit").click();
+    await settled();
+    const edit = rowOf("FT-2").querySelector<HTMLElement>(".f-edit")!;
+    button("Put off", edit).click();
+    await settled();
+    await typeIn(edit.querySelector<HTMLInputElement>("form input")!, "users are on");
+    button("Back to candidates", edit).click();
+    await settled();
+    expect([...edit.querySelectorAll("form")].map((f) => f.dataset.form)).toEqual(["back"]);
+    button("Put off", edit).click();
+    await settled();
+    expect(edit.querySelector<HTMLInputElement>("form input")!.value).toBe("users are on");
   });
 
   it("saves the newest text when a field is changed again while its save runs", async () => {
@@ -692,7 +775,7 @@ describe("changing the Day", () => {
     mount(<ListingBody listing={L(editable())} project={P} now={mid} actions={{ ...noop, note }} />);
     key("FT-2", "edit").click();
     await settled();
-    const field = () => document.querySelectorAll<HTMLInputElement>(".f-edit > .cols input")[1];
+    const field = () => document.querySelector<HTMLTextAreaElement>(".f-edit textarea")!;
     await typeIn(field(), "wait");
     await leave(field());
     await typeIn(field(), "wait for the deploy");
@@ -723,7 +806,7 @@ describe("changing the Day", () => {
     await settled();
     expect(document.querySelectorAll(".f-edit").length).toBe(1);
     expect(key("FT-2", "edit").getAttribute("aria-expanded")).toBe("true");
-    await typeIn(document.querySelectorAll<HTMLInputElement>(".f-edit > .cols input")[1], "tell support");
+    await typeIn(document.querySelector<HTMLTextAreaElement>(".f-edit textarea")!, "tell support");
     await press("Escape");
     expect(document.querySelector(".f-edit")).toBeNull();
     expect(note.mock.calls).toEqual([["FT-2", "tell support"]]);
@@ -734,6 +817,8 @@ describe("changing the Day", () => {
     const d = editable();
     const root = mount(<ListingBody listing={L(d)} project={P} now={mid} actions={noop} />);
     key("FT-2", "edit").click();
+    await settled();
+    button("Put off", document.querySelector(".f-edit")!).click();
     await settled();
     await typeIn(document.querySelector<HTMLInputElement>('form[data-form="put-off"] [name="reason"]')!, "users are on");
     const now = { ...d, tasks: d.tasks.map((t) => (t.task?.id === "FT-2" ? { ...t, progress: mine() } : t)) };
@@ -757,7 +842,7 @@ describe("changing the Day", () => {
     await settled();
     // no way to put a task off where that is not allowed
     expect(document.querySelector('form[data-form="put-off"]')).toBeNull();
-    const field = document.querySelectorAll<HTMLInputElement>(".f-edit > .cols input")[1];
+    const field = document.querySelector<HTMLTextAreaElement>(".f-edit textarea")!;
     await typeIn(field, "late");
     await leave(field);
     expect(document.querySelector('.f-edit [role="alert"]')!.textContent).toContain("the Day is past");
@@ -787,9 +872,9 @@ describe("changing the Day", () => {
 
     key("FT-3", "edit").click();
     await settled();
-    button("Earlier").focus();
-    button("Earlier").click();
-    button("Earlier").click();
+    button("Move up").focus();
+    button("Move up").click();
+    button("Move up").click();
     await settled();
     expect(editNow).toHaveBeenCalledTimes(1);
     expect(editNow.mock.calls[0][0]).toMatchObject({ project: P, edit: { task: "", change: { case: "order", value: { tasks: ["FT-3", "FT-2", "FT-4"] } } } });
@@ -799,7 +884,7 @@ describe("changing the Day", () => {
     await settled();
     expect(ids()).toEqual(["FT-2", "FT-3", "FT-4"]);
     expect(document.querySelector('.f-edit [role="alert"]')!.textContent).toContain("is past");
-    expect(document.activeElement).toBe(button("Earlier"));
+    expect(document.activeElement).toBe(button("Move up"));
   });
 
   it("gives the focus back to the key when the refusal is slow", async () => {
@@ -810,17 +895,17 @@ describe("changing the Day", () => {
 
     key("FT-3", "edit").click();
     await settled();
-    button("Earlier").focus();
-    button("Earlier").click();
+    button("Move up").focus();
+    button("Move up").click();
     await settled();
-    expect(document.activeElement).toBe(button("Later"));
+    expect(document.activeElement).toBe(button("Move down"));
 
     // longer than a place is waited for
     const late = Date.now() + 5000;
     vi.spyOn(Date, "now").mockImplementation(() => late);
     refuse(new Error("the host is slow"));
     await settled();
-    expect(document.activeElement).toBe(button("Earlier"));
+    expect(document.activeElement).toBe(button("Move up"));
   });
 
   it("adds a task the field finds, and one only the tracker knows by its id", async () => {
@@ -860,7 +945,7 @@ describe("changing the Day", () => {
     vi.spyOn(api.now, "editNow").mockResolvedValue({ now: nowOf(plain("new")) } as never);
     key("FT-2", "edit").click();
     await settled();
-    await typeIn(root.querySelectorAll<HTMLInputElement>(".f-edit > .cols input")[1], "new");
+    await typeIn(root.querySelector<HTMLTextAreaElement>(".f-edit textarea")!, "new");
     await press("Escape");
     expect(root.textContent).toContain("new");
     getNow.mockResolvedValue({ now: nowOf(plain("new")) } as never);

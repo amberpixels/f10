@@ -36,6 +36,13 @@
   resize: vertical;
 }
 
+.f-field textarea.grow {
+  field-sizing: content;
+  min-height: calc(var(--rows) * 22px + 20px);
+  max-height: 284px;
+  resize: none;
+}
+
 .f-field.mono input,
 .f-field.mono textarea {
   font-family: var(--font-mono);

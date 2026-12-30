@@ -4,6 +4,7 @@ import { Icon, type IconName } from "../kit/Icon";
 import "../kit/tone.css";
 import { href as pageHref } from "../router";
 import { taskTitle } from "../store";
+import { issueNumber, requestNumber, trackerOf, webAddress } from "./address";
 import "./links.css";
 
 /** What a task's links need: the API's TaskRef, or an id alone. */
@@ -25,12 +26,13 @@ export type PrLike = {
 /**
  * TaskLink is a task, opening in this tab: its id, then its title. children
  * are its second lines, outside the link so that they can hold links.
- * inline is the form for running text.
+ * inline is the form for running text, and idOnly leaves out a title that
+ * stands beside it.
  */
-export function TaskLink(props: { task: TaskLike; project: string; inline?: boolean; children?: ComponentChildren }) {
-  const { task, project, inline, children } = props;
+export function TaskLink(props: { task: TaskLike; project: string; inline?: boolean; idOnly?: boolean; children?: ComponentChildren }) {
+  const { task, project, inline, idOnly, children } = props;
   // with no title known it is the id alone: calling it untitled would be a guess
-  const title = task.title || taskTitle(project, task.id);
+  const title = idOnly ? "" : task.title || taskTitle(project, task.id);
   const link = (
     <a class={inline ? "f-ref" : undefined} data-ref="task" href={pageHref("/task", { p: project, t: task.id })}>
       <span class="f-id">{task.id}</span>
@@ -84,14 +86,9 @@ export function MoveText({ text, project }: { text: string; project: string }) {
   return <>{out}</>;
 }
 
-/** webAddress is url when a browser should open it, else "": a tracker of files gives a path. */
-const webAddress = (url = "") => (/^https?:\/\//i.test(url) ? url : "");
-
 /** prNumber is a request's number, read off its address when it has no other. */
 export function prNumber(pr: PrLike): number {
-  if (pr.number) return pr.number;
-  const m = /\/(?:pull|merge_requests)\/(\d+)/.exec(pr.url ?? "");
-  return m ? Number(m[1]) : 0;
+  return pr.number || requestNumber(pr.url);
 }
 
 const CHECKS: Record<string, [IconName, string]> = { green: ["check", "f-ok"], red: ["cross", "f-bad"], pending: ["run", "f-agent"] };
@@ -107,42 +104,63 @@ function mergedAs({ heldBy, landedOn }: PrLike): { icon?: IconName; word: string
   return { word: "merged", hint: "Merged, and it is not known yet whether it was delivered" };
 }
 
-/**
- * PrLink is a pull or merge request. An open one shows its checks, any other
- * the word for its state, and one whose state nobody read says nothing of it.
- */
-export function PrLink({ pr }: { pr: PrLike }) {
-  const url = webAddress(pr.url);
-  const lab = /\/merge_requests\//.test(url);
+/** What a request's link shows, for PrLink and for a link in a text. */
+export type RequestFace = {
+  icon: IconName;
+  name: string;
+  state?: { word: string; icon?: IconName; class: string };
+  checks?: { icon: IconName; class: string };
+  hint?: string;
+  /** The whole of it in words. */
+  label: string;
+};
+
+/** faceOf is how a request looks. An open one has its checks, any other the word for its state, and one nobody read has neither. */
+export function faceOf(pr: PrLike): RequestFace {
+  const lab = /\/merge_requests\//.test(pr.url ?? "");
   const n = prNumber(pr);
   const name = (lab ? "MR" : "PR") + (n ? ` ${lab ? "!" : "#"}${n}` : "");
   const state = (pr.state ?? "").toLowerCase();
   const merged = state === "merged" ? mergedAs(pr) : undefined;
   const word = merged?.word ?? (state && state !== "open" ? state : pr.draft ? "draft" : "");
   const checks = word ? undefined : CHECKS[pr.checks ?? ""];
+  const label = [`${name} on ${lab ? "GitLab" : "GitHub"}`, merged ? merged.hint.replace("M", "m") : word || state, checks && `checks ${pr.checks}`];
+  return {
+    icon: lab ? "gitlab" : "github",
+    name,
+    state: word ? { word, icon: merged?.icon, class: merged?.icon === "merge" ? "f-merged" : "f-muted" } : undefined,
+    checks: checks && { icon: checks[0], class: checks[1] },
+    hint: merged?.hint,
+    label: label.filter(Boolean).join(", "),
+  };
+}
+
+/** PrLink is a pull or merge request. */
+export function PrLink({ pr }: { pr: PrLike }) {
+  const url = webAddress(pr.url);
+  const { icon, name, state, checks, hint, label } = faceOf({ ...pr, url });
   const inside = (
     <>
-      <Icon name={lab ? "gitlab" : "github"} />
+      <Icon name={icon} />
       <span class="w">{name}</span>
-      {word && (
-        <span class={merged?.icon === "merge" ? "state f-merged" : "state f-muted"}>
-          {merged?.icon && <Icon name={merged.icon} size={14} />}
-          <span class="word">{word}</span>
+      {state && (
+        <span class={`state ${state.class}`}>
+          {state.icon && <Icon name={state.icon} size={14} />}
+          <span class="word">{state.word}</span>
         </span>
       )}
-      {checks && <Icon name={checks[0]} size={14} class={checks[1]} />}
+      {checks && <Icon name={checks.icon} size={14} class={checks.class} />}
     </>
   );
   if (!url)
     return (
-      <span class="f-ext" data-ref="pr" title={merged?.hint}>
+      <span class="f-ext" data-ref="pr" title={hint}>
         {inside}
         {checks && <span class="f-sr">checks {pr.checks}</span>}
       </span>
     );
-  const label = [`${name} on ${lab ? "GitLab" : "GitHub"}`, merged ? merged.hint.replace("M", "m") : word || state, checks && `checks ${pr.checks}`, "opens in a new tab"];
   return (
-    <a class="f-ext" data-ref="pr" href={url} target="_blank" rel="noopener noreferrer" aria-label={label.filter(Boolean).join(", ")} title={merged?.hint}>
+    <a class="f-ext" data-ref="pr" href={url} target="_blank" rel="noopener noreferrer" aria-label={`${label}, opens in a new tab`} title={hint}>
       {inside}
       <Icon name="out" size={12} class="out" />
     </a>
@@ -174,24 +192,12 @@ export function ExternalLink(props: { href: string; icon: IconName; name: string
   );
 }
 
-/** trackerOf names the site a task's address is on. One it does not know goes by its host name. */
-export function trackerOf(url: string): { icon: IconName; site: string } {
-  const { hostname, pathname } = new URL(url);
-  const on = (name: string) => new RegExp(`(^|\\.)${name}\\.`).test(hostname);
-  if (on("notion")) return { icon: "notion", site: "Notion" };
-  if (on("linear")) return { icon: "linear", site: "Linear" };
-  if (on("github")) return { icon: "github", site: "GitHub" };
-  // a GitLab of one's own can have any host name, but not another path
-  if (on("gitlab") || pathname.includes("/-/")) return { icon: "gitlab", site: "GitLab" };
-  return { icon: "file", site: hostname };
-}
-
 /** TrackerLink is the task in its tracker, nothing for a task with no web address. */
 export function TrackerLink({ task, compact }: { task: TaskLike; compact?: boolean }) {
   const url = webAddress(task.url);
-  if (!url || !URL.canParse(url)) return null;
+  if (!url) return null;
   const { icon, site } = trackerOf(url);
-  const issue = /\/(?:issues|work_items)\/(\d+)/.exec(url)?.[1];
+  const issue = issueNumber(url);
   if (compact || !issue) return <ExternalLink href={url} icon={icon} name={site} label={compact ? `${task.id} in ${site}` : undefined} compact={compact} />;
   return <ExternalLink href={url} icon={icon} name={`Issue #${issue}`} label={`Issue #${issue} on ${site}`} />;
 }

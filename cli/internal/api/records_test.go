@@ -76,6 +76,11 @@ func TestRecordServiceOverTheWire(t *testing.T) {
 		t.Errorf("record %v", r)
 	}
 
+	if rows := list(&f10v1.ListRecordsRequest{Task: "FT-9", Latest: true}); rows.GetTotal() != 1 ||
+		rows.GetRecords()[0].GetName() != r.GetName() {
+		t.Errorf("newest versions = %v", rows)
+	}
+
 	if all := list(&f10v1.ListRecordsRequest{}); all.GetTotal() != 4 {
 		t.Errorf("both kinds = %d records, want 4", all.GetTotal())
 	}
@@ -98,6 +103,11 @@ func TestRecordServiceOverTheWire(t *testing.T) {
 	if err != nil || len(full.GetBeats()) != 2 || full.GetBeats()[0].GetQuestions()[0].GetAnswer() != "so" ||
 		full.GetIntro() != "the intro" || strings.Contains(full.GetText(), "subject:") {
 		t.Errorf("opened %v, %v", full, err)
+	}
+
+	if v := full.GetVersions(); len(v) != 2 || v[0].GetName() != r.GetName() || v[1].GetRead() != 1 ||
+		v[1].GetMoved() != nil {
+		t.Errorf("versions %v", v)
 	}
 
 	if old, err := open(kind, "old"); err != nil || len(old.GetBeats()) != 0 ||
@@ -150,7 +160,7 @@ func TestRecordServiceOverTheWire(t *testing.T) {
 
 	card, err := f10v1connect.NewArtifactServiceClient(srv.Client(), srv.URL).
 		GetTaskCard(t.Context(), connect.NewRequest(&f10v1.GetTaskCardRequest{Project: dir, Task: "FT-9"}))
-	if err != nil || len(card.Msg.GetCard().GetExplains()) != 2 {
-		t.Errorf("card = %v, %v, want its two explains", card, err)
+	if err != nil || len(card.Msg.GetCard().GetExplains()) != 1 {
+		t.Errorf("card = %v, %v, want its explain once, at its newest version", card, err)
 	}
 }

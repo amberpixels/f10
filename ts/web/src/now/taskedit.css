@@ -17,6 +17,12 @@
   gap: var(--space-2) var(--space-3);
 }
 
+/* the two stay side by side */
+.f-edit .moves {
+  display: flex;
+  gap: var(--space-3);
+}
+
 .f-edit .flow > .end {
   margin-left: auto;
 }
@@ -31,7 +37,40 @@
 .f-edit form {
   display: grid;
   gap: var(--space-3);
-  padding-top: var(--space-2);
+}
+
+.f-edit .group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.f-edit .group > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.f-edit .adding {
+  flex: 0 1 260px;
+}
+
+/* the word is at the end of the field's own name line */
+.f-edit .kept {
+  position: relative;
+  min-width: 0;
+}
+
+.f-edit .kept > [role="status"] {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+@media (max-width: 600px) {
+  .f-edit .group > * {
+    flex: 1 1 100%;
+  }
 }
 
 /* in the panel of the next task it is a part, not a panel in a panel */

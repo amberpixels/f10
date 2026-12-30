@@ -3,21 +3,29 @@ import { Icon } from "../kit/Icon";
 import "../kit/tone.css";
 import { href } from "../router";
 import "../task/rows.css";
-import { whenWords } from "./words";
+import { changedWords, datesOf, titleOf } from "./words";
 
-/** ExplainLinks is the saved explains about one task, newest first. */
+/** ExplainLinks is the saved explains about one task, newest first. The page they stand on has its id. */
 export function ExplainLinks({ records, project }: { records: Record[]; project: string }) {
+  const dates = datesOf(records);
   return (
     <ul class="f-rows">
-      {records.map((r) => (
-        <li key={r.name}>
-          <Icon name="file" size={16} class="f-muted" />
-          <a class="grow" href={href("/explain", { p: project, n: r.name })}>
-            {r.subject}
-          </a>
-          <span class="f-small f-muted">{whenWords(r)}</span>
-        </li>
-      ))}
+      {records.map((r) => {
+        const changed = changedWords(r);
+        return (
+          <li key={r.name}>
+            <Icon name="file" size={16} class="f-muted" />
+            <div class="grow">
+              <a href={href("/explain", { p: project, n: r.name })}>
+                <b>{titleOf(r)}</b>
+              </a>
+              {r.asked && <p class="f-muted">Asked: {r.asked}</p>}
+              {changed && <p class="f-muted">{changed}</p>}
+            </div>
+            <span class="f-small f-muted">{dates.get(r.name)}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
