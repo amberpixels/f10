@@ -567,8 +567,8 @@ describe("the Day page's line", () => {
     caller.value = create(CallerSchema, { local: true });
     const get = vi.spyOn(api.day, "getPick").mockResolvedValue(create(GetPickResponseSchema, { pick: pick() }));
     const root = mount(<PickLine />);
-    await settle();
-    expect(root.querySelector("a")!.getAttribute("href")).toBe("/pick/p1");
+    // the read, the render and its effects take longer on a busy machine
+    await vi.waitFor(() => expect(root.querySelector("a")?.getAttribute("href")).toBe("/pick/p1"));
 
     get.mockResolvedValue(create(GetPickResponseSchema, {}));
     const none = mount(<PickLine />);

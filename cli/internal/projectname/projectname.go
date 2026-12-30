@@ -22,7 +22,8 @@ type Project struct {
 }
 
 // reserved are the first words of the app's own addresses, today's and the
-// ones it had before addresses named a project.
+// ones it had before addresses named a project. f10 web's tests compare them
+// with its own list.
 var reserved = map[string]bool{
 	"assets": true, "design": true, "frame": true, "pick": true,
 	"agents": true, "artifact": true, "audit": true, "audits": true, "board": true,
@@ -35,9 +36,10 @@ var reserved = map[string]bool{
 // hashLen is how much of its path's hash tells two clones apart.
 const hashLen = 6
 
-// Forms are the names p can go by, shortest first: its repository's name,
-// that with the owner in front, and that with a hash of its path. home is
-// the user's home folder, whose name is the person's and is never used.
+// Forms are the names p can go by, shortest first. The first is its
+// repository's name. The next has the owner in front, and the last a hash of
+// its path too. home is the user's home folder, whose name is the person's
+// and is never used.
 func Forms(p Project, home string) []string {
 	name, owner := filepath.Base(p.Dir), ""
 
