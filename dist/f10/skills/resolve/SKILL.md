@@ -313,7 +313,8 @@ Two more kinds of line:
 
 - In a file both reviews wrote, every block carries `source:`, either `local` or `remote`, and a prior block keeps the `source:` of its round-one block.
   A block without `source:` belongs to the one reviewer the header names.
-- Resolve appends `verdict:`, with its `+reply` or `+note` attachments, then `reason:`, `changed:`, `question:` and `answer:` where they apply.
+- Resolve appends `verdict:`, with its `+reply` or `+note` attachments.
+  `reason:`, `changed:`, `question:` and `answer:` follow where they apply.
   `f10 commit` adds `commit:`, which later edits keep.
   A block holds **one** `verdict:`, and resolve rewrites it when an `ask` is answered.
 
@@ -618,7 +619,8 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
    Neither agree blindly nor push back by reflex.
    A block marked `confidence: plausible` names a link its reviewer could not trace.
    So check that link in the code before a `fix`, and `skip` it when the link does not hold.
-   - **`fix`**: fix the problem the finding names, in the house style, and say in `changed:`, in a line or two, what you changed.
+   - **`fix`**: fix the problem the finding names, in the house style.
+     Its `changed:` says in a line or two what you changed.
      The finding's proposed fix is only a suggestion.
    - **`skip`**: give an argued `reason:` in a line or two, because the next round's reviewer reads it.
      A finding whose fix would undo what the task asked for is a `skip`, and the reason cites the ask.

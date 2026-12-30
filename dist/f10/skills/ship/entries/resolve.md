@@ -75,7 +75,8 @@ So after such an entry, resolve runs only point 5, on the review that entry ackn
    Neither agree blindly nor push back by reflex.
    A block marked `confidence: plausible` names a link its reviewer could not trace.
    So check that link in the code before a `fix`, and `skip` it when the link does not hold.
-   - **`fix`**: fix the problem the finding names, in the house style, and say in `changed:`, in a line or two, what you changed.
+   - **`fix`**: fix the problem the finding names, in the house style.
+     Its `changed:` says in a line or two what you changed.
      The finding's proposed fix is only a suggestion.
    - **`skip`**: give an argued `reason:` in a line or two, because the next round's reviewer reads it.
      A finding whose fix would undo what the task asked for is a `skip`, and the reason cites the ask.

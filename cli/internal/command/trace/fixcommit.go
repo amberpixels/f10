@@ -138,10 +138,9 @@ func recordIn(ctx context.Context, dir, step string, round int, rounds []openRou
 	return nil
 }
 
-// waited reports that the round's fixes can still have been in the tree when
-// this commit was made: each commit since the review names a finding, or was
-// made here by another step, which passed the fixes over. A commit made by
-// hand may hold them, and naming this one then would be wrong.
+// waited reports that the round's fixes were still in the tree when this
+// commit was made. So each commit since the review names a finding, or is
+// another step's, which passed the fixes over. One made by hand may hold them.
 func waited(ctx context.Context, dir string, parent []string, f *findings.File, rounds []openRound) bool {
 	reviewed, _, _ := strings.Cut(f.Reviewed, " ")
 	if len(parent) == 0 || reviewed == "" {

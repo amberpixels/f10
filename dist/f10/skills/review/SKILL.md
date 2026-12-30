@@ -332,7 +332,8 @@ Two more kinds of line:
 
 - In a file both reviews wrote, every block carries `source:`, either `local` or `remote`, and a prior block keeps the `source:` of its round-one block.
   A block without `source:` belongs to the one reviewer the header names.
-- Resolve appends `verdict:`, with its `+reply` or `+note` attachments, then `reason:`, `changed:`, `question:` and `answer:` where they apply.
+- Resolve appends `verdict:`, with its `+reply` or `+note` attachments.
+  `reason:`, `changed:`, `question:` and `answer:` follow where they apply.
   `f10 commit` adds `commit:`, which later edits keep.
   A block holds **one** `verdict:`, and resolve rewrites it when an `ask` is answered.
 
