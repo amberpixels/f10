@@ -61,30 +61,28 @@ func (c Checkout) NodeID() string {
 
 func (c Checkout) matches(key string) bool { return key == c.Name || key == c.NodeID() }
 
-// Resolve checks the declared file's rules, links and aliases included so a
-// broken file fails on its first read, and maps each checkout to its entry.
-// roots (nil without F10_ROOTS) turns a key matching nothing into a typo.
-func Resolve(ctx context.Context, decl Declared, scope []Checkout, roots []string) (map[string]Entry, error) {
-	keys := slices.Sorted(maps.Keys(decl.Projects))
+// Check is the first of the declared file's own rules it breaks, those that
+// need no checkout: a status, an alias and a link's two halves.
+func (d Declared) Check() error {
 	aliases := map[string]string{}
 
-	for _, key := range keys {
-		e := decl.Projects[key]
+	for _, key := range slices.Sorted(maps.Keys(d.Projects)) {
+		e := d.Projects[key]
 
 		switch {
 		case e.Status != "" && !slices.Contains(statuses, e.Status):
-			return nil, fmt.Errorf(
+			return fmt.Errorf(
 				"projects.%s: status %q is not one of %s",
 				key,
 				e.Status,
 				strings.Join(statuses, ", "),
 			)
 		case e.Alias != "" && e.Public:
-			return nil, fmt.Errorf("projects.%s: an alias on a public entry both names the project and hides it", key)
+			return fmt.Errorf("projects.%s: an alias on a public entry both names the project and hides it", key)
 		case e.Alias != "" && !aliasPattern.MatchString(e.Alias):
-			return nil, fmt.Errorf("projects.%s: alias %q is not lowercase letters, digits and hyphens", key, e.Alias)
+			return fmt.Errorf("projects.%s: alias %q is not lowercase letters, digits and hyphens", key, e.Alias)
 		case e.Alias != "" && aliases[e.Alias] != "":
-			return nil, fmt.Errorf(
+			return fmt.Errorf(
 				"projects.%s and projects.%s: both declare the alias %q",
 				aliases[e.Alias],
 				key,
@@ -98,11 +96,23 @@ func Resolve(ctx context.Context, decl Declared, scope []Checkout, roots []strin
 
 		for i, l := range e.Links {
 			if strings.TrimSpace(l.To) == "" || strings.TrimSpace(l.Relation) == "" {
-				return nil, fmt.Errorf("projects.%s: links[%d] needs both to and relation", key, i)
+				return fmt.Errorf("projects.%s: links[%d] needs both to and relation", key, i)
 			}
 		}
 	}
 
+	return nil
+}
+
+// Resolve checks the declared file's rules, links and aliases included so a
+// broken file fails on its first read, and maps each checkout to its entry.
+// roots (nil without F10_ROOTS) turns a key matching nothing into a typo.
+func Resolve(ctx context.Context, decl Declared, scope []Checkout, roots []string) (map[string]Entry, error) {
+	if err := decl.Check(); err != nil {
+		return nil, err
+	}
+
+	keys := slices.Sorted(maps.Keys(decl.Projects))
 	known := rootIndex(ctx, roots)
 	byKey := map[string]string{} // main checkout to the key that claimed it
 	out := map[string]Entry{}

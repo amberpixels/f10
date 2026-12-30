@@ -578,6 +578,720 @@ func (x *GetDashboardFileResponse) GetContent() []byte {
 	return nil
 }
 
+type GetSettingsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// project is a project id or the path of its main checkout.
+	Project       string `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSettingsRequest) Reset() {
+	*x = GetSettingsRequest{}
+	mi := &file_f10_v1_projects_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSettingsRequest) ProtoMessage() {}
+
+func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSettingsRequest.ProtoReflect.Descriptor instead.
+func (*GetSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GetSettingsRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+type GetSettingsResponse struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Settings *Settings              `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	// view is the settings as f10 config --json prints them, for a client of
+	// the same release on this machine. It is empty for another device.
+	View          []byte `protobuf:"bytes,2,opt,name=view,proto3" json:"view,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSettingsResponse) Reset() {
+	*x = GetSettingsResponse{}
+	mi := &file_f10_v1_projects_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSettingsResponse) ProtoMessage() {}
+
+func (x *GetSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSettingsResponse.ProtoReflect.Descriptor instead.
+func (*GetSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GetSettingsResponse) GetSettings() *Settings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *GetSettingsResponse) GetView() []byte {
+	if x != nil {
+		return x.View
+	}
+	return nil
+}
+
+// Settings is what a project runs with, and what this machine sets for
+// every project.
+type Settings struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// whole is false when values were withheld from the caller.
+	Whole bool `protobuf:"varint,1,opt,name=whole,proto3" json:"whole,omitempty"`
+	// project is every setting in force in the project, defaults included.
+	Project []*Setting `protobuf:"bytes,2,rep,name=project,proto3" json:"project,omitempty"`
+	// sections are the headings of project.md, each with its text.
+	Sections []*Setting      `protobuf:"bytes,3,rep,name=sections,proto3" json:"sections,omitempty"`
+	Flows    []*SettingsFlow `protobuf:"bytes,4,rep,name=flows,proto3" json:"flows,omitempty"`
+	Paces    []*SettingsPace `protobuf:"bytes,5,rep,name=paces,proto3" json:"paces,omitempty"`
+	// layers are the project.md files the settings come from, later wins.
+	Layers  []*SettingsLayer `protobuf:"bytes,6,rep,name=layers,proto3" json:"layers,omitempty"`
+	Machine []*SettingsFile  `protobuf:"bytes,7,rep,name=machine,proto3" json:"machine,omitempty"`
+	// problems are the wrong or unknown keys. An error stops every command
+	// that acts on the settings.
+	Problems      []*SettingsProblem `protobuf:"bytes,8,rep,name=problems,proto3" json:"problems,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Settings) Reset() {
+	*x = Settings{}
+	mi := &file_f10_v1_projects_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Settings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Settings) ProtoMessage() {}
+
+func (x *Settings) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Settings.ProtoReflect.Descriptor instead.
+func (*Settings) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *Settings) GetWhole() bool {
+	if x != nil {
+		return x.Whole
+	}
+	return false
+}
+
+func (x *Settings) GetProject() []*Setting {
+	if x != nil {
+		return x.Project
+	}
+	return nil
+}
+
+func (x *Settings) GetSections() []*Setting {
+	if x != nil {
+		return x.Sections
+	}
+	return nil
+}
+
+func (x *Settings) GetFlows() []*SettingsFlow {
+	if x != nil {
+		return x.Flows
+	}
+	return nil
+}
+
+func (x *Settings) GetPaces() []*SettingsPace {
+	if x != nil {
+		return x.Paces
+	}
+	return nil
+}
+
+func (x *Settings) GetLayers() []*SettingsLayer {
+	if x != nil {
+		return x.Layers
+	}
+	return nil
+}
+
+func (x *Settings) GetMachine() []*SettingsFile {
+	if x != nil {
+		return x.Machine
+	}
+	return nil
+}
+
+func (x *Settings) GetProblems() []*SettingsProblem {
+	if x != nil {
+		return x.Problems
+	}
+	return nil
+}
+
+type Setting struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// key is the setting as its file spells it, empty where even the name is
+	// withheld.
+	Key   string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Value string `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	// about says what the setting does, in one line.
+	About string `protobuf:"bytes,3,opt,name=about,proto3" json:"about,omitempty"`
+	// group is the subject it belongs to, empty for a machine setting.
+	Group  string         `protobuf:"bytes,4,opt,name=group,proto3" json:"group,omitempty"`
+	Origin *SettingOrigin `protobuf:"bytes,5,opt,name=origin,proto3" json:"origin,omitempty"`
+	// overridden is true for a machine setting the project sets itself.
+	Overridden bool `protobuf:"varint,6,opt,name=overridden,proto3" json:"overridden,omitempty"`
+	Withheld   bool `protobuf:"varint,7,opt,name=withheld,proto3" json:"withheld,omitempty"`
+	// count is how many settings this one stands for, where their names are
+	// withheld too, and 0 for a single setting.
+	Count         int32 `protobuf:"varint,8,opt,name=count,proto3" json:"count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Setting) Reset() {
+	*x = Setting{}
+	mi := &file_f10_v1_projects_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Setting) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Setting) ProtoMessage() {}
+
+func (x *Setting) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Setting.ProtoReflect.Descriptor instead.
+func (*Setting) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *Setting) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *Setting) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *Setting) GetAbout() string {
+	if x != nil {
+		return x.About
+	}
+	return ""
+}
+
+func (x *Setting) GetGroup() string {
+	if x != nil {
+		return x.Group
+	}
+	return ""
+}
+
+func (x *Setting) GetOrigin() *SettingOrigin {
+	if x != nil {
+		return x.Origin
+	}
+	return nil
+}
+
+func (x *Setting) GetOverridden() bool {
+	if x != nil {
+		return x.Overridden
+	}
+	return false
+}
+
+func (x *Setting) GetWithheld() bool {
+	if x != nil {
+		return x.Withheld
+	}
+	return false
+}
+
+func (x *Setting) GetCount() int32 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+type SettingOrigin struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// text is the origin as f10 config words it.
+	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	// set is true when somebody wrote the value in a file.
+	Set bool `protobuf:"varint,2,opt,name=set,proto3" json:"set,omitempty"`
+	// layer is whose file it is, such as main, worktree or user.
+	Layer string `protobuf:"bytes,3,opt,name=layer,proto3" json:"layer,omitempty"`
+	// file is where to change it: a path on this machine, a file's name for
+	// another device, and empty where no file sets it.
+	File          string `protobuf:"bytes,4,opt,name=file,proto3" json:"file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettingOrigin) Reset() {
+	*x = SettingOrigin{}
+	mi := &file_f10_v1_projects_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettingOrigin) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettingOrigin) ProtoMessage() {}
+
+func (x *SettingOrigin) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettingOrigin.ProtoReflect.Descriptor instead.
+func (*SettingOrigin) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *SettingOrigin) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *SettingOrigin) GetSet() bool {
+	if x != nil {
+		return x.Set
+	}
+	return false
+}
+
+func (x *SettingOrigin) GetLayer() string {
+	if x != nil {
+		return x.Layer
+	}
+	return ""
+}
+
+func (x *SettingOrigin) GetFile() string {
+	if x != nil {
+		return x.File
+	}
+	return ""
+}
+
+type SettingsFlow struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// steps are the flow's entries in order, such as review:local.
+	Steps         []string `protobuf:"bytes,2,rep,name=steps,proto3" json:"steps,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettingsFlow) Reset() {
+	*x = SettingsFlow{}
+	mi := &file_f10_v1_projects_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettingsFlow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettingsFlow) ProtoMessage() {}
+
+func (x *SettingsFlow) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettingsFlow.ProtoReflect.Descriptor instead.
+func (*SettingsFlow) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SettingsFlow) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SettingsFlow) GetSteps() []string {
+	if x != nil {
+		return x.Steps
+	}
+	return nil
+}
+
+type SettingsPace struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// default is true for the pace a run takes when it names none.
+	Default bool `protobuf:"varint,2,opt,name=default,proto3" json:"default,omitempty"`
+	// changes are the steps the pace turns off or tunes, each keyed by the
+	// step. A pace with none runs every flow as declared.
+	Changes       []*Setting `protobuf:"bytes,3,rep,name=changes,proto3" json:"changes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettingsPace) Reset() {
+	*x = SettingsPace{}
+	mi := &file_f10_v1_projects_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettingsPace) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettingsPace) ProtoMessage() {}
+
+func (x *SettingsPace) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettingsPace.ProtoReflect.Descriptor instead.
+func (*SettingsPace) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *SettingsPace) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SettingsPace) GetDefault() bool {
+	if x != nil {
+		return x.Default
+	}
+	return false
+}
+
+func (x *SettingsPace) GetChanges() []*Setting {
+	if x != nil {
+		return x.Changes
+	}
+	return nil
+}
+
+type SettingsLayer struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Label string                 `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
+	// file is its project.md, empty for what the edition bakes in.
+	File          string `protobuf:"bytes,2,opt,name=file,proto3" json:"file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettingsLayer) Reset() {
+	*x = SettingsLayer{}
+	mi := &file_f10_v1_projects_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettingsLayer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettingsLayer) ProtoMessage() {}
+
+func (x *SettingsLayer) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettingsLayer.ProtoReflect.Descriptor instead.
+func (*SettingsLayer) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SettingsLayer) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *SettingsLayer) GetFile() string {
+	if x != nil {
+		return x.File
+	}
+	return ""
+}
+
+type SettingsFile struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// name is the file's path under the user's directory, such as paces.md.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// path is where it is, empty for another device.
+	Path  string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	About string `protobuf:"bytes,3,opt,name=about,proto3" json:"about,omitempty"`
+	// exists is false for a file nobody wrote, whose settings are defaults.
+	Exists bool `protobuf:"varint,4,opt,name=exists,proto3" json:"exists,omitempty"`
+	// command writes the file, for one that is not edited by hand.
+	Command       string             `protobuf:"bytes,5,opt,name=command,proto3" json:"command,omitempty"`
+	Settings      []*Setting         `protobuf:"bytes,6,rep,name=settings,proto3" json:"settings,omitempty"`
+	Problems      []*SettingsProblem `protobuf:"bytes,7,rep,name=problems,proto3" json:"problems,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettingsFile) Reset() {
+	*x = SettingsFile{}
+	mi := &file_f10_v1_projects_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettingsFile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettingsFile) ProtoMessage() {}
+
+func (x *SettingsFile) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettingsFile.ProtoReflect.Descriptor instead.
+func (*SettingsFile) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *SettingsFile) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SettingsFile) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *SettingsFile) GetAbout() string {
+	if x != nil {
+		return x.About
+	}
+	return ""
+}
+
+func (x *SettingsFile) GetExists() bool {
+	if x != nil {
+		return x.Exists
+	}
+	return false
+}
+
+func (x *SettingsFile) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *SettingsFile) GetSettings() []*Setting {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *SettingsFile) GetProblems() []*SettingsProblem {
+	if x != nil {
+		return x.Problems
+	}
+	return nil
+}
+
+type SettingsProblem struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// message is the line f10 config prints, empty when it is withheld.
+	Message string `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	Error   bool   `protobuf:"varint,2,opt,name=error,proto3" json:"error,omitempty"`
+	// file is the file it is in, a name alone for another device.
+	File          string `protobuf:"bytes,3,opt,name=file,proto3" json:"file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettingsProblem) Reset() {
+	*x = SettingsProblem{}
+	mi := &file_f10_v1_projects_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettingsProblem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettingsProblem) ProtoMessage() {}
+
+func (x *SettingsProblem) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettingsProblem.ProtoReflect.Descriptor instead.
+func (*SettingsProblem) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *SettingsProblem) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *SettingsProblem) GetError() bool {
+	if x != nil {
+		return x.Error
+	}
+	return false
+}
+
+func (x *SettingsProblem) GetFile() string {
+	if x != nil {
+		return x.File
+	}
+	return ""
+}
+
 var File_f10_v1_projects_proto protoreflect.FileDescriptor
 
 const file_f10_v1_projects_proto_rawDesc = "" +
@@ -624,11 +1338,64 @@ const file_f10_v1_projects_proto_rawDesc = "" +
 	"\x18GetDashboardFileResponse\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12!\n" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x18\n" +
-	"\acontent\x18\x03 \x01(\fR\acontent2\xfd\x01\n" +
+	"\acontent\x18\x03 \x01(\fR\acontent\".\n" +
+	"\x12GetSettingsRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\"W\n" +
+	"\x13GetSettingsResponse\x12,\n" +
+	"\bsettings\x18\x01 \x01(\v2\x10.f10.v1.SettingsR\bsettings\x12\x12\n" +
+	"\x04view\x18\x02 \x01(\fR\x04view\"\xe4\x02\n" +
+	"\bSettings\x12\x14\n" +
+	"\x05whole\x18\x01 \x01(\bR\x05whole\x12)\n" +
+	"\aproject\x18\x02 \x03(\v2\x0f.f10.v1.SettingR\aproject\x12+\n" +
+	"\bsections\x18\x03 \x03(\v2\x0f.f10.v1.SettingR\bsections\x12*\n" +
+	"\x05flows\x18\x04 \x03(\v2\x14.f10.v1.SettingsFlowR\x05flows\x12*\n" +
+	"\x05paces\x18\x05 \x03(\v2\x14.f10.v1.SettingsPaceR\x05paces\x12-\n" +
+	"\x06layers\x18\x06 \x03(\v2\x15.f10.v1.SettingsLayerR\x06layers\x12.\n" +
+	"\amachine\x18\a \x03(\v2\x14.f10.v1.SettingsFileR\amachine\x123\n" +
+	"\bproblems\x18\b \x03(\v2\x17.f10.v1.SettingsProblemR\bproblems\"\xde\x01\n" +
+	"\aSetting\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\x12\x14\n" +
+	"\x05about\x18\x03 \x01(\tR\x05about\x12\x14\n" +
+	"\x05group\x18\x04 \x01(\tR\x05group\x12-\n" +
+	"\x06origin\x18\x05 \x01(\v2\x15.f10.v1.SettingOriginR\x06origin\x12\x1e\n" +
+	"\n" +
+	"overridden\x18\x06 \x01(\bR\n" +
+	"overridden\x12\x1a\n" +
+	"\bwithheld\x18\a \x01(\bR\bwithheld\x12\x14\n" +
+	"\x05count\x18\b \x01(\x05R\x05count\"_\n" +
+	"\rSettingOrigin\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12\x10\n" +
+	"\x03set\x18\x02 \x01(\bR\x03set\x12\x14\n" +
+	"\x05layer\x18\x03 \x01(\tR\x05layer\x12\x12\n" +
+	"\x04file\x18\x04 \x01(\tR\x04file\"8\n" +
+	"\fSettingsFlow\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05steps\x18\x02 \x03(\tR\x05steps\"g\n" +
+	"\fSettingsPace\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\adefault\x18\x02 \x01(\bR\adefault\x12)\n" +
+	"\achanges\x18\x03 \x03(\v2\x0f.f10.v1.SettingR\achanges\"9\n" +
+	"\rSettingsLayer\x12\x14\n" +
+	"\x05label\x18\x01 \x01(\tR\x05label\x12\x12\n" +
+	"\x04file\x18\x02 \x01(\tR\x04file\"\xe0\x01\n" +
+	"\fSettingsFile\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\x12\x14\n" +
+	"\x05about\x18\x03 \x01(\tR\x05about\x12\x16\n" +
+	"\x06exists\x18\x04 \x01(\bR\x06exists\x12\x18\n" +
+	"\acommand\x18\x05 \x01(\tR\acommand\x12+\n" +
+	"\bsettings\x18\x06 \x03(\v2\x0f.f10.v1.SettingR\bsettings\x123\n" +
+	"\bproblems\x18\a \x03(\v2\x17.f10.v1.SettingsProblemR\bproblems\"U\n" +
+	"\x0fSettingsProblem\x12\x18\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\bR\x05error\x12\x12\n" +
+	"\x04file\x18\x03 \x01(\tR\x04file2\xc5\x02\n" +
 	"\x0eProjectService\x12I\n" +
 	"\fListProjects\x12\x1b.f10.v1.ListProjectsRequest\x1a\x1c.f10.v1.ListProjectsResponse\x12I\n" +
 	"\fGetDashboard\x12\x1b.f10.v1.GetDashboardRequest\x1a\x1c.f10.v1.GetDashboardResponse\x12U\n" +
-	"\x10GetDashboardFile\x12\x1f.f10.v1.GetDashboardFileRequest\x1a .f10.v1.GetDashboardFileResponseB\x85\x01\n" +
+	"\x10GetDashboardFile\x12\x1f.f10.v1.GetDashboardFileRequest\x1a .f10.v1.GetDashboardFileResponse\x12F\n" +
+	"\vGetSettings\x12\x1a.f10.v1.GetSettingsRequest\x1a\x1b.f10.v1.GetSettingsResponseB\x85\x01\n" +
 	"\n" +
 	"com.f10.v1B\rProjectsProtoP\x01Z/github.com/amberpixels/f10/cli/gen/f10/v1;f10v1\xa2\x02\x03FXX\xaa\x02\x06F10.V1\xca\x02\x06F10\\V1\xe2\x02\x12F10\\V1\\GPBMetadata\xea\x02\aF10::V1b\x06proto3"
 
@@ -644,7 +1411,7 @@ func file_f10_v1_projects_proto_rawDescGZIP() []byte {
 	return file_f10_v1_projects_proto_rawDescData
 }
 
-var file_f10_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_f10_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_f10_v1_projects_proto_goTypes = []any{
 	(*KnownProject)(nil),             // 0: f10.v1.KnownProject
 	(*ListProjectsRequest)(nil),      // 1: f10.v1.ListProjectsRequest
@@ -656,29 +1423,53 @@ var file_f10_v1_projects_proto_goTypes = []any{
 	(*GetDashboardResponse)(nil),     // 7: f10.v1.GetDashboardResponse
 	(*GetDashboardFileRequest)(nil),  // 8: f10.v1.GetDashboardFileRequest
 	(*GetDashboardFileResponse)(nil), // 9: f10.v1.GetDashboardFileResponse
-	nil,                              // 10: f10.v1.DashboardTheme.ColorsEntry
-	nil,                              // 11: f10.v1.DashboardTheme.DarkEntry
-	nil,                              // 12: f10.v1.DashboardTheme.FontsEntry
+	(*GetSettingsRequest)(nil),       // 10: f10.v1.GetSettingsRequest
+	(*GetSettingsResponse)(nil),      // 11: f10.v1.GetSettingsResponse
+	(*Settings)(nil),                 // 12: f10.v1.Settings
+	(*Setting)(nil),                  // 13: f10.v1.Setting
+	(*SettingOrigin)(nil),            // 14: f10.v1.SettingOrigin
+	(*SettingsFlow)(nil),             // 15: f10.v1.SettingsFlow
+	(*SettingsPace)(nil),             // 16: f10.v1.SettingsPace
+	(*SettingsLayer)(nil),            // 17: f10.v1.SettingsLayer
+	(*SettingsFile)(nil),             // 18: f10.v1.SettingsFile
+	(*SettingsProblem)(nil),          // 19: f10.v1.SettingsProblem
+	nil,                              // 20: f10.v1.DashboardTheme.ColorsEntry
+	nil,                              // 21: f10.v1.DashboardTheme.DarkEntry
+	nil,                              // 22: f10.v1.DashboardTheme.FontsEntry
 }
 var file_f10_v1_projects_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.ListProjectsResponse.projects:type_name -> f10.v1.KnownProject
 	4,  // 1: f10.v1.Dashboard.theme:type_name -> f10.v1.DashboardTheme
 	5,  // 2: f10.v1.Dashboard.pages:type_name -> f10.v1.DashboardPage
-	10, // 3: f10.v1.DashboardTheme.colors:type_name -> f10.v1.DashboardTheme.ColorsEntry
-	11, // 4: f10.v1.DashboardTheme.dark:type_name -> f10.v1.DashboardTheme.DarkEntry
-	12, // 5: f10.v1.DashboardTheme.fonts:type_name -> f10.v1.DashboardTheme.FontsEntry
+	20, // 3: f10.v1.DashboardTheme.colors:type_name -> f10.v1.DashboardTheme.ColorsEntry
+	21, // 4: f10.v1.DashboardTheme.dark:type_name -> f10.v1.DashboardTheme.DarkEntry
+	22, // 5: f10.v1.DashboardTheme.fonts:type_name -> f10.v1.DashboardTheme.FontsEntry
 	3,  // 6: f10.v1.GetDashboardResponse.dashboard:type_name -> f10.v1.Dashboard
-	1,  // 7: f10.v1.ProjectService.ListProjects:input_type -> f10.v1.ListProjectsRequest
-	6,  // 8: f10.v1.ProjectService.GetDashboard:input_type -> f10.v1.GetDashboardRequest
-	8,  // 9: f10.v1.ProjectService.GetDashboardFile:input_type -> f10.v1.GetDashboardFileRequest
-	2,  // 10: f10.v1.ProjectService.ListProjects:output_type -> f10.v1.ListProjectsResponse
-	7,  // 11: f10.v1.ProjectService.GetDashboard:output_type -> f10.v1.GetDashboardResponse
-	9,  // 12: f10.v1.ProjectService.GetDashboardFile:output_type -> f10.v1.GetDashboardFileResponse
-	10, // [10:13] is the sub-list for method output_type
-	7,  // [7:10] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	12, // 7: f10.v1.GetSettingsResponse.settings:type_name -> f10.v1.Settings
+	13, // 8: f10.v1.Settings.project:type_name -> f10.v1.Setting
+	13, // 9: f10.v1.Settings.sections:type_name -> f10.v1.Setting
+	15, // 10: f10.v1.Settings.flows:type_name -> f10.v1.SettingsFlow
+	16, // 11: f10.v1.Settings.paces:type_name -> f10.v1.SettingsPace
+	17, // 12: f10.v1.Settings.layers:type_name -> f10.v1.SettingsLayer
+	18, // 13: f10.v1.Settings.machine:type_name -> f10.v1.SettingsFile
+	19, // 14: f10.v1.Settings.problems:type_name -> f10.v1.SettingsProblem
+	14, // 15: f10.v1.Setting.origin:type_name -> f10.v1.SettingOrigin
+	13, // 16: f10.v1.SettingsPace.changes:type_name -> f10.v1.Setting
+	13, // 17: f10.v1.SettingsFile.settings:type_name -> f10.v1.Setting
+	19, // 18: f10.v1.SettingsFile.problems:type_name -> f10.v1.SettingsProblem
+	1,  // 19: f10.v1.ProjectService.ListProjects:input_type -> f10.v1.ListProjectsRequest
+	6,  // 20: f10.v1.ProjectService.GetDashboard:input_type -> f10.v1.GetDashboardRequest
+	8,  // 21: f10.v1.ProjectService.GetDashboardFile:input_type -> f10.v1.GetDashboardFileRequest
+	10, // 22: f10.v1.ProjectService.GetSettings:input_type -> f10.v1.GetSettingsRequest
+	2,  // 23: f10.v1.ProjectService.ListProjects:output_type -> f10.v1.ListProjectsResponse
+	7,  // 24: f10.v1.ProjectService.GetDashboard:output_type -> f10.v1.GetDashboardResponse
+	9,  // 25: f10.v1.ProjectService.GetDashboardFile:output_type -> f10.v1.GetDashboardFileResponse
+	11, // 26: f10.v1.ProjectService.GetSettings:output_type -> f10.v1.GetSettingsResponse
+	23, // [23:27] is the sub-list for method output_type
+	19, // [19:23] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_projects_proto_init() }
@@ -692,7 +1483,7 @@ func file_f10_v1_projects_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_projects_proto_rawDesc), len(file_f10_v1_projects_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -610,7 +610,7 @@ describe("the Servers tab", () => {
     expect(paths()).toEqual(before);
 
     servers.value = { project: P, res: listed(), error: "" };
-    expect(paths()).toEqual([...before, "/servers"]);
+    expect(paths()).toEqual([...before.slice(0, -1), "/servers", "/settings"]);
 
     // the old project's list stands until the new one's is read
     setProject("github.com/acme/gadgets");

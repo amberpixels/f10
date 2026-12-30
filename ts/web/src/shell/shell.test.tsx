@@ -144,6 +144,7 @@ describe("the band", () => {
       "Changes",
       "Records",
       "Servers1 up",
+      "Settings",
     ]);
     expect(document.querySelectorAll("form.f-ask").length).toBe(2);
     expect(q(".f-pages nav a[aria-current=page]").textContent).toContain("Inbox");
@@ -528,7 +529,7 @@ describe("the phone's bar", () => {
     more.click();
     await settled();
     const panel = q<HTMLElement>(".f-more");
-    expect([...panel.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/candidates", "/board", "/explains", "/servers"].map((p) => to(p, A)));
+    expect([...panel.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/candidates", "/board", "/explains", "/servers", "/settings"].map((p) => to(p, A)));
     expect(panel.textContent).toContain("Sign out");
 
     panel.querySelector("a")!.click();

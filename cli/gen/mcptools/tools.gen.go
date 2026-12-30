@@ -738,6 +738,21 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "get_settings",
+		Procedure:   "/f10.v1.ProjectService/GetSettings",
+		Description: "GetSettings reads what a project and this machine are set to, each value with where it is written, as f10 config prints them. A call from another device gets no command, person, path or free text: those settings come with withheld set and no value.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project is a project id or the path of its main checkout.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetSettingsRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewProjectServiceClient(hc, baseURL, opts...).GetSettings(ctx, connect.NewRequest(req.(*v11.GetSettingsRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "get_run_status",
 		Procedure:   "/f10.v1.RunService/GetRunStatus",
 		Description: "GetRunStatus is where f10 runs stand: one task's, a project's, or every live run on the machine, with the question a stopped run waits on.",

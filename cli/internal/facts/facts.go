@@ -231,7 +231,7 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 	// a field a later layer mentions wins outright, silence keeps the earlier
 	// layer's (docs/concepts.md); the frontmatter follows the same rule
 	for _, layer := range lay.Layers {
-		file := filepath.Join(layer.Dir, "project.md")
+		file := filepath.Join(layer.Dir, projectFile)
 
 		data, err := os.ReadFile(file)
 		if err != nil {
@@ -242,11 +242,14 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 		if ok {
 			d, err := decodeDeclared(block)
 			if err != nil {
-				problems = append(problems, Problem{Error: true, Message: file + " frontmatter: " + err.Error()})
+				problems = append(
+					problems,
+					Problem{Error: true, Project: file, Message: file + " frontmatter: " + err.Error()},
+				)
 			}
 
 			for _, bad := range d.check() {
-				problems = append(problems, Problem{Error: true, Message: file + " frontmatter: " + bad})
+				problems = append(problems, Problem{Error: true, Project: file, Message: file + " frontmatter: " + bad})
 			}
 
 			switch {
@@ -255,7 +258,7 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 			case baked != nil:
 				for _, bad := range contradictions(*baked, d) {
 					problems = append(problems, Problem{
-						Error: true, Message: file + " frontmatter: " + bad + contradictionRemedy,
+						Error: true, Project: file, Message: file + " frontmatter: " + bad + contradictionRemedy,
 					})
 				}
 			}
@@ -270,7 +273,7 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 		} else {
 			for _, name := range slices.Sorted(maps.Keys(fields)) {
 				if b, ok := bakedSections[name]; ok && b.body != fields[name].body {
-					problems = append(problems, Problem{Error: true, Message: fmt.Sprintf(
+					problems = append(problems, Problem{Error: true, Project: file, Message: fmt.Sprintf(
 						"%s: the %s heading differs from the one the edition bakes (%s)%s",
 						file, name, b.file, contradictionRemedy)})
 				}

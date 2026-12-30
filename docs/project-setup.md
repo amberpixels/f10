@@ -21,6 +21,8 @@ The `Project` one-liner is left for you: no probe knows what a project *is*.
 The origins are `detected`, `declared (main)`, `declared (worktree)`, `declared (edition)`, `default` and `absent`.
 `declared (edition)` is a value a team's edition bakes in for all its repos, which a repo cannot set to anything else ([editions](editions.md#what-an-edition-bakes-in)).
 `--json` prints it for scripts.
+After the project's settings it prints what each of your own files in `~/.f10` sets for every project.
+The Settings page of [f10 web](web.md#the-pages) shows the same.
 
 Run it before the first plan.
 With nothing declared, task ids take a prefix derived from the checkout's name (`r3` → `R3`, `git-undo` → `GU`, `herdr` → `HER`).

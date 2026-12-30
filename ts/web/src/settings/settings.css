@@ -1,0 +1,134 @@
+.f-setpart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.f-setpart h2,
+.f-setpart h3,
+.f-setpart h4,
+.f-setpart p {
+  margin: 0;
+}
+
+.f-setpart section {
+  min-width: 0;
+}
+
+.f-setgroup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.f-setpath {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+}
+
+.f-setpath code {
+  overflow-wrap: anywhere;
+}
+
+.f-settings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-settings > li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 3fr);
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+}
+
+.f-settings > li:nth-child(even) {
+  background: var(--stripe);
+}
+
+.f-settings b,
+.f-settings .value {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}
+
+.f-settings b {
+  font-weight: 600;
+}
+
+.f-settings .value,
+.f-prose {
+  white-space: pre-wrap;
+}
+
+.f-settings p,
+.f-settings .origin {
+  color: var(--muted);
+  font: var(--text-small);
+}
+
+.f-settings .origin {
+  overflow-wrap: anywhere;
+}
+
+.f-flowsteps ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-flowsteps li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.f-flowsteps li > span {
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+
+.f-flowsteps small {
+  color: var(--muted);
+  font: var(--text-small);
+}
+
+.f-paces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-4);
+}
+
+.f-pace ul {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-pace li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  padding: 4px 0;
+  border-top: 1px dotted var(--line-strong);
+}
+
+.f-pace small {
+  font: var(--text-small);
+}
+
+@media (max-width: 600px) {
+  .f-settings > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

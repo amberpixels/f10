@@ -17,6 +17,7 @@ export function tabs(): Tab[] {
     { path: "/explains", label: "Records", show: can(c, P.listRecords) && can(c, P.getRecord) },
     // only for a project with services, so every other project's tabs are as they were
     { path: "/servers", label: "Servers", show: can(c, P.listServices) && hasServers() },
+    { path: "/settings", label: "Settings", show: can(c, P.settings) },
   ].filter((t) => t.show);
 }
 
@@ -26,7 +27,7 @@ export function landing(): string {
 }
 
 /** The pages of a project, which a switch keeps. */
-const KEPT = ["/now", "/inbox", "/agents", "/candidates", "/board", "/explains", "/audits", "/servers"];
+const KEPT = ["/now", "/inbox", "/agents", "/candidates", "/board", "/explains", "/audits", "/servers", "/settings"];
 
 /** The addresses that open a panel over Now. */
 export const PANEL_AT: Record<string, "new" | "start" | undefined> = { "/capture": "new", "/start": "start" };

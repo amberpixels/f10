@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/projects.proto.
  */
 export const file_f10_v1_projects: GenFile = /*@__PURE__*/
-  fileDesc("ChVmMTAvdjEvcHJvamVjdHMucHJvdG8SBmYxMC52MSI5CgxLbm93blByb2plY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgd3YXRjaGVkGAMgASgIIhUKE0xpc3RQcm9qZWN0c1JlcXVlc3QiPgoUTGlzdFByb2plY3RzUmVzcG9uc2USJgoIcHJvamVjdHMYASADKAsyFC5mMTAudjEuS25vd25Qcm9qZWN0ImoKCURhc2hib2FyZBIlCgV0aGVtZRgBIAEoCzIWLmYxMC52MS5EYXNoYm9hcmRUaGVtZRIkCgVwYWdlcxgCIAMoCzIVLmYxMC52MS5EYXNoYm9hcmRQYWdlEhAKCHByb2JsZW1zGAMgAygJIr4CCg5EYXNoYm9hcmRUaGVtZRIyCgZjb2xvcnMYASADKAsyIi5mMTAudjEuRGFzaGJvYXJkVGhlbWUuQ29sb3JzRW50cnkSLgoEZGFyaxgCIAMoCzIgLmYxMC52MS5EYXNoYm9hcmRUaGVtZS5EYXJrRW50cnkSMAoFZm9udHMYAyADKAsyIS5mMTAudjEuRGFzaGJvYXJkVGhlbWUuRm9udHNFbnRyeRIMCgRsb2dvGAQgASgJGi0KC0NvbG9yc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaKwoJRGFya0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaLAoKRm9udHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlAKDURhc2hib2FyZFBhZ2USDAoEbmFtZRgBIAEoCRIOCgZibG9ja3MYAiADKAkSDwoHY2F0YWxvZxgDIAMoCRIQCgh0ZW1wbGF0ZRgEIAEoCSImChNHZXREYXNoYm9hcmRSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiPAoUR2V0RGFzaGJvYXJkUmVzcG9uc2USJAoJZGFzaGJvYXJkGAEgASgLMhEuZjEwLnYxLkRhc2hib2FyZCI4ChdHZXREYXNoYm9hcmRGaWxlUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkiTwoYR2V0RGFzaGJvYXJkRmlsZVJlc3BvbnNlEgwKBG5hbWUYASABKAkSFAoMY29udGVudF90eXBlGAIgASgJEg8KB2NvbnRlbnQYAyABKAwy/QEKDlByb2plY3RTZXJ2aWNlEkkKDExpc3RQcm9qZWN0cxIbLmYxMC52MS5MaXN0UHJvamVjdHNSZXF1ZXN0GhwuZjEwLnYxLkxpc3RQcm9qZWN0c1Jlc3BvbnNlEkkKDEdldERhc2hib2FyZBIbLmYxMC52MS5HZXREYXNoYm9hcmRSZXF1ZXN0GhwuZjEwLnYxLkdldERhc2hib2FyZFJlc3BvbnNlElUKEEdldERhc2hib2FyZEZpbGUSHy5mMTAudjEuR2V0RGFzaGJvYXJkRmlsZVJlcXVlc3QaIC5mMTAudjEuR2V0RGFzaGJvYXJkRmlsZVJlc3BvbnNlQoUBCgpjb20uZjEwLnYxQg1Qcm9qZWN0c1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z");
+  fileDesc("ChVmMTAvdjEvcHJvamVjdHMucHJvdG8SBmYxMC52MSI5CgxLbm93blByb2plY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgd3YXRjaGVkGAMgASgIIhUKE0xpc3RQcm9qZWN0c1JlcXVlc3QiPgoUTGlzdFByb2plY3RzUmVzcG9uc2USJgoIcHJvamVjdHMYASADKAsyFC5mMTAudjEuS25vd25Qcm9qZWN0ImoKCURhc2hib2FyZBIlCgV0aGVtZRgBIAEoCzIWLmYxMC52MS5EYXNoYm9hcmRUaGVtZRIkCgVwYWdlcxgCIAMoCzIVLmYxMC52MS5EYXNoYm9hcmRQYWdlEhAKCHByb2JsZW1zGAMgAygJIr4CCg5EYXNoYm9hcmRUaGVtZRIyCgZjb2xvcnMYASADKAsyIi5mMTAudjEuRGFzaGJvYXJkVGhlbWUuQ29sb3JzRW50cnkSLgoEZGFyaxgCIAMoCzIgLmYxMC52MS5EYXNoYm9hcmRUaGVtZS5EYXJrRW50cnkSMAoFZm9udHMYAyADKAsyIS5mMTAudjEuRGFzaGJvYXJkVGhlbWUuRm9udHNFbnRyeRIMCgRsb2dvGAQgASgJGi0KC0NvbG9yc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaKwoJRGFya0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaLAoKRm9udHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlAKDURhc2hib2FyZFBhZ2USDAoEbmFtZRgBIAEoCRIOCgZibG9ja3MYAiADKAkSDwoHY2F0YWxvZxgDIAMoCRIQCgh0ZW1wbGF0ZRgEIAEoCSImChNHZXREYXNoYm9hcmRSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiPAoUR2V0RGFzaGJvYXJkUmVzcG9uc2USJAoJZGFzaGJvYXJkGAEgASgLMhEuZjEwLnYxLkRhc2hib2FyZCI4ChdHZXREYXNoYm9hcmRGaWxlUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkiTwoYR2V0RGFzaGJvYXJkRmlsZVJlc3BvbnNlEgwKBG5hbWUYASABKAkSFAoMY29udGVudF90eXBlGAIgASgJEg8KB2NvbnRlbnQYAyABKAwiJQoSR2V0U2V0dGluZ3NSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiRwoTR2V0U2V0dGluZ3NSZXNwb25zZRIiCghzZXR0aW5ncxgBIAEoCzIQLmYxMC52MS5TZXR0aW5ncxIMCgR2aWV3GAIgASgMIqECCghTZXR0aW5ncxINCgV3aG9sZRgBIAEoCBIgCgdwcm9qZWN0GAIgAygLMg8uZjEwLnYxLlNldHRpbmcSIQoIc2VjdGlvbnMYAyADKAsyDy5mMTAudjEuU2V0dGluZxIjCgVmbG93cxgEIAMoCzIULmYxMC52MS5TZXR0aW5nc0Zsb3cSIwoFcGFjZXMYBSADKAsyFC5mMTAudjEuU2V0dGluZ3NQYWNlEiUKBmxheWVycxgGIAMoCzIVLmYxMC52MS5TZXR0aW5nc0xheWVyEiUKB21hY2hpbmUYByADKAsyFC5mMTAudjEuU2V0dGluZ3NGaWxlEikKCHByb2JsZW1zGAggAygLMhcuZjEwLnYxLlNldHRpbmdzUHJvYmxlbSKfAQoHU2V0dGluZxILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAkSDQoFYWJvdXQYAyABKAkSDQoFZ3JvdXAYBCABKAkSJQoGb3JpZ2luGAUgASgLMhUuZjEwLnYxLlNldHRpbmdPcmlnaW4SEgoKb3ZlcnJpZGRlbhgGIAEoCBIQCgh3aXRoaGVsZBgHIAEoCBINCgVjb3VudBgIIAEoBSJHCg1TZXR0aW5nT3JpZ2luEgwKBHRleHQYASABKAkSCwoDc2V0GAIgASgIEg0KBWxheWVyGAMgASgJEgwKBGZpbGUYBCABKAkiKwoMU2V0dGluZ3NGbG93EgwKBG5hbWUYASABKAkSDQoFc3RlcHMYAiADKAkiTwoMU2V0dGluZ3NQYWNlEgwKBG5hbWUYASABKAkSDwoHZGVmYXVsdBgCIAEoCBIgCgdjaGFuZ2VzGAMgAygLMg8uZjEwLnYxLlNldHRpbmciLAoNU2V0dGluZ3NMYXllchINCgVsYWJlbBgBIAEoCRIMCgRmaWxlGAIgASgJIqgBCgxTZXR0aW5nc0ZpbGUSDAoEbmFtZRgBIAEoCRIMCgRwYXRoGAIgASgJEg0KBWFib3V0GAMgASgJEg4KBmV4aXN0cxgEIAEoCBIPCgdjb21tYW5kGAUgASgJEiEKCHNldHRpbmdzGAYgAygLMg8uZjEwLnYxLlNldHRpbmcSKQoIcHJvYmxlbXMYByADKAsyFy5mMTAudjEuU2V0dGluZ3NQcm9ibGVtIj8KD1NldHRpbmdzUHJvYmxlbRIPCgdtZXNzYWdlGAEgASgJEg0KBWVycm9yGAIgASgIEgwKBGZpbGUYAyABKAkyxQIKDlByb2plY3RTZXJ2aWNlEkkKDExpc3RQcm9qZWN0cxIbLmYxMC52MS5MaXN0UHJvamVjdHNSZXF1ZXN0GhwuZjEwLnYxLkxpc3RQcm9qZWN0c1Jlc3BvbnNlEkkKDEdldERhc2hib2FyZBIbLmYxMC52MS5HZXREYXNoYm9hcmRSZXF1ZXN0GhwuZjEwLnYxLkdldERhc2hib2FyZFJlc3BvbnNlElUKEEdldERhc2hib2FyZEZpbGUSHy5mMTAudjEuR2V0RGFzaGJvYXJkRmlsZVJlcXVlc3QaIC5mMTAudjEuR2V0RGFzaGJvYXJkRmlsZVJlc3BvbnNlEkYKC0dldFNldHRpbmdzEhouZjEwLnYxLkdldFNldHRpbmdzUmVxdWVzdBobLmYxMC52MS5HZXRTZXR0aW5nc1Jlc3BvbnNlQoUBCgpjb20uZjEwLnYxQg1Qcm9qZWN0c1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z");
 
 /**
  * A KnownProject is a project the daemon watches or runs a batch in.
@@ -280,6 +280,387 @@ export const GetDashboardFileResponseSchema: GenMessage<GetDashboardFileResponse
   messageDesc(file_f10_v1_projects, 9);
 
 /**
+ * @generated from message f10.v1.GetSettingsRequest
+ */
+export type GetSettingsRequest = Message<"f10.v1.GetSettingsRequest"> & {
+  /**
+   * project is a project id or the path of its main checkout.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+};
+
+/**
+ * Describes the message f10.v1.GetSettingsRequest.
+ * Use `create(GetSettingsRequestSchema)` to create a new message.
+ */
+export const GetSettingsRequestSchema: GenMessage<GetSettingsRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 10);
+
+/**
+ * @generated from message f10.v1.GetSettingsResponse
+ */
+export type GetSettingsResponse = Message<"f10.v1.GetSettingsResponse"> & {
+  /**
+   * @generated from field: f10.v1.Settings settings = 1;
+   */
+  settings?: Settings | undefined;
+
+  /**
+   * view is the settings as f10 config --json prints them, for a client of
+   * the same release on this machine. It is empty for another device.
+   *
+   * @generated from field: bytes view = 2;
+   */
+  view: Uint8Array;
+};
+
+/**
+ * Describes the message f10.v1.GetSettingsResponse.
+ * Use `create(GetSettingsResponseSchema)` to create a new message.
+ */
+export const GetSettingsResponseSchema: GenMessage<GetSettingsResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 11);
+
+/**
+ * Settings is what a project runs with, and what this machine sets for
+ * every project.
+ *
+ * @generated from message f10.v1.Settings
+ */
+export type Settings = Message<"f10.v1.Settings"> & {
+  /**
+   * whole is false when values were withheld from the caller.
+   *
+   * @generated from field: bool whole = 1;
+   */
+  whole: boolean;
+
+  /**
+   * project is every setting in force in the project, defaults included.
+   *
+   * @generated from field: repeated f10.v1.Setting project = 2;
+   */
+  project: Setting[];
+
+  /**
+   * sections are the headings of project.md, each with its text.
+   *
+   * @generated from field: repeated f10.v1.Setting sections = 3;
+   */
+  sections: Setting[];
+
+  /**
+   * @generated from field: repeated f10.v1.SettingsFlow flows = 4;
+   */
+  flows: SettingsFlow[];
+
+  /**
+   * @generated from field: repeated f10.v1.SettingsPace paces = 5;
+   */
+  paces: SettingsPace[];
+
+  /**
+   * layers are the project.md files the settings come from, later wins.
+   *
+   * @generated from field: repeated f10.v1.SettingsLayer layers = 6;
+   */
+  layers: SettingsLayer[];
+
+  /**
+   * @generated from field: repeated f10.v1.SettingsFile machine = 7;
+   */
+  machine: SettingsFile[];
+
+  /**
+   * problems are the wrong or unknown keys. An error stops every command
+   * that acts on the settings.
+   *
+   * @generated from field: repeated f10.v1.SettingsProblem problems = 8;
+   */
+  problems: SettingsProblem[];
+};
+
+/**
+ * Describes the message f10.v1.Settings.
+ * Use `create(SettingsSchema)` to create a new message.
+ */
+export const SettingsSchema: GenMessage<Settings> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 12);
+
+/**
+ * @generated from message f10.v1.Setting
+ */
+export type Setting = Message<"f10.v1.Setting"> & {
+  /**
+   * key is the setting as its file spells it, empty where even the name is
+   * withheld.
+   *
+   * @generated from field: string key = 1;
+   */
+  key: string;
+
+  /**
+   * @generated from field: string value = 2;
+   */
+  value: string;
+
+  /**
+   * about says what the setting does, in one line.
+   *
+   * @generated from field: string about = 3;
+   */
+  about: string;
+
+  /**
+   * group is the subject it belongs to, empty for a machine setting.
+   *
+   * @generated from field: string group = 4;
+   */
+  group: string;
+
+  /**
+   * @generated from field: f10.v1.SettingOrigin origin = 5;
+   */
+  origin?: SettingOrigin | undefined;
+
+  /**
+   * overridden is true for a machine setting the project sets itself.
+   *
+   * @generated from field: bool overridden = 6;
+   */
+  overridden: boolean;
+
+  /**
+   * @generated from field: bool withheld = 7;
+   */
+  withheld: boolean;
+
+  /**
+   * count is how many settings this one stands for, where their names are
+   * withheld too, and 0 for a single setting.
+   *
+   * @generated from field: int32 count = 8;
+   */
+  count: number;
+};
+
+/**
+ * Describes the message f10.v1.Setting.
+ * Use `create(SettingSchema)` to create a new message.
+ */
+export const SettingSchema: GenMessage<Setting> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 13);
+
+/**
+ * @generated from message f10.v1.SettingOrigin
+ */
+export type SettingOrigin = Message<"f10.v1.SettingOrigin"> & {
+  /**
+   * text is the origin as f10 config words it.
+   *
+   * @generated from field: string text = 1;
+   */
+  text: string;
+
+  /**
+   * set is true when somebody wrote the value in a file.
+   *
+   * @generated from field: bool set = 2;
+   */
+  set: boolean;
+
+  /**
+   * layer is whose file it is, such as main, worktree or user.
+   *
+   * @generated from field: string layer = 3;
+   */
+  layer: string;
+
+  /**
+   * file is where to change it: a path on this machine, a file's name for
+   * another device, and empty where no file sets it.
+   *
+   * @generated from field: string file = 4;
+   */
+  file: string;
+};
+
+/**
+ * Describes the message f10.v1.SettingOrigin.
+ * Use `create(SettingOriginSchema)` to create a new message.
+ */
+export const SettingOriginSchema: GenMessage<SettingOrigin> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 14);
+
+/**
+ * @generated from message f10.v1.SettingsFlow
+ */
+export type SettingsFlow = Message<"f10.v1.SettingsFlow"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * steps are the flow's entries in order, such as review:local.
+   *
+   * @generated from field: repeated string steps = 2;
+   */
+  steps: string[];
+};
+
+/**
+ * Describes the message f10.v1.SettingsFlow.
+ * Use `create(SettingsFlowSchema)` to create a new message.
+ */
+export const SettingsFlowSchema: GenMessage<SettingsFlow> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 15);
+
+/**
+ * @generated from message f10.v1.SettingsPace
+ */
+export type SettingsPace = Message<"f10.v1.SettingsPace"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * default is true for the pace a run takes when it names none.
+   *
+   * @generated from field: bool default = 2;
+   */
+  default: boolean;
+
+  /**
+   * changes are the steps the pace turns off or tunes, each keyed by the
+   * step. A pace with none runs every flow as declared.
+   *
+   * @generated from field: repeated f10.v1.Setting changes = 3;
+   */
+  changes: Setting[];
+};
+
+/**
+ * Describes the message f10.v1.SettingsPace.
+ * Use `create(SettingsPaceSchema)` to create a new message.
+ */
+export const SettingsPaceSchema: GenMessage<SettingsPace> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 16);
+
+/**
+ * @generated from message f10.v1.SettingsLayer
+ */
+export type SettingsLayer = Message<"f10.v1.SettingsLayer"> & {
+  /**
+   * @generated from field: string label = 1;
+   */
+  label: string;
+
+  /**
+   * file is its project.md, empty for what the edition bakes in.
+   *
+   * @generated from field: string file = 2;
+   */
+  file: string;
+};
+
+/**
+ * Describes the message f10.v1.SettingsLayer.
+ * Use `create(SettingsLayerSchema)` to create a new message.
+ */
+export const SettingsLayerSchema: GenMessage<SettingsLayer> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 17);
+
+/**
+ * @generated from message f10.v1.SettingsFile
+ */
+export type SettingsFile = Message<"f10.v1.SettingsFile"> & {
+  /**
+   * name is the file's path under the user's directory, such as paces.md.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * path is where it is, empty for another device.
+   *
+   * @generated from field: string path = 2;
+   */
+  path: string;
+
+  /**
+   * @generated from field: string about = 3;
+   */
+  about: string;
+
+  /**
+   * exists is false for a file nobody wrote, whose settings are defaults.
+   *
+   * @generated from field: bool exists = 4;
+   */
+  exists: boolean;
+
+  /**
+   * command writes the file, for one that is not edited by hand.
+   *
+   * @generated from field: string command = 5;
+   */
+  command: string;
+
+  /**
+   * @generated from field: repeated f10.v1.Setting settings = 6;
+   */
+  settings: Setting[];
+
+  /**
+   * @generated from field: repeated f10.v1.SettingsProblem problems = 7;
+   */
+  problems: SettingsProblem[];
+};
+
+/**
+ * Describes the message f10.v1.SettingsFile.
+ * Use `create(SettingsFileSchema)` to create a new message.
+ */
+export const SettingsFileSchema: GenMessage<SettingsFile> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 18);
+
+/**
+ * @generated from message f10.v1.SettingsProblem
+ */
+export type SettingsProblem = Message<"f10.v1.SettingsProblem"> & {
+  /**
+   * message is the line f10 config prints, empty when it is withheld.
+   *
+   * @generated from field: string message = 1;
+   */
+  message: string;
+
+  /**
+   * @generated from field: bool error = 2;
+   */
+  error: boolean;
+
+  /**
+   * file is the file it is in, a name alone for another device.
+   *
+   * @generated from field: string file = 3;
+   */
+  file: string;
+};
+
+/**
+ * Describes the message f10.v1.SettingsProblem.
+ * Use `create(SettingsProblemSchema)` to create a new message.
+ */
+export const SettingsProblemSchema: GenMessage<SettingsProblem> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 19);
+
+/**
  * ProjectService names the projects this machine works on, so a client can
  * pick one by id instead of knowing its checkout.
  *
@@ -319,6 +700,19 @@ export const ProjectService: GenService<{
     methodKind: "unary";
     input: typeof GetDashboardFileRequestSchema;
     output: typeof GetDashboardFileResponseSchema;
+  },
+  /**
+   * GetSettings reads what a project and this machine are set to, each value
+   * with where it is written, as f10 config prints them. A call from another
+   * device gets no command, person, path or free text: those settings come
+   * with withheld set and no value.
+   *
+   * @generated from rpc f10.v1.ProjectService.GetSettings
+   */
+  getSettings: {
+    methodKind: "unary";
+    input: typeof GetSettingsRequestSchema;
+    output: typeof GetSettingsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_projects, 0);

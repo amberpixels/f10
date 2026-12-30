@@ -13,6 +13,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/projects"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/scope"
+	"github.com/amberpixels/f10/cli/internal/settings"
 )
 
 const (
@@ -27,7 +28,7 @@ type headerLine struct {
 
 // RenderHuman prints the header and the field table; the origin column is
 // the feature. limit is the terminal width, 0 when piped.
-func RenderHuman(w io.Writer, v *View, limit int) {
+func RenderHuman(w io.Writer, v *settings.View, limit int) {
 	faint := lipgloss.NewStyle().Faint(true)
 	plain := lipgloss.NewStyle()
 
@@ -91,6 +92,13 @@ func RenderHuman(w io.Writer, v *View, limit int) {
 	unrecognized := layoutFields(v.Unrecognized, limit)
 
 	widest := max(factTable.width(), sections.width(), unrecognized.width())
+
+	machine := make([]fieldLayout, len(v.Machine))
+	for i, f := range v.Machine {
+		machine[i] = layoutFields(factFields(f.Settings), limit)
+		widest = max(widest, machine[i].width())
+	}
+
 	for _, h := range header {
 		widest = max(widest, scope.HeaderIndent+lipgloss.Width(h.value))
 	}
@@ -115,7 +123,36 @@ func RenderHuman(w io.Writer, v *View, limit int) {
 		renderFields(w, unrecognized, page)
 	}
 
+	if len(v.Machine) > 0 {
+		fmt.Fprintln(w)
+		banner(w, "this machine, for every project", page)
+	}
+
+	for i, f := range v.Machine {
+		if i > 0 {
+			fmt.Fprintln(w)
+		}
+
+		renderMachineFile(w, f, machine[i], page)
+	}
+
 	renderProblems(w, v.Problems)
+}
+
+// renderMachineFile is one of the user's files: its path, what it sets, and
+// what is wrong with it. One nobody wrote is a line, and its defaults.
+func renderMachineFile(w io.Writer, f settings.MachineFile, l fieldLayout, page int) {
+	head := f.Path
+	if !f.Exists {
+		head += "  not written"
+	}
+
+	fmt.Fprintln(w, lipgloss.NewStyle().Bold(true).Render(head))
+	renderFields(w, l, page)
+
+	for _, p := range f.Problems {
+		fmt.Fprintln(w, lipgloss.NewStyle().Foreground(lipgloss.Color("3")).Render("problem: "+p))
+	}
 }
 
 func PageWidth(widest, limit int) int {
@@ -134,7 +171,7 @@ func banner(w io.Writer, title string, limit int) {
 	fmt.Fprintln(w, lipgloss.NewStyle().Faint(true).Render(title))
 }
 
-func factFields(list []facts.Fact) []facts.Field {
+func factFields(list []settings.Setting) []facts.Field {
 	fields := make([]facts.Field, 0, len(list))
 	for _, f := range list {
 		fields = append(fields, facts.Field{Name: f.Key, Value: f.Value, Origin: f.Origin})

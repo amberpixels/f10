@@ -7,6 +7,9 @@ import { agentRows, type AgentRow, groupsOf } from "../../agents/rows";
 import { Button } from "../../kit";
 import { ServerLog } from "../../services/ServerLog";
 import { OutsideRow, ServerRow } from "../../services/ServerRow";
+import { FlowSteps } from "../../settings/FlowSteps";
+import { PaceCard } from "../../settings/PaceCard";
+import { SettingRows } from "../../settings/SettingRow";
 import { StartTasks } from "../../shell/StartTasks";
 import { Findings } from "../../task/Findings";
 import { FinishPanel } from "../../task/FinishPanel";
@@ -121,6 +124,10 @@ export function ServerListUse() {
       ))}
     </ul>
   );
+}
+
+export function SettingListUse() {
+  return <SettingRows rows={s.settings.project} />;
 }
 
 export function FindingsUse() {
@@ -297,6 +304,30 @@ export const widgets: Page[] = [
         ),
       },
       { name: "Its log (ServerLog)", draw: () => <ServerLog project={s.P} picked={{ task: "HB-221", service: "web" }} run="web" back={none} /> },
+    ],
+  },
+  {
+    slug: "setting-list",
+    title: "SettingList",
+    text: "SettingList",
+    code: "SettingRows",
+    file: "settings/SettingRow.tsx",
+    use: { SettingListUse },
+    sheets: ["settings/settings.css"],
+    samples: [
+      { name: "The project's own wins", draw: () => <SettingRows rows={s.settings.machine[0].settings} /> },
+      { name: "On another device", draw: () => <SettingRows rows={s.withheld} /> },
+      { name: "A flow (FlowSteps)", draw: () => <FlowSteps flow={s.settings.flows[0]} /> },
+      {
+        name: "Paces (PaceCard)",
+        draw: () => (
+          <div class="f-paces">
+            {s.settings.paces.map((pace) => (
+              <PaceCard key={pace.name} pace={pace} />
+            ))}
+          </div>
+        ),
+      },
     ],
   },
   {

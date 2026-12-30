@@ -55,7 +55,7 @@ describe("a screen", () => {
     expect(text()).not.toContain("Loading");
   });
 
-  it.each([...PAGES, "changes", "task", "file", "explain", "audit"])("%s says what was not read", async (slug) => {
+  it.each([...PAGES, "changes", "settings", "task", "file", "explain", "audit"])("%s says what was not read", async (slug) => {
     await open(slug, "Failed");
     expect(document.querySelector(".f-main .f-notice[role=alert]")!.textContent).toContain("not read");
   });

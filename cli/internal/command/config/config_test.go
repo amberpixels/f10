@@ -14,18 +14,21 @@ import (
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
 	"github.com/amberpixels/f10/cli/internal/projectload"
+	"github.com/amberpixels/f10/cli/internal/settings"
 )
 
-func sampleView() *configcmd.View {
-	return &configcmd.View{
+func sampleView() *settings.View {
+	return &settings.View{
 		CheckoutRoot: "/repo",
 		StorageRoot:  "/repo/.f10",
 		Instructions: "main",
-		Facts: []facts.Fact{
+		Facts: []settings.Setting{
 			{Key: "visibility", Value: "stealth", Origin: facts.OriginOf(facts.OriginDefault)},
 			{Key: "merge_method", Value: "squash", Origin: facts.DeclaredFrontmatter("main")},
 			// the widest row: 12 + 2 + 8 + 2 + 61 = 85 cells
-			{Key: "stale_after", Value: strings.Repeat("x", 61), Origin: facts.DeclaredFrontmatter("main")},
+			{
+				Key: "stale_after", Value: strings.Repeat("x", 61), Origin: facts.DeclaredFrontmatter("main"),
+			},
 		},
 		Fields: []facts.Field{
 			{Name: "Project", Value: "Go.", Origin: facts.DeclaredIn("main")},

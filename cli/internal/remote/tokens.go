@@ -29,6 +29,9 @@ type Token struct {
 	Hash    string    `json:"hash"`
 	Scopes  []Scope   `json:"scopes"`
 	Created time.Time `json:"created"`
+
+	// session marks the local listener's own session, which no saved token is
+	session bool
 }
 
 // Has reports whether the token carries scope.

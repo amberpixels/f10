@@ -57,6 +57,9 @@ func DerivedFrom(project string) Origin { return Origin{Kind: OriginDerived, Det
 // Declared says a project.md layer or the user's file set the value.
 func (o Origin) Declared() bool { return o.Kind == OriginDeclared }
 
+// ByUser says the user's own file set the value, for every project.
+func (o Origin) ByUser() bool { return o.Declared() && o.Layer == userLayer }
+
 func (o Origin) String() string {
 	switch o.Kind {
 	case OriginDeclared:

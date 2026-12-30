@@ -43,7 +43,7 @@ Its design has pages of its own at `/design` ([The stylebook](#the-stylebook)).
 ## Moving around
 
 The link opens at Candidates, and `/` opens Now.
-The band over every page has a tab each for Now, Inbox, Agents, Candidates, Changes, Records and Servers. Every tab but Changes and Records shows a number. The band also has the project's name, which opens the switcher.
+The band over every page has a tab each for Now, Inbox, Agents, Candidates, Changes, Records, Servers and Settings. Every tab but Changes, Records and Settings shows a number. The band also has the project's name, which opens the switcher.
 A button at the end of the band says whether the page is live, and opens notifications and Sign out. On a phone these are under More.
 The bar at the foot has the shortcuts, each a button too: `N` new task, `S` start tasks, `P` project, `/` find and `?` every key. They work while you are not typing. A page or a key the token cannot use is not shown.
 The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
@@ -98,6 +98,12 @@ The Now tab is the tasks on the project's table ([the CLI reference](cli.md#now)
   - **An explain** (`/explain`) reads **Whole** or **By beats**, and the browser keeps the choice. By beats, **Next**, `Enter` or the right arrow adds the next beat under the last, and **Back** or the left arrow takes it away. A question asked while it was first read stands under its beat, with its answer. An explain saved before beats were reads whole.
   - **Audits** (`/audits`): each audit's window, its date, how many findings it has and how far the code has moved. Where part of a report could not be read, the row gives only the count of bugs, or says that the findings are not counted.
   - **An audit** (`/audit`) opens with its verdict, then its bugs and its clusters' findings. A finding is one row that opens in place to all the report says of it, and links the task it became ([`f10 audit link`](cli.md#audit)). A cluster's finding that is one of the bugs is named there and shown once. The other parts are folded. What is in no known shape is shown as text where it stands, so nothing of a report is left out.
+- **Settings** (`/settings`): what this project and this machine are set to, as `f10 config` prints it (`GetSettings`). It only reads.
+  The first part is the project: its flows as their steps, what each pace changes, then every other setting by subject. The second is your own files in `~/.f10`, which every project shares, a missing one included.
+  Each setting has a line on what it does, its value, and the file it is written in, or `default` and the like. "Set in a file" leaves out what nobody set, and the address keeps the choice. A setting of yours that the project sets too says that the project's wins.
+  To change one, edit the file whose path the page shows with a key to copy it, then reload. The files are read each time the page opens.
+  A wrong or unknown key is at the top, in the words `f10 config` uses. The page opens even when that key stops the project's commands.
+  It reads the project's main checkout, so a worktree with instructions of its own can differ. [Another device](cli.md#settings-on-another-device) gets less.
 - **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The addresses `/capture` and `/start` open them over Now.
   New task creates a task (`CreateTask`). On demand it also adds the task to Now (`EditNow`) and starts it (`Start`). If one of these two is refused, it can be tried again alone, so the task is created only once.
   Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes. It opens with the tasks ticked on Candidates filled in.

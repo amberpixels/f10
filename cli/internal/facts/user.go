@@ -106,6 +106,43 @@ func (l *layered) mergeUser(dir string) []Problem {
 	return problems
 }
 
+// UserFacts is what agents.md, paces.md and inbox.md in dir set for every
+// project, as one fact per key, with the problems that keep a file unread.
+// It says what the files hold, before any project lays its own over them.
+func UserFacts(dir string) ([]Fact, []Problem) {
+	var l layered
+
+	problems := l.mergeUser(dir)
+
+	var out []Fact
+
+	for _, key := range slices.Sorted(maps.Keys(l.Agents)) {
+		out = append(out, Fact{Key: "agents." + key, Value: l.Agents[key], Origin: l.originOf("agents." + key)})
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(l.Paces)) {
+		p := l.Paces[name]
+		if p.Empty() {
+			out = append(out, Fact{Key: "paces." + name, Value: emptyPace, Origin: l.originOf("paces." + name)})
+		}
+
+		for _, step := range p.Keys() {
+			key := "paces." + name + "." + step
+			out = append(out, Fact{Key: key, Value: p.Shown(step), Origin: l.originOf(key)})
+		}
+	}
+
+	if l.Pace != "" {
+		out = append(out, Fact{Key: "pace", Value: l.Pace, Origin: l.originOf("pace")})
+	}
+
+	if l.Reports != "" {
+		out = append(out, Fact{Key: "reports", Value: l.Reports, Origin: l.originOf("reports")})
+	}
+
+	return out, problems
+}
+
 func (l *layered) mergeUserLayer(d Declared, path string) {
 	if l.user == nil {
 		l.user = map[string]string{}
