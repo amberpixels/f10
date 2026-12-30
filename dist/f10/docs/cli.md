@@ -19,25 +19,29 @@ The shim resolves the binary in this order, caching under `~/.claude/f10/bin/` (
 1. **Cache:** this checkout's own build (`f10-<version>-<checkout key>`), else the release binary (`f10-<version>`).
 2. **Download:** the `cli/v<version>` release asset for this OS and CPU (darwin or linux, amd64 or arm64), fetched with `curl` from this repo's public release with no auth, checked against the release's `checksums.txt`. A checksum mismatch fails; it never falls through to a build.
 3. **Build:** the download failed and Go is installed, so `go build` of the plugin's `cli/` with the version stamped in.
+   The binary embeds [f10 web](web.md) and the lab page, so `scripts/build-web.sh` builds them first when their source changed, which takes Node.
+   With no Node the binary is built without them, and its page says so.
    Only a source checkout run as the plugin has `cli/`. The installed plugin is the `dist/f10` build, which has none, so it has the download alone.
 4. **Neither:** one line on stderr saying what is missing and how to fix it (install `curl` or check the network, or install Go where there is a `cli/`), exit 1.
 
 A SessionStart hook runs the resolution in the background, so the first real call rarely waits, and shows the same line when neither `curl` nor Go is there.
 It also puts the plugin's `bin/` first on the session's PATH (through `CLAUDE_ENV_FILE`), so an older `f10` in `~/go/bin` cannot shadow the shim.
 Builds are keyed by the checkout they came from, so a worktree's build never replaces the one another checkout of the same version runs.
-The hook rebuilds a checkout's build once its `cli/` holds newer sources.
-A checkout running the release binary has no build of its own: after editing `cli/` there, run `just install` once, and the hook keeps that build current from then on.
+The hook rebuilds a checkout's build once its `cli/` or the source of f10 web is newer.
+A checkout running the release binary has no build of its own: after editing either there, run `just install` once, and the hook keeps that build current from then on.
 That holds for a source checkout run as the plugin (`claude --plugin-dir <checkout>`).
 The installed plugin is a copy of `dist/f10`, which no checkout key matches, so it always runs the release binary for its version: a version installed before its `cli/v` release exists has no binary at all.
 
 ```bash
 f10 --version   # always the plugin's version through the shim
-just install    # dev: rebuild this checkout's cli/ into the cache slot (bin/f10 --shim-rebuild) and $GOBIN (go install)
+just install    # dev: rebuild this checkout's f10 web and cli/ into the cache slot (bin/f10 --shim-rebuild) and $GOBIN (go install)
 ```
 
 `--version` prints the version stamped at build time (`-X main.stampedVersion`), as the shim and the release workflow build it.
+`just install` fails when f10 web cannot be built from a changed source, because the binary would carry the old pages.
 An unstamped build prints the module version for `go install ...@vX.Y.Z`, or the commit and its date for a plain checkout build.
-Pushing a `cli/vX.Y.Z` tag runs `.github/workflows/release.yml`, which attaches the four binaries and `checksums.txt` to a GitHub Release; `just release` pushes that tag beside `f10--vX.Y.Z`.
+A binary from `go install ...@vX.Y.Z` has no f10 web, because the built pages are not committed.
+Pushing a `cli/vX.Y.Z` tag runs `.github/workflows/release.yml`, which builds f10 web, compiles with a tag that fails when one of its pages is missing, and attaches the four binaries and `checksums.txt` to a GitHub Release; `just release` pushes that tag beside `f10--vX.Y.Z`.
 A `flag provided but not defined` from `f10` means some other `f10` ran in place of the shim: `f10 doctor` names it.
 
 ### Edition

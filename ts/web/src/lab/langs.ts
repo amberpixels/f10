@@ -1,6 +1,6 @@
 // Stands in for shiki/langs (aliased in lab.vite.config.ts): the grammars the
 // lab highlights. Shiki's own map makes every grammar a chunk of the build,
-// which is checked in, so the lab carries only these and shows the rest as
+// which every binary embeds, so the lab carries only these and shows the rest as
 // plain text. A grammar here is one import line.
 
 type Loader = () => Promise<{ default: unknown }>;

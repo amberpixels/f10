@@ -2,7 +2,7 @@ package main
 
 import (
 	"cmp"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,14 +20,11 @@ import (
 	"github.com/amberpixels/f10/cli/internal/lab"
 )
 
-// The page bundle is built from ts/web/src/report by `just web::build` and
-// checked in, so a Go build needs no Node.
-var (
-	//go:embed page/page.js
-	pageJS string
-	//go:embed page/page.css
-	pageCSS string
-)
+// The page bundle is built from ts/web/src/report into page/app by
+// `just web::build`. It is not committed, so a plain Go build may lack it.
+//
+//go:embed all:page
+var pageFiles embed.FS
 
 const (
 	pageFile = "index.html"
@@ -281,10 +278,21 @@ func readPageTrees(roots ...string) ([]map[string]pageText, error) {
 
 // writePage writes the page into dir as one self-contained file: the
 // stylesheet, the payload and the script inline, so it opens from file://.
+// With no bundle the page says so and still holds the data, because a run
+// that cost money must not fail over its page.
 func writePage(dir, title string, payload pagePayload) error {
 	data, err := json.Marshal(payload) // escapes <, so no payload text closes its tag
 	if err != nil {
 		return err
+	}
+
+	js, jsErr := pageFiles.ReadFile("page/app/page.js")
+	css, cssErr := pageFiles.ReadFile("page/app/page.css")
+
+	app := ""
+	if jsErr != nil || cssErr != nil {
+		app = "<p>The report page is not built into this binary. In the f10 checkout, with Node installed, " +
+			"run <code>just eval html</code> with this report's directory.</p>"
 	}
 
 	var b strings.Builder
@@ -293,10 +301,10 @@ func writePage(dir, title string, payload pagePayload) error {
 	b.WriteString("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
 	fmt.Fprintf(&b, "<title>%s</title>\n", html.EscapeString(title))
-	fmt.Fprintf(&b, "<style>%s</style>\n", strings.ReplaceAll(pageCSS, "</style", `<\/style`))
-	b.WriteString("</head>\n<body>\n<div id=\"app\"></div>\n")
+	fmt.Fprintf(&b, "<style>%s</style>\n", strings.ReplaceAll(string(css), "</style", `<\/style`))
+	fmt.Fprintf(&b, "</head>\n<body>\n<div id=\"app\">%s</div>\n", app)
 	fmt.Fprintf(&b, "<script type=\"application/json\" id=\"f10-page\">%s</script>\n", data)
-	fmt.Fprintf(&b, "<script>%s</script>\n", strings.ReplaceAll(pageJS, "</script", `<\/script`))
+	fmt.Fprintf(&b, "<script>%s</script>\n", strings.ReplaceAll(string(js), "</script", `<\/script`))
 	b.WriteString("</body>\n</html>\n")
 
 	return os.WriteFile(filepath.Join(dir, pageFile), []byte(b.String()), 0o644) //nolint:gosec // a page to open

@@ -105,6 +105,8 @@ embed-check:
       echo "embed-check: $dest exists; remove it first" >&2
       exit 1
     fi
+    # the tag makes the compiler ask for every page a release needs
+    scripts/build-web.sh
     trap 'rm -rf "$dest"' EXIT
     mkdir -p "$dest"
     for dir in $(go -C cli run ./cmd/f10 edition source-dirs); do
@@ -135,7 +137,7 @@ release-build version:
     just build
     just lint
 
-# build f10 web into the Go tree, which embeds it
+# build f10 web into the Go tree, which embeds it, when its source changed
 build-web: web::build
 
 # build this checkout's f10 binary into the shim's cache

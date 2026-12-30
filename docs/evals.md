@@ -157,7 +157,8 @@ A report written before run folders existed has no `run_dir`, and `show` says so
 Each run folder gets an `index.html` that opens from `file://` with no server and no network.
 It follows the system's light or dark theme.
 The page is one file, because the runner inlines its script, its stylesheet and the run's data as JSON.
-The script and stylesheet are built from `ts/web/src/report` into `cli/cmd/f10eval/page/`.
+The script and stylesheet are built from `ts/web/src/report` into `cli/cmd/f10eval/page/app/`, which `just eval` does first when their source changed.
+A runner built without them, with a plain `go run`, writes a page that says so, and `just eval html <dir>` writes it again.
 The data is the report and the folder nearly as written, plus what Go computes: each transcript line's cost and the ids of the plumbing calls.
 The page derives the rest, such as the step replay and each file's status.
 That way a later page that shows a run can read the same folder.

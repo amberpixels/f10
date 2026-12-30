@@ -1,27 +1,76 @@
 // Package webui serves f10 web's files: a
-// progressive web app built from ts/web into dist and embedded, so the page
-// always matches the daemon that serves it.
+// progressive web app that scripts/build-web.sh builds from ts/web into
+// dist/app and the binary embeds, so the page always matches the daemon that
+// serves it. The build is not committed, and a binary made without it says so.
 package webui
 
 import (
 	"embed"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"path"
 	"strings"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 //go:embed all:dist
 var files embed.FS
 
 // Handler serves the embedded app.
-func Handler() http.Handler {
-	sub, err := fs.Sub(files, "dist")
+func Handler() http.Handler { return Embedded(files, edition.CLI()+" web") }
+
+// Embedded serves the build in the dist/app of files. With none there, every
+// page says that name is not built.
+func Embedded(files fs.FS, name string) http.Handler {
+	app, err := fs.Sub(files, "dist/app")
 	if err != nil {
-		panic(err) // dist is embedded at build time
+		panic(err) // the path is a constant
 	}
 
-	return Serve(sub)
+	if _, err := fs.Stat(app, "index.html"); err != nil {
+		return unbuilt(name)
+	}
+
+	return Serve(app)
+}
+
+const unbuiltPage = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>%[1]s is not built</title>
+</head>
+<body style="font: 1rem/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem">
+<h1>%[1]s is not built into this binary</h1>
+<p>In a checkout of its source, with Node installed, run <code>just install</code> and reload this page.</p>
+<p>A binary from <code>go install</code> never has it. The one the plugin downloads does.</p>
+</body>
+</html>
+`
+
+// unbuilt answers every page with the one that says name is not built. It is
+// an error and never stored, so an installed app does not keep it as its shell.
+func unbuilt(name string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isAsset(strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")) {
+			http.NotFound(w, r)
+
+			return
+		}
+
+		h := w.Header()
+		h.Set("Content-Type", "text/html; charset=utf-8")
+		h.Set("Content-Security-Policy", csp)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusServiceUnavailable)
+		fmt.Fprintf(w, unbuiltPage, name)
+	})
 }
 
 // cspShared keeps a page to its own origin. Images take blob and data URLs,
