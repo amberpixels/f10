@@ -54,7 +54,7 @@ const (
 // maxDiff is how much of a diff a run is given.
 const maxDiff = 2 << 20
 
-// Material is a subject with all a run is given to explain it.
+// A material is a subject with all a run is given to explain it.
 type material struct {
 	about   string // the same subject has the same one, whatever its title is now
 	subject string // in words

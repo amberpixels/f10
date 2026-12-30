@@ -351,9 +351,11 @@ A raw report's brief is saved under a short slug until `/f10:capture` makes its 
 
 ### Explain record
 
-The explain record is `<storage root>/explains/<key>.<time>.md`, one per `/f10:explain`, plain or paced, and per explain f10 web or `f10 explain start` ran.
+The explain record is `<storage root>/explains/<key>.<time>.md`, one per `/f10:explain`, plain or paced.
+An explain that f10 web or `f10 explain start` ran leaves one too.
 The key is the task id, else a slug of the subject, and the time is UTC.
-A second explain of a subject gets a file of its own, and no record is ever replaced or deleted. One only gains the questions asked about it later in f10 web, with their answers.
+A second explain of a subject gets a file of its own, and no record is ever replaced or deleted.
+One only gains the questions asked about it later in f10 web, with their answers.
 
 It opens with header lines that f10 writes:
 
@@ -361,7 +363,9 @@ It opens with header lines that f10 writes:
 - `branch` and `commit` it was written at, with `uncommitted: yes` when it read work no commit held
 - `written`, `session` and `agent`
 - `mode`, plain or paced, and for a paced one `read: <n> of <total>`
-- for one the daemon ran, `about`, such as `task FT-12` or `path cli/stack`, and `given`, a hash of the diff, the task and the plan it was made from. They say whether it still answers the same question.
+- for one the daemon ran, `about`, such as `task FT-12` or `path cli/stack`, and `given`.
+  `given` is a hash of the diff, the task and the plan it was made from.
+  The two say whether it still answers the same question.
 
 Under them come a title, the subject and the **beats**, each under a `## <n>` heading.
 Each question a reader asked stands with its answer under the beat it followed, and `## Settled` says what the answers changed.

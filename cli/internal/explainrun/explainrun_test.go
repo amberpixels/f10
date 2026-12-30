@@ -30,8 +30,8 @@ import (
 
 func TestMain(m *testing.M) { testenv.Main(m) }
 
-// seen is one call the fake claude got: its folder, its prompt, its
-// arguments, its environment and the inputs it could read.
+// seen is one call the fake claude got. inputs is what it could read, by file
+// name.
 type seen struct {
 	dir, prompt string
 	args, env   []string
@@ -41,7 +41,7 @@ type seen struct {
 type claude struct {
 	mu    sync.Mutex
 	calls []seen
-	// reply answers a call; nil gives one beat
+	// reply answers a call, and nil gives one beat
 	reply func(ctx context.Context, s seen) (shell.Result, error)
 }
 

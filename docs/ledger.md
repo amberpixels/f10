@@ -166,7 +166,8 @@ A row is written once per change, never once per read, so a request that stands 
   The process that runs the service writes the row, so a service that ends while no daemon runs is still recorded.
   A server started outside f10 writes none.
 - `explain_changed` is an explain the daemon runs, or a question about a saved one, reaching a state, with the source `observed`.
-  `state` is `running`, `done`, `failed`, `stopped` or `interrupted`, `run` names the run, `record` the explain it wrote or added to, and `question` says it answers a question.
+  `state` is `running`, `done`, `failed`, `stopped` or `interrupted`.
+  `run` names the run, and `record` the explain it wrote or added to. `question` says that it answers a question.
   Neither the words asked nor the answer is in the row.
 
 ## Readers

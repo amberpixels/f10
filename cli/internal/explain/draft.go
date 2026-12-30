@@ -116,8 +116,8 @@ func ParseBody(text string) Draft {
 	return d
 }
 
-// Plain is a text a model wrote, safe to stand in a record: a line outside a
-// fence that would open a beat, a question or the settled note is escaped.
+// Plain is a text a model wrote, made safe to stand in a record. A line outside
+// a fence that would open a beat, a question or the settled note is escaped.
 func Plain(text string) string {
 	var out []string
 

@@ -6533,7 +6533,7 @@ In an explain read by beats, Enter or the right arrow is next and the left arrow
 - **A file or a demo:** a TaskLink back, then the document, 68 characters a line.
 - **Records:** a Segmented between Explains and Audits, a SearchField, then striped rows. One tab for both. On Explains, a form of two Fields and a key comes first, then a row per explain that runs or failed.
 - **An explain:** a link back, its Facts, then a Segmented with "Whole" and "By beats". The choice is remembered. By beats, Next adds a beat under the last, and stays at the foot of a phone. A question and its answer stand under their beat.
-- **An explain that runs:** a link back, its Facts, then a Notice, "Running since 14:02", with Stop. One that failed has a Notice with the reason and "Try again".
+- **An explain that runs:** a link back, its Facts, then a Notice with Stop. The Notice says "Running since 14:02". One that failed has a Notice with the reason and "Try again".
 - **A question to an explain:** a quiet key under the beat, "Ask about this", opens a MessageBox there. While it is answered, the question stands under the beat with "Answering since 14:05" and Stop. One that failed stands there with a Notice and "Ask again".
 - **An explain that is still current:** a Notice under the key that was pressed, with "Open it", then "Explain it again".
 - **An audit:** a link back, its Facts, the verdict, then the findings as rows that open in place. Every other part is in a Fold. What the page cannot read is shown as text, where it stands.
