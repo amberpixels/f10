@@ -25,7 +25,7 @@ import (
 // elsewhere, or a subject that does not resolve, gets no series read, so a
 // closed one is archived only where its branch lives.
 func OpenReviews(ctx context.Context, t *target.Target, explicit string, warn io.Writer) (string, roundSeries, error) {
-	key, err := reviewsKey(ctx, t, explicit)
+	key, err := ReviewsKey(ctx, t, explicit)
 	if err != nil {
 		return "", roundSeries{}, err
 	}
@@ -42,11 +42,11 @@ func OpenReviews(ctx context.Context, t *target.Target, explicit string, warn io
 	return dir, series, err
 }
 
-// reviewsKey names a task's findings directory: the task id (a bundle's
+// ReviewsKey names a task's findings directory: the task id (a bundle's
 // lead), else the branch with `/` as `-` for work no task names. The task
 // this session recorded never keys it, or a branch naming no task would file its
 // findings under whatever task the session last ran.
-func reviewsKey(ctx context.Context, t *target.Target, explicit string) (string, error) {
+func ReviewsKey(ctx context.Context, t *target.Target, explicit string) (string, error) {
 	r, err := t.BranchReference(ctx, explicit)
 	if err == nil {
 		return r.Head().ID, nil

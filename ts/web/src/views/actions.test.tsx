@@ -402,13 +402,13 @@ describe("what was said about a task", () => {
     const root = mount(<Findings rounds={[round(1, "", "ask"), round(2, "", "fix in abc123", "skip", "ask", "", "later")]} href={() => "/f"} />);
     const words = [...root.querySelectorAll(".f-round")[0].querySelectorAll(".word")].map((w) => w.textContent);
     expect(words).toEqual(["Fixed", "Skipped", "Asks you", "Open", "Later"]);
-    expect(root.querySelector(".f-round li p")!.textContent).toBe("Major. Why a.go:1");
-    expect(root.querySelector("summary")!.textContent).toBe("1 earlier round, 1 finding still waiting");
-    expect(root.querySelector("details")!.open).toBe(true);
+    expect([...root.querySelectorAll(".f-round li:first-child p")].slice(0, 2).map((p) => p.textContent)).toEqual(["Major. Why", "a.go:1"]);
+    expect(root.querySelector(".f-fold > summary")!.textContent).toBe("1 earlier round, 1 finding still waiting");
+    expect(root.querySelector<HTMLDetailsElement>(".f-fold")!.open).toBe(true);
 
     const calm = mount(<Findings rounds={[round(1, "", "fix"), round(2, "")]} href={() => "/f"} />);
     expect(calm.textContent).toContain("It found nothing.");
-    expect(calm.querySelector("details")!.open).toBe(false);
+    expect(calm.querySelector<HTMLDetailsElement>(".f-fold")!.open).toBe(false);
 
     const unread = create(FindingsRoundSchema, { file: create(ArtifactSchema, { name: "1" }), round: 1 });
     expect(mount(<Findings rounds={[unread]} href={() => "/f"} />).querySelector("a")!.getAttribute("href")).toBe("/f");

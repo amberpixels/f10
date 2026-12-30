@@ -595,7 +595,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 3. Reply to a remote block on the PR, the reply on stdin; visibility is public: plans and .f10/ paths may be named.
    when: a finding came from the remote review
    $ f10 pr comment --reply-to <the block's review: url> --quote <the finding's title>
-4. Settle each block's lore entry.
+4. Write each block's `verdict:` with its `changed:`, `reason:`, `question:` or `answer:` lines, then settle its lore entry.
    $ f10 lore add finding --change <change> --supersedes <id> --status <fixed|wontfix|duplicate> --resolution <sha, or "working tree"> -m <what the fix changed>
 5. Run verify: `make test`. Fix whatever you broke.
 6. Record each addition (docs/lore.md): work that changes what the software does or exposes and that neither the task nor the plan asked for, never a rename, a typo or a fix inside the planned work. One or two lines on what was added and why, written now and not at the end of the run. When the unit's header says the flow's last pr entry has run, also supersede the intent, so it describes what ships. A failure is one line in the report.

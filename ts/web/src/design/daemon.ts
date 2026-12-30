@@ -95,6 +95,7 @@ function transport(mood: Mood) {
     });
     serve(ArtifactService, {
       getTaskCard: () => read({ card: has ? s.card : s.bareCard }),
+      getFindingFix: () => read(s.fix),
       getArtifact: (r) => read({ artifact: { kind: r.kind || ArtifactKind.PLAN, name: r.name, title: "Plan", contentType: "text/markdown" }, content: new TextEncoder().encode(s.planText) }),
     });
     serve(RecordService, {

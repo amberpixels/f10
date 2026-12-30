@@ -42,6 +42,9 @@ const (
 	// ArtifactServiceGetTaskCardProcedure is the fully-qualified name of the ArtifactService's
 	// GetTaskCard RPC.
 	ArtifactServiceGetTaskCardProcedure = "/f10.v1.ArtifactService/GetTaskCard"
+	// ArtifactServiceGetFindingFixProcedure is the fully-qualified name of the ArtifactService's
+	// GetFindingFix RPC.
+	ArtifactServiceGetFindingFixProcedure = "/f10.v1.ArtifactService/GetFindingFix"
 )
 
 // ArtifactServiceClient is a client for the f10.v1.ArtifactService service.
@@ -57,6 +60,10 @@ type ArtifactServiceClient interface {
 	// findings with how each was settled, handoff and what it depends on. A
 	// finished task's archived files are found too.
 	GetTaskCard(context.Context, *connect.Request[v1.GetTaskCardRequest]) (*connect.Response[v1.GetTaskCardResponse], error)
+	// GetFindingFix finds the commit that fixed one review finding and reads
+	// its diff, cut to the files the finding names. After a squash or a rebase
+	// it gives the commit that holds the change now, or says there is none.
+	GetFindingFix(context.Context, *connect.Request[v1.GetFindingFixRequest]) (*connect.Response[v1.GetFindingFixResponse], error)
 }
 
 // NewArtifactServiceClient constructs a client for the f10.v1.ArtifactService service. By default,
@@ -88,6 +95,12 @@ func NewArtifactServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(artifactServiceMethods.ByName("GetTaskCard")),
 			connect.WithClientOptions(opts...),
 		),
+		getFindingFix: connect.NewClient[v1.GetFindingFixRequest, v1.GetFindingFixResponse](
+			httpClient,
+			baseURL+ArtifactServiceGetFindingFixProcedure,
+			connect.WithSchema(artifactServiceMethods.ByName("GetFindingFix")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -96,6 +109,7 @@ type artifactServiceClient struct {
 	listArtifacts *connect.Client[v1.ListArtifactsRequest, v1.ListArtifactsResponse]
 	getArtifact   *connect.Client[v1.GetArtifactRequest, v1.GetArtifactResponse]
 	getTaskCard   *connect.Client[v1.GetTaskCardRequest, v1.GetTaskCardResponse]
+	getFindingFix *connect.Client[v1.GetFindingFixRequest, v1.GetFindingFixResponse]
 }
 
 // ListArtifacts calls f10.v1.ArtifactService.ListArtifacts.
@@ -113,6 +127,11 @@ func (c *artifactServiceClient) GetTaskCard(ctx context.Context, req *connect.Re
 	return c.getTaskCard.CallUnary(ctx, req)
 }
 
+// GetFindingFix calls f10.v1.ArtifactService.GetFindingFix.
+func (c *artifactServiceClient) GetFindingFix(ctx context.Context, req *connect.Request[v1.GetFindingFixRequest]) (*connect.Response[v1.GetFindingFixResponse], error) {
+	return c.getFindingFix.CallUnary(ctx, req)
+}
+
 // ArtifactServiceHandler is an implementation of the f10.v1.ArtifactService service.
 type ArtifactServiceHandler interface {
 	// ListArtifacts lists a task's files: its plan, spike report, handoff,
@@ -126,6 +145,10 @@ type ArtifactServiceHandler interface {
 	// findings with how each was settled, handoff and what it depends on. A
 	// finished task's archived files are found too.
 	GetTaskCard(context.Context, *connect.Request[v1.GetTaskCardRequest]) (*connect.Response[v1.GetTaskCardResponse], error)
+	// GetFindingFix finds the commit that fixed one review finding and reads
+	// its diff, cut to the files the finding names. After a squash or a rebase
+	// it gives the commit that holds the change now, or says there is none.
+	GetFindingFix(context.Context, *connect.Request[v1.GetFindingFixRequest]) (*connect.Response[v1.GetFindingFixResponse], error)
 }
 
 // NewArtifactServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -153,6 +176,12 @@ func NewArtifactServiceHandler(svc ArtifactServiceHandler, opts ...connect.Handl
 		connect.WithSchema(artifactServiceMethods.ByName("GetTaskCard")),
 		connect.WithHandlerOptions(opts...),
 	)
+	artifactServiceGetFindingFixHandler := connect.NewUnaryHandler(
+		ArtifactServiceGetFindingFixProcedure,
+		svc.GetFindingFix,
+		connect.WithSchema(artifactServiceMethods.ByName("GetFindingFix")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.ArtifactService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ArtifactServiceListArtifactsProcedure:
@@ -161,6 +190,8 @@ func NewArtifactServiceHandler(svc ArtifactServiceHandler, opts ...connect.Handl
 			artifactServiceGetArtifactHandler.ServeHTTP(w, r)
 		case ArtifactServiceGetTaskCardProcedure:
 			artifactServiceGetTaskCardHandler.ServeHTTP(w, r)
+		case ArtifactServiceGetFindingFixProcedure:
+			artifactServiceGetFindingFixHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -180,4 +211,8 @@ func (UnimplementedArtifactServiceHandler) GetArtifact(context.Context, *connect
 
 func (UnimplementedArtifactServiceHandler) GetTaskCard(context.Context, *connect.Request[v1.GetTaskCardRequest]) (*connect.Response[v1.GetTaskCardResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ArtifactService.GetTaskCard is not implemented"))
+}
+
+func (UnimplementedArtifactServiceHandler) GetFindingFix(context.Context, *connect.Request[v1.GetFindingFixRequest]) (*connect.Response[v1.GetFindingFixResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ArtifactService.GetFindingFix is not implemented"))
 }

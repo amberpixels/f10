@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/artifacts.proto.
  */
 export const file_f10_v1_artifacts: GenFile = /*@__PURE__*/
-  fileDesc("ChZmMTAvdjEvYXJ0aWZhY3RzLnByb3RvEgZmMTAudjEivwEKCEFydGlmYWN0EiIKBGtpbmQYASABKA4yFC5mMTAudjEuQXJ0aWZhY3RLaW5kEgwKBG5hbWUYAiABKAkSDQoFdGl0bGUYAyABKAkSDAoEc2l6ZRgEIAEoBRIsCghtb2RpZmllZBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMY29udGVudF90eXBlGAYgASgJEhAKCGFyY2hpdmVkGAcgASgIEg4KBnNlcmllcxgIIAEoCSI1ChRMaXN0QXJ0aWZhY3RzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBHRhc2sYAiABKAkiPAoVTGlzdEFydGlmYWN0c1Jlc3BvbnNlEiMKCWFydGlmYWN0cxgBIAMoCzIQLmYxMC52MS5BcnRpZmFjdCJlChJHZXRBcnRpZmFjdFJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEiIKBGtpbmQYAyABKA4yFC5mMTAudjEuQXJ0aWZhY3RLaW5kEgwKBG5hbWUYBCABKAkiSgoTR2V0QXJ0aWZhY3RSZXNwb25zZRIiCghhcnRpZmFjdBgBIAEoCzIQLmYxMC52MS5BcnRpZmFjdBIPCgdjb250ZW50GAIgASgMIjMKEkdldFRhc2tDYXJkUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBHRhc2sYAiABKAkiNQoTR2V0VGFza0NhcmRSZXNwb25zZRIeCgRjYXJkGAEgASgLMhAuZjEwLnYxLlRhc2tDYXJkItUGCghUYXNrQ2FyZBIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSDQoFc3RhZ2UYAiABKAkSGQoCcHIYAyABKAsyDS5mMTAudjEuUHJSZWYSIwoGcmV2aWV3GAQgASgLMhMuZjEwLnYxLlJldmlld0ZhY3RzEiIKC2VhcmxpZXJfcHJzGAUgAygLMg0uZjEwLnYxLlByUmVmEhoKBGRlbW8YBiABKAsyDC5mMTAudjEuRGVtbxIeCgRwbGFuGAcgASgLMhAuZjEwLnYxLkFydGlmYWN0EicKDWVhcmxpZXJfcGxhbnMYCCADKAsyEC5mMTAudjEuQXJ0aWZhY3QSHwoFc3Bpa2UYCSABKAsyEC5mMTAudjEuQXJ0aWZhY3QSIQoHaGFuZG9mZhgKIAEoCzIQLmYxMC52MS5BcnRpZmFjdBIlCgh2ZXJkaWN0cxgLIAMoCzITLmYxMC52MS5DYXJkVmVyZGljdBIlCgZyb3VuZHMYDCADKAsyFS5mMTAudjEuRmluZGluZ3NSb3VuZBIeCgVhZnRlchgNIAEoCzIPLmYxMC52MS5UYXNrUmVmEiMKCmJsb2NrZWRfYnkYDiADKAsyDy5mMTAudjEuVGFza1JlZhIaCgRuZXh0GA8gASgLMgwuZjEwLnYxLk5leHQSLAoIYm9hcmRfYXQYECABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiMKB2FjdGlvbnMYESADKAsyEi5mMTAudjEuQ2FyZEFjdGlvbhIiCghwcm9ncmVzcxgSIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIRCglwYXJ0X29wZW4YEyABKAgSHgoGYnVuZGxlGBQgASgLMg4uZjEwLnYxLkJ1bmRsZRIiCglpbl9idW5kbGUYFSABKAsyDy5mMTAudjEuVGFza1JlZhIhCghzaWduX29mZhgWIAEoCzIPLmYxMC52MS5TaWduT2ZmEiQKCHNlcnZpY2VzGBcgAygLMhIuZjEwLnYxLlNlcnZpY2VSdW4SJgoHb3V0c2lkZRgYIAMoCzIVLmYxMC52MS5PdXRzaWRlU2VydmVyEiAKCGV4cGxhaW5zGBkgAygLMg4uZjEwLnYxLlJlY29yZCJDCgpDYXJkQWN0aW9uEiQKBGtpbmQYASABKA4yFi5mMTAudjEuQ2FyZEFjdGlvbktpbmQSDwoHY29tbWFuZBgCIAEoCSI1CgREZW1vEiAKBnJlcG9ydBgBIAEoCzIQLmYxMC52MS5BcnRpZmFjdBILCgN1cmwYAiABKAkibAoLQ2FyZFZlcmRpY3QSHgoEZmlsZRgBIAEoCzIQLmYxMC52MS5BcnRpZmFjdBIOCgZqdWRnZWQYAiABKAkSDwoHdmVyZGljdBgDIAEoCRIOCgZyZWFzb24YBCABKAkSDAoEZG9uZRgFIAEoCSKIAQoNRmluZGluZ3NSb3VuZBIeCgRmaWxlGAEgASgLMhAuZjEwLnYxLkFydGlmYWN0Eg0KBXJvdW5kGAIgASgFEhAKCHJldmlld2VyGAMgASgJEg8KB3ZlcmRpY3QYBCABKAkSJQoIZmluZGluZ3MYBSADKAsyEy5mMTAudjEuQ2FyZEZpbmRpbmcifAoLQ2FyZEZpbmRpbmcSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSEAoIc2V2ZXJpdHkYAyABKAkSEAoIY2F0ZWdvcnkYBCABKAkSDwoHdmVyZGljdBgFIAEoCRIOCgZyZWFzb24YBiABKAkSDQoFd2hlcmUYByABKAkqyAEKDEFydGlmYWN0S2luZBIdChlBUlRJRkFDVF9LSU5EX1VOU1BFQ0lGSUVEEAASFgoSQVJUSUZBQ1RfS0lORF9QTEFOEAESFwoTQVJUSUZBQ1RfS0lORF9TUElLRRACEhkKFUFSVElGQUNUX0tJTkRfSEFORE9GRhADEhYKEkFSVElGQUNUX0tJTkRfREVNTxAEEhkKFUFSVElGQUNUX0tJTkRfVkVSRElDVBAFEhoKFkFSVElGQUNUX0tJTkRfRklORElOR1MQBirgAQoOQ2FyZEFjdGlvbktpbmQSIAocQ0FSRF9BQ1RJT05fS0lORF9VTlNQRUNJRklFRBAAEhsKF0NBUkRfQUNUSU9OX0tJTkRfRklOSVNIEAESHAoYQ0FSRF9BQ1RJT05fS0lORF9PUEVOX1BSEAISGgoWQ0FSRF9BQ1RJT05fS0lORF9TVEFSVBADEhsKF0NBUkRfQUNUSU9OX0tJTkRfUkVTVU1FEAQSGwoXQ0FSRF9BQ1RJT05fS0lORF9BTlNXRVIQBRIbChdDQVJEX0FDVElPTl9LSU5EX1NFVFRMRRAGMu8BCg9BcnRpZmFjdFNlcnZpY2USTAoNTGlzdEFydGlmYWN0cxIcLmYxMC52MS5MaXN0QXJ0aWZhY3RzUmVxdWVzdBodLmYxMC52MS5MaXN0QXJ0aWZhY3RzUmVzcG9uc2USRgoLR2V0QXJ0aWZhY3QSGi5mMTAudjEuR2V0QXJ0aWZhY3RSZXF1ZXN0GhsuZjEwLnYxLkdldEFydGlmYWN0UmVzcG9uc2USRgoLR2V0VGFza0NhcmQSGi5mMTAudjEuR2V0VGFza0NhcmRSZXF1ZXN0GhsuZjEwLnYxLkdldFRhc2tDYXJkUmVzcG9uc2VChgEKCmNvbS5mMTAudjFCDkFydGlmYWN0c1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_board, file_f10_v1_records, file_f10_v1_services, file_f10_v1_tasks, file_google_protobuf_timestamp]);
+  fileDesc("ChZmMTAvdjEvYXJ0aWZhY3RzLnByb3RvEgZmMTAudjEivwEKCEFydGlmYWN0EiIKBGtpbmQYASABKA4yFC5mMTAudjEuQXJ0aWZhY3RLaW5kEgwKBG5hbWUYAiABKAkSDQoFdGl0bGUYAyABKAkSDAoEc2l6ZRgEIAEoBRIsCghtb2RpZmllZBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMY29udGVudF90eXBlGAYgASgJEhAKCGFyY2hpdmVkGAcgASgIEg4KBnNlcmllcxgIIAEoCSI1ChRMaXN0QXJ0aWZhY3RzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBHRhc2sYAiABKAkiPAoVTGlzdEFydGlmYWN0c1Jlc3BvbnNlEiMKCWFydGlmYWN0cxgBIAMoCzIQLmYxMC52MS5BcnRpZmFjdCJlChJHZXRBcnRpZmFjdFJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEiIKBGtpbmQYAyABKA4yFC5mMTAudjEuQXJ0aWZhY3RLaW5kEgwKBG5hbWUYBCABKAkiSgoTR2V0QXJ0aWZhY3RSZXNwb25zZRIiCghhcnRpZmFjdBgBIAEoCzIQLmYxMC52MS5BcnRpZmFjdBIPCgdjb250ZW50GAIgASgMIjMKEkdldFRhc2tDYXJkUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBHRhc2sYAiABKAkiNQoTR2V0VGFza0NhcmRSZXNwb25zZRIeCgRjYXJkGAEgASgLMhAuZjEwLnYxLlRhc2tDYXJkItUGCghUYXNrQ2FyZBIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSDQoFc3RhZ2UYAiABKAkSGQoCcHIYAyABKAsyDS5mMTAudjEuUHJSZWYSIwoGcmV2aWV3GAQgASgLMhMuZjEwLnYxLlJldmlld0ZhY3RzEiIKC2VhcmxpZXJfcHJzGAUgAygLMg0uZjEwLnYxLlByUmVmEhoKBGRlbW8YBiABKAsyDC5mMTAudjEuRGVtbxIeCgRwbGFuGAcgASgLMhAuZjEwLnYxLkFydGlmYWN0EicKDWVhcmxpZXJfcGxhbnMYCCADKAsyEC5mMTAudjEuQXJ0aWZhY3QSHwoFc3Bpa2UYCSABKAsyEC5mMTAudjEuQXJ0aWZhY3QSIQoHaGFuZG9mZhgKIAEoCzIQLmYxMC52MS5BcnRpZmFjdBIlCgh2ZXJkaWN0cxgLIAMoCzITLmYxMC52MS5DYXJkVmVyZGljdBIlCgZyb3VuZHMYDCADKAsyFS5mMTAudjEuRmluZGluZ3NSb3VuZBIeCgVhZnRlchgNIAEoCzIPLmYxMC52MS5UYXNrUmVmEiMKCmJsb2NrZWRfYnkYDiADKAsyDy5mMTAudjEuVGFza1JlZhIaCgRuZXh0GA8gASgLMgwuZjEwLnYxLk5leHQSLAoIYm9hcmRfYXQYECABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiMKB2FjdGlvbnMYESADKAsyEi5mMTAudjEuQ2FyZEFjdGlvbhIiCghwcm9ncmVzcxgSIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIRCglwYXJ0X29wZW4YEyABKAgSHgoGYnVuZGxlGBQgASgLMg4uZjEwLnYxLkJ1bmRsZRIiCglpbl9idW5kbGUYFSABKAsyDy5mMTAudjEuVGFza1JlZhIhCghzaWduX29mZhgWIAEoCzIPLmYxMC52MS5TaWduT2ZmEiQKCHNlcnZpY2VzGBcgAygLMhIuZjEwLnYxLlNlcnZpY2VSdW4SJgoHb3V0c2lkZRgYIAMoCzIVLmYxMC52MS5PdXRzaWRlU2VydmVyEiAKCGV4cGxhaW5zGBkgAygLMg4uZjEwLnYxLlJlY29yZCJDCgpDYXJkQWN0aW9uEiQKBGtpbmQYASABKA4yFi5mMTAudjEuQ2FyZEFjdGlvbktpbmQSDwoHY29tbWFuZBgCIAEoCSI1CgREZW1vEiAKBnJlcG9ydBgBIAEoCzIQLmYxMC52MS5BcnRpZmFjdBILCgN1cmwYAiABKAkibAoLQ2FyZFZlcmRpY3QSHgoEZmlsZRgBIAEoCzIQLmYxMC52MS5BcnRpZmFjdBIOCgZqdWRnZWQYAiABKAkSDwoHdmVyZGljdBgDIAEoCRIOCgZyZWFzb24YBCABKAkSDAoEZG9uZRgFIAEoCSLRAQoNRmluZGluZ3NSb3VuZBIeCgRmaWxlGAEgASgLMhAuZjEwLnYxLkFydGlmYWN0Eg0KBXJvdW5kGAIgASgFEhAKCHJldmlld2VyGAMgASgJEg8KB3ZlcmRpY3QYBCABKAkSJQoIZmluZGluZ3MYBSADKAsyEy5mMTAudjEuQ2FyZEZpbmRpbmcSHwoFcnVsZXMYBiADKAsyEC5mMTAudjEuQ2FyZFJ1bGUSJgoIc2VjdGlvbnMYByADKAsyFC5mMTAudjEuUm91bmRTZWN0aW9uIjUKCENhcmRSdWxlEgwKBHRleHQYASABKAkSDQoFc3RhdGUYAiABKAkSDAoEbm90ZRgDIAEoCSIrCgxSb3VuZFNlY3Rpb24SDQoFdGl0bGUYASABKAkSDAoEdGV4dBgCIAEoCSLIAgoLQ2FyZEZpbmRpbmcSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSEAoIc2V2ZXJpdHkYAyABKAkSEAoIY2F0ZWdvcnkYBCABKAkSDwoHdmVyZGljdBgFIAEoCRIOCgZyZWFzb24YBiABKAkSDQoFd2hlcmUYByABKAkSDwoHc3VtbWFyeRgIIAEoCRIPCgdmYWlsdXJlGAkgASgJEhIKCmNvbmZpZGVuY2UYCiABKAkSDAoEYm9keRgLIAEoCRIUCgxwcm9wb3NlZF9maXgYDCABKAkSDwoHY2hhbmdlZBgNIAEoCRIQCghxdWVzdGlvbhgOIAEoCRIOCgZhbnN3ZXIYDyABKAkSDgoGY29tbWl0GBAgASgJEg4KBnNvdXJjZRgRIAEoCRINCgVwcmlvchgSIAEoCBIOCgZzdGF0dXMYEyABKAkiVQoUR2V0RmluZGluZ0ZpeFJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEg0KBXJvdW5kGAMgASgJEg8KB2ZpbmRpbmcYBCABKAkilgEKFUdldEZpbmRpbmdGaXhSZXNwb25zZRIfCgVwbGFjZRgBIAEoDjIQLmYxMC52MS5GaXhQbGFjZRIOCgZjb21taXQYAiABKAkSCwoDdXJsGAMgASgJEg4KBnB1c2hlZBgEIAEoCBIQCghyZWNvcmRlZBgFIAEoCRIdCgRkaWZmGAYgASgLMg8uZjEwLnYxLkZpeERpZmYibwoHRml4RGlmZhIOCgZjb21taXQYASABKAkSDAoEdGV4dBgCIAEoCRINCgV3aG9sZRgDIAEoCBIRCgl0cnVuY2F0ZWQYBCABKAgSFAoMc2luY2VfcmV2aWV3GAUgASgIEg4KBm90aGVycxgGIAMoCSrIAQoMQXJ0aWZhY3RLaW5kEh0KGUFSVElGQUNUX0tJTkRfVU5TUEVDSUZJRUQQABIWChJBUlRJRkFDVF9LSU5EX1BMQU4QARIXChNBUlRJRkFDVF9LSU5EX1NQSUtFEAISGQoVQVJUSUZBQ1RfS0lORF9IQU5ET0ZGEAMSFgoSQVJUSUZBQ1RfS0lORF9ERU1PEAQSGQoVQVJUSUZBQ1RfS0lORF9WRVJESUNUEAUSGgoWQVJUSUZBQ1RfS0lORF9GSU5ESU5HUxAGKuABCg5DYXJkQWN0aW9uS2luZBIgChxDQVJEX0FDVElPTl9LSU5EX1VOU1BFQ0lGSUVEEAASGwoXQ0FSRF9BQ1RJT05fS0lORF9GSU5JU0gQARIcChhDQVJEX0FDVElPTl9LSU5EX09QRU5fUFIQAhIaChZDQVJEX0FDVElPTl9LSU5EX1NUQVJUEAMSGwoXQ0FSRF9BQ1RJT05fS0lORF9SRVNVTUUQBBIbChdDQVJEX0FDVElPTl9LSU5EX0FOU1dFUhAFEhsKF0NBUkRfQUNUSU9OX0tJTkRfU0VUVExFEAYqhQEKCEZpeFBsYWNlEhkKFUZJWF9QTEFDRV9VTlNQRUNJRklFRBAAEhYKEkZJWF9QTEFDRV9SRUNPUkRFRBABEhcKE0ZJWF9QTEFDRV9SRVdSSVRURU4QAhIUChBGSVhfUExBQ0VfTEFOREVEEAMSFwoTRklYX1BMQUNFX05PVF9GT1VORBAEMr0CCg9BcnRpZmFjdFNlcnZpY2USTAoNTGlzdEFydGlmYWN0cxIcLmYxMC52MS5MaXN0QXJ0aWZhY3RzUmVxdWVzdBodLmYxMC52MS5MaXN0QXJ0aWZhY3RzUmVzcG9uc2USRgoLR2V0QXJ0aWZhY3QSGi5mMTAudjEuR2V0QXJ0aWZhY3RSZXF1ZXN0GhsuZjEwLnYxLkdldEFydGlmYWN0UmVzcG9uc2USRgoLR2V0VGFza0NhcmQSGi5mMTAudjEuR2V0VGFza0NhcmRSZXF1ZXN0GhsuZjEwLnYxLkdldFRhc2tDYXJkUmVzcG9uc2USTAoNR2V0RmluZGluZ0ZpeBIcLmYxMC52MS5HZXRGaW5kaW5nRml4UmVxdWVzdBodLmYxMC52MS5HZXRGaW5kaW5nRml4UmVzcG9uc2VChgEKCmNvbS5mMTAudjFCDkFydGlmYWN0c1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_board, file_f10_v1_records, file_f10_v1_services, file_f10_v1_tasks, file_google_protobuf_timestamp]);
 
 /**
  * An Artifact is one file of a task.
@@ -539,6 +539,20 @@ export type FindingsRound = Message<"f10.v1.FindingsRound"> & {
    * @generated from field: repeated f10.v1.CardFinding findings = 5;
    */
   findings: CardFinding[];
+
+  /**
+   * rules are the task's rules and whether the change keeps each.
+   *
+   * @generated from field: repeated f10.v1.CardRule rules = 6;
+   */
+  rules: CardRule[];
+
+  /**
+   * sections are the file's other sections, as written.
+   *
+   * @generated from field: repeated f10.v1.RoundSection sections = 7;
+   */
+  sections: RoundSection[];
 };
 
 /**
@@ -547,6 +561,65 @@ export type FindingsRound = Message<"f10.v1.FindingsRound"> & {
  */
 export const FindingsRoundSchema: GenMessage<FindingsRound> = /*@__PURE__*/
   messageDesc(file_f10_v1_artifacts, 11);
+
+/**
+ * A CardRule is one rule the task sets, as the reviewer judged it.
+ *
+ * @generated from message f10.v1.CardRule
+ */
+export type CardRule = Message<"f10.v1.CardRule"> & {
+  /**
+   * @generated from field: string text = 1;
+   */
+  text: string;
+
+  /**
+   * state is broken, held or not settled; empty for a line in no known
+   * shape, which text then holds whole.
+   *
+   * @generated from field: string state = 2;
+   */
+  state: string;
+
+  /**
+   * note is the finding that breaks it, what was tried, or why it is not
+   * settled.
+   *
+   * @generated from field: string note = 3;
+   */
+  note: string;
+};
+
+/**
+ * Describes the message f10.v1.CardRule.
+ * Use `create(CardRuleSchema)` to create a new message.
+ */
+export const CardRuleSchema: GenMessage<CardRule> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 12);
+
+/**
+ * A RoundSection is a section of a findings file: its title and its markdown.
+ *
+ * @generated from message f10.v1.RoundSection
+ */
+export type RoundSection = Message<"f10.v1.RoundSection"> & {
+  /**
+   * @generated from field: string title = 1;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string text = 2;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message f10.v1.RoundSection.
+ * Use `create(RoundSectionSchema)` to create a new message.
+ */
+export const RoundSectionSchema: GenMessage<RoundSection> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 13);
 
 /**
  * A CardFinding is one finding and how it was settled.
@@ -591,6 +664,87 @@ export type CardFinding = Message<"f10.v1.CardFinding"> & {
    * @generated from field: string where = 7;
    */
   where: string;
+
+  /**
+   * summary is the reviewer's line on what is wrong.
+   *
+   * @generated from field: string summary = 8;
+   */
+  summary: string;
+
+  /**
+   * failure is a concrete case and what goes wrong in it.
+   *
+   * @generated from field: string failure = 9;
+   */
+  failure: string;
+
+  /**
+   * confidence is confirmed or plausible, empty when the file does not say.
+   *
+   * @generated from field: string confidence = 10;
+   */
+  confidence: string;
+
+  /**
+   * body is the reviewer's text without the fix it proposes, in markdown.
+   *
+   * @generated from field: string body = 11;
+   */
+  body: string;
+
+  /**
+   * @generated from field: string proposed_fix = 12;
+   */
+  proposedFix: string;
+
+  /**
+   * changed is what the fix changed, in a line or two.
+   *
+   * @generated from field: string changed = 13;
+   */
+  changed: string;
+
+  /**
+   * question is what an ask asked, kept once it is answered.
+   *
+   * @generated from field: string question = 14;
+   */
+  question: string;
+
+  /**
+   * @generated from field: string answer = 15;
+   */
+  answer: string;
+
+  /**
+   * commit is the commit recorded as holding the fix. GetFindingFix says
+   * where it is now.
+   *
+   * @generated from field: string commit = 16;
+   */
+  commit: string;
+
+  /**
+   * source is local or remote in a file two reviews wrote, else empty.
+   *
+   * @generated from field: string source = 17;
+   */
+  source: string;
+
+  /**
+   * prior marks a finding of the round before, which this round looked at
+   * again, and status is what it found: fixed, still open, fix introduced a
+   * problem, explanation accepted or explanation disputed.
+   *
+   * @generated from field: bool prior = 18;
+   */
+  prior: boolean;
+
+  /**
+   * @generated from field: string status = 19;
+   */
+  status: string;
 };
 
 /**
@@ -598,7 +752,155 @@ export type CardFinding = Message<"f10.v1.CardFinding"> & {
  * Use `create(CardFindingSchema)` to create a new message.
  */
 export const CardFindingSchema: GenMessage<CardFinding> = /*@__PURE__*/
-  messageDesc(file_f10_v1_artifacts, 12);
+  messageDesc(file_f10_v1_artifacts, 14);
+
+/**
+ * @generated from message f10.v1.GetFindingFixRequest
+ */
+export type GetFindingFixRequest = Message<"f10.v1.GetFindingFixRequest"> & {
+  /**
+   * project is a project id or the path of its checkout.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string task = 2;
+   */
+  task: string;
+
+  /**
+   * round is the findings file's name, as the card's round gives it.
+   *
+   * @generated from field: string round = 3;
+   */
+  round: string;
+
+  /**
+   * finding is the finding's id in that file, such as 1.2.
+   *
+   * @generated from field: string finding = 4;
+   */
+  finding: string;
+};
+
+/**
+ * Describes the message f10.v1.GetFindingFixRequest.
+ * Use `create(GetFindingFixRequestSchema)` to create a new message.
+ */
+export const GetFindingFixRequestSchema: GenMessage<GetFindingFixRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 15);
+
+/**
+ * @generated from message f10.v1.GetFindingFixResponse
+ */
+export type GetFindingFixResponse = Message<"f10.v1.GetFindingFixResponse"> & {
+  /**
+   * @generated from field: f10.v1.FixPlace place = 1;
+   */
+  place: FixPlace;
+
+  /**
+   * commit is the commit that holds the fix now, empty for NOT_FOUND.
+   *
+   * @generated from field: string commit = 2;
+   */
+  commit: string;
+
+  /**
+   * url opens commit on the host, empty while it is not pushed.
+   *
+   * @generated from field: string url = 3;
+   */
+  url: string;
+
+  /**
+   * pushed says a branch of origin holds commit.
+   *
+   * @generated from field: bool pushed = 4;
+   */
+  pushed: boolean;
+
+  /**
+   * recorded is the commit the findings file names, empty when it names none.
+   *
+   * @generated from field: string recorded = 5;
+   */
+  recorded: string;
+
+  /**
+   * @generated from field: f10.v1.FixDiff diff = 6;
+   */
+  diff?: FixDiff | undefined;
+};
+
+/**
+ * Describes the message f10.v1.GetFindingFixResponse.
+ * Use `create(GetFindingFixResponseSchema)` to create a new message.
+ */
+export const GetFindingFixResponseSchema: GenMessage<GetFindingFixResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 16);
+
+/**
+ * A FixDiff is a commit's change, cut to the files of the finding. It is
+ * unset when this clone has no commit to read it from.
+ *
+ * @generated from message f10.v1.FixDiff
+ */
+export type FixDiff = Message<"f10.v1.FixDiff"> & {
+  /**
+   * commit is the one the diff was read from. It is the recorded one while
+   * this clone has it, even when another commit replaced it.
+   *
+   * @generated from field: string commit = 1;
+   */
+  commit: string;
+
+  /**
+   * text is a unified diff.
+   *
+   * @generated from field: string text = 2;
+   */
+  text: string;
+
+  /**
+   * whole says the commit changed none of the finding's files, so text is
+   * everything it changed.
+   *
+   * @generated from field: bool whole = 3;
+   */
+  whole: boolean;
+
+  /**
+   * truncated says text stops at the largest size a call carries.
+   *
+   * @generated from field: bool truncated = 4;
+   */
+  truncated: boolean;
+
+  /**
+   * since_review says the diff starts at the uncommitted work the review
+   * read, not at the commit's parent.
+   *
+   * @generated from field: bool since_review = 5;
+   */
+  sinceReview: boolean;
+
+  /**
+   * others are the files the commit changed that text leaves out.
+   *
+   * @generated from field: repeated string others = 6;
+   */
+  others: string[];
+};
+
+/**
+ * Describes the message f10.v1.FixDiff.
+ * Use `create(FixDiffSchema)` to create a new message.
+ */
+export const FixDiffSchema: GenMessage<FixDiff> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 17);
 
 /**
  * ArtifactKind is what an artifact is to its task.
@@ -717,6 +1019,52 @@ export const CardActionKindSchema: GenEnum<CardActionKind> = /*@__PURE__*/
   enumDesc(file_f10_v1_artifacts, 1);
 
 /**
+ * FixPlace is how the commit found relates to the one recorded.
+ *
+ * @generated from enum f10.v1.FixPlace
+ */
+export enum FixPlace {
+  /**
+   * @generated from enum value: FIX_PLACE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * RECORDED is the commit the findings file names.
+   *
+   * @generated from enum value: FIX_PLACE_RECORDED = 1;
+   */
+  RECORDED = 1,
+
+  /**
+   * REWRITTEN is the commit a rebase made of it.
+   *
+   * @generated from enum value: FIX_PLACE_REWRITTEN = 2;
+   */
+  REWRITTEN = 2,
+
+  /**
+   * LANDED is the commit the whole task landed in.
+   *
+   * @generated from enum value: FIX_PLACE_LANDED = 3;
+   */
+  LANDED = 3,
+
+  /**
+   * NOT_FOUND is a fix no commit in this clone's branches is known to hold.
+   *
+   * @generated from enum value: FIX_PLACE_NOT_FOUND = 4;
+   */
+  NOT_FOUND = 4,
+}
+
+/**
+ * Describes the enum f10.v1.FixPlace.
+ */
+export const FixPlaceSchema: GenEnum<FixPlace> = /*@__PURE__*/
+  enumDesc(file_f10_v1_artifacts, 2);
+
+/**
  * ArtifactService reads the files f10 keeps for a task under the project's
  * storage root: its plan, spike report, handoff, demo report, verdicts and
  * review findings. A file is named by kind and name, never by path, so a
@@ -759,6 +1107,18 @@ export const ArtifactService: GenService<{
     methodKind: "unary";
     input: typeof GetTaskCardRequestSchema;
     output: typeof GetTaskCardResponseSchema;
+  },
+  /**
+   * GetFindingFix finds the commit that fixed one review finding and reads
+   * its diff, cut to the files the finding names. After a squash or a rebase
+   * it gives the commit that holds the change now, or says there is none.
+   *
+   * @generated from rpc f10.v1.ArtifactService.GetFindingFix
+   */
+  getFindingFix: {
+    methodKind: "unary";
+    input: typeof GetFindingFixRequestSchema;
+    output: typeof GetFindingFixResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_artifacts, 0);

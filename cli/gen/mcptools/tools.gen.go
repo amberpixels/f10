@@ -333,6 +333,21 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "get_finding_fix",
+		Procedure:   "/f10.v1.ArtifactService/GetFindingFix",
+		Description: "GetFindingFix finds the commit that fixed one review finding and reads its diff, cut to the files the finding names. After a squash or a rebase it gives the commit that holds the change now, or says there is none.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"finding\":{\"description\":\"finding is the finding's id in that file, such as 1.2.\",\"type\":\"string\"},\"project\":{\"description\":\"project is a project id or the path of its checkout.\",\"type\":\"string\"},\"round\":{\"description\":\"round is the findings file's name, as the card's round gives it.\",\"type\":\"string\"},\"task\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetFindingFixRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewArtifactServiceClient(hc, baseURL, opts...).GetFindingFix(ctx, connect.NewRequest(req.(*v11.GetFindingFixRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "edit_bundle",
 		Procedure:   "/f10.v1.BundleService/EditBundle",
 		Description: "EditBundle adds a task to a bundle or takes one out of it. With no change it reads the bundle.",

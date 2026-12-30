@@ -45,6 +45,8 @@ var procedures = map[string]Scope{
 	f10v1connect.ArtifactServiceListArtifactsProcedure: ScopeRead,
 	f10v1connect.ArtifactServiceGetArtifactProcedure:   ScopeRead,
 	f10v1connect.ArtifactServiceGetTaskCardProcedure:   ScopeRead,
+	// code, but only a commit a findings file names
+	f10v1connect.ArtifactServiceGetFindingFixProcedure: ScopeRead,
 	f10v1connect.RecordServiceListRecordsProcedure:     ScopeRead,
 	f10v1connect.RecordServiceGetRecordProcedure:       ScopeRead,
 	f10v1connect.TaskServiceFindTasksProcedure:         ScopeRead,
