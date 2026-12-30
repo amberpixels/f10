@@ -24,11 +24,16 @@ func runApp(t *testing.T, args ...string) appRun {
 	return runAppStdin(t, strings.NewReader(""), args...)
 }
 
-// runAppStdin is the only test code that runs the app. An exit-coded error
-// comes back in err, because the default handler would exit the test binary.
 func runAppStdin(t *testing.T, stdin io.Reader, args ...string) appRun {
 	t.Helper()
 
+	return runAppUnder(t.Context(), stdin, args...)
+}
+
+// runAppUnder is the only test code that runs the app. An exit-coded error
+// comes back in err, because the default handler would exit the test binary.
+// A cleanup passes a context of its own: the test's is cancelled before it.
+func runAppUnder(ctx context.Context, stdin io.Reader, args ...string) appRun {
 	var out, errOut, combined bytes.Buffer
 
 	app := newApp()
@@ -37,7 +42,7 @@ func runAppStdin(t *testing.T, stdin io.Reader, args ...string) appRun {
 	app.ErrWriter = io.MultiWriter(&errOut, &combined)
 	app.ExitErrHandler = func(context.Context, *cli.Command, error) {}
 
-	err := app.Run(t.Context(), append([]string{"f10"}, args...))
+	err := app.Run(ctx, append([]string{"f10"}, args...))
 
 	return appRun{out: out.String(), errOut: errOut.String(), combined: combined.String(), err: err}
 }

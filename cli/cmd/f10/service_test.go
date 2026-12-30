@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -9,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -21,6 +23,9 @@ import (
 // service runs: it listens on $PORT until it is ended.
 const testServer = "f10-test-serve"
 
+// testServerLife is longer than any test needs its server.
+const testServerLife = 5 * time.Minute
+
 func serveForTest() {
 	l, err := net.Listen("tcp", "127.0.0.1:"+os.Getenv("PORT"))
 	if err != nil {
@@ -30,7 +35,23 @@ func serveForTest() {
 
 	fmt.Println("listening on", os.Getenv("PORT"))
 
+	// a killed test run cleans nothing up, so the server ends by itself
+	time.AfterFunc(testServerLife, func() { os.Exit(0) })
+
 	_ = http.Serve(l, http.NotFoundHandler())
+}
+
+// stopAfter stops the task's services, or the named ones, once the test ends,
+// and fails the test when they do not stop.
+func stopAfter(t *testing.T, args ...string) {
+	t.Helper()
+
+	t.Cleanup(func() {
+		ctx := context.WithoutCancel(t.Context())
+		if r := runAppUnder(ctx, strings.NewReader(""), append([]string{"service", "stop"}, args...)...); r.err != nil {
+			t.Errorf("stopping the test's services: %v\n%s", r.err, r.combined)
+		}
+	})
 }
 
 // serviceRepo is a repo on a task's branch whose project declares the
@@ -48,7 +69,11 @@ func serviceRepo(t *testing.T, branch, block string) string {
 	}
 
 	t.Chdir(repo)
-	t.Cleanup(func() { _, _ = runApp(t, "service", "stop").outErr() })
+
+	// with no task on the branch, a stop has to name what it stops
+	if strings.Contains(branch, "/") {
+		stopAfter(t)
+	}
 
 	return repo
 }
@@ -154,7 +179,7 @@ func TestServiceStartWithNoNameStartsTheSharedOnesToo(t *testing.T) {
 		"panes: {commands: background}\nservices:\n  jobs:\n    command: sleep 300\n"+
 			"  worker:\n    command: sleep 300\n    scope: shared\n")
 
-	t.Cleanup(func() { _, _ = runApp(t, "service", "stop", "worker").outErr() })
+	stopAfter(t, "worker")
 
 	runApp(t, "service", "start", "--wait").must(t)
 
@@ -247,7 +272,7 @@ func TestFinishStopsTheTasksServices(t *testing.T) {
 		"panes: {commands: background}\nservices:\n  web:\n    command: exec '%s' %s\n    port: free\n"+
 			"  worker:\n    command: sleep 300\n    scope: shared\n", self, testServer))
 
-	t.Cleanup(func() { _, _ = runApp(t, "service", "stop", "worker").outErr() })
+	stopAfter(t, "worker")
 
 	runApp(t, "service", "start", "--wait").must(t)
 
@@ -288,7 +313,7 @@ func TestServiceStartGivesPeersTheirPortsAndSaysWhatItStarted(t *testing.T) {
 			"  api:\n    command: 'echo renderer at $PORT_RENDERER; sleep 300'\n"+
 			"  renderer:\n    command: exec '%s' %s\n    port: free\n    scope: shared\n", self, testServer))
 
-	t.Cleanup(func() { _, _ = runApp(t, "service", "stop", "renderer").outErr() })
+	stopAfter(t, "renderer")
 
 	out := runApp(t, "service", "start", "--wait").must(t)
 	if strings.Count(out, "started") != 2 || strings.Contains(out, "already up") {
@@ -332,7 +357,7 @@ func TestServiceListReadsATasksOwnDeclaration(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	t.Cleanup(func() { _, _ = runApp(t, "service", "stop", "--task", "DM-21").outErr() })
+	stopAfter(t, "--task", "DM-21")
 
 	runApp(t, "service", "start", "admin", "--task", "DM-21", "--wait").must(t)
 
