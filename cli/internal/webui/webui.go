@@ -19,18 +19,19 @@ import (
 var files embed.FS
 
 // Handler serves the embedded app.
-func Handler() http.Handler { return Embedded(files, edition.CLI()+" web") }
+func Handler() http.Handler { return Embedded(files, edition.CLI()+" web", "reload this page") }
 
 // Embedded serves the build in the dist/app of files. With none there, every
-// page says that name is not built.
-func Embedded(files fs.FS, name string) http.Handler {
+// page says that name is not built, and that after an install the user does
+// then, which is what puts the new binary behind the page.
+func Embedded(files fs.FS, name, then string) http.Handler {
 	app, err := fs.Sub(files, "dist/app")
 	if err != nil {
 		panic(err) // the path is a constant
 	}
 
 	if _, err := fs.Stat(app, "index.html"); err != nil {
-		return unbuilt(name)
+		return unbuilt(name, then)
 	}
 
 	return Serve(app)
@@ -46,7 +47,7 @@ const unbuiltPage = `<!doctype html>
 </head>
 <body style="font: 1rem/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem">
 <h1>%[1]s is not built into this binary</h1>
-<p>In a checkout of its source, with Node installed, run <code>just install</code> and reload this page.</p>
+<p>In a checkout of its source, with Node installed, run <code>just install</code>, then %[2]s.</p>
 <p>A binary from <code>go install</code> never has it. The one the plugin downloads does.</p>
 </body>
 </html>
@@ -54,7 +55,7 @@ const unbuiltPage = `<!doctype html>
 
 // unbuilt answers every page with the one that says name is not built. It is
 // an error and never stored, so an installed app does not keep it as its shell.
-func unbuilt(name string) http.Handler {
+func unbuilt(name, then string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if isAsset(strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")) {
 			http.NotFound(w, r)
@@ -69,7 +70,7 @@ func unbuilt(name string) http.Handler {
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cache-Control", "no-store")
 		w.WriteHeader(http.StatusServiceUnavailable)
-		fmt.Fprintf(w, unbuiltPage, name)
+		fmt.Fprintf(w, unbuiltPage, name, then)
 	})
 }
 

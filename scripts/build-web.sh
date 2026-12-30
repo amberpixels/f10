@@ -76,15 +76,26 @@ release() {
 # acquire waits while another run in this checkout installs or builds. The lock is a link that
 # names its owner's pid, so taking it and naming the owner is one step.
 acquire() {
-  local owner
+  local owner start="$SECONDS" said=false
   trap release EXIT
   until ln -s "$$" "$lock" 2>/dev/null; do
     owner="$(readlink "$lock" 2>/dev/null || true)"
     if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then
-      rm -f "$lock"
-    else
-      sleep 0.2
+      # one run at a time removes a dead owner's lock, or a slow one would remove its successor's
+      if mkdir "$lock.stale" 2>/dev/null; then
+        [ "$(readlink "$lock" 2>/dev/null)" != "$owner" ] || rm -f "$lock"
+        rmdir "$lock.stale"
+        continue
+      fi
     fi
+    # a pid can be reused, so a lock left by a killed run may name a process that never lets go
+    if [ $((SECONDS - start)) -ge "${F10_WEB_LOCK_LIMIT:-300}" ]; then
+      die "process ${owner:-unknown} still holds the build; if it is no build, remove $lock and $lock.stale"
+    elif ! $said && [ $((SECONDS - start)) -ge 5 ]; then
+      echo "web: waiting for the build that process ${owner:-unknown} runs here ($lock)"
+      said=true
+    fi
+    sleep 0.2
   done
 }
 
