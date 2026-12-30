@@ -7430,6 +7430,19 @@ A project can have working days. Only then does the page name a day.
 - Put off comes first, each with its reason and how long ago. Then already started, then not started.
 - The rest of the board is in a Fold at the foot of the page, as a TaskList.
 
+## Settings
+
+- Sections are by what you want to change, never by file. This project first, then you in every project. Other projects are not listed.
+- A single control saves at once and offers Undo. A flow or a server has several parts, so it has Save, and nothing uses it before that.
+- A setting at its default says nothing. A changed one has Reset, and one taken from you says "Your default".
+- A setting that depends on another stays in sight, disabled, and says on what.
+- It asks first before anything that acts with nobody watching, lets a device in, or names f10 in public. The control moves only after the yes.
+- Find looks through every section by name and description, and shows matches under their section.
+- A change made by hand in the file shows up here. A field you are typing in keeps your words and says that it changed.
+- What another device may not change is disabled there: "Only on the computer f10 runs on".
+- A setting with no control is never hidden: Advanced counts those set by hand and names them.
+- These have no control yet: priority, kind and new-task labels, title pattern, task folder, statuses for duplicate, superseded and reopened, flows with no task, checks by path, upkeep paths, extra variables, edition, layering, the project's own look, board and standup groups, who is who.
+
 ## Shortcuts
 
 N new task, S start tasks, P project, V view, / search the page, ? all keys.
@@ -7470,6 +7483,7 @@ In an explain read by beats, Enter or the right arrow is next and the left arrow
 - TabBar in place of PageTabs, no KeyBar, neither timeline.
 - New task is at the top. Find a task and Start are under More.
 - Panels take the whole screen.
+- Settings opens on its list of sections, and a section has a link back. Controls go under their labels.
 
 ## Screens with no mockup
 
@@ -7516,6 +7530,10 @@ In an explain read by beats, Enter or the right arrow is next and the left arrow
 | Source | GitHub, the tracker | KeyBar, Notice |
 | Standup | What comes next | StandupPick |
 | Change | what happened | ChangeList |
+| Setting | what it does, in words | SettingRow, SectionNav |
+| Flow | the steps of a task, in order | FlowEditor |
+| Pace | Speed | OptionGroup |
+| Ceiling | Limits | SettingRow |
 
 Never on screen: viewer, mover, lead, ledger, settle, gate.
 `,Zq=`Every f10 screen answers one question first: whose move is it?
