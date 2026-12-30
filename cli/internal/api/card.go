@@ -22,6 +22,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
+	"github.com/amberpixels/f10/cli/internal/records"
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -101,6 +102,12 @@ func (s *artifactService) GetTaskCard(
 
 			return runs, list.GetOutside()
 		},
+		explains: func(id string) []*f10v1.Record {
+			// a folder that cannot be read leaves the section out, not the card
+			recs, _ := records.List(t.Layout.StorageRoot, records.Filter{Kind: records.Explain, Task: id})
+
+			return recordsOf(ctx, main, recs)
+		},
 		stopped: func(id string) bool {
 			return slices.ContainsFunc(drivestore.Stopped(t.Layout.StorageRoot.Path()), func(l drivestore.Live) bool {
 				return l.Holds(id)
@@ -131,6 +138,8 @@ type cardSources struct {
 	// services is the task's declared services as they stand and the
 	// servers started outside in its worktree, nil for none read
 	services func(id string) ([]*f10v1.ServiceRun, []*f10v1.OutsideServer)
+	// explains is the saved explains about the task, nil for none read
+	explains func(id string) []*f10v1.Record
 }
 
 // taskCard is everything root and src hold about task. A part that does
@@ -264,6 +273,10 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 
 	if src.services != nil {
 		card.Services, card.Outside = src.services(task)
+	}
+
+	if src.explains != nil {
+		card.Explains = src.explains(task)
 	}
 
 	return card

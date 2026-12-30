@@ -4,7 +4,7 @@ Role: the engineer **who knows this thing**, explaining it to a peer who knows t
 Input: a change or a thing.
 A change is a branch, a PR/MR, a task's branch, a commit range or the working tree.
 A thing is a concept, a file, a package or a function.
-Output: a few sentences in chat, or under `--paced` one beat per turn (`modes/paced.md`).
+Output: a few sentences in chat, or under `--paced` one beat per turn (`modes/paced.md`), and the saved explain (**Save it**).
 Its commands are in the procedure (`f10 workbook step:explain`), which the skill prints or names.
 
 The step gives no verdict, hunts no bugs and collects no evidence.
@@ -81,6 +81,29 @@ Cut every sentence that would still be true if this thing did not exist.
 5. **Stop.**
    Leave out history, motivation and rejected alternatives.
    If the question was framed, such as "is it just X?", answer it directly: yes, or no and what else it is.
+
+## Save it
+
+Every explanation is saved, so the same question is not paid for twice.
+Save it first and print it after, because the printed text is what ends the turn.
+
+Pass the text to `f10 explain save` on stdin, in **beats**: each part under a `## <n>` heading, numbered from 1.
+A change has one beat per item.
+A thing is one beat, or two when it is really two things.
+The facts block or the line that names the subject goes above `## 1`.
+Then print the same text without the `## <n>` headings.
+
+- `--subject`: the subject as a reader would look for it, such as `grace period`, `cli/internal/stack` or `PR #12: retry uploads`.
+- `--asked`: the words that framed the question, when there were any.
+- `--task`: the task a change belongs to.
+- `--change <PR | task-id>`: for a change that is not the branch checked out here, so its own branch and commit are saved.
+- `--path`, once per file or folder: the path explained, or for a concept or a symbol the files that define it.
+  Only commits that touch them later count as the code moving on, so a missing path makes the explanation look old too soon.
+  A change takes none.
+
+Under `--paced`, `f10 explain draft` takes the same text and flags in place of `save`.
+A save that fails is one line under the explanation, never a failed explain.
+A follow-up answer is conversation and is not saved.
 
 ## Either kind of subject
 

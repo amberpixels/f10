@@ -149,7 +149,7 @@ Each term has a section in [docs/concepts.md](docs/concepts.md).
 - **Spike report**: `<storage root>/spikes/<TASK-ID>.md`, the answer a spike ships.
 - **Debug brief**: `<storage root>/debug/<TASK-ID>.md`, what `/f10:debug` found, which the plan of a bug is written from.
 - **Audit report**: `<storage root>/audits/<time>-<sha7>.md`, one per `/f10:audit`.
-- **Explain record**: `<storage root>/explains/<key>.md`, the beats and the questions of one `/f10:explain --paced`.
+- **Explain record**: `<storage root>/explains/<key>.<time>.md`, one per `/f10:explain`: its beats and the questions asked under them.
 - **Gap**: a decision only you can make, recorded in the plan with a default.
 - **Shipment**: what a ship run leaves, named by the flow's last step.
 

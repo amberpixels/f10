@@ -26,13 +26,13 @@ func TestParseRender(t *testing.T) {
 		t.Fatalf("title %q header %q", d.Title, d.Header)
 	}
 
-	want := []string{
-		"Uploads retried never.",
-		"Three retries now:\n\n```md\n## 9\nnot a beat\n```",
-		"The backoff is fixed.",
+	want := []explain.Beat{
+		{Text: "Uploads retried never."},
+		{Text: "Three retries now:\n\n```md\n## 9\nnot a beat\n```"},
+		{Text: "The backoff is fixed."},
 	}
 	if !reflect.DeepEqual(d.Beats, want) {
-		t.Fatalf("beats %q", d.Beats)
+		t.Fatalf("beats %+v", d.Beats)
 	}
 
 	if got := explain.Parse(d.Render()); !reflect.DeepEqual(got, d) {
@@ -45,53 +45,197 @@ func TestParseRender(t *testing.T) {
 	}
 }
 
-func TestRecord(t *testing.T) {
+// A saved explain reads back as it was written, whatever its values hold: a
+// newline forges no key, and a mark or a heading in a fence stays text.
+func TestSavedRoundTrip(t *testing.T) {
 	t.Parallel()
 
-	got := explain.Record("T", []explain.Shown{
-		{Beat: "one", QAs: []explain.QA{{Question: "why?", Answer: "because"}}},
-		{Beat: "two"},
-	}, 2)
-
-	want := "# T\n\none\n\n> Q: why?\n\nbecause\n\ntwo\n"
-	if got != want {
-		t.Fatalf("record %q", got)
+	d := explain.Draft{
+		Meta: explain.Meta{
+			Subject: "retry", Asked: "is it\ncommit: forged", Task: "FT-1", Paths: []string{"a/b.go", "c, d"},
+			Branch: "main", BranchRef: explain.RefNone, Commit: "abc", Uncommitted: true,
+			Written: time.Date(2026, 12, 30, 1, 2, 3, 0, time.UTC), Session: "s1", Agent: "p1",
+			Mode: explain.ModePaced, Read: 1, Total: 2,
+		},
+		Title:  "Retry",
+		Header: "task: FT-1",
+		Beats: []explain.Beat{
+			{Text: "one\n\n```md\n> Q: not one\n## 2\n## Settled\n```", QAs: []explain.QA{
+				{Question: "why?", Answer: "because\n\nof limits"}, {Question: "really?", Answer: "yes"},
+			}},
+			{Text: "two"},
+		},
+		Settled: "- retries stay",
 	}
 
-	// the draft is gone once the record is written, so only the record says how far the read got
-	short := explain.Record("T", []explain.Shown{{Beat: "one"}}, 3)
-	if want := "# T\n\none\n\n_Read 1 of 3 beats._\n"; short != want {
-		t.Fatalf("short record %q", short)
+	got := explain.Parse(d.Render())
+
+	d.Meta.Asked = "is it commit: forged"
+	if !reflect.DeepEqual(got, d) {
+		t.Fatalf("read back\n%+v\nwant\n%+v", got, d)
+	}
+
+	if text := d.Text(); strings.Contains(text, "## 1") || strings.Contains(text, "subject:") ||
+		!strings.Contains(text, "> Q: why?") {
+		t.Errorf("text:\n%s", text)
 	}
 }
 
-func TestFinishArchives(t *testing.T) {
+// A fence a beat leaves open takes in no beat after it.
+func TestRenderClosesAnOpenFence(t *testing.T) {
+	t.Parallel()
+
+	d := explain.Draft{Beats: []explain.Beat{{Text: "```go\nx := 1"}, {Text: "two"}}}
+	if got := explain.Parse(d.Render()); len(got.Beats) != 2 || got.Beats[1].Text != "two" {
+		t.Fatalf("beats %+v", got.Beats)
+	}
+}
+
+func dated(subject string) explain.Draft {
+	return explain.Draft{
+		Meta: explain.Meta{
+			Subject: subject,
+			Written: time.Date(2026, 12, 30, 1, 2, 3, 0, time.UTC),
+			Mode:    explain.ModePlain,
+		},
+		Beats: []explain.Beat{{Text: "one"}},
+	}
+}
+
+// Saves of one subject in one second each keep a file of their own.
+func TestConcurrentSavesKeepEveryExplain(t *testing.T) {
+	t.Parallel()
+
+	dir := filepath.Join(t.TempDir(), "explains")
+	paths := make(chan string, 10)
+
+	for range cap(paths) {
+		go func() {
+			path, err := explain.Save(dir, dated("Grace period"))
+			if err != nil {
+				t.Error(err)
+			}
+
+			paths <- path
+		}()
+	}
+
+	seen := map[string]bool{}
+	for range cap(paths) {
+		seen[<-paths] = true
+	}
+
+	if len(seen) != 10 || !seen[filepath.Join(dir, "grace-period.20261230-010203.md")] {
+		t.Errorf("saved as %v", seen)
+	}
+
+	if entries, _ := os.ReadDir(dir); len(entries) != 10 {
+		t.Errorf("%d files, want the 10 records alone", len(entries))
+	}
+}
+
+// A draft holds its record's name, so Wait names this read's record though
+// another session saved the same subject in the same second.
+func TestADraftReservesItsRecordsName(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	draft := filepath.Join(dir, "FT-1.draft.md")
-	write(t, draft, sample)
-	write(t, filepath.Join(dir, "FT-1.md"), "old")
 
-	path, err := explain.Finish(draft, "new\n")
+	draft, err := explain.Reserve(dir, dated("Grace period"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if path != filepath.Join(dir, "FT-1.md") || read(t, path) != "new\n" {
-		t.Fatalf("record at %s: %q", path, read(t, path))
+	other, err := explain.Save(dir, dated("Grace period"))
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	if read(t, filepath.Join(dir, "archive", "FT-1.md")) != "old" {
-		t.Fatal("the old record was not archived")
+	if err := explain.Read(t.Context(), strings.NewReader("\n"), &bytes.Buffer{}, draft, nil, nil); err != nil {
+		t.Fatal(err)
 	}
 
-	if _, err := os.Stat(draft); !os.IsNotExist(err) {
-		t.Fatal("the draft is still there")
+	closed := func(context.Context) (bool, error) { return false, nil }
+
+	record, err := explain.Wait(t.Context(), draft, closed, time.Millisecond)
+	if err != nil || record == other || !strings.Contains(read(t, record), "read: 1 of 1") {
+		t.Errorf("record %q (other %q), %v", record, other, err)
+	}
+}
+
+// A task id names the file as it is; anything unsafe in it becomes a hyphen.
+func TestKey(t *testing.T) {
+	t.Parallel()
+
+	for want, m := range map[string]explain.Meta{
+		"FT-1":     {Task: "FT-1", Subject: "x"},
+		"etc-pass": {Task: "../etc/pass"},
+		"a-b":      {Subject: "../a/b"},
+		"explain":  {Subject: "Ім'я"},
+	} {
+		if got := m.Key(); got != want {
+			t.Errorf("Key(%+v) = %q, want %q", m, got, want)
+		}
+	}
+}
+
+// An abandoned read is still a saved explain. A fresh draft may be open in a
+// reader, so it is left alone.
+func TestSweepSavesAbandonedDrafts(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "old.draft.md"), sample)
+	write(t, filepath.Join(dir, "empty.draft.md"), "# T\n")
+	write(t, filepath.Join(dir, "fresh.draft.md"), sample)
+
+	now := time.Now()
+	for _, name := range []string{"old.draft.md", "empty.draft.md"} {
+		if err := os.Chtimes(filepath.Join(dir, name), now, now.Add(-2*explain.StaleDraft)); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	if _, err := explain.KeyOf(filepath.Join(dir, "FT-1.md")); err == nil {
-		t.Fatal("a record path read as a draft")
+	if err := explain.Sweep(dir, now); err != nil {
+		t.Fatal(err)
+	}
+
+	entries, _ := os.ReadDir(dir)
+
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+
+	if strings.Join(names, " ") != "fresh.draft.md old.md" {
+		t.Fatalf("left %v", names)
+	}
+
+	if d := explain.Parse(read(t, filepath.Join(dir, "old.md"))); len(d.Beats) != 3 ||
+		d.Meta.Subject != "FT-1: Retry uploads" || d.Meta.Total != 0 {
+		t.Errorf("saved %+v", d)
+	}
+}
+
+func TestReplayWritesNothing(t *testing.T) {
+	t.Parallel()
+
+	d := explain.Parse(sample)
+	d.Beats[0].QAs = []explain.QA{{Question: "why?", Answer: "limits"}}
+
+	var out bytes.Buffer
+	if err := explain.Replay(t.Context(), strings.NewReader("what?\n\n\n\n"), &out, d, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, s := range []string{"── 3/3 ─", "limits", explain.ErrSaved.Error()} {
+		if !strings.Contains(out.String(), s) {
+			t.Errorf("screen lacks %q:\n%s", s, out.String())
+		}
+	}
+
+	if strings.Contains(out.String(), "record:") || strings.Contains(out.String(), "type a question") {
+		t.Errorf("a saved explain offers what it cannot do:\n%s", out.String())
 	}
 }
 
@@ -126,7 +270,9 @@ func TestReadQuestionRewritesUnread(t *testing.T) {
 	}
 
 	record := read(t, filepath.Join(dir, "FT-1.md"))
-	want := "# FT-1: Retry uploads\n\nUploads retried never.\n\n> Q: why?\n\nBecause of rate limits.\n\nNew second beat.\n"
+	_, record, _ = explain.ParseMeta(record)
+	want := "# FT-1: Retry uploads\n\ntask: FT-1\n\n## 1\n\nUploads retried never.\n\n" +
+		"> Q: why?\n\nBecause of rate limits.\n\n## 2\n\nNew second beat.\n"
 	if record != want {
 		t.Fatalf("record %q", record)
 	}
@@ -152,11 +298,10 @@ func TestReadQuitEarlyAndFailedAsk(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got := read(
-		t,
-		filepath.Join(dir, "x.md"),
-	); got != "# FT-1: Retry uploads\n\nUploads retried never.\n\n_Read 1 of 3 beats._\n" {
-		t.Fatalf("record %q", got)
+	// the unread beats were paid for, so the record keeps them
+	m, got, ok := explain.ParseMeta(read(t, filepath.Join(dir, "x.md")))
+	if !ok || m.Read != 1 || m.Total != 3 || m.Subject != "FT-1: Retry uploads" || got != sample {
+		t.Fatalf("record %+v %q", m, got)
 	}
 
 	for _, s := range []string{"claude exited 1", "2 beats left unread"} {
@@ -226,7 +371,7 @@ func TestPrompt(t *testing.T) {
 
 	p := explain.Prompt(explain.Question{
 		Text: "why?", Title: "T",
-		Shown:  []explain.Shown{{Beat: "one"}},
+		Shown:  []explain.Beat{{Text: "one"}},
 		Unread: []string{"two"},
 	})
 

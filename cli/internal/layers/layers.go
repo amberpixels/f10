@@ -71,7 +71,8 @@ var Table = []Rule{
 	{Prefix: "internal/stack", Rank: 2, Peers: true},
 	{Prefix: "internal/worktree", Rank: 2, Peers: true},
 	{Prefix: "internal/archive", Rank: 2, Peers: true},
-	{Prefix: "internal/explain", Rank: 2, Peers: true}, // a paced explain's draft and record, archived as plans are
+	{Prefix: "internal/explain", Rank: 2, Peers: true}, // an explain's saved file: header, beats, questions
+	{Prefix: "internal/records", Rank: 2, Peers: true}, // the saved explains and audits, listed and opened
 	{Prefix: "internal/runplan", Rank: 2, Peers: true},
 	{Prefix: "internal/reviews", Rank: 2, Peers: true},
 	{Prefix: "internal/scope", Rank: 2, Peers: true},
@@ -92,6 +93,7 @@ var Table = []Rule{
 	{Prefix: "internal/apiclient", Rank: 2, Peers: true},
 	{Prefix: "internal/testkit", Rank: 2, Peers: true}, // the fakes, which swap seams in the services above
 	{Prefix: "internal/command", Rank: 2, Peers: true, Exact: true},
+	{Prefix: "internal/command/records", Rank: 2, Peers: true}, // list and show, which explain and audit both offer
 
 	// leaf commands: nothing but services below them
 	{Prefix: "internal/command/trace", Rank: 3},

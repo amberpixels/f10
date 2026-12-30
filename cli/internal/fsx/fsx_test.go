@@ -1,6 +1,8 @@
 package fsx
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -62,5 +64,37 @@ func TestIsFileIsDir(t *testing.T) {
 
 	if missing := filepath.Join(dir, "none"); IsFile(missing) || IsDir(missing) {
 		t.Errorf("a missing path reads as present")
+	}
+}
+
+// Of many writers of one name exactly one wins, and its file stays as written.
+func TestCreateFileNeverReplaces(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.md")
+	errs := make(chan error, 8)
+
+	for range cap(errs) {
+		go func() { errs <- CreateFile(path, []byte("mine"), 0o600) }()
+	}
+
+	won := 0
+
+	for range cap(errs) {
+		switch err := <-errs; {
+		case err == nil:
+			won++
+		case !errors.Is(err, fs.ErrExist):
+			t.Errorf("a taken name = %v, want fs.ErrExist", err)
+		}
+	}
+
+	if won != 1 {
+		t.Errorf("%d writers created the file, want 1", won)
+	}
+
+	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
+		t.Errorf("directory holds %d entries, want the file alone", len(entries))
 	}
 }

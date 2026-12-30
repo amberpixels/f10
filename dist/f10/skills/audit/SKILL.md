@@ -200,6 +200,7 @@ The one place the audit speaks about the process is its **process proposals**, w
    - `window:` the window as given, or `last audit` or `last tag` when none was given.
    - `base:` the range's start and its sha, or `all`.
    - `head:` HEAD's full sha, so the next audit with no window starts where this one ended.
+   - `branch:` the branch checked out, so a reader can be told how far it has moved since.
    - `reviewers:` the reviewer names, comma-separated.
 
    The sections follow:
