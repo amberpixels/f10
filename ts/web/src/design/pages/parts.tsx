@@ -1,8 +1,11 @@
-import { Button } from "../../kit";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
+
+import { Button, Field, MentionList, type PickRow, usePick } from "../../kit";
 import { Bundle, type BundleActions } from "../../task/Bundle";
 import { FileList } from "../../task/FileList";
 import { Document } from "../../task/Document";
 import { ExternalLink, PrLink, TaskLink, TrackerLink } from "../../task/links";
+import { MentionField } from "../../task/MentionField";
 import { MoveLine, Mover } from "../../task/Mover";
 import { OpenRow } from "../../task/OpenRow";
 import { SignOff } from "../../task/SignOff";
@@ -37,6 +40,42 @@ const bundling: BundleActions = {
 export function TaskLinkUse() {
   return <TaskLink task={{ id: "HB-221", title: "Timetable tab that shows the delays of each sailing" }} project={s.P} />;
 }
+
+export function MentionFieldUse() {
+  const [text, setText] = useState("Wait for @sail");
+  return <MentionField project={s.P} label="Note" value={text} onInput={setText} />;
+}
+
+/** Mentioning is a field with its list open, as it is while a person types. */
+function Mentioning({ text, rows, note, first = rows.find((r) => !r.act)?.id ?? "", multiline }: { text: string; rows: PickRow[]; note?: string; first?: string; multiline?: boolean }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [up, setUp] = useState(false);
+  useLayoutEffect(() => setUp(true), []);
+  const pick = usePick({ rows, text, first, onPick: () => {}, onEnter: () => {} });
+  return (
+    <div ref={root}>
+      <Field
+        label={multiline ? "What and why" : "Note"}
+        multiline={multiline}
+        value={text}
+        onInput={() => {}}
+        assist={{
+          attrs: { "aria-autocomplete": "list" },
+          onKeyDown: () => {},
+          onText: () => {},
+          onCursor: () => {},
+          onLeave: () => {},
+          list: up && (
+            <MentionList {...pick.list} label="Tasks" note={note} field={() => root.current?.querySelector("input, textarea") ?? null} at={text.lastIndexOf("@")} onClose={() => {}} />
+          ),
+        }}
+      />
+    </div>
+  );
+}
+
+const PICKS: PickRow[] = s.found.map(({ id, title }) => ({ id, title }));
+const act = (title: string, off = false): PickRow => ({ id: "act", title, act: true, off });
 
 export function PrLinkUse() {
   return <PrLink pr={{ number: 386, url: "https://github.com/acme/harbor/pull/386", state: "open", checks: "green" }} />;
@@ -127,6 +166,31 @@ export const parts: Page[] = [
       { name: "In a sentence", draw: () => <p>It waits for <TaskLink task={mine.task!} project={s.P} inline />.</p> },
       { name: "No title known", draw: () => <TaskLink task={{ id: "HB-999" }} project={s.P} /> },
       { name: "Long text", draw: () => <TaskLink task={long.task!} project={s.P} /> },
+    ],
+  },
+  {
+    slug: "mention-field",
+    title: "MentionField",
+    text: "MentionField",
+    kit: ["MentionList"],
+    file: "task/MentionField.tsx",
+    use: { MentionFieldUse },
+    sheets: ["kit/field.css", "kit/icon.css", "kit/list.css", "kit/mentionlist.css", "kit/picklist.css"],
+    frames: "all",
+    keys: [
+      ["@ and letters", "Find a task"],
+      ["Arrows", "Move the mark"],
+      ["Enter, Tab", "Put the marked task in the text. With none marked, what the field does"],
+      ["Escape", "Close the list, and keep the text"],
+    ],
+    samples: [
+      { name: "In one line", draw: () => <Mentioning text="Wait for @sail" rows={[...PICKS.slice(0, 2), act("Search GitHub too")]} />, height: 260 },
+      { name: "In several lines", draw: () => <Mentioning multiline text={"The timetable is empty after a delay.\nIt began with @sail"} rows={[...PICKS.slice(0, 2), act("Search GitHub too")]} />, height: 320 },
+      { name: "No task matches, so nothing is marked", draw: () => <Mentioning text="Ask @pier" rows={[act("Search GitHub")]} note="No task read on this machine matches." />, height: 220 },
+      { name: "While the tracker is asked", draw: () => <Mentioning text="Ask @pier" rows={[act("Asking GitHub…", true)]} note="No task read on this machine matches." />, height: 220 },
+      { name: "An id nobody read here, over a longer one", draw: () => <Mentioning text="After @HB-22" first="act" rows={[act("Read HB-22 from GitHub"), PICKS[0]]} />, height: 240 },
+      { name: "The tracker failed", draw: () => <Mentioning text="Ask @pier" rows={[act("Search GitHub again")]} note="Could not ask GitHub: rate limited until 14:20" />, height: 220 },
+      { name: "Many, with long titles", draw: () => <Mentioning multiline text="@h" rows={Array.from({ length: 20 }, (_, i) => ({ id: `HARBOR-${i + 1}`, title: i % 3 ? "Print the timetable" : long.task!.title! }))} />, height: 440 },
     ],
   },
   {

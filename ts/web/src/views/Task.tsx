@@ -14,7 +14,7 @@ import { askKey } from "../agents/drafts";
 import { Flow } from "../agents/Flow";
 import { flowOf } from "../agents/words";
 import { message, P } from "../api";
-import { sizeText } from "../day";
+import { sizeText, taskId } from "../day";
 import { readNow } from "../now/read";
 import { ago, phaseWord } from "../format";
 import { Button } from "../kit/Button";
@@ -41,6 +41,7 @@ import { CheckList } from "../task/FinishPanel";
 import { plainAddress, requestNumber, trackerOf, webAddress } from "../task/address";
 import { PrLink, type PrLike, prNumber, TaskLink } from "../task/links";
 import { MessageBox } from "../task/MessageBox";
+import { NoteText } from "../task/NoteText";
 import { asksYou } from "../task/move";
 import { type MoveCalls, MovePanel } from "../task/MovePanel";
 import { cap } from "../task/progress";
@@ -230,7 +231,7 @@ function Details(props: { card: TaskCard | null; status: RunStatus | null; place
         ["Ships with", card?.inBundle && <TaskLink task={card.inBundle} project={project} inline />],
         ["Now", place && place.at > 0 && `${place.at} of ${place.of}`],
         ["Size", day && sizeText(day.additions, day.deletions) && `${sizeText(day.additions, day.deletions)} lines`],
-        ["Note", day && !day.noteOutdated && day.note && <LinkedText text={day.note} />],
+        ["Note", day && !day.noteOutdated && day.note && <NoteText text={day.note} project={project} own={taskId(day)} addresses />],
         ["Run", status?.run && runLine(status.run)],
         ["Read", card?.boardAt && ago(card.boardAt)],
       ]}
@@ -557,6 +558,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
             multiline
             held={question ? "Its agent waits for your answer, and would take a message as one." : undefined}
             value={note}
+            project={root}
             onInput={setNote}
             send={async (text) => {
               const said = await send(text.trim());

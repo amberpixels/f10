@@ -7,6 +7,7 @@ import { ago, dayWord } from "../format";
 import { addressOf, hostOf, up } from "../servers";
 import { serversOf } from "../store";
 import { ExternalLink, landedWord, PrLink, TaskLink } from "../task/links";
+import { NoteText } from "../task/NoteText";
 import { cap } from "../task/progress";
 import type { Line } from "../task/TaskRow";
 import { fixLine } from "./action";
@@ -92,7 +93,8 @@ export function rowLines(t: DayTask, o: LineContext): Line[] {
   if (!o.noted) {
     const note = t.noteOutdated ? "" : t.note;
     const group = ownGroup(t);
-    add([cap([group, group && o.why?.(t.group)].filter(Boolean).join(": ")), note].filter(Boolean).join(". "), "text");
+    const named = cap([group, group && o.why?.(t.group)].filter(Boolean).join(": "));
+    add(note ? <NoteText text={[named, note].filter(Boolean).join(". ")} project={o.project} own={taskId(t)} /> : named, "text");
   }
   if (p && p.parts.length > 0) add(<>Merged before: {join(p.parts.map((x) => <PrLink key={x.number} pr={{ number: x.number, url: x.url }} />), " ")}</>);
   if (p?.left && p.move !== p.left) add(`Left: ${p.left}`);

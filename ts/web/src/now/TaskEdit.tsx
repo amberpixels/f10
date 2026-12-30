@@ -10,6 +10,7 @@ import { Field } from "../kit/Field";
 import { Select } from "../kit/Select";
 import { Tooltip } from "../kit/Tooltip";
 import "../kit/tone.css";
+import { MentionField } from "../task/MentionField";
 import { cap } from "../task/progress";
 import { useUnsent } from "../unsent";
 import type { Off } from "./read";
@@ -107,6 +108,8 @@ export function TaskEdit(props: {
   draft: Draft;
   patch: (d: Draft) => void;
   edits: Edits;
+  /** Whose tasks an @ in the note finds. */
+  project: string;
   /** busy names the changes that are being saved. */
   busy: (what: string) => boolean;
   /** saved is the field whose text was just saved. */
@@ -184,7 +187,8 @@ export function TaskEdit(props: {
         )}
       </div>
       <Kept saved={saved === "note"}>
-        <Field
+        <MentionField
+          project={props.project}
           label="Note"
           multiline
           grow

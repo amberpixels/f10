@@ -109,6 +109,7 @@ export function AskBox({ ask, n }: { ask: Ask; n: number }) {
         label={n ? `Ask about part ${n}` : "Ask about the whole of it"}
         placeholder={n ? "Ask about this part" : "Ask about the whole of it"}
         value={text}
+        project={ask.project}
         onInput={(typed) => ask.type(n, typed)}
         send={async (question) => {
           setSent((await send(ask, n, question.trim())) ?? null);

@@ -22,15 +22,24 @@ type ListProps = { id: string; rows: PickRow[]; mark: string; onMark: (id: strin
 /**
  * usePick lets a text field that keeps the focus choose from a PickList: the
  * arrows move the mark and Enter hands over the marked row, undefined with
- * none. The first row is marked until the person moves it. The mark follows its
- * row when others arrive, passes to what takes the place of a row that goes, and
- * starts anew once text changes.
+ * none. A handler that answers false leaves the key to the field. Until the
+ * person moves the mark it is on the first row, or on the row first names, where
+ * "" marks none. The mark follows its row when others arrive, passes to what
+ * takes the place of a row that goes, and starts anew once text changes.
  */
-export function usePick(o: { rows: PickRow[]; text: string; onEnter: (row?: PickRow) => void; onPick: (row: PickRow) => void }) {
+export function usePick(o: {
+  rows: PickRow[];
+  text: string;
+  first?: string;
+  onEnter: (row?: PickRow) => void | boolean;
+  /** Tab, which is left to the field without it. */
+  onTab?: (row?: PickRow) => boolean;
+  onPick: (row: PickRow) => void;
+}) {
   const { rows, text } = o;
   const id = useId();
   const [moved, setMoved] = useState({ to: "", at: 0, text: "" });
-  const held = moved.text === text ? (rows.find((r) => r.id === moved.to) ?? rows[Math.min(moved.at, rows.length - 1)]) : rows[0];
+  const held = moved.text === text ? (rows.find((r) => r.id === moved.to) ?? rows[Math.min(moved.at, rows.length - 1)]) : o.first === undefined ? rows[0] : rows.find((r) => r.id === o.first);
   const mark = held?.id ?? "";
   const onMark = (to: string) => setMoved({ to, at: rows.findIndex((r) => r.id === to), text });
   const list: ListProps = { id, rows, mark, onMark, onPick: o.onPick };
@@ -45,9 +54,13 @@ export function usePick(o: { rows: PickRow[]; text: string; onEnter: (row?: Pick
         // an input method's own list has the arrows and Enter while a word is composed
         if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
         const at = rows.findIndex((r) => r.id === mark);
-        if (e.key === "Enter") o.onEnter(rows[at]);
-        else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-          if (rows.length) onMark(rows[(at + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length].id);
+        if (e.key === "Enter") {
+          if (o.onEnter(rows[at]) === false) return;
+        } else if (e.key === "Tab") {
+          if (!o.onTab?.(rows[at])) return;
+        } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          const next = e.key === "ArrowDown" ? at + 1 : at < 0 ? rows.length - 1 : at + rows.length - 1;
+          if (rows.length) onMark(rows[next % rows.length].id);
         } else return;
         e.preventDefault();
       },

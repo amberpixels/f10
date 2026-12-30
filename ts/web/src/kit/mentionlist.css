@@ -1,0 +1,28 @@
+.f-mention {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  transform: translate3d(var(--x, 0), var(--y, -100vh), 0);
+  width: min(440px, calc(100vw - 16px));
+  /* it cannot be scrolled into view, so it never outgrows the room there is */
+  max-height: min(300px, var(--available-height, 300px));
+  padding: 4px;
+  border: 1px solid var(--text);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--text);
+}
+
+.f-mention[hidden] {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .f-mention {
+    width: var(--reference-width, calc(100vw - 32px));
+    max-height: min(240px, var(--available-height, 240px));
+  }
+}

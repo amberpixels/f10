@@ -74,6 +74,13 @@ In an explain read by beats, Enter or the right arrow is next and the left arrow
 - A tracker that fails says so under the rows, and what matched stays.
 - A task that is picked opens its page. Typed text on the page under it is asked about first.
 
+## Mentioning a task
+
+- `@` at the start of a word, then a letter or a digit, opens the finder's list at that place in the text. Four words at most are searched for.
+- An address such as me@example.com and a path such as @docs/web.md open nothing.
+- Enter pressed before this machine has answered waits for the answer. It never sends a half-written mention.
+- Only typing opens the list. Leaving the field or moving the cursor closes it.
+
 ## States
 
 - **Loading:** the page's frame and title, a Skeleton in the place of what is read.

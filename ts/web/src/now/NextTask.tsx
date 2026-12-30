@@ -9,6 +9,7 @@ import "../kit/tone.css";
 import { hrefTo, taskTitle } from "../store";
 import { PrLink, TrackerLink } from "../task/links";
 import { GuessNote, MoveLine } from "../task/Mover";
+import { NoteText } from "../task/NoteText";
 import { cap, STEPS } from "../task/progress";
 import { Steps } from "../task/Steps";
 import type { Line } from "../task/TaskRow";
@@ -71,7 +72,7 @@ export function NextTask(props: {
             ))}
           </span>
         </div>
-        {t.note && !t.noteOutdated && <p>{t.note}</p>}
+        {t.note && !t.noteOutdated && <p><NoteText text={t.note} project={project} own={id} /></p>}
         <OldNote task={t} />
         <div class="keys">
           {props.action}

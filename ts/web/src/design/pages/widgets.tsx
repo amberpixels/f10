@@ -59,6 +59,7 @@ function Editing({ task, busy = "", saved, start = {} }: { task: typeof next; bu
   const edits: Edits = { up: none, down: none, group: none, note: none, putOff: none, remove: none };
   return (
     <TaskEdit
+      project={s.P}
       task={task}
       order={["HB-198", task.task!.id, "HB-250", "HB-236", "HB-207", "HB-260"]}
       saved={saved}

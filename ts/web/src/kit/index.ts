@@ -11,6 +11,7 @@ export { Fold } from "./Fold";
 export { Icon, type IconName } from "./Icon";
 export { Log } from "./Log";
 export { Menu, type MenuItem } from "./Menu";
+export { MentionList } from "./MentionList";
 export { Notice } from "./Notice";
 export { OptionGroup } from "./OptionGroup";
 export type { Choice, Option } from "./options";

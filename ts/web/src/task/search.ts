@@ -61,8 +61,9 @@ export function noteOf(a: Answer): string {
  * itself only when nothing here matches and the typing has paused. Otherwise
  * the row for it asks. While on, it is asked once per text, so going back a
  * letter asks nothing again. An answer to an older text is dropped.
+ * only leaves tasks out, as if nobody had them.
  */
-export function useTaskSearch(project: string, text: string, on: boolean) {
+export function useTaskSearch(project: string, text: string, on: boolean, only: (t: TaskRef) => boolean = () => true) {
   const q = text.trim();
   const known = useRef(new Map<string, Answer>());
   const [, draw] = useState(0);
@@ -88,7 +89,7 @@ export function useTaskSearch(project: string, text: string, on: boolean) {
       const res = await api.tasks.findTasks({ project, query: q, tracker }, { signal: mine.signal });
       if (mine.signal.aborted) return undefined;
       rememberTitles(project, res.tasks);
-      return res;
+      return { ...res, tasks: res.tasks.filter(only) };
     } catch (e) {
       return mine.signal.aborted ? undefined : new Error(message(e));
     }

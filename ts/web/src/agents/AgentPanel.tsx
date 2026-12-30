@@ -61,6 +61,7 @@ export function AgentPanel(props: { row: AgentRow; text: string; onText: (text: 
             label={`Message to ${agentName(row)}`}
             placeholder={`Tell ${agentName(row)} something`}
             value={text}
+            project={row.root}
             onInput={onText}
             send={async (said) => {
               await api.agents.sendText({ name: row.name, text: said, submit: true });
