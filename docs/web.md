@@ -138,7 +138,7 @@ It declares three things, each on its own:
 
 - A **theme** is colours, fonts and a logo.
 - A **layout** is which blocks a page shows, and in what order.
-- A **template** is the project's own HTML and scripts for the Day page, while every other page stays built in.
+- A **template** is the project's own HTML and scripts for the Today page, while every other page stays built in.
 
 All of it lives with the project's instructions: a `web` key in `project.md`, and files in a `web/` directory beside it.
 A theme and a layout are data and run no project code.
@@ -292,7 +292,7 @@ It names its scripts, stylesheets and images by paths relative to itself, and sa
 </html>
 ```
 
-f10 web reads the file and everything it names, including what a stylesheet names with `url()`, and draws them inside a frame on the Day page.
+f10 web reads the file and everything it names, including what a stylesheet names with `url()`, and draws them inside a frame on the Today page.
 The band around the page and its date links stay built in.
 
 Scripts run in the order the file lists them, after the body is in place.

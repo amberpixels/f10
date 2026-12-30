@@ -2561,7 +2561,7 @@ The answer fills the report's Next section, and each ticked task goes into today
   `/pick` with no id opens the newest open pick and stays on it. Once that one is closed, a newer pick is offered as a link.
   When no standup has read an open pick for twenty seconds, the page says nobody is waiting. An answer given then is kept for the next `/f10:standup`.
   Once a standup has read the answer, the page says the standup has it, however long ago that was.
-  The Day page links an open pick.
+  The Today page links an open pick.
 - **Scopes.** Reading a pick needs `read`. Opening, answering and cancelling one need `day`.
 
 ## Bundle

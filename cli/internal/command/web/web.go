@@ -39,6 +39,11 @@ func Command() *cli.Command {
 }
 
 func run(ctx context.Context, cmd *cli.Command) error {
+	main, err := home(ctx, cmd)
+	if err != nil {
+		return err
+	}
+
 	dir := daemon.RunDir()
 	if _, err := daemon.Ensure(ctx, dir, buildinfo.Version()); err != nil {
 		return fmt.Errorf("web: the daemon did not start: %w", err)
@@ -55,7 +60,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 			cmp.Or(d.Reason, "no reason given"), edition.CLI())
 	}
 
-	link := Link(d.Addr, home(ctx, cmd), d.Code, cmd.Bool("today"))
+	link := Link(d.Addr, main, d.Code, cmd.Bool("today"))
 
 	if _, err := fmt.Fprintln(cmd.Writer, link); err != nil {
 		return err
@@ -74,15 +79,15 @@ func run(ctx context.Context, cmd *cli.Command) error {
 }
 
 // home is the main checkout of the project the command runs in, which the
-// browser opens at. Outside a project it is "", and the page opens on its own
-// landing.
-func home(ctx context.Context, cmd *cli.Command) string {
+// browser opens at. A project whose settings are refused is an error, because
+// a page opened with no project would hide which setting to fix.
+func home(ctx context.Context, cmd *cli.Command) (string, error) {
 	t, err := target.For(ctx, cmd)
 	if err != nil {
-		return ""
+		return "", err
 	}
 
-	return cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
+	return cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot), nil
 }
 
 // Link is the page's address for a project's main checkout: its home, or

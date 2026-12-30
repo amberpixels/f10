@@ -18,3 +18,14 @@ func TestTheOldWebCommandIsUnknown(t *testing.T) {
 		t.Errorf("dashboard is refused with %q, an unknown command with %q", got, want)
 	}
 }
+
+// A project that still has an old setting hears which one to rename, before
+// anything opens.
+func TestWebRefusesARetiredSetting(t *testing.T) {
+	t.Chdir(paceRepo(t, "dashboard_finish: on\n", ""))
+
+	_, err := runApp(t, "web", "--link").outErr()
+	if err == nil || !strings.Contains(err.Error(), "rename it to `web_finish`") {
+		t.Errorf("err = %v, want the setting's new name", err)
+	}
+}

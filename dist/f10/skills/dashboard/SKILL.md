@@ -263,7 +263,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    It refuses a task the project does not know and a teammate's task the person did not add, naming the entry, and prints the Day as saved.
    That print is the Day in the binary's order, after the person's changes were applied, so it differs from the proposal.
 10. **Open the page**: `f10 web --today`.
-   It prints the link and opens it.
+   It prints the link and opens it (`docs/web.md`).
 11. **Report** the printed Day in a fenced block.
     Then add one line per thing the person should know that the block does not say, such as a carried task whose window closes soon.
     Then the link.
