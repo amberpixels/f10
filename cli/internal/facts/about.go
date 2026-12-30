@@ -53,6 +53,18 @@ var projectSettings = []About{
 		Shared: true,
 		What:   "Whether a worktree's own instructions extend the main checkout's or replace them",
 	},
+	{
+		Key:    KeyWorkdays,
+		Group:  groupProject,
+		Shared: true,
+		What:   "The days the project is worked on, which put a date on Now",
+	},
+	{
+		Key:    KeyDayStarts,
+		Group:  groupProject,
+		Shared: true,
+		What:   "When a working day starts: work before it is the day before's",
+	},
 	{Key: "edition", Group: groupProject, Shared: true, What: "The edition this repo is worked with"},
 	{Key: "standup.upkeep", Group: groupProject, What: "Paths that make a commit upkeep when nothing else is in it"},
 

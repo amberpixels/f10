@@ -3,7 +3,7 @@ import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
 
 import type { Day, DayCandidate, DayTask, DayTeammate } from "../../../gen/f10/v1/day_pb";
 import type { DayGroup, NowEditedSchema } from "../../../gen/f10/v1/events_pb";
-import type { Now, NowHeld } from "../../../gen/f10/v1/now_pb";
+import type { Now, NowCalendar, NowHeld } from "../../../gen/f10/v1/now_pb";
 import { finished } from "../day";
 import { clockTime, dayWord } from "../format";
 import { api } from "../store";
@@ -32,6 +32,8 @@ export type Listing = {
   checkError: string;
   /** lastDay is the date of the newest saved Day, "" with none. */
   lastDay: string;
+  /** calendar is the working day the list is read on, unset for a project with none. */
+  calendar?: NowCalendar;
   /** saved is the Day this is, read-only and about one date. It is unset for Now. */
   saved?: Day;
 };
@@ -52,6 +54,7 @@ export function listingOf(now: Now): Listing {
     checkedAt: now.checkedAt,
     checkError: now.checkError,
     lastDay: now.lastDay,
+    calendar: now.calendar,
   };
 }
 
@@ -84,6 +87,15 @@ export function finishedWord(l: Listing): "merged" | "finished" {
   return l.finishedCount <= done.length && done.every((t) => !!t.pr) ? "merged" : "finished";
 }
 
+/** finishedWhen is what the count of finished tasks is of: today with a calendar, else since when. */
+export const finishedWhen = (l: Listing, now: number) => (l.calendar ? "today" : sinceWord(l.finishedSince, now));
+
+/** offToday are the tasks the person put off in this working day. */
+export function offToday(l: Listing): NowHeld[] {
+  const from = l.calendar?.startsAt;
+  return from ? l.held.filter((h) => h.putOff && !!h.at && timestampDate(h.at) >= timestampDate(from)) : [];
+}
+
 /** sinceWord is a time as "since 14:05", or "since 28 Dec" when that was another date. */
 export function sinceWord(ts: Timestamp | undefined, now: number): string {
   if (!ts) return "";
@@ -102,5 +114,11 @@ export const editNow = async (project: string, task: string, change: NowChange) 
 /** addToNow puts a task in Now as the person's own choice. */
 export const addToNow = (project: string, task: string) => editNow(project, task, { case: "added", value: { task } });
 
-/** putOff takes a task off Now, to the top of the candidates. */
-export const putOff = async (project: string, task: string, reason: string) => drawn((await api.now.putOff({ project, task, reason })).now);
+/** How a task is put off. to is the date it is back, empty for the next working day. from and before are when it should land then, as HH:MM. All three need a calendar. */
+export type Off = { reason: string; to?: string; from?: string; before?: string };
+
+/** putOff takes a task off Now, to the top of the candidates. backOn is empty with no calendar. */
+export async function putOff(project: string, task: string, off: Off): Promise<{ listing?: Listing; backOn: string; dayNamed: boolean }> {
+  const res = await api.now.putOff({ project, task, reason: off.reason, to: off.to, startClock: off.from, endClock: off.before });
+  return { listing: drawn(res.now), backOn: res.backOn, dayNamed: res.dayNamed };
+}

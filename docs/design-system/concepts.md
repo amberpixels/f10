@@ -6,11 +6,12 @@
 | Task | id, then title | TaskLink, TaskRow, TaskHeader |
 | Step | Idea, Planned, Built, Reviewed, Ready, Done | Steps |
 | Move | You, Agent, a name, Blocked | Mover |
-| Now | Now, with no date | MergeRail, DayBlocks, NextTask, TaskList |
+| Now | Now, with no date unless the project has working days | MergeRail, DayBlocks, NextTask, TaskList |
 | Step of Now | Can go together, After 6, Ships alone | DayBlocks |
 | Size | how big a key or a block is | MergeRail, DayBlocks |
 | Candidate | could join Now | CandidateRow |
 | Put off | when and why | CandidateRow |
+| Working day | the date, left over since, next working day | TaskRow, TaskEdit |
 | Finished | what landed, by date | TaskList |
 | Request | PR # or MR ! | PrLink, FinishPanel |
 | Bundle | tasks that ship together | Bundle |

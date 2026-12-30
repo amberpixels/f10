@@ -4,6 +4,8 @@ import (
 	"strings"
 	"time"
 
+	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 )
@@ -20,17 +22,64 @@ type PutOff struct {
 	Stage string    `json:"stage"`
 	Next  string    `json:"next"`
 	At    time.Time `json:"at"`
+	// BackOn is the date it is on the table again, in a project with working
+	// days, and DayNamed says the person named it. Back says that date came
+	BackOn   string  `json:"back_on,omitempty"`
+	DayNamed bool    `json:"day_named,omitempty"`
+	Back     bool    `json:"back,omitempty"`
+	Window   *Window `json:"window,omitempty"`
+}
+
+// A Window is when a task put off should land once it is back, in the zone
+// it was given in.
+type Window struct {
+	Start *time.Time `json:"start,omitempty"`
+	End   *time.Time `json:"end,omitempty"`
+	Zone  string     `json:"zone"`
+}
+
+func windowOf(w *f10v1.DayWindow) *Window {
+	if w == nil {
+		return nil
+	}
+
+	out := &Window{Zone: w.GetZone()}
+
+	if w.GetStart() != nil {
+		at := w.GetStart().AsTime()
+		out.Start = &at
+	}
+
+	if w.GetEnd() != nil {
+		at := w.GetEnd().AsTime()
+		out.End = &at
+	}
+
+	return out
 }
 
 // putOffTasks is the tasks put off since the time given and still off Now,
-// newest first. One put off earlier stays among the candidates alone. One
+// newest first. One put off earlier stays among the candidates alone, unless
+// week gives it a date that is still ahead. One
 // the report itself reads as shipped or closed is left out: the standup can
 // run before any check of the host recorded that it landed.
-func putOffTasks(rows []ledger.Event, tasks map[string]*Task, since time.Time) []PutOff {
+func putOffTasks(
+	rows []ledger.Event,
+	tasks map[string]*Task,
+	since time.Time,
+	week *calendar.Week,
+	now time.Time,
+) []PutOff {
 	out := []PutOff{}
 
+	var on calendar.Workday
+	if week != nil {
+		on = week.At(now.In(time.Local))
+	}
+
 	for _, p := range day.FoldNow(rows).PutOff {
-		if p.At.Before(since) {
+		dated := week != nil && p.BackOn != ""
+		if p.At.Before(since) && (!dated || p.BackOn < on.Date) {
 			continue
 		}
 
@@ -44,9 +93,13 @@ func putOffTasks(rows []ledger.Event, tasks map[string]*Task, since time.Time) [
 			title = t.Title
 		}
 
-		out = append(out, PutOff{
-			ID: p.Task, Title: title, Reason: p.Reason, Stage: p.Stage, Next: p.Next, At: p.At.UTC(),
-		})
+		off := PutOff{ID: p.Task, Title: title, Reason: p.Reason, Stage: p.Stage, Next: p.Next, At: p.At.UTC()}
+		if dated {
+			off.BackOn, off.DayNamed, off.Window = p.BackOn, p.DayNamed, windowOf(p.Window)
+			off.Back = !now.Before(day.BackAt(p.BackOn, p.Window, on))
+		}
+
+		out = append(out, off)
 	}
 
 	return out

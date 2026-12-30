@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/taskid"
@@ -107,9 +108,10 @@ type User struct {
 type Input struct {
 	Prefix        string // task id prefix; empty matches no id
 	Since         time.Time
-	Repo          string  // the repository's name, stamped on every PR and commit
-	Project       string  // the project Merge lists it under: the repo, or a shared tracker's prefix
-	Tracker       Tracker // the tracker its task ids belong to
+	Week          *calendar.Week // the project's working days, nil with no calendar
+	Repo          string         // the repository's name, stamped on every PR and commit
+	Project       string         // the project Merge lists it under: the repo, or a shared tracker's prefix
+	Tracker       Tracker        // the tracker its task ids belong to
 	Checkout      string
 	Host          string // "gh", "glab", or "" with no host
 	DefaultBranch string // local name, "main"
@@ -206,6 +208,7 @@ type Report struct {
 	Drives   []Drive
 	PutOff   []PutOff
 	Warnings []string
+	Week     *calendar.Week
 }
 
 // Group sorts the collected activity into tasks.
@@ -217,6 +220,7 @@ func Group(in Input) Report {
 		Repo:     in.Repo,
 		Project:  in.Project,
 		Tracker:  in.Tracker,
+		Week:     in.Week,
 		Checkout: in.Checkout,
 		User:     in.User,
 		Tasks:    []Task{},
@@ -384,7 +388,7 @@ func Group(in Input) Report {
 
 	if in.Ledger != nil {
 		rep.Drives = DriveSummaries(in.Repo, in.Ledger.Drives, since, in.Ledger.Until, active, shipped)
-		rep.PutOff = putOffTasks(in.Ledger.Now, tasks, since)
+		rep.PutOff = putOffTasks(in.Ledger.Now, tasks, since, in.Week, in.Ledger.Until)
 	}
 
 	slices.SortFunc(rep.Tasks, func(a, b Task) int { return compareIDs(a.ID, b.ID) })

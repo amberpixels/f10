@@ -4311,7 +4311,7 @@ func (x *DayTaskLanded) GetAt() *timestamppb.Timestamp {
 
 // NowProposed is ledger kind now_proposed: a proposal an agent made. It adds
 // tasks to Now and refreshes the ones there, and takes none off. A window and
-// must are not used in Now.
+// must are used in a project with working days alone.
 type NowProposed struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Groups []*DayGroup            `protobuf:"bytes,1,rep,name=groups,proto3" json:"groups,omitempty"`
@@ -4388,6 +4388,8 @@ type NowEdited struct {
 	//	*NowEdited_After
 	//	*NowEdited_Added
 	//	*NowEdited_Removed
+	//	*NowEdited_Must
+	//	*NowEdited_Window
 	Change        isNowEdited_Change `protobuf_oneof:"change"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4491,6 +4493,24 @@ func (x *NowEdited) GetRemoved() string {
 	return ""
 }
 
+func (x *NowEdited) GetMust() bool {
+	if x != nil {
+		if x, ok := x.Change.(*NowEdited_Must); ok {
+			return x.Must
+		}
+	}
+	return false
+}
+
+func (x *NowEdited) GetWindow() *DayWindow {
+	if x != nil {
+		if x, ok := x.Change.(*NowEdited_Window); ok {
+			return x.Window
+		}
+	}
+	return nil
+}
+
 type isNowEdited_Change interface {
 	isNowEdited_Change()
 }
@@ -4521,6 +4541,17 @@ type NowEdited_Removed struct {
 	Removed string `protobuf:"bytes,7,opt,name=removed,proto3,oneof"`
 }
 
+type NowEdited_Must struct {
+	// must says the task is to be done on the working day it was set, and
+	// window when it should land. Both need a project with working days. An
+	// empty window clears the one the task had.
+	Must bool `protobuf:"varint,8,opt,name=must,proto3,oneof"`
+}
+
+type NowEdited_Window struct {
+	Window *DayWindow `protobuf:"bytes,9,opt,name=window,proto3,oneof"`
+}
+
 func (*NowEdited_Order) isNowEdited_Change() {}
 
 func (*NowEdited_Group) isNowEdited_Change() {}
@@ -4533,6 +4564,10 @@ func (*NowEdited_Added) isNowEdited_Change() {}
 
 func (*NowEdited_Removed) isNowEdited_Change() {}
 
+func (*NowEdited_Must) isNowEdited_Change() {}
+
+func (*NowEdited_Window) isNowEdited_Change() {}
+
 // NowPutOff is ledger kind now_put_off: a task a person put off. It heads
 // the candidates until the person adds it again.
 type NowPutOff struct {
@@ -4540,8 +4575,15 @@ type NowPutOff struct {
 	Task   string                 `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
 	Reason string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
 	// stage and next are how ready the task was when it was put off.
-	Stage         string `protobuf:"bytes,3,opt,name=stage,proto3" json:"stage,omitempty"`
-	Next          string `protobuf:"bytes,4,opt,name=next,proto3" json:"next,omitempty"`
+	Stage string `protobuf:"bytes,3,opt,name=stage,proto3" json:"stage,omitempty"`
+	Next  string `protobuf:"bytes,4,opt,name=next,proto3" json:"next,omitempty"`
+	// back_on is the date the task is back on the table, and day_named says
+	// the person named it: else it is the next working day of that time. Both
+	// are empty in a project with no working days.
+	BackOn   string `protobuf:"bytes,5,opt,name=back_on,json=backOn,proto3" json:"back_on,omitempty"`
+	DayNamed bool   `protobuf:"varint,6,opt,name=day_named,json=dayNamed,proto3" json:"day_named,omitempty"`
+	// window is when it should land once it is back.
+	Window        *DayWindow `protobuf:"bytes,7,opt,name=window,proto3" json:"window,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4602,6 +4644,27 @@ func (x *NowPutOff) GetNext() string {
 		return x.Next
 	}
 	return ""
+}
+
+func (x *NowPutOff) GetBackOn() string {
+	if x != nil {
+		return x.BackOn
+	}
+	return ""
+}
+
+func (x *NowPutOff) GetDayNamed() bool {
+	if x != nil {
+		return x.DayNamed
+	}
+	return false
+}
+
+func (x *NowPutOff) GetWindow() *DayWindow {
+	if x != nil {
+		return x.Window
+	}
+	return nil
 }
 
 // NowLanded is ledger kind now_landed: the host's word that the request of a
@@ -5692,7 +5755,7 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\vNowProposed\x12(\n" +
 	"\x06groups\x18\x01 \x03(\v2\x10.f10.v1.DayGroupR\x06groups\x12%\n" +
 	"\x05tasks\x18\x02 \x03(\v2\x0f.f10.v1.DayItemR\x05tasks\x12\x1a\n" +
-	"\breopened\x18\x03 \x03(\tR\breopened\"\xf0\x01\n" +
+	"\breopened\x18\x03 \x03(\tR\breopened\"\xb3\x02\n" +
 	"\tNowEdited\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12(\n" +
 	"\x05order\x18\x02 \x01(\v2\x10.f10.v1.DayOrderH\x00R\x05order\x12\x16\n" +
@@ -5700,13 +5763,18 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x04note\x18\x04 \x01(\tH\x00R\x04note\x12(\n" +
 	"\x05after\x18\x05 \x01(\v2\x10.f10.v1.DayAfterH\x00R\x05after\x12'\n" +
 	"\x05added\x18\x06 \x01(\v2\x0f.f10.v1.DayItemH\x00R\x05added\x12\x1a\n" +
-	"\aremoved\x18\a \x01(\tH\x00R\aremovedB\b\n" +
-	"\x06change\"a\n" +
+	"\aremoved\x18\a \x01(\tH\x00R\aremoved\x12\x14\n" +
+	"\x04must\x18\b \x01(\bH\x00R\x04must\x12+\n" +
+	"\x06window\x18\t \x01(\v2\x11.f10.v1.DayWindowH\x00R\x06windowB\b\n" +
+	"\x06change\"\xc2\x01\n" +
 	"\tNowPutOff\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x14\n" +
 	"\x05stage\x18\x03 \x01(\tR\x05stage\x12\x12\n" +
-	"\x04next\x18\x04 \x01(\tR\x04next\"\x89\x01\n" +
+	"\x04next\x18\x04 \x01(\tR\x04next\x12\x17\n" +
+	"\aback_on\x18\x05 \x01(\tR\x06backOn\x12\x1b\n" +
+	"\tday_named\x18\x06 \x01(\bR\bdayNamed\x12)\n" +
+	"\x06window\x18\a \x01(\v2\x11.f10.v1.DayWindowR\x06window\"\x89\x01\n" +
 	"\tNowLanded\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x0e\n" +
 	"\x02pr\x18\x02 \x01(\x05R\x02pr\x12\x14\n" +
@@ -5919,20 +5987,22 @@ var file_f10_v1_events_proto_depIdxs = []int32{
 	40, // 68: f10.v1.NowEdited.order:type_name -> f10.v1.DayOrder
 	41, // 69: f10.v1.NowEdited.after:type_name -> f10.v1.DayAfter
 	37, // 70: f10.v1.NowEdited.added:type_name -> f10.v1.DayItem
-	58, // 71: f10.v1.NowLanded.at:type_name -> google.protobuf.Timestamp
-	58, // 72: f10.v1.RequestChanged.review_at:type_name -> google.protobuf.Timestamp
-	58, // 73: f10.v1.RequestChanged.merged_at:type_name -> google.protobuf.Timestamp
-	58, // 74: f10.v1.RequestChanged.closed_at:type_name -> google.protobuf.Timestamp
-	7,  // 75: f10.v1.Usage.ByModelEntry.value:type_name -> f10.v1.Tokens
-	3,  // 76: f10.v1.EventService.WatchEvents:input_type -> f10.v1.WatchEventsRequest
-	0,  // 77: f10.v1.EventService.Follow:input_type -> f10.v1.FollowRequest
-	4,  // 78: f10.v1.EventService.WatchEvents:output_type -> f10.v1.WatchEventsResponse
-	1,  // 79: f10.v1.EventService.Follow:output_type -> f10.v1.FollowResponse
-	78, // [78:80] is the sub-list for method output_type
-	76, // [76:78] is the sub-list for method input_type
-	76, // [76:76] is the sub-list for extension type_name
-	76, // [76:76] is the sub-list for extension extendee
-	0,  // [0:76] is the sub-list for field type_name
+	35, // 71: f10.v1.NowEdited.window:type_name -> f10.v1.DayWindow
+	35, // 72: f10.v1.NowPutOff.window:type_name -> f10.v1.DayWindow
+	58, // 73: f10.v1.NowLanded.at:type_name -> google.protobuf.Timestamp
+	58, // 74: f10.v1.RequestChanged.review_at:type_name -> google.protobuf.Timestamp
+	58, // 75: f10.v1.RequestChanged.merged_at:type_name -> google.protobuf.Timestamp
+	58, // 76: f10.v1.RequestChanged.closed_at:type_name -> google.protobuf.Timestamp
+	7,  // 77: f10.v1.Usage.ByModelEntry.value:type_name -> f10.v1.Tokens
+	3,  // 78: f10.v1.EventService.WatchEvents:input_type -> f10.v1.WatchEventsRequest
+	0,  // 79: f10.v1.EventService.Follow:input_type -> f10.v1.FollowRequest
+	4,  // 80: f10.v1.EventService.WatchEvents:output_type -> f10.v1.WatchEventsResponse
+	1,  // 81: f10.v1.EventService.Follow:output_type -> f10.v1.FollowResponse
+	80, // [80:82] is the sub-list for method output_type
+	78, // [78:80] is the sub-list for method input_type
+	78, // [78:78] is the sub-list for extension type_name
+	78, // [78:78] is the sub-list for extension extendee
+	0,  // [0:78] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_events_proto_init() }
@@ -6002,6 +6072,8 @@ func file_f10_v1_events_proto_init() {
 		(*NowEdited_After)(nil),
 		(*NowEdited_Added)(nil),
 		(*NowEdited_Removed)(nil),
+		(*NowEdited_Must)(nil),
+		(*NowEdited_Window)(nil),
 	}
 	file_f10_v1_events_proto_msgTypes[52].OneofWrappers = []any{
 		(*TaskSignoff_Needs)(nil),

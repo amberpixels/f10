@@ -276,6 +276,9 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    Offer each with both in plain words, such as "put off: users are on. Ready, only the merge is left".
    They are offered and not taken as next, because only the person brings one back.
    A task put off that has an empty `title` gets its title as point 3 resolves one.
+   In a project with working days an entry also has the date it is back, as `back_on`.
+   One with `back: true` is on the table again by the person's own word: list it under Next as in Now already, and do not offer it.
+   One without it says when it is back: "on the next working day", or the date where `day_named` says the person gave one.
 6. **The page** asks the same question in the browser, and its answer also puts the ticked tasks into Now (`steps/now.md`).
    The question it opens is a **pick**: the tasks offered, the report, and one answer.
    The page and the chat can both answer it, and the first answer wins.
@@ -292,6 +295,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
        A task to start takes the candidate's own `why`, such as "backlog" or "follow-up of Three quick repairs".
      - `line`: the task's line of the Next section, as point 4 would render it, link included.
      The tasks are the ones put off, then the carry-over, then the tasks to start.
+     One with `back: true` is left out of the offer, and its line stands in the report's Next section already.
      The `why` and the `line` of one put off carry its reason and how ready it was.
    - **Open the pick**: `f10 now pick open <file>`.
      It prints `pick: <id>` and `link: <url>`, and opens the link in the browser.
@@ -385,6 +389,9 @@ Its commands are in the procedure (`f10 workbook step:now`), which the skill pri
 
 **Now** is the few tasks on the project's table, in order, each in a group, with what must land before it.
 It is one standing list with no date: a task stays until it is finished, put off or sent back.
+In a project with **working days** the same list is read by the day.
+It says what an earlier day left, and a task put off is back on its date by itself.
+The inputs have `now.calendar` only in such a project, and what this step says of a date holds only there.
 It is kept as a record of every change, so this step never edits a file.
 It writes a proposal, and `f10 now propose` saves it.
 
@@ -395,6 +402,7 @@ A task you leave out stays on the list as it was, so say in the report what look
 So the proposal never ranks tasks by how ready they are, and a task moves when its checks go green with no new proposal.
 The order is, first to last:
 
+- what must be done today, with working days
 - what does not wait
 - the least work left
 - the smaller change
@@ -406,6 +414,7 @@ That is which tasks, what must land before what, a change that deploys alone, a 
 **What the person changed stays.**
 The page lets the person reorder tasks, change a group or a note, and add tasks.
 It also lets them put a task off, with a reason, and send one back to the candidates.
+With working days they can also name the date it is back and the time it should land, and mark a task as one that must be done today.
 The binary keeps each of those over any proposal, so write the proposal for every task it should hold, and never copy the person's changes into it or work around them.
 In the inputs, `yours` on a task names what the person set.
 Propose around it: a task the person moved first stays first in your reasoning, and a group they picked is the group you reason from.
@@ -427,6 +436,8 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    - `now`: the list as it stands.
      Its tasks carry how long nothing has happened to them (`moved_at`, `untouched`), and `many` says that too many are open.
      `held` entries are the tasks the person put off (`put_off`) or sent back, each with the reason and when.
+     With working days, `calendar` holds the date and whether it is a working day (`working`).
+     A task then says since when it is left over (`left_over_since`), and one that was put off and is back carries the reason and how ready it was (`carried`).
    - `candidates`: the pool the person sees on the Candidates page, closest to done first, each with `why` it is there.
      The tasks the person put off lead it (`put_off`), and are theirs to bring back.
      Beside the rows that could land, it holds the tracker's backlog (`rule: backlog`).
@@ -464,9 +475,14 @@ Propose around it: a task the person moved first stays first in your reasoning, 
      Never use `after` for a preference.
    - `alone: true` goes on a change that must not share a deploy with another, as the handoff says.
      Such a task keeps the place you gave it in the list.
-   - Never write `window` or `must`: both need a date, and the binary refuses them.
+   - With no `calendar` in the inputs, never write `window` or `must`: both need a date, and the binary refuses them.
      A time goes in the note, such as "before users start at 07:00 Berlin time".
      Write one only when the handoff or the user gives it, and never guess.
+   - With `calendar`, that time is a `window`, and a task can have `must`:
+     - `window` has a `start` and an `end` as RFC 3339 times, and a `zone` as an IANA name.
+       With only an `end` in this working day the task is one that must be done today, and a `start` keeps it at the place you gave it.
+     - `must: true` goes on a task the user's steering says must be done today, and on no other.
+     - What the person set for either holds over yours, as a group does.
 6. **Write a note** for a task only when it carries something the person must know before merging it.
    That is a risk, a step to run by hand or a blocker, in one line.
    A note about a fact that can change names that fact in `note_while`, in the words of the row's `holds`, such as `"note_while": ["conflict"]`.
@@ -483,6 +499,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    Each entry of `groups` has a `name` and a `reason`.
    Each entry of `tasks` has a `task` and a `label`.
    Where they apply, an entry also has a `group`, a `note` with its `note_while`, `after` and `alone`.
+   With working days it can also have `window` and `must`.
    The binary adds each task's request and the size of its change.
    It refuses a task the project does not know and a teammate's task the person did not add, naming the entry.
    It also refuses a task put off or sent back, and one that is finished or closed.
@@ -491,7 +508,8 @@ Propose around it: a task the person moved first stays first in your reasoning, 
 9. **Open the page**: `f10 web --now`.
    It prints the link and opens it (`docs/web.md`).
 10. **Report** the printed list in a fenced block.
-    Then add one line per thing the person should know that the block does not say, such as a time in a note that is close, or a task that looks ready to put off.
+    Then add one line per thing the person should know that the block does not say.
+    Examples are a time that is close, a task left over for days, or a task that looks ready to put off.
     Then the link.
 
 **Driven** (`modes/driven.md`): nothing is asked, and the proposal is made on the defaults above.

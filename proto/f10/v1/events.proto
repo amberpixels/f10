@@ -585,7 +585,7 @@ message DayTaskLanded {
 
 // NowProposed is ledger kind now_proposed: a proposal an agent made. It adds
 // tasks to Now and refreshes the ones there, and takes none off. A window and
-// must are not used in Now.
+// must are used in a project with working days alone.
 message NowProposed {
   repeated DayGroup groups = 1;
   repeated DayItem tasks = 2;
@@ -608,6 +608,11 @@ message NowEdited {
     DayItem added = 6;
     // removed sends the task back to the candidates, with the person's reason.
     string removed = 7;
+    // must says the task is to be done on the working day it was set, and
+    // window when it should land. Both need a project with working days. An
+    // empty window clears the one the task had.
+    bool must = 8;
+    DayWindow window = 9;
   }
 }
 
@@ -619,6 +624,13 @@ message NowPutOff {
   // stage and next are how ready the task was when it was put off.
   string stage = 3;
   string next = 4;
+  // back_on is the date the task is back on the table, and day_named says
+  // the person named it: else it is the next working day of that time. Both
+  // are empty in a project with no working days.
+  string back_on = 5;
+  bool day_named = 6;
+  // window is when it should land once it is back.
+  DayWindow window = 7;
 }
 
 // NowLanded is ledger kind now_landed: the host's word that the request of a

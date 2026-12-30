@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { CardActionKind } from "../../../gen/f10/v1/artifacts_pb";
@@ -9,7 +10,7 @@ import { message, P, refusal, type Refusal } from "../api";
 import { blocksOf, dashboardOf, fileReader, templateOf } from "../custom/look";
 import type { TemplateCall } from "../custom/actions";
 import { NowTemplate, type Link } from "../custom/host";
-import { anchor, finished, moved, planned, shortDate, taskId as id, windowLine } from "../day";
+import { anchor, backWord, finished, longDate, moved, planned, shortDate, taskId as id, windowLine } from "../day";
 import { sameProject } from "../format";
 import { Button, KeyLink } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
@@ -30,7 +31,7 @@ import { AddTask } from "../now/AddTask";
 import { DayBlocks } from "../now/DayBlocks";
 import { DayFinish, offers } from "../now/DayFinish";
 import { rowLines } from "../now/lines";
-import { editNow, finishedWord, type Listing, type NowChange, putOff, readNow, sinceWord } from "../now/read";
+import { editNow, finishedWhen, finishedWord, type Listing, type NowChange, type Off, offToday, putOff, readNow } from "../now/read";
 import { MergeRail } from "../now/MergeRail";
 import { NextTask, OldNote } from "../now/NextTask";
 import { type Draft, TaskEdit } from "../now/TaskEdit";
@@ -43,7 +44,7 @@ import { useFinish } from "./finish";
 import { PickLine } from "./Pick";
 import { fileHref, waitsOf } from "./Task";
 
-/** The page's blocks as built in, and every block it can draw. moved is a saved Day's alone. */
+/** The page's blocks as built in, and every block it can draw. moved is for a saved Day and a project with working days. */
 export const NOW_BLOCKS = ["timeline", "cards", "moved", "candidates"];
 /** left_out is the candidates' old name, which a project's layout may still use. */
 export const NOW_KNOWN = ["timeline", "cards", "moved", "candidates", "left_out"];
@@ -70,8 +71,10 @@ export type NowActions = {
   note: (task: string, text: string) => Promise<unknown>;
   remove: (task: string, reason: string) => Promise<unknown>;
   add: (task: string) => Promise<unknown>;
-  /** putOff takes the task off, to the top of the candidates. */
-  putOff?: (task: string, reason: string) => Promise<unknown>;
+  /** putOff takes the task off, to the top of the candidates, and answers when it is back. */
+  putOff?: (task: string, off: Off) => Promise<{ backOn: string; dayNamed: boolean }>;
+  /** must says the task is to be done today, unset with no calendar. */
+  must?: (task: string, on: boolean) => Promise<unknown>;
 };
 
 /** What a person can do with the tasks themselves, each unset where they may not. */
@@ -123,7 +126,7 @@ export function ListingBody(props: {
   blocks?: string[];
 }) {
   const { listing, project, now, actions, work } = props;
-  const { tasks, groups, saved } = listing;
+  const { tasks, groups, saved, calendar } = listing;
 
   const [edit, setEdit] = useState<Pin | null>(null);
   const [draft, setDraft] = useState<Draft>({});
@@ -346,11 +349,14 @@ export function ListingBody(props: {
     return undefined;
   };
 
-  const putOffNow = (task: string, at: "act" | "edit", reason = "") => {
-    void call(task, "put off", at, () => actions!.putOff!(task, reason)).then((taken) => {
+  const putOffNow = (task: string, at: "act" | "edit", off: Off = { reason: "" }) => {
+    let back = "";
+    void call(task, "put off", at, async () => {
+      back = backWord(await actions!.putOff!(task, off));
+    }).then((taken) => {
       if (!taken) return;
       if (editing.current === task) setEdit(null);
-      tell(task, " is put off. It leads the candidates.");
+      tell(task, back ? ` is put off to ${back}.` : " is put off. It leads the candidates.");
     });
   };
 
@@ -393,6 +399,7 @@ export function ListingBody(props: {
         place={order.indexOf(task) + 1}
         of={order.length}
         groups={groups}
+        calendar={calendar}
         draft={draft}
         patch={(o) => editing.current === task && setDraft((d) => ({ ...d, ...o }))}
         busy={(what) => busy(what, what === "order" ? "" : task)}
@@ -403,7 +410,8 @@ export function ListingBody(props: {
           later: () => step(task, 1),
           group: (name) => void saveText(task, "group", name),
           note: (text) => void saveText(task, "note", text),
-          putOff: actions.putOff && ((reason) => putOffNow(task, "edit", reason)),
+          putOff: actions.putOff && ((off) => putOffNow(task, "edit", off)),
+          must: actions.must && ((on) => void call(task, "must", "edit", () => actions.must!(task, on))),
           remove: (reason) =>
             void call(task, "remove", "edit", () => actions.remove(task, reason)).then((taken) => {
               if (!taken) return;
@@ -446,7 +454,7 @@ export function ListingBody(props: {
   // what was finished from here is counted before Now says so
   const count = Math.max(listing.finishedCount, done.length);
   const why = (group: string) => groups.find((g) => g.name === group)?.reason;
-  const lines = (t: DayTask, noted = false) => rowLines(t, { project, now, landed: landedIds, saved: !!saved, why, noted });
+  const lines = (t: DayTask, noted = false) => rowLines(t, { project, now, landed: landedIds, saved: !!saved, today: !!calendar, why, noted });
   const canEdit = (t: DayTask) => (actions && planned(t) && !landed.includes(id(t)) ? () => openEdit(t) : undefined);
 
   // what was refused or said of a task that is no longer there to say it under
@@ -478,7 +486,7 @@ export function ListingBody(props: {
               !landed.includes(id(next)) &&
               !(looking && finishing!.task === id(next)) && (
                 <Button kind="quiet" size="large" busy={busy("put off", id(next))} onClick={() => putOffNow(id(next), "act")}>
-                  Put off
+                  {calendar ? "Next working day" : "Put off"}
                 </Button>
               )
             }
@@ -514,7 +522,7 @@ export function ListingBody(props: {
           </section>
         )}
         {done.length > 0 && (
-          <Fold id="now-finished" summary={[count, finishedWord(listing), sinceWord(listing.finishedSince, now)].filter(Boolean).join(" ")}>
+          <Fold id="now-finished" summary={[count, finishedWord(listing), finishedWhen(listing, now)].filter(Boolean).join(" ")}>
             <ul class="f-tasks">
               {done.map((t) => (
                 <TaskRow key={id(t)} id={anchor(id(t))} item={{ task: t.task, pr: t.pr, progress: t.progress, mine: true }} project={project} lines={lines(t)}>
@@ -531,7 +539,9 @@ export function ListingBody(props: {
         )}
       </div>
     ),
-    moved: !!saved?.moved.length && (
+    moved: calendar ? (
+      <OffToday key="moved" listing={listing} project={project} />
+    ) : !!saved?.moved.length && (
       <section key="moved" data-block="moved">
         <h2 class="part">Moved off this day</h2>
         <ul class="f-tasks">
@@ -600,6 +610,32 @@ export function ListingBody(props: {
       )}
       {shown.map((b) => parts[b])}
     </div>
+  );
+}
+
+/** OffToday is what was put off in this working day, and when each task is back. */
+function OffToday({ listing, project }: { listing: Listing; project: string }) {
+  const off = offToday(listing);
+  if (off.length === 0) return null;
+  return (
+    <section data-block="moved">
+      <h2 class="part">Put off today</h2>
+      <ul class="f-tasks">
+        {off.map((h) => {
+          const when = windowLine(h.window, 0).text;
+          const back = backWord(h);
+          return (
+            h.task && (
+              <li key={h.task.id} class="f-row">
+                <TaskLink task={h.task} project={project}>
+                  <span class="f-muted">{[`${back ? `To ${back}` : "To the candidates"}${h.reason && `: ${h.reason}`}`, when].filter(Boolean).join(". ")}</span>
+                </TaskLink>
+              </li>
+            )
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -708,7 +744,12 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
       if (shown.current) void read(false);
     };
     const stops = [dayChanged.subscribe(again), boardChanged.subscribe(again)];
-    const clock = setInterval(() => setNow(Date.now()), TICK_MS);
+    const clock = setInterval(() => {
+      setNow(Date.now());
+      // the next working day started, or a task put off is back
+      const at = shown.current?.calendar?.changesAt;
+      if (at && timestampDate(at).getTime() <= Date.now()) void read(false);
+    }, TICK_MS);
     return () => {
       gone.current = true;
       clearInterval(clock);
@@ -750,14 +791,18 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
     keep(l);
   };
   const change = async (task: string, value: NowChange) => saved(await editNow(project, task, value));
-  const off = async (task: string, reason: string) => saved(await putOff(project, task, reason));
+  const off = async (task: string, how: Off) => {
+    const res = await putOff(project, task, how);
+    saved(res.listing);
+    return res;
+  };
 
   const mayChange = !!listing && can(c, P.editNow);
 
   /** perform makes one change a project's template asked for, with this page's project. */
   const perform = mayChange
     ? async (call: TemplateCall) => {
-        if (call.kind === "putOff") await off(call.task, call.reason);
+        if (call.kind === "putOff") await off(call.task, call);
         else await change(call.task, call.change);
       }
     : undefined;
@@ -785,6 +830,7 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
           remove: (task, reason) => change(task, { case: "removed", value: reason }),
           add: (task) => change(task, { case: "added", value: { task } }),
           putOff: can(c, P.putOff) ? off : undefined,
+          must: listing.calendar && ((task, on) => change(task, { case: "must", value: on })),
         }
       : undefined;
 
@@ -837,6 +883,12 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
       <header class="f-now-head">
         <div class="words">
           <h1>Now</h1>
+          {listing?.calendar && (
+            <p data-date>
+              {longDate(listing.calendar.date)}
+              {!listing.calendar.working && ". Not a working day"}
+            </p>
+          )}
           {listing && <p>{countLine(listing.tasks)}</p>}
           {nav.length > 0 && <nav aria-label="More of Now">{nav}</nav>}
         </div>

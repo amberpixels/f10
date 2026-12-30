@@ -10,7 +10,7 @@ import type { CallerContext } from "./caller_pb";
 import { file_f10_v1_caller } from "./caller_pb";
 import type { DayCandidate, DayTask, DayTeammate } from "./day_pb";
 import { file_f10_v1_day } from "./day_pb";
-import type { DayGroup, NowEdited, NowProposed } from "./events_pb";
+import type { DayGroup, DayWindow, NowEdited, NowProposed } from "./events_pb";
 import { file_f10_v1_events } from "./events_pb";
 import type { TaskRef } from "./tasks_pb";
 import { file_f10_v1_tasks } from "./tasks_pb";
@@ -22,7 +22,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/now.proto.
  */
 export const file_f10_v1_now: GenFile = /*@__PURE__*/
-  fileDesc("ChBmMTAvdjEvbm93LnByb3RvEgZmMTAudjEixwMKA05vdxIgCgZncm91cHMYASADKAsyEC5mMTAudjEuRGF5R3JvdXASHgoFdGFza3MYAiADKAsyDy5mMTAudjEuRGF5VGFzaxIMCgRuZXh0GAMgASgJEhIKCmhhbmRfb3JkZXIYBCABKAgSIQoIZmluaXNoZWQYBSADKAsyDy5mMTAudjEuRGF5VGFzaxIWCg5maW5pc2hlZF9jb3VudBgGIAEoBRIyCg5maW5pc2hlZF9zaW5jZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKY2hlY2tlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLY2hlY2tfZXJyb3IYCSABKAkSKAoKY2FuZGlkYXRlcxgKIAMoCzIULmYxMC52MS5EYXlDYW5kaWRhdGUSFwoPY2FuZGlkYXRlc19tb3JlGAsgASgFEiYKCXRlYW1tYXRlcxgMIAMoCzITLmYxMC52MS5EYXlUZWFtbWF0ZRIMCgRtYW55GA0gASgIEhAKCGxhc3RfZGF5GA4gASgJEh0KBGhlbGQYDyADKAsyDy5mMTAudjEuTm93SGVsZCJxCgdOb3dIZWxkEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIOCgZyZWFzb24YAiABKAkSDwoHcHV0X29mZhgDIAEoCBImCgJhdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiVgoNR2V0Tm93UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEg0KBWNoZWNrGAIgASgIEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0IioKDkdldE5vd1Jlc3BvbnNlEhgKA25vdxgBIAEoCzILLmYxMC52MS5Ob3cicgoRUHJvcG9zZU5vd1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIlCghwcm9wb3NhbBgCIAEoCzITLmYxMC52MS5Ob3dQcm9wb3NlZBIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIuChJQcm9wb3NlTm93UmVzcG9uc2USGAoDbm93GAEgASgLMgsuZjEwLnYxLk5vdyJpCg5FZGl0Tm93UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEh8KBGVkaXQYAiABKAsyES5mMTAudjEuTm93RWRpdGVkEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0IisKD0VkaXROb3dSZXNwb25zZRIYCgNub3cYASABKAsyCy5mMTAudjEuTm93ImUKDVB1dE9mZlJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEg4KBnJlYXNvbhgDIAEoCRIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCIqCg5QdXRPZmZSZXNwb25zZRIYCgNub3cYASABKAsyCy5mMTAudjEuTm93InQKEkdldEZpbmlzaGVkUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBGZyb20YAiABKAkSCgoCdG8YAyABKAkSDAoEem9uZRgEIAEoCRIlCgZjYWxsZXIYBSABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCJiChNHZXRGaW5pc2hlZFJlc3BvbnNlEgwKBGZyb20YASABKAkSCgoCdG8YAiABKAkSDAoEem9uZRgDIAEoCRIjCgV0YXNrcxgEIAMoCzIULmYxMC52MS5GaW5pc2hlZFRhc2sidwoMRmluaXNoZWRUYXNrEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIZCgJwchgCIAEoCzINLmYxMC52MS5QclJlZhItCglsYW5kZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wMscCCgpOb3dTZXJ2aWNlEjcKBkdldE5vdxIVLmYxMC52MS5HZXROb3dSZXF1ZXN0GhYuZjEwLnYxLkdldE5vd1Jlc3BvbnNlEkMKClByb3Bvc2VOb3cSGS5mMTAudjEuUHJvcG9zZU5vd1JlcXVlc3QaGi5mMTAudjEuUHJvcG9zZU5vd1Jlc3BvbnNlEjoKB0VkaXROb3cSFi5mMTAudjEuRWRpdE5vd1JlcXVlc3QaFy5mMTAudjEuRWRpdE5vd1Jlc3BvbnNlEjcKBlB1dE9mZhIVLmYxMC52MS5QdXRPZmZSZXF1ZXN0GhYuZjEwLnYxLlB1dE9mZlJlc3BvbnNlEkYKC0dldEZpbmlzaGVkEhouZjEwLnYxLkdldEZpbmlzaGVkUmVxdWVzdBobLmYxMC52MS5HZXRGaW5pc2hlZFJlc3BvbnNlQoABCgpjb20uZjEwLnYxQghOb3dQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_f10_v1_board, file_f10_v1_caller, file_f10_v1_day, file_f10_v1_events, file_f10_v1_tasks, file_google_protobuf_timestamp]);
+  fileDesc("ChBmMTAvdjEvbm93LnByb3RvEgZmMTAudjEi7gMKA05vdxIgCgZncm91cHMYASADKAsyEC5mMTAudjEuRGF5R3JvdXASHgoFdGFza3MYAiADKAsyDy5mMTAudjEuRGF5VGFzaxIMCgRuZXh0GAMgASgJEhIKCmhhbmRfb3JkZXIYBCABKAgSIQoIZmluaXNoZWQYBSADKAsyDy5mMTAudjEuRGF5VGFzaxIWCg5maW5pc2hlZF9jb3VudBgGIAEoBRIyCg5maW5pc2hlZF9zaW5jZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKY2hlY2tlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEwoLY2hlY2tfZXJyb3IYCSABKAkSKAoKY2FuZGlkYXRlcxgKIAMoCzIULmYxMC52MS5EYXlDYW5kaWRhdGUSFwoPY2FuZGlkYXRlc19tb3JlGAsgASgFEiYKCXRlYW1tYXRlcxgMIAMoCzITLmYxMC52MS5EYXlUZWFtbWF0ZRIMCgRtYW55GA0gASgIEhAKCGxhc3RfZGF5GA4gASgJEh0KBGhlbGQYDyADKAsyDy5mMTAudjEuTm93SGVsZBIlCghjYWxlbmRhchgQIAEoCzITLmYxMC52MS5Ob3dDYWxlbmRhciKZAQoLTm93Q2FsZW5kYXISDAoEZGF0ZRgBIAEoCRIMCgR6b25lGAIgASgJEg8KB3dvcmtpbmcYAyABKAgSLQoJc3RhcnRzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpjaGFuZ2VzX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLVAQoHTm93SGVsZBIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSDgoGcmVhc29uGAIgASgJEg8KB3B1dF9vZmYYAyABKAgSJgoCYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB2JhY2tfb24YBSABKAkSEQoJZGF5X25hbWVkGAYgASgIEiEKBndpbmRvdxgHIAEoCzIRLmYxMC52MS5EYXlXaW5kb3cSDQoFc3RhZ2UYCCABKAkSDAoEbmV4dBgJIAEoCSJWCg1HZXROb3dSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDQoFY2hlY2sYAiABKAgSJQoGY2FsbGVyGAMgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiKgoOR2V0Tm93UmVzcG9uc2USGAoDbm93GAEgASgLMgsuZjEwLnYxLk5vdyJyChFQcm9wb3NlTm93UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEiUKCHByb3Bvc2FsGAIgASgLMhMuZjEwLnYxLk5vd1Byb3Bvc2VkEiUKBmNhbGxlchgDIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ii4KElByb3Bvc2VOb3dSZXNwb25zZRIYCgNub3cYASABKAsyCy5mMTAudjEuTm93ImkKDkVkaXROb3dSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSHwoEZWRpdBgCIAEoCzIRLmYxMC52MS5Ob3dFZGl0ZWQSJQoGY2FsbGVyGAMgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiKwoPRWRpdE5vd1Jlc3BvbnNlEhgKA25vdxgBIAEoCzILLmYxMC52MS5Ob3cipwEKDVB1dE9mZlJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEg4KBnJlYXNvbhgDIAEoCRIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dBIKCgJ0bxgFIAEoCRITCgtzdGFydF9jbG9jaxgGIAEoCRIRCgllbmRfY2xvY2sYByABKAkSDAoEem9uZRgIIAEoCSJOCg5QdXRPZmZSZXNwb25zZRIYCgNub3cYASABKAsyCy5mMTAudjEuTm93Eg8KB2JhY2tfb24YAiABKAkSEQoJZGF5X25hbWVkGAMgASgIInQKEkdldEZpbmlzaGVkUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBGZyb20YAiABKAkSCgoCdG8YAyABKAkSDAoEem9uZRgEIAEoCRIlCgZjYWxsZXIYBSABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCJxChNHZXRGaW5pc2hlZFJlc3BvbnNlEgwKBGZyb20YASABKAkSCgoCdG8YAiABKAkSDAoEem9uZRgDIAEoCRIjCgV0YXNrcxgEIAMoCzIULmYxMC52MS5GaW5pc2hlZFRhc2sSDQoFdG9kYXkYBSABKAkihQEKDEZpbmlzaGVkVGFzaxIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSGQoCcHIYAiABKAsyDS5mMTAudjEuUHJSZWYSLQoJbGFuZGVkX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIMCgRkYXRlGAQgASgJMscCCgpOb3dTZXJ2aWNlEjcKBkdldE5vdxIVLmYxMC52MS5HZXROb3dSZXF1ZXN0GhYuZjEwLnYxLkdldE5vd1Jlc3BvbnNlEkMKClByb3Bvc2VOb3cSGS5mMTAudjEuUHJvcG9zZU5vd1JlcXVlc3QaGi5mMTAudjEuUHJvcG9zZU5vd1Jlc3BvbnNlEjoKB0VkaXROb3cSFi5mMTAudjEuRWRpdE5vd1JlcXVlc3QaFy5mMTAudjEuRWRpdE5vd1Jlc3BvbnNlEjcKBlB1dE9mZhIVLmYxMC52MS5QdXRPZmZSZXF1ZXN0GhYuZjEwLnYxLlB1dE9mZlJlc3BvbnNlEkYKC0dldEZpbmlzaGVkEhouZjEwLnYxLkdldEZpbmlzaGVkUmVxdWVzdBobLmYxMC52MS5HZXRGaW5pc2hlZFJlc3BvbnNlQoABCgpjb20uZjEwLnYxQghOb3dQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_f10_v1_board, file_f10_v1_caller, file_f10_v1_day, file_f10_v1_events, file_f10_v1_tasks, file_google_protobuf_timestamp]);
 
 /**
  * Now is the tasks on a project's table.
@@ -131,6 +131,14 @@ export type Now = Message<"f10.v1.Now"> & {
    * @generated from field: repeated f10.v1.NowHeld held = 15;
    */
   held: NowHeld[];
+
+  /**
+   * calendar is the working day the list is read on, unset for a project
+   * with none. With it, finished_since is when that day started.
+   *
+   * @generated from field: f10.v1.NowCalendar calendar = 16;
+   */
+  calendar?: NowCalendar | undefined;
 };
 
 /**
@@ -139,6 +147,53 @@ export type Now = Message<"f10.v1.Now"> & {
  */
 export const NowSchema: GenMessage<Now> = /*@__PURE__*/
   messageDesc(file_f10_v1_now, 0);
+
+/**
+ * A NowCalendar is the day the reader's work belongs to. Work past midnight
+ * belongs to the day before, until the project's day starts.
+ *
+ * @generated from message f10.v1.NowCalendar
+ */
+export type NowCalendar = Message<"f10.v1.NowCalendar"> & {
+  /**
+   * date is YYYY-MM-DD in zone, an IANA name.
+   *
+   * @generated from field: string date = 1;
+   */
+  date: string;
+
+  /**
+   * @generated from field: string zone = 2;
+   */
+  zone: string;
+
+  /**
+   * working is false on a day off.
+   *
+   * @generated from field: bool working = 3;
+   */
+  working: boolean;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp starts_at = 4;
+   */
+  startsAt?: Timestamp | undefined;
+
+  /**
+   * changes_at is when Now reads differently with nothing done: the next day
+   * starts, or a task put off is back.
+   *
+   * @generated from field: google.protobuf.Timestamp changes_at = 5;
+   */
+  changesAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message f10.v1.NowCalendar.
+ * Use `create(NowCalendarSchema)` to create a new message.
+ */
+export const NowCalendarSchema: GenMessage<NowCalendar> = /*@__PURE__*/
+  messageDesc(file_f10_v1_now, 1);
 
 /**
  * A NowHeld is a task a person took off Now.
@@ -167,6 +222,37 @@ export type NowHeld = Message<"f10.v1.NowHeld"> & {
    * @generated from field: google.protobuf.Timestamp at = 4;
    */
   at?: Timestamp | undefined;
+
+  /**
+   * back_on is the date a task put off is back, and day_named says the
+   * person named it. Both are empty with no calendar, and for a task put off
+   * with none.
+   *
+   * @generated from field: string back_on = 5;
+   */
+  backOn: string;
+
+  /**
+   * @generated from field: bool day_named = 6;
+   */
+  dayNamed: boolean;
+
+  /**
+   * @generated from field: f10.v1.DayWindow window = 7;
+   */
+  window?: DayWindow | undefined;
+
+  /**
+   * stage and next are how ready it was then.
+   *
+   * @generated from field: string stage = 8;
+   */
+  stage: string;
+
+  /**
+   * @generated from field: string next = 9;
+   */
+  next: string;
 };
 
 /**
@@ -174,7 +260,7 @@ export type NowHeld = Message<"f10.v1.NowHeld"> & {
  * Use `create(NowHeldSchema)` to create a new message.
  */
 export const NowHeldSchema: GenMessage<NowHeld> = /*@__PURE__*/
-  messageDesc(file_f10_v1_now, 1);
+  messageDesc(file_f10_v1_now, 2);
 
 /**
  * @generated from message f10.v1.GetNowRequest
@@ -205,7 +291,7 @@ export type GetNowRequest = Message<"f10.v1.GetNowRequest"> & {
  * Use `create(GetNowRequestSchema)` to create a new message.
  */
 export const GetNowRequestSchema: GenMessage<GetNowRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_now, 2);
+  messageDesc(file_f10_v1_now, 3);
 
 /**
  * @generated from message f10.v1.GetNowResponse
@@ -222,7 +308,7 @@ export type GetNowResponse = Message<"f10.v1.GetNowResponse"> & {
  * Use `create(GetNowResponseSchema)` to create a new message.
  */
 export const GetNowResponseSchema: GenMessage<GetNowResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_now, 3);
+  messageDesc(file_f10_v1_now, 4);
 
 /**
  * @generated from message f10.v1.ProposeNowRequest
@@ -235,7 +321,8 @@ export type ProposeNowRequest = Message<"f10.v1.ProposeNowRequest"> & {
 
   /**
    * proposal names its tasks by id. The server fills each task's request
-   * and the size of its change. A window and must are refused.
+   * and the size of its change. A window and must are refused in a project
+   * with no calendar.
    *
    * @generated from field: f10.v1.NowProposed proposal = 2;
    */
@@ -252,7 +339,7 @@ export type ProposeNowRequest = Message<"f10.v1.ProposeNowRequest"> & {
  * Use `create(ProposeNowRequestSchema)` to create a new message.
  */
 export const ProposeNowRequestSchema: GenMessage<ProposeNowRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_now, 4);
+  messageDesc(file_f10_v1_now, 5);
 
 /**
  * @generated from message f10.v1.ProposeNowResponse
@@ -269,7 +356,7 @@ export type ProposeNowResponse = Message<"f10.v1.ProposeNowResponse"> & {
  * Use `create(ProposeNowResponseSchema)` to create a new message.
  */
 export const ProposeNowResponseSchema: GenMessage<ProposeNowResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_now, 5);
+  messageDesc(file_f10_v1_now, 6);
 
 /**
  * @generated from message f10.v1.EditNowRequest
@@ -296,7 +383,7 @@ export type EditNowRequest = Message<"f10.v1.EditNowRequest"> & {
  * Use `create(EditNowRequestSchema)` to create a new message.
  */
 export const EditNowRequestSchema: GenMessage<EditNowRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_now, 6);
+  messageDesc(file_f10_v1_now, 7);
 
 /**
  * @generated from message f10.v1.EditNowResponse
@@ -313,7 +400,7 @@ export type EditNowResponse = Message<"f10.v1.EditNowResponse"> & {
  * Use `create(EditNowResponseSchema)` to create a new message.
  */
 export const EditNowResponseSchema: GenMessage<EditNowResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_now, 7);
+  messageDesc(file_f10_v1_now, 8);
 
 /**
  * @generated from message f10.v1.PutOffRequest
@@ -338,6 +425,31 @@ export type PutOffRequest = Message<"f10.v1.PutOffRequest"> & {
    * @generated from field: f10.v1.CallerContext caller = 4;
    */
   caller?: CallerContext | undefined;
+
+  /**
+   * to is the date the task is back, after the working day it is now. Empty
+   * is the next working day. start_clock and end_clock are when it should
+   * land on that date, as HH:MM in zone, the machine's when empty. All four
+   * are refused in a project with no calendar.
+   *
+   * @generated from field: string to = 5;
+   */
+  to: string;
+
+  /**
+   * @generated from field: string start_clock = 6;
+   */
+  startClock: string;
+
+  /**
+   * @generated from field: string end_clock = 7;
+   */
+  endClock: string;
+
+  /**
+   * @generated from field: string zone = 8;
+   */
+  zone: string;
 };
 
 /**
@@ -345,7 +457,7 @@ export type PutOffRequest = Message<"f10.v1.PutOffRequest"> & {
  * Use `create(PutOffRequestSchema)` to create a new message.
  */
 export const PutOffRequestSchema: GenMessage<PutOffRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_now, 8);
+  messageDesc(file_f10_v1_now, 9);
 
 /**
  * @generated from message f10.v1.PutOffResponse
@@ -355,6 +467,19 @@ export type PutOffResponse = Message<"f10.v1.PutOffResponse"> & {
    * @generated from field: f10.v1.Now now = 1;
    */
   now?: Now | undefined;
+
+  /**
+   * back_on is the date the task is back, empty with no calendar. day_named
+   * is false for the next working day, which a holiday can move.
+   *
+   * @generated from field: string back_on = 2;
+   */
+  backOn: string;
+
+  /**
+   * @generated from field: bool day_named = 3;
+   */
+  dayNamed: boolean;
 };
 
 /**
@@ -362,7 +487,7 @@ export type PutOffResponse = Message<"f10.v1.PutOffResponse"> & {
  * Use `create(PutOffResponseSchema)` to create a new message.
  */
 export const PutOffResponseSchema: GenMessage<PutOffResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_now, 9);
+  messageDesc(file_f10_v1_now, 10);
 
 /**
  * @generated from message f10.v1.GetFinishedRequest
@@ -387,7 +512,9 @@ export type GetFinishedRequest = Message<"f10.v1.GetFinishedRequest"> & {
   to: string;
 
   /**
-   * zone is an IANA name; empty is the zone of the machine that answers.
+   * zone is an IANA name; empty is the zone of the machine that answers. In
+   * a project with a calendar the dates are its working days, and zone is
+   * not used.
    *
    * @generated from field: string zone = 4;
    */
@@ -404,7 +531,7 @@ export type GetFinishedRequest = Message<"f10.v1.GetFinishedRequest"> & {
  * Use `create(GetFinishedRequestSchema)` to create a new message.
  */
 export const GetFinishedRequestSchema: GenMessage<GetFinishedRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_now, 10);
+  messageDesc(file_f10_v1_now, 11);
 
 /**
  * @generated from message f10.v1.GetFinishedResponse
@@ -431,6 +558,13 @@ export type GetFinishedResponse = Message<"f10.v1.GetFinishedResponse"> & {
    * @generated from field: repeated f10.v1.FinishedTask tasks = 4;
    */
   tasks: FinishedTask[];
+
+  /**
+   * today is the date it is now, by the same rule as the tasks' dates.
+   *
+   * @generated from field: string today = 5;
+   */
+  today: string;
 };
 
 /**
@@ -438,7 +572,7 @@ export type GetFinishedResponse = Message<"f10.v1.GetFinishedResponse"> & {
  * Use `create(GetFinishedResponseSchema)` to create a new message.
  */
 export const GetFinishedResponseSchema: GenMessage<GetFinishedResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_now, 11);
+  messageDesc(file_f10_v1_now, 12);
 
 /**
  * A FinishedTask is one landing: a task with two merged requests has two.
@@ -462,6 +596,14 @@ export type FinishedTask = Message<"f10.v1.FinishedTask"> & {
    * @generated from field: google.protobuf.Timestamp landed_at = 3;
    */
   landedAt?: Timestamp | undefined;
+
+  /**
+   * date is the date it counts for, in the response's zone: a project with a
+   * calendar counts a merge past midnight for the day before.
+   *
+   * @generated from field: string date = 4;
+   */
+  date: string;
 };
 
 /**
@@ -469,7 +611,7 @@ export type FinishedTask = Message<"f10.v1.FinishedTask"> & {
  * Use `create(FinishedTaskSchema)` to create a new message.
  */
 export const FinishedTaskSchema: GenMessage<FinishedTask> = /*@__PURE__*/
-  messageDesc(file_f10_v1_now, 12);
+  messageDesc(file_f10_v1_now, 13);
 
 /**
  * NowService is Now: the few tasks on a project's table. It is one standing

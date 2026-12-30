@@ -81,6 +81,18 @@ type Task struct {
 	NoteOutdated bool
 	// JoinedAt is when the task joined Now, zero in a Day
 	JoinedAt time.Time
+	// MustAt is when Must was said, in Now
+	MustAt time.Time
+	// JoinedOn and MustOn are the date of the Day that said each, "" for one
+	// said in Now. A Day is often planned the evening before it
+	JoinedOn string
+	MustOn   string
+	// LeftOver is the date a task of Now joined on, and MustSince the date
+	// must was said, each only where that was before the working day.
+	// WindowMissed says the window closed before it. ReadOn sets all three
+	LeftOver     string
+	MustSince    string
+	WindowMissed bool
 }
 
 // Carried is where a carried task came from and how ready it was then.

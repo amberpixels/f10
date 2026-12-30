@@ -76,6 +76,12 @@ type Declared struct {
 	// Services are the commands the project runs while a task is worked on,
 	// by name
 	Services map[string]ServiceDecl `yaml:"services,omitempty"`
+	// Workdays turns the calendar on and names the project's working days:
+	// a list of them, `on` for the machine's own, or `off`
+	Workdays Labels `yaml:"workdays,omitempty"`
+	// DayStarts is when a working day starts: work before it is the day
+	// before's
+	DayStarts string `yaml:"day_starts,omitempty"`
 }
 
 // CandidatesDecl is the frontmatter's candidates key. Backlog names the
@@ -356,6 +362,11 @@ var scalarKeys = []scalarKey{
 		def:   strconv.Itoa(DefaultBundleMaxLines),
 	},
 	{
+		key:   "day_starts",
+		field: func(d *Declared) *string { return &d.DayStarts },
+		parse: discard(calendar.ParseDayStart),
+	},
+	{
 		key:   "watch",
 		field: func(d *Declared) *string { return &d.Watch },
 		vocab: []string{"report", "finish", "off"},
@@ -610,6 +621,10 @@ func (d Declared) check() []string {
 		bad = append(bad, "candidates.limit: a number of tasks, 1 or more")
 	}
 
+	if _, err := newCalendar(d.Workdays, ""); err != nil {
+		bad = append(bad, "workdays: "+err.Error()+"; it is a list of days, `on` or `off`")
+	}
+
 	bad = append(bad, checkServices(d.Services)...)
 
 	slices.Sort(bad)
@@ -735,6 +750,7 @@ func (l *layered) merge(d Declared, label string) {
 	set("review", d.Review != ReviewDecl{}, func() { l.Review = d.Review })
 	set("standup", d.Standup.Upkeep != nil, func() { l.Standup = d.Standup })
 	set("verify", d.Verify != nil, func() { l.Verify = d.Verify })
+	set("workdays", d.Workdays != nil, func() { l.Workdays = d.Workdays })
 	set("candidates", !d.Candidates.empty(), func() { l.Candidates = d.Candidates })
 
 	// paces merge per pace and per key, as agents do: a worktree tuning

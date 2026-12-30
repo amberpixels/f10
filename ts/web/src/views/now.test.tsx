@@ -104,7 +104,7 @@ const noop: NowActions = {
   note: async () => {},
   remove: async () => {},
   add: async () => {},
-  putOff: async () => {},
+  putOff: async () => ({ backOn: "", dayNamed: false }),
   resetOrder: async () => {},
 };
 
@@ -278,11 +278,11 @@ describe("the task on your move", () => {
   });
 
   it("is put off with one key, and says where it went", async () => {
-    const putOff = vi.fn(async () => {});
+    const putOff = vi.fn(async () => ({ backOn: "", dayNamed: false }));
     mount(<ListingBody listing={L(two())} project={P} now={mid} actions={{ ...noop, putOff }} work={{}} />);
     button("Put off").click();
     await settled();
-    expect(putOff.mock.calls).toEqual([["FT-3", ""]]);
+    expect(putOff.mock.calls).toEqual([["FT-3", { reason: "" }]]);
     expect(document.querySelector(".said")!.textContent).toContain("is put off. It leads the candidates.");
     expect(document.activeElement).toBe(document.querySelector(".said"));
   });
@@ -614,6 +614,7 @@ describe("changing the Day", () => {
       (name: string) =>
       async (...args: unknown[]) => {
         calls.push([name, ...args]);
+        return { backOn: "", dayNamed: false };
       };
     const actions = Object.fromEntries(Object.keys(noop).map((k) => [k, rec(k)])) as unknown as NowActions;
     mount(<ListingBody listing={L(editable())} project={P} now={mid} actions={actions} work={{}} />);
@@ -654,7 +655,7 @@ describe("changing the Day", () => {
     expect(calls).toEqual([
       ["resetOrder"],
       ["order", ["FT-3", "FT-2", "FT-4"]],
-      ["putOff", "FT-2", "users are on"],
+      ["putOff", "FT-2", { reason: "users are on" }],
       ["remove", "FT-2", "not today"],
     ]);
   });

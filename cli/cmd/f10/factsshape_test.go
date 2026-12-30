@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -30,6 +32,8 @@ watch: report
 watch_catchup: on
 watch_ci: on
 web_finish: on
+workdays: [mon, tue, wed]
+day_starts: "06:00"
 report_back: off
 reports: notify
 debug: off
@@ -117,3 +121,38 @@ func golden(t *testing.T, path, got string) {
 func TestConfigJSONEveryScalar(t *testing.T) { configGolden(t, "every-scalar", everyScalar) }
 
 func TestConfigJSONNothingDeclared(t *testing.T) { configGolden(t, "nothing-declared", "") }
+
+// A project that saved a Day before the key existed keeps its working days,
+// and the config says why. Declaring it off wins.
+func TestConfigCalendarFromASavedDay(t *testing.T) {
+	testkit.IsolateEnv(t)
+	t.Setenv("F10_ROOTS", "")
+
+	repo := testkit.MkRepo(t)
+	e := ledger.MustEvent(ledger.DayProposed, &ledger.DayProposedPayload{
+		Day: "2026-12-28", Tasks: []*f10v1.DayItem{{Task: "FT-1"}},
+	})
+	e.Project = ledger.Where(t.Context(), repo).Project
+	ledger.Record(t.Context(), e)
+
+	out := runApp(t, "-C", repo, "config").must(t)
+	for _, want := range []string{"from a saved Day", "mon, tue, wed, thu, fri", "day_starts", "05:00"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the config does not say %q:\n%s", want, out)
+		}
+	}
+
+	path := filepath.Join(repo, ".f10", "instructions", "project.md")
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(path, []byte("---\nworkdays: off\n---\n# demo\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if out := runApp(t, "-C", repo, "config", "--json").must(t); strings.Contains(out, "from a saved Day") ||
+		strings.Contains(out, `"calendar"`) {
+		t.Errorf("declared off, and still on:\n%s", out)
+	}
+}

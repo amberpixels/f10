@@ -20,8 +20,8 @@ import { caller } from "../session";
 import { api, setProject } from "../store";
 import * as s from "./samples";
 
-/** How the sample daemon answers. "loading" never does, and "failed" refuses. */
-export type Mood = "full" | "empty" | "loading" | "failed" | "read-only";
+/** How the sample daemon answers. "loading" never does, and "failed" refuses. "workday" is a project with working days. */
+export type Mood = "full" | "empty" | "loading" | "failed" | "read-only" | "workday";
 
 const READS = [
   PROC.status, PROC.readTask, PROC.listAsks, PROC.artifacts, PROC.card, PROC.findTasks, PROC.board, PROC.now, PROC.finished, PROC.day, PROC.candidates, PROC.pick,
@@ -37,6 +37,7 @@ const pause = () => new Promise((r) => setTimeout(r, 400));
 function transport(mood: Mood) {
   const has = mood !== "empty";
   let day: Day = has ? s.day : s.emptyDay;
+  const drawn = () => (mood === "workday" ? s.onWorkday(s.nowFrom(day)) : s.nowFrom(day));
   let asks = has ? [s.ask, s.oneQuestion] : [];
   /** read answers a read by the mood. */
   const read = <T>(answer: T): Promise<T> => {
@@ -63,7 +64,7 @@ function transport(mood: Mood) {
     });
     serve(NowService, {
       getFinished: () => read({ tasks: has ? s.landed : [] }),
-      getNow: () => read({ now: s.nowFrom(day) }),
+      getNow: () => read({ now: drawn() }),
       editNow: async (r) => {
         const c = r.edit?.change;
         const id = r.edit?.task ?? "";
@@ -76,11 +77,11 @@ function transport(mood: Mood) {
         };
         const change = c?.case as keyof typeof tasks | undefined;
         day = create(DaySchema, { ...day, handOrder: change === "order" ? c?.case === "order" && c.value.tasks.length > 0 : day.handOrder, tasks: change && tasks[change] ? tasks[change]() : day.tasks });
-        return act({ now: s.nowFrom(day) });
+        return act({ now: drawn() });
       },
       putOff: (r) => {
         day = create(DaySchema, { ...day, tasks: day.tasks.filter((t) => t.task?.id !== r.task) });
-        return act({ now: s.nowFrom(day) });
+        return act({ now: drawn() });
       },
     });
     serve(BoardService, { getBoard: () => read({ board: has ? s.board : s.emptyBoard, saved: true }) });

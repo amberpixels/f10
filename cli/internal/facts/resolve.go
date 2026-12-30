@@ -190,6 +190,7 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 	e.resolveDashboard(fm)
 	e.resolveCandidates(fm)
 	e.resolveServices(fm)
+	e.resolveCalendar(fm)
 
 	if e.WebFinish && !e.FinishCapped() {
 		e.problem(false, "web_finish: on changes nothing here: it lets a person's Finish in %s web "+

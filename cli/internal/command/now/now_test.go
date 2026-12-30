@@ -409,3 +409,80 @@ func TestAgo(t *testing.T) {
 		}
 	}
 }
+
+// With working days the list says its date, and what an earlier day left.
+func TestRenderOnAWorkingDay(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 12, 29, 11, 0, 0, 0, time.UTC)
+	window := &f10v1.DayWindow{End: berlin(t, 7), Zone: "Europe/Berlin"}
+
+	n := &f10v1.Now{
+		Calendar:      &f10v1.NowCalendar{Date: "2026-12-30", Zone: "Europe/Berlin", Working: true},
+		FinishedCount: 1, FinishedSince: timestamppb.New(now),
+		Finished: []*f10v1.DayTask{{Task: &f10v1.TaskRef{Id: "FT-1", Title: "First"}}},
+		Tasks: []*f10v1.DayTask{
+			{Task: &f10v1.TaskRef{Id: "FT-2"}, Must: true, LeftOverSince: "2026-12-29"},
+			{Task: &f10v1.TaskRef{Id: "FT-3"}, Must: true, MustSince: "2026-12-29", Window: window, WindowMissed: true},
+			{Task: &f10v1.TaskRef{Id: "FT-4"}, Carried: &f10v1.DayCarried{
+				From: "2026-12-28", Reason: "users are on", Stage: "ready",
+			}},
+		},
+		Candidates: []*f10v1.DayCandidate{
+			{Task: &f10v1.TaskRef{Id: "FT-5"}, PutOff: true, PutOffAt: timestamppb.New(now), BackOn: "2026-12-31"},
+			{
+				Task: &f10v1.TaskRef{Id: "FT-6"}, PutOff: true, PutOffAt: timestamppb.New(now),
+				BackOn: "2027-01-04", DayNamed: true,
+			},
+		},
+	}
+
+	var buf bytes.Buffer
+
+	Render(&buf, n, now)
+
+	want := `Now · Wednesday, 30 December · Europe/Berlin · 3 open tasks
+finished today (1): FT-1
+ 1. FT-2  [must be done today]
+    left over since 29 Dec
+ 2. FT-3  [had to be done on 29 Dec]
+    missed its window: before 07:00 Europe/Berlin on 29 Dec
+ 3. FT-4  []
+    put off on 28 Dec: users are on
+    then: ready
+candidates
+    FT-5: put off just now, back on the next working day
+    FT-6: put off just now, back on 4 Jan
+`
+	if got := buf.String(); got != want {
+		t.Errorf("printed:\n%s\nwant:\n%s", got, want)
+	}
+
+	buf.Reset()
+
+	n.Calendar.Date, n.Calendar.Working, n.Tasks = "2027-01-02", false, nil
+	Render(&buf, n, now)
+
+	if head, _, _ := strings.Cut(buf.String(), "\n"); head !=
+		"Now · Saturday, 2 January · Europe/Berlin · not a working day · 0 open tasks" {
+		t.Errorf("a day off: %s", head)
+	}
+}
+
+func TestClocks(t *testing.T) {
+	t.Parallel()
+
+	if from, to, err := clocks("07:00-09:00", ""); err != nil || from != "07:00" || to != "09:00" {
+		t.Errorf("window = %s, %s, %v", from, to, err)
+	}
+
+	if from, to, err := clocks("", "07:00"); err != nil || from != "" || to != "07:00" {
+		t.Errorf("before = %s, %s, %v", from, to, err)
+	}
+
+	for _, bad := range [][2]string{{"07:00", ""}, {"-09:00", ""}, {"07:00-09:00", "10:00"}} {
+		if _, _, err := clocks(bad[0], bad[1]); err == nil {
+			t.Errorf("%v was taken", bad)
+		}
+	}
+}

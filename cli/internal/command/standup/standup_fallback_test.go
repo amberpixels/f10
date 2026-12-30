@@ -91,3 +91,33 @@ func TestRenderStandupListsWarnings(t *testing.T) {
 		t.Errorf("report = %q, want the warning listed", b.String())
 	}
 }
+
+// Each project's days are its own: Monday at 01:00 is Sunday's work for one
+// with a calendar, and Friday is off for a week that says so.
+func TestTheFirstReportReadsEachProjectsWeek(t *testing.T) {
+	now := time.Date(2026, 11, 16, 9, 0, 0, 0, time.UTC) // a Monday
+	in := func(week *calendar.Week, at time.Time) standup.Input {
+		return standup.Input{
+			Since: calendar.FallbackFrom(now), DefaultBranch: "main", Week: week,
+			Commits: []standup.Commit{{SHA: "a", Subject: "x", At: at, Branch: "main", Parents: []string{"p"}}},
+		}
+	}
+
+	days, err := calendar.ParseWorkdays([]string{"mon", "tue", "wed", "thu"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	job := &calendar.Week{Days: days, Starts: calendar.DefaultDayStart}
+	friday := time.Date(2026, 11, 13, 1, 0, 0, 0, time.UTC)
+
+	start, found := lastActive([]standup.Input{in(job, friday)}, now, calendar.Workdays{})
+	if want := time.Date(2026, 11, 12, 5, 0, 0, 0, time.UTC); !found || !start.Equal(want) {
+		t.Errorf("Thursday's work past midnight: %v found %v, want %v", start, found, want)
+	}
+
+	start, found = lastActive([]standup.Input{in(job, friday), in(nil, friday)}, now, calendar.DefaultWorkdays())
+	if want := time.Date(2026, 11, 13, 0, 0, 0, 0, time.UTC); !found || !start.Equal(want) {
+		t.Errorf("with a project that has no calendar: %v found %v, want %v", start, found, want)
+	}
+}

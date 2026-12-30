@@ -104,6 +104,7 @@ func contradictions(baked, d Declared) []string {
 
 	differ("review", d.Review != ReviewDecl{} && baked.Review != ReviewDecl{}, d.Review, baked.Review)
 	differ("standup", d.Standup.Upkeep != nil && baked.Standup.Upkeep != nil, d.Standup, baked.Standup)
+	differ("workdays", d.Workdays != nil && baked.Workdays != nil, d.Workdays, baked.Workdays)
 	differ("verify", d.Verify != nil && baked.Verify != nil, d.Verify, baked.Verify)
 
 	for _, key := range slices.Sorted(maps.Keys(d.Agents)) {

@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/calendar"
 )
 
 // A Tracker is where a repository's task ids live; repositories with the same
@@ -35,6 +37,8 @@ type Project struct {
 	Drives   []Drive      `json:"batches"`
 	// PutOff are the tasks put off in the period and still off Now
 	PutOff []PutOff `json:"put_off"`
+	// Week is the project's working days, nil with no calendar
+	Week *calendar.Week `json:"-"`
 }
 
 // Standup is the report `f10 standup --json` prints: one period, the
@@ -112,6 +116,7 @@ func Merge(since time.Time, period string, reports []Report) Standup {
 		p.Reviewed = append(p.Reviewed, r.Reviewed...)
 		p.Drives = append(p.Drives, r.Drives...)
 		p.PutOff = mergePutOff(p.PutOff, r.PutOff)
+		p.Week = cmp.Or(p.Week, r.Week)
 		out.Warnings = append(out.Warnings, r.Warnings...)
 	}
 

@@ -21,11 +21,25 @@ Screens: https://claude.ai/artifact/BQv4RY4iLApn4jeaXrjF8c
 - "Can go together" means that no task in the step waits for another.
 - Candidates are one line that links to their page.
 
+## Now with working days
+
+A project can have working days. Only then does the page name a day.
+
+- The date stands under the title: "Wednesday, 30 December". A day off says so after it: "Not a working day".
+- The day is the one the work began in. At 02:00 on Tuesday the page is still Monday's.
+- An unfinished task of an earlier day says "Left over since 29 Dec".
+- The key reads Next working day in place of Put off. The next working day is never given a date, because a holiday can move it. A date the person named is: "To 4 Jan".
+- A task that is back says when it was put off and why. From the day after somebody worked with it there, it is also left over.
+- The edit form has the tick Must be done today, and Put off has a day and two times.
+- A window warns in its last hour. One of an earlier day says "Missed its time", with its date.
+- The merged tasks are counted for the day: "3 merged today".
+- What was put off today is a short list under the tasks.
+
 ## What was finished
 
 - A page by date, two weeks at a time, the newest first. It is under Now's tab.
 - A date opens what landed on it, then the Day saved for it, which takes no change.
-- Only here is a day named.
+- With no working days, only here is a day named.
 
 ## Candidates
 

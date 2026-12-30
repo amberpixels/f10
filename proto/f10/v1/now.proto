@@ -61,6 +61,23 @@ message Now {
   // held are the tasks the person put off or sent back. A proposal that
   // places one is refused until the person adds it again.
   repeated NowHeld held = 15;
+  // calendar is the working day the list is read on, unset for a project
+  // with none. With it, finished_since is when that day started.
+  NowCalendar calendar = 16;
+}
+
+// A NowCalendar is the day the reader's work belongs to. Work past midnight
+// belongs to the day before, until the project's day starts.
+message NowCalendar {
+  // date is YYYY-MM-DD in zone, an IANA name.
+  string date = 1;
+  string zone = 2;
+  // working is false on a day off.
+  bool working = 3;
+  google.protobuf.Timestamp starts_at = 4;
+  // changes_at is when Now reads differently with nothing done: the next day
+  // starts, or a task put off is back.
+  google.protobuf.Timestamp changes_at = 5;
 }
 
 // A NowHeld is a task a person took off Now.
@@ -70,6 +87,15 @@ message NowHeld {
   // put_off is false for a task sent back.
   bool put_off = 3;
   google.protobuf.Timestamp at = 4;
+  // back_on is the date a task put off is back, and day_named says the
+  // person named it. Both are empty with no calendar, and for a task put off
+  // with none.
+  string back_on = 5;
+  bool day_named = 6;
+  DayWindow window = 7;
+  // stage and next are how ready it was then.
+  string stage = 8;
+  string next = 9;
 }
 
 message GetNowRequest {
@@ -87,7 +113,8 @@ message GetNowResponse {
 message ProposeNowRequest {
   string project = 1;
   // proposal names its tasks by id. The server fills each task's request
-  // and the size of its change. A window and must are refused.
+  // and the size of its change. A window and must are refused in a project
+  // with no calendar.
   NowProposed proposal = 2;
   CallerContext caller = 3;
 }
@@ -111,10 +138,22 @@ message PutOffRequest {
   string task = 2;
   string reason = 3;
   CallerContext caller = 4;
+  // to is the date the task is back, after the working day it is now. Empty
+  // is the next working day. start_clock and end_clock are when it should
+  // land on that date, as HH:MM in zone, the machine's when empty. All four
+  // are refused in a project with no calendar.
+  string to = 5;
+  string start_clock = 6;
+  string end_clock = 7;
+  string zone = 8;
 }
 
 message PutOffResponse {
   Now now = 1;
+  // back_on is the date the task is back, empty with no calendar. day_named
+  // is false for the next working day, which a holiday can move.
+  string back_on = 2;
+  bool day_named = 3;
 }
 
 message GetFinishedRequest {
@@ -123,7 +162,9 @@ message GetFinishedRequest {
   // empty from is today, and an empty to is from.
   string from = 2;
   string to = 3;
-  // zone is an IANA name; empty is the zone of the machine that answers.
+  // zone is an IANA name; empty is the zone of the machine that answers. In
+  // a project with a calendar the dates are its working days, and zone is
+  // not used.
   string zone = 4;
   CallerContext caller = 5;
 }
@@ -134,6 +175,8 @@ message GetFinishedResponse {
   string zone = 3;
   // tasks are the ones that landed, oldest first.
   repeated FinishedTask tasks = 4;
+  // today is the date it is now, by the same rule as the tasks' dates.
+  string today = 5;
 }
 
 // A FinishedTask is one landing: a task with two merged requests has two.
@@ -142,4 +185,7 @@ message FinishedTask {
   // pr is unset for a task that finished with no request.
   PrRef pr = 2;
   google.protobuf.Timestamp landed_at = 3;
+  // date is the date it counts for, in the response's zone: a project with a
+  // calendar counts a merge past midnight for the day before.
+  string date = 4;
 }

@@ -83,12 +83,12 @@ func TestActivityTimesAndDays(t *testing.T) {
 		Reviewed: []ReviewedPR{{Actions: []Action{{Kind: ActionReviewed, At: merged}}}},
 	}
 
-	got := Days(ActivityTimes(r), kyiv)
+	got := Days(ActivityTimes(r), calendar.Week{}, kyiv)
 	if want := []string{"2026-10-09", "2026-10-10", "2026-10-12"}; !slices.Equal(got, want) {
 		t.Errorf("Days = %v, want %v", got, want)
 	}
 
-	if got := Days(nil, kyiv); got == nil || len(got) != 0 {
+	if got := Days(nil, calendar.Week{}, kyiv); got == nil || len(got) != 0 {
 		t.Errorf("Days(nil) = %#v, want an empty list, which marshals as []", got)
 	}
 }
@@ -103,7 +103,7 @@ func TestActivityTimesCountForcePushes(t *testing.T) {
 		ForcePushes: []ForcePush{{At: pushed, Class: ClassUpkeep, Upkeep: UpkeepRebase}},
 	}}}}}
 
-	if got, want := Days(ActivityTimes(r), kyiv), []string{"2026-10-12"}; !slices.Equal(got, want) {
+	if got, want := Days(ActivityTimes(r), calendar.Week{}, kyiv), []string{"2026-10-12"}; !slices.Equal(got, want) {
 		t.Errorf("Days = %v, want %v: a force-push is activity", got, want)
 	}
 

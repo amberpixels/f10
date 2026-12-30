@@ -32,7 +32,7 @@ func Command() *cli.Command {
 	return &cli.Command{
 		Name:  "now",
 		Usage: "the tasks on the project's table, in order, with what was put off and what could join",
-		Description: "Now is one standing list with no date. A task joins when it is proposed or added, and stays " +
+		Description: "Now is one standing list with no date, which a project with working days reads by the day. A task joins when it is proposed or added, and stays " +
 			"until it is merged or finished, put off or sent back. A request that merged on the host finishes its " +
 			"task with no command here.",
 		ArgsUsage: " ",
@@ -60,14 +60,29 @@ func Command() *cli.Command {
 				Name:      "add",
 				Usage:     "put a task in Now as the person's own choice, one put off or sent back included",
 				ArgsUsage: "<task>",
-				Action:    addCmd,
+				Flags: []cli.Flag{
+					&cli.BoolFlag{Name: "must", Usage: "mark it as one that must be done today (needs working days)"},
+				},
+				Action: addCmd,
 			},
 			{
 				Name:      "put-off",
-				Usage:     "take a task off Now to the top of the candidates, with an optional reason",
+				Usage:     "take a task off Now to the top of the candidates, until the next working day where the project has them",
 				ArgsUsage: "<task>",
-				Flags:     []cli.Flag{&cli.StringFlag{Name: "reason", Usage: "why, in a line"}},
-				Action:    putOffCmd,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "reason", Usage: "why, in a line"},
+					&cli.StringFlag{Name: "to", Usage: "the `DATE` it is back (needs working days)"},
+					&cli.StringFlag{
+						Name:  "before",
+						Usage: "the `TIME` it must land by on that date, as HH:MM (needs working days)",
+					},
+					&cli.StringFlag{
+						Name:  "window",
+						Usage: "the `FROM-TO` it should land in on that date, as HH:MM-HH:MM (needs working days)",
+					},
+					&cli.StringFlag{Name: "zone", Usage: "the IANA `ZONE` the times are in (default: this machine's)"},
+				},
+				Action: putOffCmd,
 			},
 			{
 				Name:      "remove",
@@ -85,7 +100,10 @@ func Command() *cli.Command {
 						Name:  "day",
 						Usage: "print the Day saved for `DATE` before Now replaced it, as it stood",
 					},
-					&cli.StringFlag{Name: "zone", Usage: "the IANA `ZONE` the dates are in (default: this machine's)"},
+					&cli.StringFlag{
+						Name:  "zone",
+						Usage: "the IANA `ZONE` the dates are in (default: this machine's); not used with working days",
+					},
 					&cli.BoolFlag{Name: "json", Usage: "print JSON"},
 				},
 				Action: finishedCmd,
@@ -425,8 +443,10 @@ func proposeCmd(ctx context.Context, cmd *cli.Command) error {
 }
 
 func addCmd(ctx context.Context, cmd *cli.Command) error {
-	return editCmd(ctx, cmd, "add <task>", func(task string) *f10v1.NowEdited {
-		return &f10v1.NowEdited{Task: task, Change: &f10v1.NowEdited_Added{Added: &f10v1.DayItem{Task: task}}}
+	return editCmd(ctx, cmd, "add <task> [--must]", func(task string) *f10v1.NowEdited {
+		return &f10v1.NowEdited{Task: task, Change: &f10v1.NowEdited_Added{
+			Added: &f10v1.DayItem{Task: task, Must: cmd.Bool("must")},
+		}}
 	})
 }
 
@@ -464,7 +484,13 @@ func editCmd(ctx context.Context, cmd *cli.Command, usage string, change func(ta
 
 func putOffCmd(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Len() != 1 {
-		return fmt.Errorf("now put-off takes one task\nusage: %s now put-off <task> [--reason <text>]", edition.CLI())
+		return fmt.Errorf("now put-off takes one task\nusage: %s now put-off <task> [--reason <text>] [--to <date>] "+
+			"[--before <HH:MM> | --window <HH:MM-HH:MM>] [--zone <zone>]", edition.CLI())
+	}
+
+	from, before, err := clocks(cmd.String("window"), cmd.String("before"))
+	if err != nil {
+		return err
 	}
 
 	c, caller, err := dial(ctx, cmd)
@@ -474,6 +500,7 @@ func putOffCmd(ctx context.Context, cmd *cli.Command) error {
 
 	res, err := c.Now.PutOff(ctx, connect.NewRequest(&f10v1.PutOffRequest{
 		Task: cmd.Args().First(), Reason: cmd.String("reason"), Caller: caller,
+		To: cmd.String("to"), StartClock: from, EndClock: before, Zone: cmd.String("zone"),
 	}))
 	if err != nil {
 		return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
@@ -482,6 +509,24 @@ func putOffCmd(ctx context.Context, cmd *cli.Command) error {
 	Render(cmd.Writer, res.Msg.GetNow(), time.Now())
 
 	return nil
+}
+
+// clocks is the times --window and --before give, as a start and an end.
+func clocks(window, before string) (string, string, error) {
+	if window == "" {
+		return "", before, nil
+	}
+
+	from, to, ok := strings.Cut(window, "-")
+
+	switch {
+	case before != "":
+		return "", "", errors.New("--before and --window both say when it lands: give one")
+	case !ok || from == "" || to == "":
+		return "", "", fmt.Errorf("--window %q is not two times like 07:00-09:00", window)
+	}
+
+	return from, to, nil
 }
 
 func finishedCmd(ctx context.Context, cmd *cli.Command) error {
@@ -614,6 +659,8 @@ type InputCandidate struct {
 	Removed bool   `json:"removed,omitempty"`
 	PutOff  bool   `json:"put_off,omitempty"`
 	Reason  string `json:"reason,omitempty"`
+	// BackOn is the date a task put off is back by itself
+	BackOn string `json:"back_on,omitempty"`
 }
 
 // Candidates is the pool as a proposal reads it: no hidden task is in it.
@@ -629,7 +676,7 @@ func Candidates(res *f10v1.GetCandidatesResponse) []InputCandidate {
 			Task: c.GetTask().GetId(), Title: c.GetTask().GetTitle(), Why: c.GetWhy().GetText(),
 			Rule: c.GetWhy().GetRule(), Related: c.GetWhy().GetRelated().GetId(), Priority: c.GetPriority(),
 			Status: c.GetStatus(), Step: c.GetProgress().GetStep(), PR: c.GetPr().GetNumber(), Removed: c.GetRemoved(),
-			PutOff: c.GetPutOff(), Reason: c.GetReason(),
+			PutOff: c.GetPutOff(), Reason: c.GetReason(), BackOn: c.GetBackOn(),
 		})
 	}
 

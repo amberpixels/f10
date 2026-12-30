@@ -148,7 +148,9 @@ func (src daySources) poolOf(n onTable, rows map[string]lookaround.Row, facts ma
 	}
 
 	for _, p := range n.putOff {
-		in.PutOff = append(in.PutOff, candidates.PutOff{ID: p.Task, Reason: p.Reason, At: p.At})
+		in.PutOff = append(in.PutOff, candidates.PutOff{
+			ID: p.Task, Reason: p.Reason, At: p.At, BackOn: p.BackOn, DayNamed: p.DayNamed,
+		})
 	}
 
 	for _, b := range n.sentBack {
@@ -270,6 +272,7 @@ func (src daySources) message(
 
 	if c.PutOff {
 		out.PutOffAt = timestamppb.New(c.PutOffAt)
+		out.BackOn, out.DayNamed = c.BackOn, c.DayNamed
 	}
 
 	if c.Related != "" {

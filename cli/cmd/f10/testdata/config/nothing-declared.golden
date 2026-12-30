@@ -370,6 +370,13 @@
       "origin": "built-in",
       "group": "Flows and paces",
       "about": "How a pace changes a step of the flow"
+    },
+    {
+      "key": "workdays",
+      "value": "off",
+      "origin": "default",
+      "group": "Project",
+      "about": "The days the project is worked on, which put a date on Now"
     }
   ],
   "machine": [

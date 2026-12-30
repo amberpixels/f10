@@ -19,6 +19,7 @@ import (
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/board"
 	"github.com/amberpixels/f10/cli/internal/boardsnap"
+	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/candidates"
 	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/edition"
@@ -127,6 +128,25 @@ type daySources struct {
 	marks func() ([]ledger.Event, error)
 	// declared is the project's candidates key
 	declared candidates.Declared
+	// week is the project's working days, nil with no calendar. savedDay says
+	// the project once saved a Day. A nil one is a project with none
+	week func(savedDay bool) (*calendar.Week, error)
+}
+
+// workday is the working day of a project with a calendar, nil with none.
+func (src daySources) workday(savedDay bool) (*calendar.Workday, error) {
+	if src.week == nil {
+		return nil, nil //nolint:nilnil // no calendar
+	}
+
+	week, err := src.week(savedDay)
+	if err != nil || week == nil {
+		return nil, err
+	}
+
+	d := week.At(src.now.In(day.Location(src.zone)))
+
+	return &d, nil
 }
 
 // caller is ctx running its commands in the caller's environment. The
@@ -352,6 +372,9 @@ func (s *dayService) sourcesOf(ctx context.Context, place ledger.Place, main str
 
 	if t != nil {
 		src.declared = t.Effective.Candidates
+		src.week = func(savedDay bool) (*calendar.Week, error) {
+			return scope.CalendarOf(t.Effective.Calendar, savedDay)
+		}
 		src.bind = func(p *follow.Project) { s.bind(t, p) }
 		src.states = func(numbers []int) (map[int]forge.PullState, error) {
 			return dayStates(ctx, t, numbers)
@@ -759,6 +782,7 @@ func dayTask(
 	out := &f10v1.DayTask{
 		Task: ref(t.ID), Label: t.Label, Group: t.Group, Note: t.Note, Window: t.Window, Yours: t.Yours,
 		Must: t.MustToday, Alone: t.Alone, NoteOutdated: t.NoteOutdated,
+		LeftOverSince: t.LeftOver, MustSince: t.MustSince, WindowMissed: t.WindowMissed,
 		Additions: int32(t.Additions), Deletions: int32(t.Deletions), //nolint:gosec // line counts
 		State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED, Stage: row.Stage,
 	}

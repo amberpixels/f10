@@ -65,6 +65,11 @@ func collectTarget(ctx context.Context, t *target.Target, since time.Time) (stan
 		return standup.Input{}, err
 	}
 
+	savedDay := in.Ledger != nil && t.Effective.Calendar.Mode == "" && day.FoldNow(in.Ledger.Now).LastDay != ""
+	if in.Week, err = scope.CalendarOf(t.Effective.Calendar, savedDay); err != nil {
+		return standup.Input{}, err
+	}
+
 	return in, nil
 }
 

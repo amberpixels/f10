@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 )
 
@@ -65,6 +66,27 @@ func (a rank) compare(b rank) int {
 
 const never = int64(1<<63 - 1)
 
+// A dueBy is when a task has to land on the date that is planned, and
+// whether it has to at all.
+type dueBy func(Task) (int64, bool)
+
+// dueOn is the rule of a saved Day, which compares dates.
+func dueOn(date string) dueBy { return func(t Task) (int64, bool) { return mustBy(t, date) } }
+
+// dueIn is the rule of a working day, which compares instants: a time before
+// the day starts belongs to the day before.
+func dueIn(on calendar.Workday) dueBy {
+	return func(t Task) (int64, bool) {
+		if w := t.Window; w != nil && w.GetStart() == nil && w.GetEnd() != nil {
+			if end := w.GetEnd().AsTime(); end.After(on.Start) && !end.After(on.End) {
+				return end.Unix(), true
+			}
+		}
+
+		return never, t.Must
+	}
+}
+
 // mustBy is when a task that must be done on date has to land. A window
 // with no start that closes on the date gives its end. A task the person
 // asked for has no time.
@@ -92,10 +114,10 @@ func waits(t Task, f Fact, now time.Time) bool {
 	return f.Known && lookaround.Waiting(f.Holds)
 }
 
-func rankOf(t Task, f Fact, date string, now time.Time) rank {
+func rankOf(t Task, f Fact, due dueBy, now time.Time) rank {
 	r := rank{late: 1, by: never, step: len(lookaround.Steps), size: f.Size}
 
-	if by, must := mustBy(t, date); must {
+	if by, must := due(t); must {
 		r.late, r.by = 0, by
 	}
 
@@ -128,13 +150,15 @@ func pinned(t Task) bool {
 // group, for the date at now. Finished tasks come first as they landed,
 // then the planned ones, then the ones closed unmerged. Under a person's
 // own order only the groups and the notes are read again.
-func Arrange(d *Day, facts map[string]Fact, now time.Time) {
+func Arrange(d *Day, facts map[string]Fact, now time.Time) { arrange(d, facts, dueOn(d.Date), now) }
+
+func arrange(d *Day, facts map[string]Fact, due dueBy, now time.Time) {
 	for i := range d.Tasks {
 		t := &d.Tasks[i]
 		f := facts[key(t.ID)]
 
 		t.MustToday = false
-		if _, must := mustBy(*t, d.Date); must {
+		if _, must := due(*t); must {
 			t.MustToday = true
 		}
 
@@ -148,7 +172,7 @@ func Arrange(d *Day, facts map[string]Fact, now time.Time) {
 		rank := map[string]int{Finished: 0, Planned: 1, Closed: 2}
 		slices.SortStableFunc(d.Tasks, func(a, b Task) int { return rank[a.State] - rank[b.State] })
 	} else {
-		d.Tasks = sorted(d.Tasks, facts, d.Date, now)
+		d.Tasks = sorted(d.Tasks, facts, due, now)
 	}
 
 	d.Groups = groupsOf(d.Groups, d.Tasks)
@@ -208,7 +232,7 @@ func groupsOf(proposed []Group, tasks []Task) []Group {
 }
 
 //nolint:gocognit // the sort, then the two rules that hold over it, in the order they apply
-func sorted(tasks []Task, facts map[string]Fact, date string, now time.Time) []Task {
+func sorted(tasks []Task, facts map[string]Fact, due dueBy, now time.Time) []Task {
 	var finished, planned, closed []Task
 
 	for _, t := range tasks {
@@ -245,7 +269,7 @@ func sorted(tasks []Task, facts map[string]Fact, date string, now time.Time) []T
 
 	ranks := map[string]rank{}
 	for _, t := range free {
-		ranks[key(t.ID)] = rankOf(t, facts[key(t.ID)], date, now)
+		ranks[key(t.ID)] = rankOf(t, facts[key(t.ID)], due, now)
 	}
 
 	// a task that must land first is as urgent as what waits on it. Each
@@ -340,9 +364,10 @@ func nextBy(tasks []Task, facts map[string]Fact, now time.Time) string {
 // their facts: what is closest to done first.
 func ByFacts(ids []string, facts map[string]Fact, date string, now time.Time) []string {
 	out := slices.Clone(ids)
+	due := dueOn(date)
 
 	slices.SortStableFunc(out, func(a, b string) int {
-		return rankOf(Task{ID: a}, facts[key(a)], date, now).compare(rankOf(Task{ID: b}, facts[key(b)], date, now))
+		return rankOf(Task{ID: a}, facts[key(a)], due, now).compare(rankOf(Task{ID: b}, facts[key(b)], due, now))
 	})
 
 	return out

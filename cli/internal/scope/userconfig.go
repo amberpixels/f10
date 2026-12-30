@@ -162,8 +162,6 @@ func ReadBoardConfig() (boardConfig, string, error) {
 	return cfg, path, nil
 }
 
-var weekdays = map[string]int{"sun": 0, "mon": 1, "tue": 2, "wed": 3, "thu": 4, "fri": 5, "sat": 6}
-
 // ReadWorkdays is Monday to Friday when standup.md is missing or does not say.
 func ReadWorkdays() (calendar.Workdays, error) {
 	cfg, path, err := readStandupConfig()
@@ -175,26 +173,36 @@ func ReadWorkdays() (calendar.Workdays, error) {
 		return calendar.DefaultWorkdays(), nil
 	}
 
-	var w calendar.Workdays
-
-	for _, name := range cfg.Workdays {
-		d, ok := weekdays[strings.ToLower(strings.TrimSpace(name))]
-		if !ok {
-			return calendar.Workdays{}, fmt.Errorf(
-				"%s: workdays: %q is not a day (mon, tue, wed, thu, fri, sat, sun)",
-				path,
-				name,
-			)
-		}
-
-		w[d] = true
-	}
-
-	if w == (calendar.Workdays{}) {
-		return calendar.Workdays{}, fmt.Errorf("%s: workdays names no day", path)
+	w, err := calendar.ParseWorkdays(cfg.Workdays)
+	if err != nil {
+		return calendar.Workdays{}, fmt.Errorf("%s: workdays: %w", path, err)
 	}
 
 	return w, nil
+}
+
+// CalendarOf is the project's working days, nil when it has none. With no key
+// declared, savedDay says the project planned by the day before the key
+// existed, and it gets the machine's days. The API, the config and the
+// standup all ask it.
+func CalendarOf(c facts.Calendar, savedDay bool) (*calendar.Week, error) {
+	week := &calendar.Week{Days: c.Days, Starts: c.Starts}
+
+	switch {
+	case c.Mode == facts.CalendarDays:
+		return week, nil
+	case c.Mode == facts.CalendarOn, c.Mode == "" && savedDay:
+		days, err := ReadWorkdays()
+		if err != nil {
+			return nil, err
+		}
+
+		week.Days = days
+
+		return week, nil
+	default:
+		return nil, nil //nolint:nilnil // a project with no calendar
+	}
 }
 
 // ReadGroups: a glob keeps the checkouts it matches and skips the rest; a

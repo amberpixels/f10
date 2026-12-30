@@ -28,7 +28,7 @@ func (s *projectService) GetSettings(
 		return nil, err
 	}
 
-	view := settings.Of(t)
+	view := settings.Of(ctx, t)
 	res := &f10v1.GetSettingsResponse{}
 
 	if daemon.OnMachine(ctx, req) {

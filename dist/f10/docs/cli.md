@@ -2151,10 +2151,12 @@ Projects are listed in the order their first repository was given.
 
 **The period** runs since the last standup you reported, in any checkout, so two scopes run the same morning agree.
 The report lists the days that had activity (`days`), so Friday to Monday, a working Saturday or a holiday Monday need no calendar.
+In a project with working days, work past midnight is under the day before.
 Activity is a commit by its author date, a PR of yours opened or merged, a force-push of yours, and a review or merge of someone else's PR.
 
 - A standup reported earlier today gives its own start again: a second report the same day covers the same span, not an empty one.
 - With no standup stored, the period starts at local midnight of the last working day before today with activity, looked for over the last 14 days.
+  A project with [working days](project-setup.md#working-days) of its own is read on those, and its day starts at its `day_starts`. Over several projects the latest day found is the start.
   With none there, it starts at the previous working day.
 - `--since` takes an RFC 3339 time or a `YYYY-MM-DD` date (local midnight) instead.
 - `--week` starts at local midnight of last week's Monday and runs to now: the last-week summary for a Monday.
@@ -2168,7 +2170,8 @@ Until something marks a standup, every run starts at the last working day.
 **Your files**, in `~/.f10/`, per person rather than per repo:
 
 - `standup.md`: your settings, YAML frontmatter then free prose.
-  `workdays` lists the working weekdays as `mon` to `sun`, default `[mon, tue, wed, thu, fri]`; only a run with no standup stored reads it.
+  `workdays` lists the working weekdays as `mon` to `sun`, default `[mon, tue, wed, thu, fri]`.
+  A run with no standup stored reads it, and so does a project whose `workdays` is `on`.
   `groups` maps a name to the checkouts `--group <name>` reads: absolute paths or globs, `~/` expanded.
   A glob keeps the checkouts it matches and skips anything else; a path that is not a checkout is an error.
   Only a run with `--group` reads `groups`.
@@ -2356,7 +2359,7 @@ A breaking change bumps `schema`.
 | `tasks[].active_minutes` | the task's active minutes in the period, counted as `f10 stats` counts them, waits on you left out; always present. The `/f10:standup` skill renders it only when your `standup.md` asks for it |
 | `tasks[].blocked.later_commit` | on an `ask`: the sha of the task's first commit authored after it, which may have settled it while the ledger still holds the ask open; absent when none |
 | `batches` | each batch that ran in the period (created in it, or with a task your ledger rows show active in it), with its number, its task count, the tasks shipped and the tasks that ended needing you; a task the report shows `shipped` counts as shipped whatever its outcome in the batch, because a batch that stops before finish ends non-zero on a PR merged later. Schema 2 named this key `drives` |
-| `put_off` | per project: the tasks taken off [Now](#now) in the period and still off it, the newest first. One put off earlier is among the candidates alone. `reason` is the person's, empty when they gave none, and `at` is when. `stage` and `next` are how ready it was. A task the report itself reads as `shipped` or `closed` is left out. `title` is empty for a task with no activity of yours in the period. Always present. Schema 3 named this key `moved` |
+| `put_off` | per project: the tasks taken off [Now](#now) in the period and still off it, the newest first. One put off earlier is among the candidates alone, unless its date is still ahead. In a project with working days an entry also has `back_on` (the date it is on the table again), `day_named`, `window`, and `back` once that date came. `reason` is the person's, empty when they gave none, and `at` is when. `stage` and `next` are how ready it was. A task the report itself reads as `shipped` or `closed` is left out. `title` is empty for a task with no activity of yours in the period. Always present. Schema 3 named this key `moved` |
 | `warnings` | one line per PR whose commits or force-pushes the host did not return after a retry, such as `svc-a#40: commits not read: gh: HTTP 504`; the report printed without them. Always present |
 | `ledger` | present when a ledger exists: `scope` is always `this machine only`, and `contributed` says whether the ledger added anything to the report |
 
@@ -2451,6 +2454,14 @@ It is one standing list with no date, so midnight, a week away or another time z
 It holds the tasks in order, each in a group, with what must land before it, and it lists the candidates to add.
 `/f10:now` proposes tasks for it from the board, the requests and the handoffs, and the page lets a person change it.
 
+- **Working days.** A project can have them, with `workdays` in its `project.md` ([project-setup.md](project-setup.md#working-days)). Its list is then read by the day, and nothing about a day is stored in it:
+  - The print starts with the date, and counts what was finished today.
+  - An unfinished task of an earlier day says since when it is left over.
+  - A task put off is back on the next working day, or on the date you named. It then says when you put it off and why, and is left over from the first day after that somebody worked.
+  - A task can have to be done today, or have a window to land in. A window that closed on an earlier day is said to be missed, and no longer moves the task.
+  - Work past midnight belongs to the day before, until the project's day starts.
+
+  Without working days there is no date anywhere in Now, and a command that needs one is refused.
 - **How a task joins and leaves.** A task joins when a proposal or a person puts it in. It leaves in one of these ways:
   - It is finished: its request merged, or `f10 finish` closed it with no request.
   - It is closed on the tracker, or closed as won't do. That is not counted as finished.
@@ -2470,10 +2481,11 @@ It holds the tasks in order, each in a group, with what must land before it, and
   A task nobody is named on, with no assignee, no request and no commit, is nobody else's and counts as the reader's.
   A board that cannot tell who its reader is, with no host login and no git email, counts every row as theirs.
 - **The order comes from the facts.** The daemon orders the open tasks on every read, from the board as it stands:
-  1. A task that does not wait comes before one that waits for another person or for a date.
-  2. Then the least work left, by the task's step. Inside a step, a task nothing holds comes before one whose checks still run, and that one before a task an agent can settle.
-  3. Then the smaller change.
-  4. Then the proposal's own order.
+  1. With working days, a task that must be done today comes first, the one with the earliest time leading.
+  2. A task that does not wait comes before one that waits for another person or for a date.
+  3. Then the least work left, by the task's step. Inside a step, a task nothing holds comes before one whose checks still run, and that one before a task an agent can settle.
+  4. Then the smaller change.
+  5. Then the proposal's own order.
 
   A conflict, a red check, an open finding and changes a reviewer asked for are things an agent settles. So each of them moves a task behind the clean ones of its own step and never further. The page offers to send the task's agent the command that settles it.
   Waiting is a requested review, a base, the host's merge rules or a judge's verdict. [board.md](board.md) lists them under `holds`.
@@ -2522,11 +2534,12 @@ It holds the tasks in order, each in a group, with what must land before it, and
   Once a person reordered the list their order holds, and a task a later proposal brings goes after the last task it must follow, else to the end.
 - **`f10 now`** prints Now. `--json` prints it as the API's `Now` message.
   Each task is named title first and id second, and the open ones are numbered from 1.
-  What finished since the newest proposal is one line with its count.
-- **`f10 now add <task>`** puts a task in Now as the person's own choice, as the page's "Add to Now" does. No proposal takes it out.
+  What finished since the newest proposal, or today with working days, is one line with its count.
+- **`f10 now add <task>`** puts a task in Now as the person's own choice, as the page's "Add to Now" does. No proposal takes it out. With working days, `--must` says it must be done today.
 - **`f10 now put-off <task>`** takes a task off, to the top of the candidates. `--reason` says why. How ready it was is kept with it.
+  With working days it is back on the next one. `--to <date>` names a later date, and `--before <HH:MM>` or `--window <HH:MM-HH:MM>` says when it should land then, in `--zone` or this machine's zone. A time that would bring the task back at once is refused.
 - **`f10 now remove <task>`** sends a task back to the candidates, with an optional `--reason`.
-- **`f10 now finished [<date> | <from>..<to>]`** lists what landed on a date or in a range, by when it landed, and today with neither. `--zone` names the zone the dates are in, this machine's by default.
+- **`f10 now finished [<date> | <from>..<to>]`** lists what landed on a date or in a range, by when it landed, and today with neither. `--zone` names the zone the dates are in, this machine's by default. With working days the dates are the project's, so a merge at 01:00 counts for the day before, and `--zone` is not used.
   `--day <date>` prints the Day that was saved for a date before Now, as it stood.
 - **`f10 now candidates [<query>]`** prints the pool, each task with its bar and why it is there. A query narrows it by id, title, status, priority or reason. It also reaches the tasks past the pool's limit and the hidden ones. `--hidden` lists the tasks marked as not candidates, and `--json` prints the API's answer.
 - **`f10 now hide <task>`** marks a candidate as not a candidate, and **`f10 now unhide <task>`** brings it back.

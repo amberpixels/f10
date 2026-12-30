@@ -240,7 +240,7 @@ func TestNowIsTheSameInEveryZone(t *testing.T) {
 
 	read := func() string {
 		n := FoldNow(events)
-		d := ArrangeNow(n.Tasks, n.Groups, n.HandOrder, facts)
+		d := ArrangeNow(n.Tasks, n.Groups, n.HandOrder, facts, nil, time.Time{})
 
 		return shown(Now{Tasks: d.Tasks, PutOff: n.PutOff}) + " next " + d.Next
 	}

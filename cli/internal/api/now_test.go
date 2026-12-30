@@ -105,6 +105,12 @@ func daySrc(t *testing.T, now time.Time, rows ...lookaround.Row) (daySources, *d
 	}, host
 }
 
+func putOff(src daySources, task, reason string) error {
+	_, _, err := takeOff(src, &f10v1.PutOffRequest{Task: task, Reason: reason})
+
+	return err
+}
+
 func proposal(tasks ...string) *f10v1.NowProposed {
 	p := &f10v1.NowProposed{Groups: []*f10v1.DayGroup{{Name: "merge now", Reason: "green"}}}
 	for _, id := range tasks {
@@ -708,7 +714,7 @@ func TestNowRefusals(t *testing.T) {
 		"a label too long":     {func(it *f10v1.DayItem) { it.Label = strings.Repeat("a", labelMax+1) }, "longer than"},
 		"a label of two lines": {func(it *f10v1.DayItem) { it.Label = "two\nlines" }, "line break"},
 		"a window":             {func(it *f10v1.DayItem) { it.Window = &f10v1.DayWindow{End: timestamppb.New(monday)} }, "tasks[0] FT-1"},
-		"a must":               {func(it *f10v1.DayItem) { it.Must = true }, "must needs a date"},
+		"a must":               {func(it *f10v1.DayItem) { it.Must = true }, "must needs working days"},
 	} {
 		p := proposal("FT-1")
 		c.change(p.GetTasks()[0])
@@ -733,7 +739,7 @@ func TestNowRefusals(t *testing.T) {
 	)
 	refused("adding one that must be done today", edit(src, &f10v1.NowEdited{
 		Task: "FT-1", Change: &f10v1.NowEdited_Added{Added: &f10v1.DayItem{Must: true}},
-	}), "must needs a date")
+	}), "must needs working days")
 	refused("putting off a task outside Now", putOff(src, "FT-7", ""), "FT-7")
 
 	if err := src.write(ledger.NowLanded, ledger.Observed, "FT-1", &ledger.NowLandedPayload{

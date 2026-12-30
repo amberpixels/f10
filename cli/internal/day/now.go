@@ -8,6 +8,7 @@ import (
 	"time"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 )
@@ -44,6 +45,10 @@ type Now struct {
 	Since time.Time
 	// LastDay is the date of the newest saved Day, "" with none
 	LastDay string
+	// Worked is when the person, or an agent they asked, changed the list,
+	// oldest first. The daemon records a landing or a tracker's status with
+	// nobody there, so those rows are not in it
+	Worked []time.Time
 	// Finishes are the finish rows of every task by key, on Now or not: a
 	// bundle's finish names its lead, which Now may hold by a member alone
 	Finishes map[string]Finish
@@ -57,6 +62,13 @@ type PutOff struct {
 	Next   string
 	PR     int
 	At     time.Time
+	// BackOn is the date it is back on the table where the project has working
+	// days, "" for one put off with no date. DayNamed says the person named it
+	BackOn   string
+	DayNamed bool
+	Window   *f10v1.DayWindow
+	// Held is the task as it stood, for when it is back
+	Held Task
 }
 
 // A SentBack is a task a person sent back to the candidates.
@@ -111,13 +123,17 @@ type standing struct {
 	// group, note and after are what a person set
 	group, note *string
 	after       *[]string
+	must        *bool
+	// window is nil for one the person did not set, and empty for one they cleared
+	window *f10v1.DayWindow
 }
 
 // reopen starts a settled task's next round, with nothing the person set in
 // the last one.
 func (s *standing) reopen() {
-	s.group, s.note, s.after = nil, nil, nil
+	s.group, s.note, s.after, s.must, s.window = nil, nil, nil, nil, nil
 	s.task.Yours, s.task.State, s.task.LandedAt = nil, Planned, time.Time{}
+	s.task.Must, s.task.MustAt, s.task.MustOn, s.task.Window = false, time.Time{}, "", nil
 	s.settled, s.unread = nil, 0
 }
 
@@ -152,6 +168,16 @@ func (s *standing) current() Task {
 	if s.after != nil {
 		t.After = *s.after
 		t.Yours = mark(slices.Clone(t.Yours), YoursAfter)
+	}
+
+	if s.must != nil {
+		t.Must = *s.must
+		t.Yours = mark(slices.Clone(t.Yours), YoursMust)
+	}
+
+	if s.window != nil {
+		t.Window = window(s.window)
+		t.Yours = mark(slices.Clone(t.Yours), YoursWindow)
 	}
 
 	slices.Sort(t.Yours)
@@ -224,6 +250,11 @@ func FoldNow(events []ledger.Event) Now {
 	f.seed(events[:first])
 
 	for i, e := range events {
+		switch e.Kind {
+		case ledger.NowProposed, ledger.NowEdited, ledger.NowPutOff:
+			f.now.Worked = append(f.now.Worked, e.At)
+		}
+
 		f.read(i+1, e)
 	}
 
@@ -320,7 +351,11 @@ func (f *folding) read(place int, e ledger.Event) {
 		s.in, s.back = false, nil
 		s.putOff = &PutOff{
 			Task: s.task.ID, Reason: p.GetReason(), Stage: p.GetStage(), Next: p.GetNext(), PR: s.task.PR, At: e.At,
+			BackOn: p.GetBackOn(), DayNamed: p.GetDayNamed(), Window: window(p.GetWindow()),
 		}
+		// what had to be done that day does not any more
+		s.must, s.task.Must, s.task.MustAt, s.task.MustOn = nil, false, time.Time{}, ""
+		s.window, s.task.Window = window(p.GetWindow()), nil
 	case ledger.NowLanded:
 		if p, err := ledger.Decode[*ledger.NowLandedPayload](e); err == nil && key(p.GetTask()) != "" {
 			f.landed(p, e.At)
@@ -374,7 +409,7 @@ func (f *folding) propose(place int, at time.Time, p *ledger.NowProposedPayload)
 
 		if s.settled != nil {
 			if it.GetPr() == 0 || s.task.PR == 0 || int(it.GetPr()) == s.task.PR {
-				f.place(s, it)
+				f.place(s, it, at)
 
 				continue
 			}
@@ -382,7 +417,7 @@ func (f *folding) propose(place int, at time.Time, p *ledger.NowProposedPayload)
 			s.reopen()
 		}
 
-		f.place(s, it)
+		f.place(s, it, at)
 
 		if s.in || s.putOff != nil || s.back != nil {
 			continue
@@ -397,23 +432,29 @@ func (f *folding) propose(place int, at time.Time, p *ledger.NowProposedPayload)
 }
 
 // place gives a task a proposal's or an addition's word on it.
-func (f *folding) place(s *standing, it *f10v1.DayItem) {
+func (f *folding) place(s *standing, it *f10v1.DayItem, at time.Time) {
 	was := s.task
 
 	s.task = itemTask(it)
-	s.task.ID, s.task.Yours, s.task.JoinedAt = was.ID, was.Yours, was.JoinedAt
+	s.task.ID, s.task.Yours, s.task.JoinedAt, s.task.JoinedOn = was.ID, was.Yours, was.JoinedAt, was.JoinedOn
 
 	// the same request keeps how it was last read
 	if s.task.PR == 0 || s.task.PR == was.PR {
 		s.task.PR, s.task.State, s.task.LandedAt = was.PR, was.State, was.LandedAt
 	}
 
-	// neither is used in Now, and a window or a must the last Day left is kept
+	// a later proposal that says nothing of a must or a window takes neither
+	// away: only the person, a landing or a put-off does
 	if s.task.Window == nil {
 		s.task.Window = was.Window
 	}
 
-	s.task.Must = s.task.Must || was.Must
+	if s.must == nil && s.task.Must && !was.Must {
+		s.task.MustAt = at
+	} else {
+		s.task.Must = s.task.Must || was.Must
+		s.task.MustAt, s.task.MustOn = was.MustAt, was.MustOn
+	}
 }
 
 //nolint:cyclop // one case per kind of change
@@ -443,18 +484,33 @@ func (f *folding) edit(place int, at time.Time, e *ledger.NowEditedPayload) {
 	case *f10v1.NowEdited_After:
 		after := c.After.GetTasks()
 		s.after = &after
+	case *f10v1.NowEdited_Must:
+		s.must, s.task.MustAt, s.task.MustOn = &c.Must, at, ""
+	case *f10v1.NowEdited_Window:
+		if s.window = c.Window; s.window == nil {
+			s.window = &f10v1.DayWindow{}
+		}
 	case *f10v1.NowEdited_Added:
 		// a task put back keeps what was last said of it
 		if s.at == 0 || s.settled != nil {
 			s.reopen()
-			f.place(s, c.Added)
+			f.place(s, c.Added, at)
 		} else if pr := int(c.Added.GetPr()); pr > 0 && pr != s.task.PR {
 			s.task.PR, s.task.State = pr, Planned
 			s.task.Additions, s.task.Deletions = int(c.Added.GetAdditions()), int(c.Added.GetDeletions())
 		}
 
 		if !s.in {
-			s.task.JoinedAt = at
+			s.task.JoinedAt, s.task.JoinedOn = at, ""
+		}
+
+		if c.Added.GetMust() {
+			must := true
+			s.must, s.task.MustAt, s.task.MustOn = &must, at, ""
+		}
+
+		if w := window(c.Added.GetWindow()); w != nil {
+			s.window = w
 		}
 
 		s.in, s.at, s.since, s.putOff, s.back = true, place, at, nil, nil
@@ -548,6 +604,17 @@ func (f *folding) finished(place int, task string, fin Finish) {
 	}
 }
 
+// held is the task as it goes back on the table. A merge that ended an
+// earlier part of it says nothing of this one.
+func (s *standing) held() Task {
+	t := s.current()
+	if s.settled != nil {
+		t.State, t.LandedAt = Planned, time.Time{}
+	}
+
+	return t
+}
+
 func (f *folding) done() Now {
 	n := f.now
 
@@ -568,10 +635,15 @@ func (f *folding) done() Now {
 		case s.settled != nil:
 			s.settled.Task = s.current()
 			s.settled.State, s.settled.LandedAt = Finished, s.settled.At
+
+			if s.settled.PutOff != nil {
+				s.settled.PutOff.Held = s.held()
+			}
 			n.Settled = append(n.Settled, *s.settled)
 		case s.in:
 			n.Tasks = append(n.Tasks, s.current())
 		case s.putOff != nil:
+			s.putOff.Held = s.held()
 			n.PutOff = append(n.PutOff, *s.putOff)
 		case s.back != nil:
 			n.SentBack = append(n.SentBack, *s.back)
@@ -644,7 +716,7 @@ func (f *folding) seed(events []ledger.Event) {
 				t.Yours = mark(t.Yours, YoursAdded)
 			}
 
-			t.Carried, t.JoinedAt = nil, l.rows[first].at
+			t.Carried, t.JoinedAt, t.JoinedOn, t.MustOn = nil, l.rows[first].at, l.rows[first].day(), date
 			f.person(s, t)
 		}
 	}
@@ -673,9 +745,16 @@ func (f *folding) seed(events []ledger.Event) {
 		_, last := l.placed(m.Task)
 		s.at, s.since = places[last], l.rows[last].at
 		was := l.setOn(m.From, key(m.Task))
-		s.group, s.note, s.after = was.group, was.note, was.after
-		s.task.Window = m.Window
-		s.putOff = &PutOff{Task: s.task.ID, Reason: m.Reason, Stage: m.Stage, Next: m.Next, PR: s.task.PR, At: m.At}
+		s.group, s.note, s.after, s.window = was.group, was.note, was.after, window(m.Window)
+		s.task.Must = false
+		s.putOff = &PutOff{
+			Task: s.task.ID, Reason: m.Reason, Stage: m.Stage, Next: m.Next, PR: s.task.PR, At: m.At, Window: m.Window,
+		}
+
+		// a Day saved on that date or after it took the task in, and left it
+		if m.To > f.now.LastDay {
+			s.putOff.BackOn, s.putOff.DayNamed = m.To, true
+		}
 	}
 
 	for _, r := range l.rows {
@@ -698,6 +777,20 @@ func (f *folding) person(s *standing, t Task) {
 
 	if slices.Contains(t.Yours, YoursAfter) {
 		s.after = &t.After
+	}
+
+	if slices.Contains(t.Yours, YoursMust) {
+		s.must = &t.Must
+	}
+
+	if slices.Contains(t.Yours, YoursWindow) {
+		if s.window = t.Window; s.window == nil {
+			s.window = &f10v1.DayWindow{}
+		}
+	}
+
+	if t.Must {
+		t.MustAt = s.since
 	}
 
 	s.task = t
@@ -826,16 +919,49 @@ func itemTask(it *f10v1.DayItem) Task {
 }
 
 // ArrangeNow puts Now's tasks in order by the facts, as Arrange does a
-// Day's. A window or a must the last Day left is not read: both need a date.
-func ArrangeNow(tasks []Task, groups []Group, hand bool, facts map[string]Fact) Day {
+// Day's. on is the working day, and now a time in it. With none, a window
+// and a must are not read: both need a date.
+func ArrangeNow(
+	tasks []Task, groups []Group, hand bool, facts map[string]Fact, on *calendar.Workday, now time.Time,
+) Day {
 	d := Day{Tasks: slices.Clone(tasks), Groups: groups, HandOrder: hand}
 
-	for i := range d.Tasks {
-		d.Tasks[i].Window, d.Tasks[i].Must = nil, false
+	if on == nil {
+		for i := range d.Tasks {
+			t := &d.Tasks[i]
+			t.Window, t.Must = nil, false
+			t.Yours = slices.DeleteFunc(slices.Clone(t.Yours), func(y string) bool {
+				return y == YoursMust || y == YoursWindow
+			})
+		}
+
+		// with no window there is nothing a time could change
+		Arrange(&d, facts, time.Time{})
+
+		return d
 	}
 
-	// with no window there is nothing a time could change
-	Arrange(&d, facts, time.Time{})
+	missed := map[string]*f10v1.DayWindow{}
+
+	for i := range d.Tasks {
+		t := &d.Tasks[i]
+		if t.WindowMissed {
+			missed[key(t.ID)] = t.Window
+		}
+
+		// one that is over holds no place and asks for nothing
+		if windowOver(t.Window, *on) {
+			t.Window = nil
+		}
+	}
+
+	arrange(&d, facts, dueIn(*on), now)
+
+	for i := range d.Tasks {
+		if w := missed[key(d.Tasks[i].ID)]; w != nil {
+			d.Tasks[i].Window = w
+		}
+	}
 
 	return d
 }

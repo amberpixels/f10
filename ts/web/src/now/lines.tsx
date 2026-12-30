@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 
 import type { DayTask } from "../../../gen/f10/v1/day_pb";
 import { ServiceState } from "../../../gen/f10/v1/services_pb";
-import { finished, planned, shortDate, taskId, windowLine } from "../day";
+import { finished, missedLine, planned, shortDate, taskId, windowLine } from "../day";
 import { ago, dayWord } from "../format";
 import { addressOf, hostOf, up } from "../servers";
 import { serversOf } from "../store";
@@ -49,6 +49,8 @@ export type LineContext = {
   landed: Set<string>;
   /** saved says the task is in a saved Day, which was about one date. Only there it can have a time to land in. */
   saved?: boolean;
+  /** today says the list is read on a working day, where a task can have a time to land in too. */
+  today?: boolean;
   /** why is the reason a group gives, by its name. */
   why?: (group: string) => string | undefined;
   /** noted leaves the group and the note out, where they stand apart. */
@@ -71,16 +73,21 @@ export function rowLines(t: DayTask, o: LineContext): Line[] {
     const move = p?.move.toUpperCase() ?? "";
     const after = t.after.filter((a) => !o.landed.has(a.id.toUpperCase()) && !move.split(/[^A-Z0-9#-]+/).includes(a.id.toUpperCase()));
     if (after.length > 0) add(<>After {join(after.map(link))}</>);
-    const w = windowLine(o.saved ? t.window : undefined, o.now);
-    add(w.text, w.warn ? "warn" : undefined);
-    add([o.saved && t.must && "Must be done this day", t.alone && "Deploys alone", t.takenOver && "Taken over from a teammate"].filter(Boolean).join(". "), "text");
+    if (o.today && t.windowMissed) add(missedLine(t.window), "warn");
+    else {
+      const w = windowLine(o.saved || o.today ? t.window : undefined, o.now);
+      add(w.text, w.warn ? "warn" : undefined);
+    }
+    const must = o.saved ? t.must && "Must be done this day" : o.today && (t.mustSince ? `Had to be done on ${shortDate(t.mustSince)}` : t.must && "Must be done today");
+    add([must, t.alone && "Deploys alone", t.takenOver && "Taken over from a teammate"].filter(Boolean).join(". "), "text");
     if (!p && (t.stage || t.next?.text)) add(cap([t.stage, t.next?.text].filter(Boolean).join(", ")));
   }
+  if (o.today && t.leftOverSince) add(`Left over since ${shortDate(t.leftOverSince)}`);
   if (open && t.untouched && t.movedAt) add(`Nothing happened since ${dayWord(t.movedAt, o.now)}`);
-  const c = o.saved ? t.carried : undefined;
+  const c = o.saved || o.today ? t.carried : undefined;
   if (c) {
     const then = [c.stage, c.next].filter(Boolean).join(", ");
-    add(`Moved from ${shortDate(c.from)}${c.reason && `: ${c.reason}`}${then && ` (then ${then})`}`);
+    add(`${o.saved ? "Moved from" : "Put off on"} ${shortDate(c.from)}${c.reason && `: ${c.reason}`}${then && ` (then ${then})`}`);
   }
   if (!o.noted) {
     const note = t.noteOutdated ? "" : t.note;
