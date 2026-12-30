@@ -9,7 +9,7 @@
 #        scripts/build-web.sh --newer <file>   exit 0 when a source is newer than <file>, else 1
 #
 # Exit codes: 1 the build failed, 3 no npm and no pages at all, 4 no npm and the pages are old.
-# shellcheck disable=SC2310,SC2311 # checks and what they read are called in conditions on purpose, and macOS's bash has no inherit_errexit
+# shellcheck disable=SC2310,SC2311 # conditions call functions on purpose, and macOS's bash has no inherit_errexit
 set -euo pipefail
 
 # the shim's callers read a path from stdout
@@ -18,7 +18,7 @@ exec 1>&2
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-# each folder commits only a .gitignore, which lets go:embed find it with no build; the build goes into app/
+# Each folder commits only a .gitignore, so go:embed finds it with no build. The build goes into app/.
 webui=cli/internal/webui/dist
 labui=cli/internal/labui/dist
 report=cli/cmd/f10eval/page
