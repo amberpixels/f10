@@ -245,7 +245,7 @@ A link that leaves f10: the site's mark, its name, an arrow. Opens a new tab. \`
 In a text it is the same icon, name and arrow, and wraps with its words. A link with words of its own keeps them.
 `,uW=`# Facts
 
-Names and values on the task page. Leave out empty ones. What the tracker holds is a part of its own under its name, such as "In Notion": its status can differ from the step, and its fields can share a name with f10's facts.
+Names and values on the task page. Leave out empty ones. What the tracker holds is a part of its own under the tracker's name, such as "In Notion". That is because its status can differ from the step, and a field can share its name with one of f10's facts.
 `,dW="# Field\n\nA text input, or a text area with `multiline`. The label stays above; a placeholder is only an example.\n\n- `error` replaces `hint` and says how to fix the value.\n- `mono` for ids, commands and paths.\n- `grow` makes a text area as tall as its text, up to about 12 lines. Then it scrolls.\n",fW=`# FileList
 
 The files f10 wrote for a task, named by kind. They open inside f10, so no arrow.

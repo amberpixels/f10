@@ -261,10 +261,10 @@ type TrackerRead = { task: TrackerTask | null; error: string };
 const stateWord = (state: string) => (state === state.toUpperCase() ? cap(state.toLowerCase()) : state);
 
 /**
- * TrackerFacts is what the tracker holds on the task beside its text, under
- * the tracker's name: its status can differ from the step f10 shows, and its
- * fields can have the names of f10's own facts. shown is the addresses that
- * the page's header has already.
+ * TrackerFacts is what the tracker holds on the task beside its text. It
+ * stands under the tracker's name, because its status can differ from f10's
+ * step and a field can be named as one of f10's facts. shown is the addresses
+ * in the page's header.
  */
 function TrackerFacts({ task, url, shown }: { task: TrackerTask; url: string; shown: string[] }) {
   const said = new Set(shown.filter(Boolean).map(sameAs));

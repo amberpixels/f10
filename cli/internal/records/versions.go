@@ -90,11 +90,9 @@ func grouped(recs []Record) [][]Record {
 	return out
 }
 
-// keysOf is what an explain's versions have in common. Two are versions of
-// one when any key is the same. The daemon saves what an explain is about. A
-// session does not, so its explain goes by its task and its subject. Paths
-// are left out, since the model picks them afresh on each run. A question
-// asked in other words is another explain.
+// keysOf is what makes explains versions of one: any key they share. A session
+// does not save what its explain is about, so that one goes by its task and
+// subject. Paths are no key, since the model picks them afresh on each run.
 func keysOf(r Record) []string {
 	if r.Kind != Explain {
 		return nil
