@@ -23,7 +23,11 @@ const HEADS = {
 /** The first thing the panel showed, by its address, while it is open. */
 let firstShown = "";
 
-/** backTo is what gets the focus once the panel closed, null for what had it before: what opened it, else the same link drawn anew, else the page's title. */
+/**
+ * backTo is what gets the focus once the panel closed, null for what had it
+ * before. A link can be drawn anew meanwhile, and after a reload nothing
+ * opened the panel, so the same link is looked for, then the page's title.
+ */
 function backTo(): HTMLElement | null {
   const from = openedFrom();
   if (from === "own") return null;

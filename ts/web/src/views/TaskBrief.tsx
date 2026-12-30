@@ -15,9 +15,8 @@ import "../task/taskpage.css";
 import { Details, fileHref, hasFiles, Part, serversOf, TaskText, TrackerFacts, useTaskRead, waitsOf } from "./Task";
 
 /**
- * TaskBrief is a task that something only mentions, in short: how far it is,
- * whose move, its facts, its text and its files. It changes nothing, because
- * a task is worked on on its own page.
+ * TaskBrief is a task that something only mentions, in short. It changes
+ * nothing, because a task is worked on on its own page.
  */
 export function TaskBrief({ root, task }: { root: string; task: string }) {
   const c = caller.value;

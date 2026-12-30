@@ -68,7 +68,7 @@ It works in the text of New task, a message to an agent, an answer to a question
 - An `@` starts a mention only at the start of a word, and the search takes four words at most. So `me@example.com` opens nothing. A path such as `@docs/web.md` opens nothing either, and in New task neither does code between fences.
 - An `@name` you leave in the text stays as typed. In New task GitHub then notifies the person of that name.
 
-A task's id in a note is a link to its page. A project's own page of Now gets the note as plain text.
+A task's id in a note is a link, and opens over the page ([The pages](#the-pages)). A project's own page of Now gets the note as plain text.
 
 The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
 The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
@@ -185,11 +185,11 @@ The addresses below leave out the project's name.
   To change one, edit the file whose path the page shows with a key to copy it, then reload. The files are read each time the page opens.
   A wrong or unknown key is at the top, in the words `f10 config` uses. The page opens even when that key stops the project's commands.
   It reads the project's main checkout, so a worktree with instructions of its own can differ. [Another device](cli.md#settings-on-another-device) gets less.
-- **Over the page.** A document is read over the page, and a task is worked on on its own page. A plan, a spike report, a verdict, a review round, a handoff, an explain and an audit open in a panel at the right, and so does a task that is only mentioned, such as "waits for ABC-12". The page under it stays as it was, with its scroll position, its search and its open rows.
+- **Over the page.** A document is read over the page, and a task is worked on on its own page. Every file of a task but its demo opens in a panel at the right, and so do an explain and an audit. A task that is only mentioned, such as in "waits for ABC-12", opens there too. The page under it stays as it was, with its scroll position, its search and its open rows.
   A task that heads a row of a list opens its own page, and so does a demo. So does any link clicked with Cmd or Ctrl held, or with the middle button, and **Open full page** in the panel.
-  A mentioned task is shown in short: how far it is, whose move, its facts, its text and its files. Nothing there changes anything.
+  A mentioned task is shown in short. You see how far it is and whose move it is, then its facts, its text and its files. Nothing there changes anything.
   A link followed in the panel takes the place of what it showed, and **Back to** leads back to it as it was left. The browser's Back does the same, then closes the panel. `Escape`, the cross and a press outside close it at once. Closing one with a question typed about an explain asks first.
-  An explain that is started opens there too, unless you went on to something else. In one read by beats, `Enter` and the arrows work as on its page, and no other shortcut does while the panel is open.
+  An explain that is started opens there too, unless you went on to something else. In one read by beats, `Enter` and the arrows work as on its page. While the panel is open, the only other shortcut is `Cmd+K`.
 - **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The old addresses `/capture` and `/start` open them over Now.
   New task creates a task (`CreateTask`). On demand it also adds the task to Now (`EditNow`) and starts it (`Start`). If one of these two is refused, it can be tried again alone, so the task is created only once.
   Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes. It opens with the tasks ticked on Candidates filled in.

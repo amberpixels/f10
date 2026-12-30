@@ -424,6 +424,21 @@ describe("going on inside the panel", () => {
     expect(at()).toBe("/widgets/records/explains");
   });
 
+  it("closes the list of an @ in a question first, and keeps the question", async () => {
+    vi.spyOn(api.tasks, "findTasks").mockResolvedValue({ tasks: [{ id: "FT-20", title: "Title of FT-20" }], notes: [] } as never);
+    await open("/widgets/records/explains");
+    await click(link(GRACE));
+    const box = shown()!.querySelector<HTMLInputElement>(".f-ask input, .f-ask textarea")!;
+    await type(box, "Like @FT-2");
+    await vi.waitFor(() => expect(q("[role=listbox]")).not.toBeNull(), { timeout: 3000 });
+    await press("Escape");
+    expect(q("[role=listbox]")).toBeNull();
+    expect(question()).toBeUndefined();
+    expect(box.value).toBe("Like @FT-2");
+    await press("Escape");
+    expect(question()).toBe("Your text is not sent. Closing loses it.");
+  });
+
   it("asks nothing about what is typed on the page under it", async () => {
     await open(TASK);
     await type(q<HTMLInputElement>(".f-explain-form input"), "why?");

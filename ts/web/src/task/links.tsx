@@ -26,9 +26,8 @@ export type PrLike = {
  * TaskLink is a task, opening in this tab: its id, then its title. children
  * are its second lines, outside the link so that they can hold links.
  * inline is the form for running text, and idOnly leaves out a title that
- * stands beside it. opens is where a plain click leads: "over" the page for a
- * task that is only mentioned, as one in running text is, and to its own
- * "page" for a row of a list of tasks.
+ * stands beside it. opens is where a plain click leads. A task that is only
+ * mentioned opens "over" the page, and a row of a list of tasks its own "page".
  */
 export function TaskLink(props: { task: TaskLike; project: string; inline?: boolean; idOnly?: boolean; opens?: "over" | "page"; children?: ComponentChildren }) {
   const { task, project, inline, idOnly, opens = inline ? "over" : "page", children } = props;

@@ -170,7 +170,7 @@ export const serversOf = (card?: TaskCard | null) => {
 };
 
 /** requestOf is the task's request, with the run's own read of it where one is newer than the saved board. */
-export function requestOf(card?: TaskCard | null, status?: RunStatus | null): PrLike | undefined {
+function requestOf(card?: TaskCard | null, status?: RunStatus | null): PrLike | undefined {
   const pr = card?.pr;
   const s = status?.shipment;
   if (!s?.pr) return pr;
