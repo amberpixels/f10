@@ -1921,7 +1921,7 @@ Then it prints each watched project: the pass running now and since when, else i
     Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes. It opens with the tasks ticked on Candidates filled in.
     Each panel shows what the daemon answered, its warnings included. Closing one with text not sent, or while a call runs, asks first. The browser's Back closes the panel and keeps the page.
 
-  Every page draws a task as its id, then its title, and a request as its number with its checks. A page that holds an id alone, such as a run, takes the title from a board or a task already read, and shows the id alone only while no title is known.
+  Every page draws a task as its id, then its title, and a request as its number with its checks. A page that holds an id alone, such as a run, takes the title from a board or a task already read. It shows the id alone only while no title is known.
   On this machine, `f10 dashboard` opens the same app on `127.0.0.1` with no device token (**Dashboard** below).
 
   A screen or button that the token's scopes do not allow is hidden.
@@ -2456,13 +2456,13 @@ It needs no Tailscale and no device token.
   A tracker that cannot say is read whole every five minutes.
   On GitLab, whose query names ten requests, a board with more open requests than that is read every three minutes outside the Day.
   What moved is recorded as `request_changed` and `task_status_changed` rows ([ledger.md](ledger.md)).
-  The page follows those rows, so a row shows a merge, red checks, a review or a new status with no reload.
+  The page follows those rows, so a task in a list shows a merge, red checks, a review or a new status with no reload.
   A request that merged, closed or turned red also starts the project's watch pass at once, where the project is watched.
   With no page open the daemon makes none of these reads, and a hidden tab stops counting as open within 75 seconds.
 - **When a source fails.** A failed read is tried again after twice the wait each time, up to five minutes, and goes back to normal at the first answer.
   A rate limit holds every read of the host until the time the host says it resets.
   Where the host names no such time, the wait doubles up to fifteen minutes.
-  Today, Candidates and a task's page say so once at the top, with when the source last answered and, for a rate limit, when reading resumes. The rows stay as last read.
+  Today, Candidates and a task's page say so once at the top, with when the source last answered. For a rate limit they also say when reading resumes. The rows stay as last read.
   The bar at the foot of every page says when each source was last read, or that it was not.
 
 ## Day
@@ -2511,7 +2511,7 @@ It also holds what was put off, and lists the candidates to add.
   It is one key or block on the timeline and one row, which opens to its members ([board.md](board.md#bundles)).
   Each member has its own bar and its own sign-off, and the row's line counts them, such as `11 tasks ship together: 9 accepted, 2 waiting`.
   A bundle is as far as its least advanced member, so with a sign-off missing it is in `waiting` and its move names the task and the person.
-  Its row on Today, once opened, and the lead's page record a sign-off with a tick, name who has to accept a task, and add a task to the bundle.
+  A sign-off is recorded with a tick, in the bundle's opened row on Today or on the lead's page. The same two places name who has to accept a task. A task is added to the bundle there too.
   A proposal names a bundle by its lead. One that names a member, or several, reads the same.
   The lead's own entry stands for the bundle, else the first member's.
   That entry keeps its note, its window and what it lands after.

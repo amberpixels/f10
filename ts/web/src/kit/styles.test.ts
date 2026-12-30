@@ -41,7 +41,7 @@ it("draws no colour of its own in a component", () => {
     const lines = read(f)
       .split("\n")
       .filter((l) => LITERAL.test(l));
-    // white is measured there against a project's accent, and a part that draws reads the token
+    // the theme only measures white against a project's accent, and draws nothing
     expect(lines.filter((l) => !(relative("custom", f) === "theme.tsx" && l.includes("accent"))), f).toEqual([]);
   }
 });
