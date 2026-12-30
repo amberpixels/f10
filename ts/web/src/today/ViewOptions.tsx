@@ -16,7 +16,7 @@ export function ViewOptions(props: { timeline: boolean; list: boolean }) {
     setOpen(true);
   };
   const any = props.timeline || props.list;
-  useKeys(any ? [{ key: "V", label: "View", run: show }] : []);
+  useKeys(any ? [{ key: "V", label: "View", run: show, last: true }] : []);
   if (!any) return null;
   const group = (legend: string, { options, now, set }: typeof listView) => <OptionGroup legend={legend} options={options} value={now.value} onChange={set} />;
   return (

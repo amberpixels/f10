@@ -5,7 +5,7 @@ import "./document.css";
 
 /** Document is a text to read, 68 characters a line: markdown, or plain text as it was written. */
 export function Document({ text, plain }: { text: string; plain?: boolean }) {
-  const html = useMemo(() => (plain ? "" : renderMarkdown(text)), [text, plain]);
+  const html = useMemo(() => (plain ? "" : renderMarkdown(text, true)), [text, plain]);
   if (plain) return <pre class="f-doc">{text}</pre>;
   return <article class="f-doc" dangerouslySetInnerHTML={{ __html: html }} />;
 }

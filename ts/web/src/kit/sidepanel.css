@@ -2,12 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 20;
-  /* the design has no token for the veil */
-  background: rgb(12 35 36 / 0.45);
-}
-
-[data-theme="dark"] .f-veil {
-  background: rgb(20 21 28 / 0.55);
+  background: var(--veil);
 }
 
 .f-drawer-at {

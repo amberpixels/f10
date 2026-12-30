@@ -490,6 +490,12 @@ describe("the keys", () => {
     await press_({ key: "m", code: "KeyM" });
     expect(run.mock.calls).toEqual([["Merge the next one"]]);
 
+    // the key that only changes the look stays behind it, though it came up first
+    const View = () => (useKeys([{ key: "V", label: "View", run: () => {}, last: true }]), null);
+    mount(<View />);
+    pageUp.value = "Merge it";
+    await vi.waitFor(() => expect(keysNow().slice(0, 2).map((k) => k.label)).toEqual(["Merge it", "View"]));
+
     pageUp.value = "";
     await vi.waitFor(() => expect(keysNow().map((k) => k.key)).not.toContain("M"));
   });

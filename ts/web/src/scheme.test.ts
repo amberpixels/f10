@@ -31,12 +31,8 @@ describe("the colour scheme", () => {
   });
 });
 
-describe("the stylesheet", () => {
-  const css = readFileSync(resolve(__dirname, "style.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-
-  it("never draws words in yellow, which means the reader's own move", () => {
-    expect(css).not.toMatch(/[\s{;]color: var\(--accent\)/);
-  });
+describe("the base sheet", () => {
+  const css = readFileSync(resolve(__dirname, "base.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
   it("lets a project's heading font reach every heading", () => {
     // a font shorthand after it would set the body font again
@@ -45,14 +41,7 @@ describe("the stylesheet", () => {
     expect(last?.[2].trim()).toBe("font-family: var(--font-heading, var(--font-body));");
   });
 
-  it("leaves the choice of scheme to the root's attribute", () => {
-    expect(css).not.toContain("prefers-color-scheme");
-  });
-
-  it("takes its colours from the tokens", () => {
-    // the Day's group colours are a set of their own, and a report is a document on its own white page
-    const own = /(--g[0-2]: |var\(--g[0-2], )#[0-9a-f]{6}/g;
-    const rest = css.replace(own, "").replace(/\.report \{[^}]*\}/, "");
-    expect(rest.match(/#[0-9a-f]{3,8}\b|\b(rgb|hsl)a?\(/gi)).toBeNull();
+  it("styles no class, so no part is restyled by a name it happens to use", () => {
+    expect(css).not.toMatch(/\.[a-z][\w-]*[^;{}]*\{/i);
   });
 });

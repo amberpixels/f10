@@ -120,7 +120,6 @@ export function remember(proj: string, b: BoardMsg | null) {
   rememberTitles(
     proj,
     b.rows.flatMap((r) => (r.task?.ref ? [r.task.ref] : [])),
-    b.rows.flatMap((r) => (r.where?.pr ? [r.where.pr] : [])),
   );
 }
 
@@ -360,7 +359,7 @@ export function Home({ project }: { project: string }) {
   return (
     <div class="f-home">
       <SearchField label="Search the board" placeholder="A title, an id, a step or a person" value={query} onInput={setQuery} />
-      {error && <Notice tone="bad">{error}</Notice>}
+      {error && <Notice tone="bad">The board was not read: {error}</Notice>}
       {busy && !board && <p class="f-muted">Loading</p>}
       {failed.map((s) => (
         <Notice key={s.name} tone="warn">

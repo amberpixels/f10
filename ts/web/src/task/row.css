@@ -30,12 +30,17 @@
   gap: 0 10px;
 }
 
-.f-row > .act {
+/* the key and the menu stay together where the row wraps */
+.f-row > .keys {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
   margin-left: auto;
 }
 
 .f-row > .links:empty,
-.f-row > .act:empty {
+.f-row .act:empty,
+.f-row > .keys:has(> .act:empty:only-child) {
   display: none;
 }
 
@@ -54,14 +59,35 @@
   .f-row > .links:empty {
     display: flex;
     flex: none;
-    width: 184px;
+    /* a merged request with a number of four digits, and the tracker beside it */
+    width: 198px;
   }
 
-  .f-row > .act,
-  .f-row > .act:empty {
+  .f-row > .keys,
+  .f-row > .keys:has(> .act:empty:only-child),
+  .f-row .act,
+  .f-row .act:empty {
     display: flex;
+  }
+
+  .f-row .act {
     justify-content: flex-end;
     min-width: 136px;
+  }
+
+  /* one with no menu leaves its place too, or its key would stand under the menus */
+  .f-groups:has([data-key="edit"]) .f-row > .keys {
+    justify-content: flex-end;
+    min-width: calc(136px + 36px + var(--space-4));
+  }
+
+  .f-groups:has([data-key="edit"]) .f-row > .keys > .act:last-child {
+    margin-right: calc(36px + var(--space-4));
+  }
+
+  /* a row with no steps leaves their column empty, in a list that has one */
+  .f-groups:has(.f-stepbox) .f-row > .f-task + .links {
+    margin-left: calc(124px + var(--space-4));
   }
 }
 
@@ -69,6 +95,10 @@
   .f-row {
     gap: 6px 10px;
     padding: 10px;
+  }
+
+  .f-row > .keys {
+    gap: 10px;
   }
 
   .f-row > .f-task {

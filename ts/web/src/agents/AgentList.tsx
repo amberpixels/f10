@@ -29,7 +29,8 @@ export function AgentList(props: { groups: StateGroup[]; chosen: string; onChoos
             >
               <span class="f-id">{r.task || (r.main ? "main" : "")}</span>
               <span class="what">
-                <b>{titleOf(r) || r.task}</b>
+                {/* the id is beside it already */}
+                {titleOf(r) && <b>{titleOf(r)}</b>}
                 <small>{[twin(r) && r.name, nowOf(r)].filter(Boolean).join(": ")}</small>
               </span>
             </button>

@@ -364,6 +364,12 @@ describe("the agents", () => {
     expect(box()).not.toBeNull();
   });
 
+  it("names a task whose title nobody read by its id, once", async () => {
+    runs.value = [create(RunStatusSchema, { run: working.run })];
+    await page();
+    expect(q('[data-pane="seven"]').textContent).toBe("FT-7Building");
+  });
+
   it("tells two main sessions apart by name", async () => {
     list = [agent("a", "w1"), agent("b", "w1")];
     await page();

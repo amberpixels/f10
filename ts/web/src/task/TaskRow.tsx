@@ -77,8 +77,10 @@ export function TaskRow(props: {
         {pr && <PrLink pr={pr} />}
         {task && <TrackerLink task={task} compact />}
       </span>
-      <span class="act">{action}</span>
-      {onEdit && <IconButton icon="more" label={`Edit ${task?.title || task?.id || title}`} aria-expanded={!!editing} data-key="edit" onClick={onEdit} />}
+      <span class="keys">
+        <span class="act">{action}</span>
+        {onEdit && <IconButton icon="more" label={`Edit ${task?.title || task?.id || title}`} aria-expanded={!!editing} data-key="edit" onClick={onEdit} />}
+      </span>
       {children && <div class="under">{children}</div>}
     </li>
   );

@@ -17,7 +17,7 @@ const POLL_MS = 5000;
 function remember(pick: Pick) {
   for (const p of pick.projects) {
     for (const t of p.tasks) {
-      if (t.task) rememberTitles(t.checkout, [t.task], t.pr ? [t.pr] : []);
+      if (t.task) rememberTitles(t.checkout, [t.task]);
     }
   }
 }

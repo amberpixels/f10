@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Day } from "../../../gen/f10/v1/day_pb";
 import type { DashboardTheme } from "../../../gen/f10/v1/projects_pb";
 import { message } from "../api";
+import { Notice } from "../kit/Notice";
 import { href, navigate } from "../router";
 import { scheme } from "../scheme";
 import { DAY_ACTIONS, dayCall, type DayCall } from "./dayActions";
 import { DAY_DATA_SUPPORTED, DAY_DATA_VERSION, dayData } from "./dayData";
 import type { ReadFile } from "./dashboard";
+import "./template.css";
 import { drawn, TOKENS } from "./theme";
 import { cssRefs, dirOf, FRAME_PATH, HANDSHAKE, isRelative, normalize, type FrameFile, type FrameTheme, type FromFrame, type ToFrame } from "./protocol";
 
@@ -272,30 +274,27 @@ export function DayTemplate(props: {
   if (phase.is === "mismatch") {
     return (
       <>
-        <p class="error" role="status">
-          {phase.why} The built-in page is shown instead.
-        </p>
+        <Notice tone="warn" fix="The built-in page is shown instead.">
+          {phase.why}
+        </Notice>
         {props.builtin}
       </>
     );
   }
   if (phase.is === "failed") {
     return (
-      <div class="card" role="alert">
-        <p class="error">The project's page for the Day did not work: {phase.why}</p>
-        <p>
-          <a href={props.builtinHref}>Show the built-in page</a>
-        </p>
-      </div>
+      <Notice tone="bad" action={<a href={props.builtinHref}>Show the built-in page</a>}>
+        The project's page for the Day did not work: {phase.why}
+      </Notice>
     );
   }
   return (
     <>
-      {phase.is === "loading" && <p class="muted">Loading the project's page…</p>}
+      {phase.is === "loading" && <p class="f-muted">Loading the project's page</p>}
       {bundle && (
         <iframe
           ref={frame}
-          class="template"
+          class="f-template"
           // the daemon's policy isolates the frame's own document, and this holds any document the frame goes to next
           sandbox="allow-scripts"
           src={FRAME_PATH}

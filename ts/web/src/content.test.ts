@@ -13,6 +13,10 @@ describe("renderMarkdown", () => {
     expect(html).not.toContain("<img");
   });
 
+  it("puts a text's title below the one of the page it stands on", () => {
+    expect(renderMarkdown("# Plan\n\n## Stages", true)).toBe("<h2>Plan</h2>\n<h2>Stages</h2>\n");
+  });
+
   it("opens links in a new tab", () => {
     expect(renderMarkdown("[pr](https://example.com/1)")).toContain('target="_blank"');
   });

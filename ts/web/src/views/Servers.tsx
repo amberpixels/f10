@@ -15,7 +15,6 @@ import { refreshServers, servers } from "../store";
 import { TaskLink } from "../task/links";
 import { cap } from "../task/progress";
 import "../task/tasklist.css";
-import { Section } from "./common";
 
 const keyOf = (p: Picked) => `${p.task}/${p.service}`;
 
@@ -142,7 +141,8 @@ export function CardServices(props: { runs: ServiceRun[]; outside: OutsideServer
   if (runs.length === 0 && outside.length === 0) return null;
   const lists = can(caller.value, P.listServices);
   return (
-    <Section title="Servers">
+    <section class="part">
+      <h2>Servers</h2>
       <ul class="f-servers">
         {runs.map((r) => {
           const p = pickedOf(r);
@@ -152,6 +152,6 @@ export function CardServices(props: { runs: ServiceRun[]; outside: OutsideServer
           <OutsideRow key={`${o.pid}:${o.port}`} server={o} project={project} />
         ))}
       </ul>
-    </Section>
+    </section>
   );
 }

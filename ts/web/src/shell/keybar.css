@@ -13,11 +13,7 @@
   align-items: center;
   gap: 7px;
   min-height: 28px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
+  border-radius: var(--radius-m);
 }
 
 .f-keys button:hover {

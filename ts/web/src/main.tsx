@@ -6,7 +6,6 @@ import "@fontsource-variable/atkinson-hyperlegible-mono/wght.css";
 import "@fontsource-variable/atkinson-hyperlegible-mono/wght-italic.css";
 import "../../../docs/design-system/tokens.css";
 import "./base.css";
-import "./style.css";
 import { App } from "./app";
 import { followScheme } from "./scheme";
 

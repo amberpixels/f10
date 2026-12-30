@@ -1,14 +1,13 @@
 import { create } from "@bufbuild/protobuf";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { PartSchema, ProgressSchema } from "../../../gen/f10/v1/board_pb";
+import { ProgressSchema } from "../../../gen/f10/v1/board_pb";
 import { mount, unmountAll } from "../kit/testing";
 import { rememberTitles } from "../store";
 import { ExternalLink, PrLink, prNumber, TaskLink, TrackerLink } from "./links";
-import { Mover } from "./Mover";
+import { GuessNote, Mover } from "./Mover";
 import { moverWord, sideOf, stepLabel, stepText } from "./progress";
 import { Steps } from "./Steps";
-import { TaskProgress } from "./TaskProgress";
 
 const P = "github.com/acme/widgets";
 const progress = (o: Parameters<typeof create<typeof ProgressSchema>>[1]) => create(ProgressSchema, o);
@@ -53,7 +52,7 @@ describe("Steps", () => {
     const p = progress({ step: "reviewed", guessed: true });
     expect(stepText(p)).toBe("Reviewed?");
     expect(stepLabel(p)).toBe("Reviewed, step 4 of 6, not compared with the request's latest commit");
-    expect(mount(<TaskProgress progress={p} project={P} />).textContent).toContain("Commits after the review are not counted here.");
+    expect(mount(<GuessNote progress={p} />).textContent).toBe("Commits after the review are not counted here.");
   });
 
   it("names every step when wide, the current one marked, with the dates it was given", () => {
@@ -66,7 +65,7 @@ describe("Steps", () => {
 
   it("draws nothing for a step it does not know", () => {
     expect(mount(<Steps progress={progress({ step: "shipped" })} />).innerHTML).toBe("");
-    expect(mount(<TaskProgress project={P} />).innerHTML).toBe("");
+    expect(mount(<GuessNote />).innerHTML).toBe("");
   });
 });
 
@@ -83,34 +82,12 @@ describe("Mover", () => {
   });
 
   it("shows a move nobody owes plain, and nothing with no move at all", () => {
-    rememberTitles(P, [{ id: "FT-7", title: "The lead" }], []);
+    rememberTitles(P, [{ id: "FT-7", title: "The lead" }]);
     const root = mount(<Mover progress={progress({ step: "built", move: "ships with FT-7" })} project={P} />);
     expect(root.textContent).toBe("Ships with FT-7 The lead");
     expect(root.querySelector(".f-mark")).toBeNull();
     expect(root.querySelector("a")!.getAttribute("href")).toContain("t=FT-7");
     expect(mount(<Mover progress={progress({ step: "done" })} project={P} />).innerHTML).toBe("");
-  });
-});
-
-describe("TaskProgress", () => {
-  it("names what a blocked task waits on", () => {
-    const root = mount(<TaskProgress progress={progress({ step: "built", mover: "blocked", move: "waiting on FT-12" })} project={P} />);
-    expect(root.querySelector(".f-progress")!.getAttribute("data-mover")).toBe("blocked");
-    expect(root.querySelector('.f-mover [data-ref="task"]')).not.toBeNull();
-  });
-
-  it("lists the merged parts where it is asked to", () => {
-    const p = progress({ step: "built", part: 2, mover: "agent", parts: [create(PartSchema, { number: 10, url: "https://example.com/pull/10" })] });
-    const at = 'a[href="https://example.com/pull/10"]';
-    expect(mount(<TaskProgress progress={p} project={P} parts />).querySelector(at)).not.toBeNull();
-    expect(mount(<TaskProgress progress={p} project={P} />).querySelector(at)).toBeNull();
-  });
-
-  it("shows what a declared part leaves, once", () => {
-    const left = (move: string) =>
-      mount(<TaskProgress progress={progress({ step: "idea", part: 2, mover: "person", move, left: "the CLI half" })} project={P} parts />).textContent!;
-    expect(left("the CLI half").split("the CLI half")).toHaveLength(2);
-    expect(left("start it")).toContain("Left: the CLI half");
   });
 });
 
@@ -130,9 +107,13 @@ describe("TaskLink", () => {
   });
 
   it("looks a title up, and stands as the id alone while none is known", () => {
-    rememberTitles(P, [{ id: "FT-70", title: "Known from the board" }], []);
+    rememberTitles(P, [{ id: "FT-70", title: "Known from the board" }]);
     expect(mount(<TaskLink task={{ id: "FT-70" }} project={P} />).textContent).toBe("FT-70 Known from the board");
     expect(mount(<TaskLink task={{ id: "FT-71" }} project={P} />).textContent).toBe("FT-71");
+    // a run names a worktree's path, and an ask may write the id its own way
+    expect(mount(<TaskLink task={{ id: "ft-70" }} project="/c/widgets.FT-70-x" />).textContent).toBe("ft-70 Known from the board");
+    // another project's title is not borrowed
+    expect(mount(<TaskLink task={{ id: "FT-70" }} project="/c/gadgets" />).textContent).toBe("FT-70");
   });
 });
 

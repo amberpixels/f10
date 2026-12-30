@@ -9,8 +9,8 @@ import { canOpen, openPanel } from "./panels";
 import { canSwitch, switcherOpen } from "./ProjectSwitcher";
 import { route } from "../router";
 
-/** A Key is a shortcut and its button in the key bar. */
-export type Key = { key: string; label: string; run: () => void };
+/** A Key is a shortcut and its button in the key bar. last puts it after the page's other keys, whichever came up first. */
+export type Key = { key: string; label: string; run: () => void; last?: boolean };
 
 const own = signal<Key[]>([]);
 
@@ -64,7 +64,8 @@ export const allKeysOpen = signal(false);
 export function keysNow(): Key[] {
   const c = caller.value;
   return [
-    ...own.value,
+    ...own.value.filter((k) => !k.last),
+    ...own.value.filter((k) => k.last),
     ...(canOpen("new") ? [{ key: "N", label: "New task", run: () => openPanel("new") }] : []),
     ...(canOpen("start") ? [{ key: "S", label: "Start tasks", run: () => openPanel("start") }] : []),
     ...(canSwitch() ? [{ key: "P", label: "Project", run: () => (switcherOpen.value = true) }] : []),

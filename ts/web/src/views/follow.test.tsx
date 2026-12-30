@@ -11,7 +11,7 @@ import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { clockTime } from "../format";
 import { caller, forgetToken } from "../session";
 import { api, boardChanged, follow, FOLLOW_MS, onEvent, setProject, sources, start } from "../store";
-import { SourceNotice, sourceLine, StaleTag } from "./common";
+import { SourceNotice, sourceLine } from "./common";
 import { DayView } from "./Day";
 import { Home } from "./Home";
 
@@ -196,30 +196,7 @@ describe("a change the daemon recorded", () => {
   });
 });
 
-describe("how fresh a card is", () => {
-  it("is said of a request while the host is failing, and not of a status", () => {
-    sources.value = [
-      create(FollowedSourceSchema, { name: "host", answeredAt: anHourAgo(), error: "gh: HTTP 502" }),
-      create(FollowedSourceSchema, { name: "tracker", answeredAt: timestampFromDate(new Date()) }),
-    ];
-
-    const withRequest = mount(<StaleTag source="host" />);
-    expect(withRequest.querySelector(".stale")!.textContent).toBe("request read 1 h ago");
-
-    const without = mount(<StaleTag source="tracker" />);
-    expect(without.querySelector(".stale")).toBeNull();
-  });
-
-  it("is said of a status while the tracker is failing", () => {
-    sources.value = [
-      create(FollowedSourceSchema, { name: "host", answeredAt: timestampFromDate(new Date()) }),
-      create(FollowedSourceSchema, { name: "tracker", error: "no answer" }),
-    ];
-
-    const root = mount(<StaleTag source="tracker" />);
-    expect(root.querySelector(".stale")!.textContent).toBe("status not read yet");
-  });
-
+describe("a source that failed", () => {
   it("names a rate limit once at the top, with when reading resumes", () => {
     const until = timestampFromDate(new Date(Date.now() + 10 * 60 * 1000));
     const limited = create(FollowedSourceSchema, { name: "host", answeredAt: anHourAgo(), error: "API rate limit exceeded", limitedUntil: until });
@@ -235,13 +212,7 @@ describe("how fresh a card is", () => {
   it("shows nothing while every source answers", () => {
     sources.value = answering();
 
-    const root = mount(
-      <>
-        <SourceNotice />
-        <StaleTag source="host" />
-      </>,
-    );
+    const root = mount(<SourceNotice />);
     expect(root.querySelector(".f-notice")).toBeNull();
-    expect(root.querySelector(".stale")).toBeNull();
   });
 });

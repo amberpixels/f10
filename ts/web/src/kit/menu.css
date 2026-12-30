@@ -41,6 +41,11 @@
   color: var(--bad);
 }
 
+/* red does not read on --raised in dark, so the ring alone marks it */
+.f-menu .item.danger[data-highlighted] {
+  background: none;
+}
+
 .f-menu .item[data-disabled] {
   color: var(--muted);
   cursor: default;

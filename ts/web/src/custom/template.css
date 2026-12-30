@@ -1,0 +1,7 @@
+/* a project's template: as tall as its content, which the frame reports */
+.f-template {
+  display: block;
+  width: 100%;
+  min-height: 12rem;
+  border: 0;
+}
