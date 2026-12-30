@@ -19,6 +19,7 @@ func TestRunClassifiesNotFound(t *testing.T) {
 	}{
 		{"gh", "GraphQL: Could not resolve to a PullRequest with the number of 85. (repository.pullRequest)", true},
 		{"gh", "GraphQL: Could not resolve to an Issue with the number of 7. (repository.issue)", true},
+		{"gh", "GraphQL: Could not resolve to an issue or pull request with the number of 999999. (repository.issue)", true},
 		{"gh", "no pull requests found for branch \"x\"", true},
 		{"gh", "gh: Not Found (HTTP 404)", true},
 		{"glab", "no open merge request available for \"x\"", true},

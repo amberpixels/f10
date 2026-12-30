@@ -155,6 +155,26 @@ func (r Lookup) Find(ctx context.Context, explicit string) (Ref, error) {
 	return Ref{}, r.exhausted(ctx)
 }
 
+// Named is the one task text names by its full id: a bare number, `#12`, an id
+// of this project's prefix, a transient id or an address. Another prefix makes
+// it words, as in utf-8, because a tracker reads by the number alone. It runs
+// no git, so it can be asked on every key a person types.
+func (r Lookup) Named(text string) (Ref, bool) {
+	probe := strings.TrimSpace(text)
+	if isURL(probe) {
+		probe = lastSegment(probe)
+	}
+
+	if typed, _, ok := taskid.Parse(strings.TrimPrefix(probe, "#")); ok && typed != "" &&
+		!strings.EqualFold(typed, r.Prefix) {
+		return Ref{}, false
+	}
+
+	got, err := r.parse(probe, OriginExplicit)
+
+	return got, err == nil
+}
+
 // parseBundle reads `ABC-1+ABC-2` as a bundle: the lead's reference, with
 // every member parsed alike. A repeated member, or a single one, is a typo.
 func (r Lookup) parseBundle(token string) (Ref, error) {

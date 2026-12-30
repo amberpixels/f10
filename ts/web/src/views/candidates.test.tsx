@@ -360,6 +360,27 @@ describe("the Candidates page", () => {
     expect(document.activeElement).toBe(rowOf(root, "FT-90").querySelector(".in"));
   });
 
+  it("shows a task the tracker knew by its id, nothing for an id it has not, and a tracker that failed", async () => {
+    const { root } = await open();
+    const find = vi.spyOn(api.tasks, "findTasks").mockResolvedValueOnce({ tasks: [ref("FT-99", "By its id")] } as never);
+    const input = root.querySelector('input[role="searchbox"]') as HTMLInputElement;
+    input.value = "FT-99";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await settled();
+    const ask = async () => {
+      (root.querySelector("form") as HTMLFormElement).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await settled();
+    };
+    await ask();
+    expect(q('[data-block="outside"]', root).textContent).toContain("By its id");
+    find.mockResolvedValueOnce({ tasks: [] } as never);
+    await ask();
+    expect(q('[data-block="outside"]', root)).toBeNull();
+    find.mockRejectedValueOnce(new Error("rate limited"));
+    await ask();
+    expect(root.textContent).toContain("The tracker was not searched: rate limited");
+  });
+
   it("reads the board only once its fold is opened, and the pool again when a mark is recorded", async () => {
     const { root, get } = await open();
     const board = vi.spyOn(api.board, "getBoard").mockResolvedValue({} as never);

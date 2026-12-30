@@ -11,6 +11,7 @@ import { api, boardChanged, homeOrder, rememberTitles } from "../store";
 import { EmptyState } from "../kit/EmptyState";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
+import { matches as holds } from "../kit/options";
 import { SearchField } from "../kit/SearchField";
 import { Skeleton } from "../kit/Skeleton";
 import { PrLink, TaskLink } from "../task/links";
@@ -29,11 +30,11 @@ const FIND_PAUSE_MS = 300;
 
 /** matches says whether a row answers a search over its title, id, step, mover, person and request. */
 export function matches(r: Row, query: string): boolean {
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   if (!q) return true;
   const p = r.progress;
   const hay = [r.key, r.task?.ref?.id, r.task?.ref?.title, r.stage, p?.step, p?.mover, p?.move, r.who?.person, r.where?.pr?.title];
-  return hay.some((s) => s?.toLowerCase().includes(q));
+  return holds(hay.filter(Boolean).join("\n"), q);
 }
 
 /** An Entry is one line of the home: the rows that ship together, or one row shipped alone. */

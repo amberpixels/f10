@@ -275,6 +275,7 @@ describe("Home", () => {
 
   it("filters by title, id, stage and person", () => {
     expect(board.rows.filter((r) => matches(r, "REPAIRS")).map((r) => r.key)).toEqual(["FT-2"]);
+    expect(board.rows.filter((r) => matches(r, "review ft-2")).map((r) => r.key)).toEqual(["FT-2"]);
     expect(board.rows.filter((r) => matches(r, "ft-4")).map((r) => r.key)).toEqual(["FT-4"]);
     expect(board.rows.filter((r) => matches(r, "in review")).map((r) => r.key)).toEqual(["FT-2"]);
     expect(board.rows.filter((r) => matches(r, "ben")).map((r) => r.key)).toEqual(["FT-1", "FT-4"]);

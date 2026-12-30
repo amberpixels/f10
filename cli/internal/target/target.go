@@ -51,6 +51,11 @@ func (t *Target) Reference(ctx context.Context, explicit string) (ref.Ref, error
 	return ref.Lookup{Prefix: t.Effective.IDPrefix, Dir: t.Dir, Promoted: t.promoted}.Find(ctx, explicit)
 }
 
+// Named is the task text names by its full id, false for words (ref.Lookup.Named).
+func (t *Target) Named(text string) (ref.Ref, bool) {
+	return ref.Lookup{Prefix: t.Effective.IDPrefix, Dir: t.Dir, Promoted: t.promoted}.Named(text)
+}
+
 // BranchReference is Reference without the session's task: the branch's
 // task or none, because a findings key, a commit's trailers and a merge
 // follow the checkout, never what this session last ran. Under -C the

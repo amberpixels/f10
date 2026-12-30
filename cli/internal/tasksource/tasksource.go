@@ -66,6 +66,15 @@ type TaskBody struct {
 // ErrBodyChanged is a SetBody whose task was edited since the caller read it.
 var ErrBodyChanged = errors.New("the task's text changed since it was read")
 
+// ErrNoTask is a tracker of files, or the transient store, without the task.
+var ErrNoTask = errors.New("no task")
+
+// Missing reports a read that failed because the tracker has no such task. A
+// driver's failure is never one: the contract gives it no way to say so.
+func Missing(err error) bool {
+	return errors.Is(err, ErrNoTask) || errors.Is(err, forge.ErrNotFound) || errors.Is(err, forge.ErrNotIssue)
+}
+
 // NewTask is task create's input, read and resolved once whichever source
 // takes it; parent and after are zero when not given.
 type NewTask struct {

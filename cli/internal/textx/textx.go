@@ -104,6 +104,20 @@ func joinLast(items []string, last string) string {
 	return strings.Join(items[:len(items)-1], ", ") + last + items[len(items)-1]
 }
 
+// HasWords reports whether text holds every word of query, in any order and
+// any case. matches in ts/web/src/kit/options.ts is the same rule for f10 web.
+func HasWords(text, query string) bool {
+	text = strings.ToLower(text)
+
+	for w := range strings.FieldsSeq(strings.ToLower(query)) {
+		if !strings.Contains(text, w) {
+			return false
+		}
+	}
+
+	return true
+}
+
 // Slug is title lower-cased, with every run of other characters one hyphen.
 // It is cut at the last hyphen at or before maxLen, so no word is split. With
 // no such hyphen it is cut hard at maxLen.

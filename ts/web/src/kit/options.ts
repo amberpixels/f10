@@ -16,7 +16,7 @@ export function option(c: Choice): Option & { label: string } {
   return typeof c === "string" ? { value: c, label: c } : { ...c, label: c.label ?? c.value };
 }
 
-/** matches says whether text holds every word of query, in any order and any case. */
+/** matches says whether text holds every word of query, in any order and any case. HasWords in cli/internal/textx is the same rule for the daemon. */
 export function matches(text: string, query: string): boolean {
   const t = text.toLowerCase();
   return query

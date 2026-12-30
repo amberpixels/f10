@@ -16,6 +16,7 @@ import { RunService } from "../../../gen/f10/v1/runs_pb";
 import { ServiceService } from "../../../gen/f10/v1/services_pb";
 import { TaskService } from "../../../gen/f10/v1/tasks_pb";
 import { clientsOver, P as PROC } from "../api";
+import { matches } from "../kit/options";
 import { caller } from "../session";
 import { api, openProject, projects } from "../store";
 import * as s from "./samples";
@@ -117,7 +118,11 @@ function transport(mood: Mood) {
     serve(TaskService, {
       getTask: () => read({ task: s.task }),
       createTask: (r) => act({ task: s.ref("HB-260", r.title) }),
-      findTasks: () => read({ tasks: has ? [s.ref("HB-250", "Rename the port field")] : [] }),
+      findTasks: (r) => {
+        if (r.tracker && mood === "failed") throw new ConnectError("GitHub is rate limited until 14:20", Code.Unavailable);
+        const known = has ? [...s.found, ...(r.tracker ? s.foundOnTracker : [])] : [];
+        return read({ tasks: known.filter((t) => matches(`${t.id} ${t.title}`, r.query)), tracker: "GitHub" });
+      },
     });
     serve(InboxService, {
       listAsks: () => read({ open: asks, answered: has ? [s.answered] : [] }),

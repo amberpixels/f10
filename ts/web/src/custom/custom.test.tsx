@@ -20,6 +20,7 @@ import {
 import { NowCalendarSchema, NowHeldSchema } from "../../../gen/f10/v1/now_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
+import { closeFinder, finderOpen } from "../shell/finder";
 import { build, contentHeight, Refused, start, type Runner } from "../frame/page";
 import { dateIn } from "../day";
 import { navigate, route } from "../router";
@@ -644,6 +645,20 @@ describe("the frame", () => {
     expect(contentHeight(win)).toBe(108);
   });
 
+  it("passes Cmd+K on, unless the template took it", () => {
+    // a window of its own, because every frame started on this one listens too
+    const win = Object.assign(new EventTarget(), { document }) as unknown as Window;
+    let take = false;
+    win.addEventListener("keydown", (e) => take && e.preventDefault());
+    const out: FromFrame[] = [];
+    start(win, (m) => out.push(m), runHere);
+    const press = () => win.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, cancelable: true }));
+    press();
+    take = true;
+    press();
+    expect(out).toEqual([{ kind: "find" }]);
+  });
+
   it("gives an image its file and drops one it was not sent", async () => {
     const doc = document.implementation.createHTMLDocument("");
     await build(
@@ -735,6 +750,18 @@ describe("the built-in page around a template", () => {
     await settle();
     expect(frame.of("data").length).toBe(before + 1);
     expect((frame.of("data").at(-1)!.data as { next: string }).next).toBe("FT-3");
+  });
+
+  it("opens the finder when the template's frame asks for it", async () => {
+    caller.value = create(CallerSchema, { local: true });
+    setProject("/code/widgets");
+    const { frame } = host();
+    await settle();
+    frame.say({ kind: "ready" });
+    frame.say({ kind: "find" });
+    expect(finderOpen.value).toBe(true);
+    closeFinder();
+    caller.value = null;
   });
 
   it("makes a change the template asks for, with nothing of the template's but the change", async () => {

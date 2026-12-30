@@ -615,7 +615,7 @@ func (s FilesSource) find(r ref.Ref) (taskFile, error) {
 
 	switch len(hits) {
 	case 0:
-		return taskFile{}, fmt.Errorf("no task %s in %s", r.ID, s.dir)
+		return taskFile{}, fmt.Errorf("%w %s in %s", ErrNoTask, r.ID, s.dir)
 	case 1:
 		return hits[0], hits[0].err
 	default:

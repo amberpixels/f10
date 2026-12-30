@@ -170,8 +170,8 @@ var Tools = []Tool{
 	{
 		Name:        "find_tasks",
 		Procedure:   "/f10.v1.TaskService/FindTasks",
-		Description: "FindTasks lists the tasks this machine has read whose id or title contains the query, from the ledger alone: no tracker call.",
-		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"limit caps the reply; 0 means 20, and 50 is the most.\",\"type\":\"integer\"},\"project\":{\"type\":\"string\"},\"query\":{\"description\":\"query is matched against the id and the title, case ignored.\",\"type\":\"string\"},\"tracker\":{\"description\":\"tracker also asks the tracker's own search, after the tasks this machine has seen. It is slower, so a client sets it on a deliberate search.\",\"type\":\"boolean\"}},\"type\":\"object\"}",
+		Description: "FindTasks lists the tasks this machine has read whose id and title hold every word of the query, from the ledger alone: no tracker call unless tracker is set.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"limit\":{\"description\":\"limit caps the reply; 0 means 20, and 50 is the most.\",\"type\":\"integer\"},\"project\":{\"type\":\"string\"},\"query\":{\"description\":\"query is words matched against the id and the title, in any order and case, or one task's full id or address.\",\"type\":\"string\"},\"tracker\":{\"description\":\"tracker also asks the tracker, after the tasks this machine has seen. A full id never read here is read by itself, and anything else goes to the tracker's own search, which finds open tasks. It is slower, so a client sets it on a deliberate search.\",\"type\":\"boolean\"}},\"type\":\"object\"}",
 		NewRequest:  func() proto.Message { return &v11.FindTasksRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewTaskServiceClient(hc, baseURL, opts...).FindTasks(ctx, connect.NewRequest(req.(*v11.FindTasksRequest)))

@@ -76,7 +76,7 @@ func TestEachRuleAdmitsItsTasks(t *testing.T) {
 
 	// f10 web's filters send these words (ts/web/src/views/pool.ts), so a
 	// reason worded anew has to change there too
-	for query, want := range map[string]string{"open PR": "A-1 A-2", "follow-up of": "A-10"} {
+	for query, want := range map[string]string{"open PR": "A-1 A-2", "follow-up of": "A-10", "repairs quick": "A-1 A-8"} {
 		if got := ids(p.Find(query, in.Title)); got != want {
 			t.Errorf("find %q = %s, want %s", query, got, want)
 		}

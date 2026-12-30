@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -9,6 +10,8 @@ import (
 
 	"github.com/amberpixels/r3"
 	r3sqlite3 "github.com/amberpixels/r3/drivers/sqlite3"
+
+	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
 // A TaskRef is a task's title and url as f10 last read them from the
@@ -154,9 +157,10 @@ func LookupRefs(ctx context.Context, project string, ids []string) map[string]Ta
 	return refs
 }
 
-// FindRefs is the rows project holds whose id or title contains query, case
-// ignored, the one seen most recently first, at most limit. Filtered here
-// and not in SQL, since a project's rows are few.
+// FindRefs is the rows project holds whose id and title together have every
+// word of query, at most limit: the task query is the id of, then ids that
+// start with it, then the rest, each the one seen most recently first. Filtered
+// here and not in SQL, since a project's rows are few.
 func (l *Ledger) FindRefs(ctx context.Context, project, query string, limit int) ([]TaskRef, error) {
 	rows, _, err := l.refs().List(ctx, r3.Query{
 		Filters:    r3.Filters{r3.Eq("project", project)},
@@ -166,23 +170,35 @@ func (l *Ledger) FindRefs(ctx context.Context, project, query string, limit int)
 		return nil, fmt.Errorf("ledger: %w", err)
 	}
 
-	query = strings.ToLower(strings.TrimSpace(query))
+	out := slices.DeleteFunc(rows, func(r TaskRef) bool { return !textx.HasWords(r.ID+"\n"+r.Title, query) })
 
-	var out []TaskRef
-
-	for _, r := range rows {
-		if strings.Contains(strings.ToLower(r.ID), query) || strings.Contains(strings.ToLower(r.Title), query) {
-			out = append(out, r)
-		}
-	}
-
-	slices.SortStableFunc(out, func(a, b TaskRef) int { return b.SeenAt.Compare(a.SeenAt) })
+	slices.SortStableFunc(out, func(a, b TaskRef) int {
+		return cmp.Or(cmp.Compare(refRank(a.ID, query), refRank(b.ID, query)), b.SeenAt.Compare(a.SeenAt))
+	})
 
 	if limit > 0 && len(out) > limit {
 		out = out[:limit]
 	}
 
 	return out, nil
+}
+
+// refRank is 0 when query is the id, 1 when the id starts with it and 2
+// otherwise. The number alone, `12` of ABC-12, counts as the id.
+func refRank(id, query string) int {
+	id, query = strings.ToLower(id), strings.ToLower(strings.TrimSpace(query))
+	number := id[strings.LastIndexByte(id, '-')+1:]
+
+	switch {
+	case query == "":
+		return 2
+	case id == query || number == query:
+		return 0
+	case strings.HasPrefix(id, query) || strings.HasPrefix(number, query):
+		return 1
+	default:
+		return 2
+	}
 }
 
 // SearchRefs is FindRefs on the ledger at Path, read without a write. A

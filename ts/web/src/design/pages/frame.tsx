@@ -7,6 +7,7 @@ import { PageTabs } from "../../shell/PageTabs";
 import { PanelHost } from "../../shell/PanelHost";
 import { ProjectSwitcher } from "../../shell/ProjectSwitcher";
 import { TabBar } from "../../shell/TabBar";
+import { TaskFinder } from "../../shell/TaskFinder";
 import { projects, start } from "../../store";
 import { As } from "../pinned";
 import { type Section, writeAddress } from "../../places";
@@ -23,6 +24,7 @@ function Band({ children }: Children) {
       {children}
       <AllKeys />
       <PanelHost />
+      <TaskFinder />
     </div>
   );
 }

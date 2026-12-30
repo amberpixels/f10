@@ -11,8 +11,9 @@ service TaskService {
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
   // GetTask reads a task from a project's tracker, comments included.
   rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
-  // FindTasks lists the tasks this machine has read whose id or title
-  // contains the query, from the ledger alone: no tracker call.
+  // FindTasks lists the tasks this machine has read whose id and title hold
+  // every word of the query, from the ledger alone: no tracker call unless
+  // tracker is set.
   rpc FindTasks(FindTasksRequest) returns (FindTasksResponse);
 }
 
@@ -100,16 +101,26 @@ message GetTaskResponse {
 
 message FindTasksRequest {
   string project = 1;
-  // query is matched against the id and the title, case ignored.
+  // query is words matched against the id and the title, in any order and
+  // case, or one task's full id or address.
   string query = 2;
   // limit caps the reply; 0 means 20, and 50 is the most.
   int32 limit = 3;
-  // tracker also asks the tracker's own search, after the tasks this
-  // machine has seen. It is slower, so a client sets it on a deliberate search.
+  // tracker also asks the tracker, after the tasks this machine has seen. A
+  // full id never read here is read by itself, and anything else goes to the
+  // tracker's own search, which finds open tasks. It is slower, so a client
+  // sets it on a deliberate search.
   bool tracker = 4;
 }
 
 message FindTasksResponse {
-  // tasks are the matches, the one read most recently first.
+  // tasks are the matches: the task the query is the id of, then ids that
+  // start with it, then the rest, each the one read most recently first. What
+  // only the tracker knew comes last, except a task read by its id.
   repeated TaskRef tasks = 1;
+  // tracker is the project's tracker as a sentence names it, such as GitHub.
+  string tracker = 2;
+  // unread is the id the query names when this machine has never read that
+  // task, empty otherwise. A call with tracker set would read it.
+  string unread = 3;
 }

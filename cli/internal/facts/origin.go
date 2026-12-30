@@ -135,6 +135,22 @@ var trackerNames = map[TrackerKind]string{
 
 func (k TrackerKind) String() string { return trackerNames[k] }
 
+// Site is the tracker as a sentence names it ("Search GitHub too").
+func (k TrackerKind) Site() string {
+	switch k {
+	case TrackerGitHub:
+		return "GitHub"
+	case TrackerGitLab:
+		return "GitLab"
+	case TrackerFiles:
+		return "the task files"
+	case TrackerNotion, TrackerJira:
+		return k.String()
+	default:
+		return ""
+	}
+}
+
 // HostIssues says the tasks are the code host's own issues, which the host
 // CLI reads without a driver.
 func (k TrackerKind) HostIssues() bool { return k == TrackerGitHub || k == TrackerGitLab }

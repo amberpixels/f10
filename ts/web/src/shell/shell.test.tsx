@@ -20,7 +20,8 @@ import { agents, api, openAsks, openProject, project, projects, projectsRead, se
 import { leaving, mayLeave } from "../unsent";
 import { known, resolving } from "../testing";
 import { readLine } from "./KeyBar";
-import { allKeysOpen, keyOf, keysNow, useKeys } from "./keys";
+import { keyOf, mac } from "../chord";
+import { allKeysOpen, keysNow, useKeys } from "./keys";
 import { closePanel } from "./panels";
 import { switcherOpen } from "./ProjectSwitcher";
 
@@ -571,7 +572,8 @@ describe("the keys", () => {
       "NNew task",
       "SStart tasks",
       "PProject",
-      "/Find",
+      `${mac() ? "⌘K" : "Ctrl K"}Find a task`,
+      "/Search",
       "?All keys",
     ]);
     byText("SStart tasks").click();

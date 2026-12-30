@@ -2,6 +2,7 @@ import { useRef, useState } from "preact/hooks";
 
 import { Icon } from "../kit/Icon";
 import { Popover } from "../kit/Popover";
+import { canFind, openFinder } from "./finder";
 import { Session } from "./LiveState";
 import { placeNow, type Tab, tabOf, tabs } from "./pages";
 import { TabLink } from "./PageTabs";
@@ -18,6 +19,12 @@ export function TabBar() {
   const all = tabs();
   const more: Tab[] = all.filter((t) => !BAR.includes(t.page));
   const inside = more.some((t) => t.page === tabOf(placeNow()));
+  // The focus goes to More's key first, so that closing what opens gives it back there.
+  // It waits until More has closed, or a touch screen closes both.
+  const after = (run: () => void) => () => {
+    key.current?.focus();
+    requestAnimationFrame(() => requestAnimationFrame(run));
+  };
   return (
     <div class="f-frame f-tabs">
       <nav aria-label="Pages">
@@ -40,21 +47,18 @@ export function TabBar() {
           </button>
         )}
       >
-        {(more.length > 0 || canOpen("start")) && (
+        {(more.length > 0 || canFind() || canOpen("start")) && (
           <nav aria-label="More pages" onClick={() => setOpen(false)}>
             {more.map((t) => (
               <TabLink key={t.page} tab={t} />
             ))}
+            {canFind() && (
+              <button type="button" onClick={after(openFinder)}>
+                Find a task
+              </button>
+            )}
             {canOpen("start") && (
-              <button
-                type="button"
-                onClick={() => {
-                  // The focus goes to More's key first, so that closing the panel gives it back there.
-                  // The panel waits until More has closed, or a touch screen closes both.
-                  key.current?.focus();
-                  requestAnimationFrame(() => requestAnimationFrame(() => openPanel("start")));
-                }}
-              >
+              <button type="button" onClick={after(() => openPanel("start"))}>
                 Start tasks
               </button>
             )}

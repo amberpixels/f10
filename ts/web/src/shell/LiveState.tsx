@@ -3,6 +3,7 @@ import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
 import { Popover } from "../kit/Popover";
 import { enableNotifications, notifyState } from "../notify";
+import { forgetOpened } from "../opened";
 import { caller, can, forgetToken } from "../session";
 import { live } from "../store";
 import "./livestate.css";
@@ -18,6 +19,12 @@ const NOTIFY: Record<string, string> = {
   granted: "Notifications are on.",
   denied: "This browser blocks notifications. Allow them in its settings for this page.",
 };
+
+/** signOut leaves nothing here of what the person opened. A token the daemon drops is no sign-out: the same person comes back. */
+function signOut() {
+  forgetOpened();
+  forgetToken();
+}
 
 /** Session is what has no page of its own: the stream, who is signed in, notifications and the way out. */
 export function Session() {
@@ -36,7 +43,7 @@ export function Session() {
       {NOTIFY[notifyState.value] && <p>{NOTIFY[notifyState.value]}</p>}
       <div class="acts">
         {notifyState.value === "default" && <Button onClick={() => void enableNotifications()}>Notify me</Button>}
-        <Button onClick={forgetToken}>Sign out</Button>
+        <Button onClick={signOut}>Sign out</Button>
       </div>
     </div>
   );

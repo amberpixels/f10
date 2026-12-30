@@ -97,3 +97,19 @@ func TestUnion(t *testing.T) {
 		t.Errorf("Union of nothing = %#v, want nil", got)
 	}
 }
+
+func TestHasWords(t *testing.T) {
+	for _, c := range []struct {
+		text, query string
+		want        bool
+	}{
+		{"Open the side panel", "panel side", true},
+		{"Open the side panel", "  PANEL   op ", true},
+		{"Open the side panel", "side pane window", false},
+		{"Anything", "", true},
+	} {
+		if got := HasWords(c.text, c.query); got != c.want {
+			t.Errorf("HasWords(%q, %q) = %v", c.text, c.query, got)
+		}
+	}
+}

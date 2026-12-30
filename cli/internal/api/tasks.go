@@ -16,8 +16,11 @@ import (
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/notation"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/stack"
+	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/taskid"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 )
@@ -161,25 +164,14 @@ func (s *taskService) FindTasks(
 		limit = findTasksDefault
 	}
 
-	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
-	found := ledger.SearchRefs(ctx, ledger.Where(ctx, main).Project, m.GetQuery(), min(limit, findTasksMax))
+	found, unread := knownTasks(ctx, t, m.GetQuery(), min(limit, findTasksMax))
 
-	// the tracker's own search, for a task this machine has never seen
 	if m.GetTracker() {
-		rows, err := tasksource.TasksFor(t).Search(ctx, m.GetQuery())
-		if err != nil {
+		if found, err = askTracker(ctx, t, m.GetQuery(), found, unread); err != nil {
 			return nil, err
 		}
 
-		refs := hostops.RowRefs(rows)
-		stack.RememberRefsFor(ctx, t, refs...)
-
-		for _, r := range refs {
-			known := slices.ContainsFunc(found, func(f ledger.TaskRef) bool { return strings.EqualFold(f.ID, r.ID) })
-			if !known && len(found) < findTasksMax {
-				found = append(found, r)
-			}
-		}
+		unread = ref.Ref{}
 	}
 
 	out := make([]*f10v1.TaskRef, len(found))
@@ -187,7 +179,117 @@ func (s *taskService) FindTasks(
 		out[i] = &f10v1.TaskRef{Id: r.ID, Title: r.Title, Url: r.URL, ApiUrl: r.APIURL}
 	}
 
-	return connect.NewResponse(&f10v1.FindTasksResponse{Tasks: out}), nil
+	return connect.NewResponse(&f10v1.FindTasksResponse{
+		Tasks: out, Tracker: t.Effective.TrackerKind.Site(), Unread: unread.ID,
+	}), nil
+}
+
+// knownTasks is what this machine holds for query, and the task query names by
+// its full id when it was never read here.
+func knownTasks(ctx context.Context, t *target.Target, query string, limit int) ([]ledger.TaskRef, ref.Ref) {
+	main := cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)
+	project := ledger.Where(ctx, main).Project
+
+	named, ok := t.Named(query)
+	if !ok {
+		return ledger.SearchRefs(ctx, project, query, limit), ref.Ref{}
+	}
+
+	if address := addressOf(query); address != "" {
+		r, known := ledger.LookupRefs(ctx, project, []string{named.ID})[named.ID]
+		if known && sameAddress(r.URL, address) {
+			return []ledger.TaskRef{r}, ref.Ref{}
+		}
+
+		return nil, named
+	}
+
+	// `#12` is no word of a title, and a bare number may be one
+	if !taskid.IsNumber(strings.TrimSpace(query)) {
+		query = named.ID
+	}
+
+	found := ledger.SearchRefs(ctx, project, query, limit)
+	if slices.ContainsFunc(found, func(r ledger.TaskRef) bool { return strings.EqualFold(r.ID, named.ID) }) {
+		return found, ref.Ref{}
+	}
+
+	// a task only this machine has costs no call to read
+	if named.Transient() {
+		if r, err := tasksource.TasksFor(t).Ref(ctx, named); err == nil {
+			found = append([]ledger.TaskRef{r}, found...)
+		}
+
+		return found, ref.Ref{}
+	}
+
+	return found, named
+}
+
+// askTracker adds what the tracker knows of query to found. A full id never
+// read is read alone and comes first, with nothing added where the tracker has
+// no such task. A bare number may be a word too, so any miss goes to the search.
+func askTracker(
+	ctx context.Context, t *target.Target, query string, found []ledger.TaskRef, unread ref.Ref,
+) ([]ledger.TaskRef, error) {
+	src := tasksource.TasksFor(t)
+
+	if unread.ID != "" {
+		r, err := src.Ref(ctx, unread)
+		address := addressOf(query)
+
+		switch {
+		case err == nil && (address == "" || sameAddress(r.URL, address)):
+			stack.RememberRefsFor(ctx, t, r)
+
+			return append([]ledger.TaskRef{r}, found...), nil
+		case taskid.IsNumber(strings.TrimSpace(query)):
+		case err == nil || tasksource.Missing(err):
+			return found, nil
+		default:
+			return nil, err
+		}
+	}
+
+	rows, err := src.Search(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+
+	refs := hostops.RowRefs(rows)
+	stack.RememberRefsFor(ctx, t, refs...)
+
+	for _, r := range refs {
+		known := slices.ContainsFunc(found, func(f ledger.TaskRef) bool { return strings.EqualFold(f.ID, r.ID) })
+		if !known && len(found) < findTasksMax {
+			found = append(found, r)
+		}
+	}
+
+	return found, nil
+}
+
+// addressOf is query when it is an address, else "".
+func addressOf(query string) string {
+	if q := strings.TrimSpace(query); notation.IsURL(q) {
+		return q
+	}
+
+	return ""
+}
+
+// sameAddress compares two addresses of a task without what a copied link may
+// carry: a query, a fragment, a last slash.
+func sameAddress(a, b string) bool {
+	bare := func(s string) string {
+		if i := strings.IndexAny(s, "?#"); i >= 0 {
+			s = s[:i]
+		}
+
+		return strings.TrimRight(s, "/")
+	}
+
+	return strings.EqualFold(bare(a), bare(b))
 }
 
 // taskOf is the task as read: its ref, and the meta lines task read prints

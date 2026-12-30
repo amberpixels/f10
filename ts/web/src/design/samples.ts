@@ -82,6 +82,9 @@ export const suggestions = [
   { id: "HB-175", title: T.rules, why: "Follow-up of HB-221" },
   { id: "HB-219", title: T.dates },
 ];
+/** What the finder knows here, and what only the tracker does. */
+export const found = [ref("HB-221", T.delays), ref("HB-175", T.rules), ref("HB-219", T.dates), ref("HB-250", "Rename the port field")];
+export const foundOnTracker = [ref("HB-88", "Print the timetable for the pier")];
 export const flows = [
   { value: "Project default", hint: "plan, build, review, PR, finish" },
   { value: "local", hint: "Stops before anything is pushed" },
