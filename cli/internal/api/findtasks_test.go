@@ -255,3 +255,19 @@ func TestFindTasksInFiles(t *testing.T) {
 		t.Errorf("a missing file = %v, %v", res, err)
 	}
 }
+
+func TestSameAddress(t *testing.T) {
+	const at = "https://gitlab.com/o/r/-/issues/8"
+
+	for b, want := range map[string]bool{
+		"https://GitLab.com/o/r/-/issues/8/?x=1#note": true,
+		"https://gitlab.com/o/r/-/work_items/8":       true,
+		"https://gitlab.com/o/r/-/issues/80":          false,
+		"https://gitlab.com/o/other/-/work_items/8":   false,
+		"": false,
+	} {
+		if got := sameAddress(at, b); got != want {
+			t.Errorf("sameAddress(%q) = %v", b, got)
+		}
+	}
+}

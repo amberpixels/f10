@@ -292,6 +292,28 @@ describe("what the finder asks", () => {
     await drawn(["FT-1Side panel"]);
   });
 
+  it("says of another repository's address nothing about the task here", async () => {
+    const link = "https://github.com/other/repo/issues/12";
+    local[link] = { unread: "FT-12" };
+    await open();
+    await chord();
+    put(link);
+    await drawn(["This address is no task of this project"]);
+  });
+
+  it("offers to search again when this machine could not be searched", async () => {
+    local.panel = new Error("offline");
+    await open();
+    await chord();
+    put("panel");
+    await drawn(["Search again"]);
+    expect(note()).toBe("The tasks were not searched: offline");
+    local.panel = { tasks: [ref("FT-1", "Side panel")] };
+    await press("Enter");
+    await drawn(["FT-1Side panel", "Search GitHub too"]);
+    expect(asked()).toEqual(["panel", "panel"]);
+  });
+
   it("drops an answer to a text that has changed", async () => {
     let answer = (_: unknown) => {};
     local.old = new Promise((r) => (answer = r));

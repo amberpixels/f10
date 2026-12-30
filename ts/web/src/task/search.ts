@@ -18,6 +18,8 @@ type Answer = {
   site: string;
   /** The id the text names, when no task of that id was found. */
   unread: string;
+  /** The text is an address. */
+  address?: boolean;
   /** How far the tracker was asked. */
   asked: "no" | "asking" | "yes" | "failed";
   error: string;
@@ -30,11 +32,14 @@ const ACT = "act";
 /** rowsOf is the rows for an answer. The one that asks the tracker comes last, and first for an id: Enter on FT-99 must not open FT-990. */
 export function rowsOf(a: Answer): PickRow[] {
   const tasks = a.tasks.map((t) => ({ id: t.id, title: t.title }));
-  if (a.broken) return tasks;
   const act = (title: string, off = false): PickRow => ({ id: ACT, title, act: true, off });
+  if (a.broken) return [act("Search again")];
   if (a.unread) {
-    const read = `Read ${a.unread} from ${a.site}`;
-    const row = { no: act(read), asking: act(`Reading ${a.unread} from ${a.site}…`, true), failed: act(`${read} again`), yes: act(`No task ${a.unread} in ${a.site}`, true) };
+    // an address may be of another repository, whose number says nothing of the task here
+    const what = a.address ? "this address" : a.unread;
+    const none = a.address ? "This address is no task of this project" : `No task ${a.unread} in ${a.site}`;
+    const read = `Read ${what} from ${a.site}`;
+    const row = { no: act(read), asking: act(`Reading ${what} from ${a.site}…`, true), failed: act(`${read} again`), yes: act(none, true) };
     return [row[a.asked], ...tasks];
   }
   const search = `Search ${a.site}`;
@@ -91,6 +96,10 @@ export function useTaskSearch(project: string, text: string, on: boolean) {
 
   const ask = async () => {
     const was = known.current.get(q);
+    if (was?.broken) {
+      known.current.delete(q);
+      return local();
+    }
     if (!was || was.asked === "asking" || was.asked === "yes") return;
     keep(q, { ...was, asked: "asking", error: "" });
     const res = await find(true);
@@ -109,7 +118,7 @@ export function useTaskSearch(project: string, text: string, on: boolean) {
     const res = await find(false);
     if (!res) return;
     if (res instanceof Error) return keep(q, { tasks: [], site: "", unread: "", asked: "no", error: res.message, broken: true });
-    keep(q, { tasks: res.tasks, site: res.tracker || "the tracker", unread: res.unread, asked: "no", error: "" });
+    keep(q, { tasks: res.tasks, site: res.tracker || "the tracker", unread: res.unread, address: q.includes("://"), asked: "no", error: "" });
     autoAsk();
   };
 

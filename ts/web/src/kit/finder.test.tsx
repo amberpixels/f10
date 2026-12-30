@@ -69,6 +69,18 @@ describe("Finder", () => {
     expect(marked()).toContain("HB-1");
   });
 
+  it("starts each opening on the first row", async () => {
+    mount(<Over onPick={vi.fn()} />);
+    for (let i = 0; i < 2; i++) {
+      q<HTMLButtonElement>("button").click();
+      await settled();
+      expect(marked()).toContain("HB-1");
+      await press("ArrowDown");
+      expect(marked()).toContain("HB-2");
+      await press("Escape");
+    }
+  });
+
   it("picks nothing that is off, nor while a word is composed", async () => {
     const onPick = vi.fn();
     mount(<Over onPick={onPick} />);

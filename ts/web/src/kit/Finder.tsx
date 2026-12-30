@@ -1,6 +1,6 @@
 import * as dialog from "@zag-js/dialog";
 import { normalizeProps, Portal, useMachine } from "@zag-js/preact";
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, Ref } from "preact";
 import { useId, useRef } from "preact/hooks";
 
 import { IconButton } from "./Button";
@@ -36,42 +36,51 @@ export function Finder(props: FinderProps) {
     initialFocusEl: () => field.current,
   });
   const api = dialog.connect(service, normalizeProps);
-  const pick = usePick({
-    rows: props.rows,
-    text: props.text,
-    onPick: props.onPick,
-    onEnter: props.onEnter ?? ((row) => row && !row.off && props.onPick(row)),
-  });
   if (!api.open) return null;
   return (
     <Portal>
       <div {...api.getBackdropProps()} class="f-veil f-finder-veil" />
       <div {...api.getPositionerProps()} class="f-finder-at">
         <div {...api.getContentProps()} class="f-finder" aria-label={props.label}>
-          <div class="top">
-            <div class="f-search">
-              <Icon name="search" size={16} />
-              <input
-                ref={field}
-                type="text"
-                role="combobox"
-                aria-expanded="true"
-                autocomplete="off"
-                spellcheck={false}
-                enterkeyhint="go"
-                aria-label={props.label}
-                placeholder={props.placeholder ?? props.label}
-                value={props.text}
-                onInput={(e) => props.onInput(e.currentTarget.value)}
-                {...pick.field}
-              />
-            </div>
-            <IconButton icon="cross" label="Close" onClick={props.onClose} />
-          </div>
-          {props.head && <p class="head">{props.head}</p>}
-          <PickList label={props.label} note={props.note} {...pick.list} />
+          <Body {...props} field={field} />
         </div>
       </div>
     </Portal>
+  );
+}
+
+/** Body is there only while the finder is open, so that each opening starts with the mark on the first row. */
+function Body(props: FinderProps & { field: Ref<HTMLInputElement> }) {
+  const pick = usePick({
+    rows: props.rows,
+    text: props.text,
+    onPick: props.onPick,
+    onEnter: props.onEnter ?? ((row) => row && !row.off && props.onPick(row)),
+  });
+  return (
+    <>
+      <div class="top">
+        <div class="f-search">
+          <Icon name="search" size={16} />
+          <input
+            ref={props.field}
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            autocomplete="off"
+            spellcheck={false}
+            enterkeyhint="go"
+            aria-label={props.label}
+            placeholder={props.placeholder ?? props.label}
+            value={props.text}
+            onInput={(e) => props.onInput(e.currentTarget.value)}
+            {...pick.field}
+          />
+        </div>
+        <IconButton icon="cross" label="Close" onClick={props.onClose} />
+      </div>
+      {props.head && <p class="head">{props.head}</p>}
+      <PickList label={props.label} note={props.note} {...pick.list} />
+    </>
   );
 }

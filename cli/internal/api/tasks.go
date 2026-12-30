@@ -279,14 +279,15 @@ func addressOf(query string) string {
 }
 
 // sameAddress compares two addresses of a task without what a copied link may
-// carry: a query, a fragment, a last slash.
+// carry: a query, a fragment, a last slash. GitLab opens one issue under
+// /-/issues/ and /-/work_items/ alike.
 func sameAddress(a, b string) bool {
 	bare := func(s string) string {
 		if i := strings.IndexAny(s, "?#"); i >= 0 {
 			s = s[:i]
 		}
 
-		return strings.TrimRight(s, "/")
+		return strings.Replace(strings.TrimRight(s, "/"), "/-/work_items/", "/-/issues/", 1)
 	}
 
 	return strings.EqualFold(bare(a), bare(b))
