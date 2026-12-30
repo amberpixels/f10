@@ -446,6 +446,15 @@ describe("the keys", () => {
     expect(at()).toBe(to("/inbox", A));
   });
 
+  it("end their list with a way to the stylebook, a document of its own", async () => {
+    await open();
+    const load = vi.spyOn(location, "assign").mockImplementation(() => {});
+    await press_({ key: "?", code: "Slash", shiftKey: true });
+    q<HTMLAnchorElement>('.f-drawer a[href="/design"]').click();
+    expect(load).toHaveBeenCalledWith("/design");
+    expect(at()).toBe(to("/inbox", A));
+  });
+
   it("do nothing in a field, with a modifier or on a repeat", async () => {
     await open("/candidates");
     const picker = document.createElement("select");

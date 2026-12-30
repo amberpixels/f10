@@ -1,0 +1,335 @@
+.d-book {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.d-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  font: var(--text-row-title);
+}
+
+.d-band a {
+  color: inherit;
+}
+
+.d-band .end {
+  margin-left: auto;
+  font: var(--text-small);
+}
+
+.d-pages {
+  display: none;
+}
+
+.d-cols {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+}
+
+/* the list stays while the page moves */
+.d-cols > aside {
+  position: sticky;
+  top: 0;
+  /* less the band over it, so that its foot is on the screen before the page is scrolled */
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-4);
+}
+
+.d-cols > main {
+  min-width: 0;
+  max-width: 1080px;
+  padding: var(--space-5) var(--space-5) var(--space-7);
+}
+
+.d-bare {
+  padding: var(--space-4);
+}
+
+.d-finder,
+.d-nav {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.d-nav h2 {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font: var(--text-caption);
+  font-weight: 600;
+}
+
+.d-nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.d-nav a {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-s);
+  font: var(--text-small);
+  text-decoration: none;
+}
+
+.d-nav a:hover {
+  text-decoration: underline;
+}
+
+.d-nav a[aria-current] {
+  background: var(--raised);
+  font-weight: 600;
+}
+
+.d-switches,
+.d-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-4);
+}
+
+.d-states {
+  overflow-x: auto;
+  padding: 2px;
+}
+
+.d-content,
+.d-part,
+.d-sample,
+.d-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.d-content {
+  gap: var(--space-6);
+}
+
+.d-content > p,
+.d-stage > p {
+  margin: 0;
+}
+
+.d-content .f-doc > :last-child {
+  margin-bottom: 0;
+}
+
+.d-sample {
+  gap: var(--space-2);
+}
+
+.d-sample > h3 {
+  margin: 0;
+}
+
+.d-stage {
+  justify-items: start;
+}
+
+/* a part as wide as its page, and a control as wide as it is */
+.d-stage > :not(button, a, span, .f-seg, .d-as) {
+  justify-self: stretch;
+}
+
+.d-as {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.d-as:has(> :not(button, a, .f-seg, label)) {
+  justify-self: stretch;
+}
+
+.d-named {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.d-named figcaption {
+  color: var(--muted);
+  font: var(--text-caption);
+}
+
+/* the last thing above the window's foot, so that its list opens upward */
+.d-foot {
+  max-width: 320px;
+}
+
+.d-grow {
+  flex: 1;
+}
+
+.d-frames {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-4);
+}
+
+.d-frames.phone {
+  grid-template-columns: repeat(auto-fill, 392px);
+}
+
+.d-frames iframe {
+  width: 100%;
+  height: 80vh;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+}
+
+/* the frame's own edges are not the phone's width */
+.d-frames.phone iframe {
+  width: 392px;
+  max-width: 100%;
+}
+
+.d-code {
+  margin: 0;
+  padding: var(--space-3);
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  font: var(--text-log);
+}
+
+.d-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-log);
+}
+
+.d-tokens li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.d-dot {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+}
+
+.d-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.d-list > li {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr);
+  gap: var(--space-2) var(--space-4);
+  align-items: start;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.d-list.two > li {
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
+}
+
+.d-list p {
+  margin: 0;
+}
+
+.d-token {
+  display: grid;
+  gap: 2px;
+  font: var(--text-small);
+}
+
+.d-token code {
+  font: var(--text-id);
+}
+
+.d-swatch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-m);
+  color: var(--text);
+  font: var(--text-caption);
+}
+
+.d-swatch .chip {
+  width: 48px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+}
+
+.d-swatch code {
+  flex: 1 0 calc(100% - 64px);
+}
+
+.d-measure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.d-measure .bar {
+  height: 20px;
+  background: var(--agent);
+}
+
+.d-measure .box {
+  width: 72px;
+  height: 40px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+
+.d-led {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 800px) {
+  .d-cols {
+    display: block;
+  }
+
+  .d-cols > aside {
+    display: none;
+  }
+
+  .d-cols > main {
+    padding: var(--space-4);
+  }
+
+  .d-pages {
+    display: block;
+  }
+
+  .d-list > li,
+  .d-list.two > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -2,6 +2,7 @@ package webui
 
 import (
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -107,6 +108,91 @@ func TestFrameHasItsOwnPolicy(t *testing.T) {
 		if body == "frame" {
 			t.Errorf("%s served the frame", path)
 		}
+	}
+}
+
+func TestStylebookIsADocumentOfItsOwn(t *testing.T) {
+	t.Parallel()
+
+	files := fstest.MapFS{
+		"index.html":  {Data: []byte("shell")},
+		"design.html": {Data: []byte("stylebook")},
+	}
+	get := func(h http.Handler, path string) (int, string, string) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+
+		return rec.Code, rec.Body.String(), rec.Header().Get("Content-Security-Policy")
+	}
+
+	for path, want := range map[string]string{
+		"/design":                    "stylebook",
+		"/design/":                   "stylebook",
+		"/design/controls/button":    "stylebook",
+		"/design/controls/button?a=": "stylebook",
+		"/design.html":               "stylebook",
+		"/designs":                   "shell",
+		"/day/design":                "shell",
+		"/":                          "shell",
+	} {
+		code, body, policy := get(Serve(files), path)
+
+		own := designCSP
+		if want == "shell" {
+			own = csp
+		}
+
+		if code != http.StatusOK || body != want || policy != own {
+			t.Errorf("GET %s = %d %q under %q, want %q", path, code, body, policy, want)
+		}
+	}
+
+	if code, _, _ := get(Serve(files), "/design/gone.js"); code != http.StatusNotFound {
+		t.Errorf("a missing file under the stylebook = %d, want 404", code)
+	}
+
+	// the lab page is served by the same handler and has no stylebook
+	delete(files, "design.html")
+
+	if _, body, policy := get(Serve(files), "/design"); body != "shell" || policy != csp {
+		t.Errorf("with no stylebook /design = %q under %q", body, policy)
+	}
+
+	if code, body, _ := get(Handler(), "/design/controls/button"); code != http.StatusOK ||
+		!strings.Contains(body, "/assets/design-") {
+		t.Errorf("embedded stylebook = %d %.200q", code, body)
+	}
+}
+
+// What the stylebook shows to work under its policy has to work under the
+// app's, so the two may differ only in reaching the API and in who frames them.
+func TestStylebookPolicyIsTheAppsButForTwoRules(t *testing.T) {
+	t.Parallel()
+
+	rules := func(policy string) map[string]string {
+		out := map[string]string{}
+
+		for rule := range strings.SplitSeq(policy, "; ") {
+			name, value, _ := strings.Cut(rule, " ")
+			out[name] = value
+		}
+
+		return out
+	}
+
+	app, design := rules(csp), rules(designCSP)
+	if app["connect-src"] != "'self'" || design["connect-src"] != "'none'" ||
+		app["frame-ancestors"] != "'none'" || design["frame-ancestors"] != "'self'" {
+		t.Errorf("app %v, stylebook %v", app, design)
+	}
+
+	for _, own := range []string{"connect-src", "frame-ancestors"} {
+		delete(app, own)
+		delete(design, own)
+	}
+
+	if !maps.Equal(app, design) || len(app) == 0 {
+		t.Errorf("the policies differ: app %v, stylebook %v", app, design)
 	}
 }
 

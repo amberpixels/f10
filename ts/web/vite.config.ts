@@ -24,6 +24,8 @@ export default defineConfig({
     testTimeout: 20_000,
     // a template's stylesheet and its frame are never loaded under test
     environmentOptions: { happyDOM: { settings: { handleDisabledFileLoadingAsSuccess: true } } },
+    // the stylebook reads the sheets as text. Any other sheet stays empty under test
+    css: { include: [/\.css\?raw$/] },
     include: ["src/**/*.test.{ts,tsx}"],
   },
 });

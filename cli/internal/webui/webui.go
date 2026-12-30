@@ -24,15 +24,27 @@ func Handler() http.Handler {
 	return Serve(sub)
 }
 
-// csp keeps the page to its own origin. Images take blob and data URLs,
+// cspShared keeps a page to its own origin. Images take blob and data URLs,
 // because artifacts arrive through the API and render from memory.
 //
-// It may frame its own origin, which is the template frame alone: no other
-// file allows being framed. The same rule keeps that frame from leaving for
-// another site.
-const csp = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; " +
-	"frame-src 'self' blob:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; " +
-	"frame-ancestors 'none'"
+// A page may frame its own origin: the app frames a project's template, and
+// the stylebook frames itself. The same rule keeps those frames from leaving
+// for another site.
+const cspShared = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; " +
+	"frame-src 'self' blob:; worker-src 'self'; base-uri 'none'; form-action 'none'; "
+
+// csp is the app's policy: it calls the API and nothing frames it.
+const csp = cspShared + "connect-src 'self'; frame-ancestors 'none'"
+
+// DesignPath is the stylebook: the design's pages, drawn from sample data.
+const DesignPath = "/design"
+
+// designFile is the document every page of the stylebook is served from.
+const designFile = "design.html"
+
+// designCSP is the stylebook's policy. It reaches no API, so it needs no
+// sign-in, and it frames its own pages to show them at a phone's width.
+const designCSP = cspShared + "connect-src 'none'; frame-ancestors 'self'"
 
 // FramePath is the document a project's template runs in.
 const FramePath = "frame.html"
@@ -45,8 +57,34 @@ const frameCSP = "sandbox allow-scripts; default-src 'none'; script-src 'self' b
 	"style-src 'unsafe-inline' blob:; img-src blob: data:; font-src blob: data:; connect-src 'none'; " +
 	"base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 
+// policyOf is the policy a file is served under.
+func policyOf(name string) string {
+	switch name {
+	case FramePath:
+		return frameCSP
+	case designFile:
+		return designCSP
+	default:
+		return csp
+	}
+}
+
+// shellOf is the document an extensionless path opens: the stylebook under
+// its own path, where fsys has one, and the app everywhere else.
+func shellOf(fsys fs.FS, name string) string {
+	design := strings.TrimPrefix(DesignPath, "/")
+	if name == design || strings.HasPrefix(name, design+"/") {
+		if _, err := fs.Stat(fsys, designFile); err == nil {
+			return designFile
+		}
+	}
+
+	return "index.html"
+}
+
 // Serve serves fsys as a single-page app: a file by its path, and
 // index.html for any extensionless path, which is one of the app's routes.
+// The stylebook's paths get a document of their own.
 func Serve(fsys fs.FS) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
@@ -61,16 +99,11 @@ func Serve(fsys fs.FS) http.Handler {
 				return
 			}
 
-			name = "index.html"
+			name = shellOf(fsys, name)
 		}
 
 		h := w.Header()
-		if name == FramePath {
-			h.Set("Content-Security-Policy", frameCSP)
-		} else {
-			h.Set("Content-Security-Policy", csp)
-		}
-
+		h.Set("Content-Security-Policy", policyOf(name))
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 

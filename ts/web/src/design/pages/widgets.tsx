@@ -1,0 +1,356 @@
+import { useState } from "preact/hooks";
+
+import { AgentList } from "../../agents/AgentList";
+import { AgentPanel } from "../../agents/AgentPanel";
+import { AskCard } from "../../agents/AskCard";
+import { agentRows, type AgentRow, groupsOf } from "../../agents/rows";
+import { Button } from "../../kit";
+import { ServerLog } from "../../services/ServerLog";
+import { OutsideRow, ServerRow } from "../../services/ServerRow";
+import { StartTasks } from "../../shell/StartTasks";
+import { Findings } from "../../task/Findings";
+import { FinishPanel } from "../../task/FinishPanel";
+import { MovePanel } from "../../task/MovePanel";
+import { StandupPick } from "../../task/StandupPick";
+import { DayBlocks } from "../../today/DayBlocks";
+import { DayFinish } from "../../today/DayFinish";
+import { MergeRail } from "../../today/MergeRail";
+import { NextTask } from "../../today/NextTask";
+import { type Draft, type Edits, TaskEdit } from "../../today/TaskEdit";
+import { ViewOptions } from "../../today/ViewOptions";
+import { Changes } from "../../views/Board";
+import { CandidateGroups, type RowState } from "../../views/Candidates";
+import { As } from "../pinned";
+import * as s from "../samples";
+import type { Page, Sample } from "../types";
+
+const none = () => {};
+const pause = () => new Promise<void>((r) => setTimeout(r, 400));
+const said = (text: string) => async () => {
+  await pause();
+  return text;
+};
+const [, next, delays, fares] = s.day.tasks;
+
+export function NextTaskUse() {
+  return <NextTask task={s.day.tasks[1]} project={s.P} first why="it touches sign-in" lines={[]} action={<Button kind="primary">Merge and finish</Button>} later={<Button>Move to tomorrow</Button>} />;
+}
+
+export function MergeRailUse() {
+  return <MergeRail day={s.day} project={s.P} />;
+}
+
+export function DayBlocksUse() {
+  return <DayBlocks day={s.day} project={s.P} />;
+}
+
+export function ViewOptionsUse() {
+  return <ViewOptions timeline list />;
+}
+
+/** Editing holds what is typed and saved, as Today does. */
+function Editing({ task, busy = "", back }: { task: typeof next; busy?: string; back?: string }) {
+  const [draft, setDraft] = useState<Draft>({ back });
+  const [must, setMust] = useState(task.must);
+  const edits: Edits = { earlier: none, later: none, must: setMust, group: none, note: none, move: none, remove: none };
+  return (
+    <TaskEdit
+      task={task}
+      must={must}
+      place={2}
+      of={6}
+      date={s.day.date}
+      zone={s.day.zone}
+      today="today"
+      groups={s.day.groups}
+      draft={draft}
+      patch={(d) => setDraft({ ...draft, ...d })}
+      edits={edits}
+      busy={(what) => what === busy}
+      onClose={none}
+    />
+  );
+}
+
+const IDLE: RowState = { ticked: new Set(["HB-250"]), tick: none, added: new Set(["HB-236"]), busy: [], refused: new Map() };
+
+export function CandidateRowUse() {
+  const [ticked, setTicked] = useState(new Set<string>());
+  const tick = (id: string, on: boolean) => setTicked(new Set(on ? [...ticked, id] : [...ticked].filter((t) => t !== id)));
+  return (
+    <CandidateGroups
+      rows={s.candidates}
+      project={s.P}
+      actions={{ add: () => {}, hide: () => {} }}
+      state={{ ticked, tick, added: new Set(), busy: [], refused: new Map() }}
+    />
+  );
+}
+
+export function ChangeListUse() {
+  return <Changes board={s.board} project={s.P} />;
+}
+
+export function AskCardUse() {
+  return <AskCard ask={s.ask} />;
+}
+
+const rows = agentRows(s.agents, s.workspaces, s.runs, [s.ask]);
+const groups = groupsOf(rows, s.P);
+const agentOf = (task: string) => rows.flatMap((g) => g.rows).find((r) => r.task === task)!;
+
+export function AgentListUse() {
+  const [chosen, choose] = useState("p-HB-219");
+  return <AgentList groups={groups} chosen={chosen} onChoose={choose} />;
+}
+
+export function AgentPanelUse() {
+  const [text, setText] = useState("");
+  return <AgentPanel row={agentOf("HB-219")} text={text} onText={setText} onSent={() => setText("")} />;
+}
+
+const panelOf = (row: AgentRow) => () => <AgentPanel row={row} text="" onText={none} onSent={none} />;
+
+export function ServerListUse() {
+  const [open, setOpen] = useState("");
+  return (
+    <ul class="f-servers">
+      {s.servers.map((run) => (
+        <ServerRow
+          key={run.service}
+          run={run}
+          project={s.P}
+          changed={() => {}}
+          log={{ open: open === run.service, toggle: () => setOpen(run.service) }}
+        />
+      ))}
+    </ul>
+  );
+}
+
+export function FindingsUse() {
+  return <Findings rounds={s.rounds} href={(round) => `/artifact?n=${round.file?.name}`} />;
+}
+
+export function FinishPanelUse() {
+  return (
+    <FinishPanel
+      project={s.P}
+      waits={[]}
+      calls={{ preview: async () => s.preview(), confirm: async () => "Finished. Merged as 4ff1d34." }}
+      working={() => {}}
+      done={() => {}}
+      close={() => {}}
+    />
+  );
+}
+
+const MAY = { finish: true, start: true, resume: true, forward: true };
+const moving = (kind: keyof typeof s.cards) => () => (
+  <MovePanel
+    card={s.cards[kind]}
+    project={s.P}
+    may={MAY}
+    calls={{ preview: async () => s.preview(), confirm: said("Finished."), start: said("Started."), resume: said("Resumed."), send: said("Sent to the agent.") }}
+    here
+    asking={false}
+    inbox="/inbox"
+    waits={[]}
+    changed={none}
+  />
+);
+
+export function StartFormUse() {
+  return <StartTasks project={s.P} />;
+}
+
+export function StandupPickUse() {
+  return <StandupPick pick={s.pick} onAnswer={async () => {}} />;
+}
+
+const days = (draw: (t: (typeof s.timelines)[number]) => preact.ComponentChildren): Sample[] => s.timelines.map((t) => ({ name: t.name, draw: () => <>{draw(t)}</> }));
+
+export const widgets: Page[] = [
+  {
+    slug: "next-task",
+    title: "NextTask",
+    text: "NextTask",
+    file: "today/NextTask.tsx",
+    use: { NextTaskUse },
+    sheets: ["today/nexttask.css", "kit/panel.css", "kit/tone.css"],
+    samples: [
+      { name: "Not first in the order, with facts under its move", draw: () => <NextTask task={delays} project={s.P} first={false} lines={[{ text: "Must be done today", tone: "text" }, { text: "Closes in 25 min", tone: "warn" }]} onEdit={none} action={<Button kind="primary">Review again</Button>} /> },
+      { name: "Read-only", draw: () => <NextTask task={fares} project={s.P} first lines={[]} /> },
+    ],
+  },
+  {
+    slug: "merge-rail",
+    title: "MergeRail",
+    text: "MergeRail",
+    file: "today/MergeRail.tsx",
+    use: { MergeRailUse },
+    sheets: ["today/mergerail.css", "today/daykey.css"],
+    samples: [
+      { name: "Hover and focus", draw: () => <><As state="hover" of=".k"><MergeRail day={s.day} project={s.P} /></As><As state="focus" of=".k"><MergeRail day={s.day} project={s.P} /></As></> },
+      ...days((t) => <MergeRail day={t.day} project={s.P} items={t.items} />),
+    ],
+  },
+  {
+    slug: "day-blocks",
+    title: "DayBlocks",
+    text: "DayBlocks",
+    file: "today/DayBlocks.tsx",
+    use: { DayBlocksUse },
+    sheets: ["today/dayblocks.css", "today/daykey.css"],
+    samples: [{ name: "Hover", draw: () => <As state="hover" of=".blk"><DayBlocks day={s.day} project={s.P} /></As> }, ...days((t) => <DayBlocks day={t.day} project={s.P} items={t.items} />)],
+  },
+  {
+    slug: "view-options",
+    title: "ViewOptions",
+    text: "ViewOptions",
+    file: "today/ViewOptions.tsx",
+    use: { ViewOptionsUse },
+    keys: [["V", "Open it from Today"]],
+    sheets: ["today/viewoptions.css", "kit/popover.css"],
+    samples: [{ name: "A page with no timeline", draw: () => <ViewOptions timeline={false} list /> }],
+  },
+  {
+    slug: "task-edit",
+    title: "TaskEdit",
+    text: "TaskEdit",
+    file: "today/TaskEdit.tsx",
+    keys: [["Escape", "Close it"]],
+    sheets: ["today/taskedit.css"],
+    samples: [
+      { name: "Open", draw: () => <Editing task={next} /> },
+      { name: "An order that is being saved", draw: () => <Editing task={delays} busy="order" /> },
+      { name: "Going back to the candidates", draw: () => <Editing task={fares} back="" /> },
+    ],
+  },
+  {
+    slug: "candidate-row",
+    title: "CandidateRow",
+    text: "CandidateRow",
+    file: "views/Candidates.tsx",
+    use: { CandidateRowUse },
+    sheets: ["views/candidates.css", "task/row.css", "task/tasklist.css"],
+    samples: [
+      { name: "One ticked, one added", draw: () => <CandidateGroups rows={s.candidates} project={s.P} actions={{ add: none, hide: none }} state={IDLE} /> },
+      { name: "Refused", draw: () => <CandidateGroups rows={s.candidates.slice(2, 3)} project={s.P} actions={{ add: none, hide: none }} state={{ ...IDLE, ticked: new Set(), refused: new Map([["HB-250", { reason: "The day was changed on another device.", fix: "Try again." }]]) }} /> },
+      { name: "Read-only", draw: () => <CandidateGroups rows={s.candidates} project={s.P} /> },
+    ],
+  },
+  {
+    slug: "change-list",
+    title: "ChangeList",
+    text: "ChangeList",
+    code: "Changes",
+    file: "views/Board.tsx",
+    use: { ChangeListUse },
+    sheets: ["views/changes.css", "views/home.css", "task/row.css"],
+    samples: [
+      { name: "The reader is not known", draw: () => <Changes board={{ ...s.board, readerKnown: false }} project={s.P} /> },
+      { name: "Nothing changed", draw: () => <Changes board={s.emptyBoard} project={s.P} /> },
+    ],
+  },
+  {
+    slug: "ask-card",
+    title: "AskCard",
+    text: "AskCard",
+    file: "agents/AskCard.tsx",
+    use: { AskCardUse },
+    sheets: ["agents/askcard.css", "kit/panel.css", "kit/optiongroup.css"],
+    samples: [{ name: "One question", draw: () => <AskCard ask={s.oneQuestion} /> }],
+  },
+  {
+    slug: "agent-list",
+    title: "AgentList",
+    text: "AgentList",
+    file: "agents/AgentList.tsx",
+    use: { AgentListUse },
+    sheets: ["agents/agentlist.css", "task/tasklist.css"],
+    samples: [{ name: "Hover", draw: () => <As state="hover"><AgentList groups={groups.slice(0, 1)} chosen="" onChoose={none} /></As> }],
+  },
+  {
+    slug: "agent-panel",
+    title: "AgentPanel",
+    text: "AgentPanel",
+    file: "agents/AgentPanel.tsx",
+    use: { AgentPanelUse },
+    sheets: ["agents/agentpanel.css", "agents/flow.css", "task/messagebox.css"],
+    samples: [
+      { name: "It asks you", draw: panelOf(agentOf("HB-198")) },
+      { name: "The main session, with no task", draw: panelOf(rows.flatMap((g) => g.rows).find((r) => r.main)!) },
+    ],
+  },
+  {
+    slug: "server-list",
+    title: "ServerList",
+    text: "ServerList",
+    code: "ServerRow",
+    file: "services/ServerRow.tsx",
+    use: { ServerListUse },
+    sheets: ["services/serverrow.css"],
+    samples: [
+      {
+        name: "Shared, and started outside f10",
+        draw: () => (
+          <ul class="f-servers">
+            <ServerRow run={s.shared} project={s.P} changed={none} alone />
+            <OutsideRow server={s.outside} project={s.P} />
+          </ul>
+        ),
+      },
+      { name: "Its log (ServerLog)", draw: () => <ServerLog project={s.P} picked={{ task: "HB-221", service: "web" }} run="web" back={none} /> },
+    ],
+  },
+  {
+    slug: "findings",
+    title: "Findings",
+    text: "Findings",
+    file: "task/Findings.tsx",
+    use: { FindingsUse },
+    sheets: ["task/rows.css", "kit/tone.css"],
+    samples: [{ name: "A round that found nothing", draw: () => <Findings rounds={[{ ...s.rounds[0], findings: [] }]} href={() => "/artifact"} /> }],
+  },
+  {
+    slug: "finish-panel",
+    title: "FinishPanel",
+    text: "FinishPanel",
+    file: "task/FinishPanel.tsx",
+    use: { FinishPanelUse },
+    keys: [["Escape", "Close it, unless the finish is sent"]],
+    sheets: ["task/finishpanel.css"],
+    samples: s.finishings.map(([name, f]) => ({
+      name,
+      draw: () => <DayFinish finishing={f} project={s.P} waits={f.card?.after ? [f.card.after] : []} handoff={f.card ? "/artifact" : undefined} onConfirm={none} onLook={none} onClose={none} />,
+    })),
+  },
+  {
+    slug: "move-panel",
+    title: "MovePanel",
+    text: "MovePanel",
+    file: "task/MovePanel.tsx",
+    sheets: ["task/movepanel.css", "kit/panel.css"],
+    samples: [
+      { name: "Your move", draw: moving("you") },
+      { name: "An agent's", draw: moving("agent") },
+      { name: "Someone else's", draw: moving("other") },
+      { name: "Blocked", draw: moving("blocked") },
+    ],
+  },
+  { slug: "start-form", title: "StartForm", text: "StartForm", code: "StartTasks", file: "shell/StartTasks.tsx", use: { StartFormUse }, sheets: ["shell/panels.css"] },
+  {
+    slug: "standup-pick",
+    title: "StandupPick",
+    text: "StandupPick",
+    file: "task/StandupPick.tsx",
+    use: { StandupPickUse },
+    sheets: ["task/standuppick.css", "task/document.css"],
+    samples: [
+      { name: "Answered", draw: () => <StandupPick pick={s.answeredPick} /> },
+      { name: "Gone", draw: () => <StandupPick pick={s.pick} gone /> },
+      { name: "Read-only", draw: () => <StandupPick pick={s.pick} /> },
+    ],
+  },
+];
