@@ -15,6 +15,12 @@ service ProjectService {
   // GetDashboardFile reads one file of a project's web directory: a
   // font, a logo, a template or a file the template names.
   rpc GetDashboardFile(GetDashboardFileRequest) returns (GetDashboardFileResponse);
+  // GetSettings reads what a project and this machine are set to, each value
+  // with where it is written, as f10 config prints them. A call from another
+  // device gets no person, path or free text, and no command but those of
+  // services, which ListServices gives too: such settings come with withheld
+  // set and no value.
+  rpc GetSettings(GetSettingsRequest) returns (GetSettingsResponse);
 }
 
 // A KnownProject is a project the daemon watches or runs a batch in.
@@ -87,4 +93,109 @@ message GetDashboardFileResponse {
   string name = 1;
   string content_type = 2;
   bytes content = 3;
+}
+
+message GetSettingsRequest {
+  // project is a project id or the path of its main checkout.
+  string project = 1;
+}
+
+message GetSettingsResponse {
+  Settings settings = 1;
+  // view is the settings as f10 config --json prints them, for a client of
+  // the same release on this machine. It is empty for another device.
+  bytes view = 2;
+}
+
+// Settings is what a project runs with, and what this machine sets for
+// every project.
+message Settings {
+  // whole is false when values were withheld from the caller.
+  bool whole = 1;
+  // project is every setting in force in the project, defaults included.
+  repeated Setting project = 2;
+  // sections are the headings of project.md, each with its text.
+  repeated Setting sections = 3;
+  repeated SettingsFlow flows = 4;
+  repeated SettingsPace paces = 5;
+  // layers are the project.md files the settings come from, later wins.
+  repeated SettingsLayer layers = 6;
+  repeated SettingsFile machine = 7;
+  // problems are the wrong or unknown keys. An error stops every command
+  // that acts on the settings.
+  repeated SettingsProblem problems = 8;
+}
+
+message Setting {
+  // key is the setting as its file spells it, empty where even the name is
+  // withheld.
+  string key = 1;
+  string value = 2;
+  // about says what the setting does, in one line.
+  string about = 3;
+  // group is the subject it belongs to, empty for a machine setting.
+  string group = 4;
+  SettingOrigin origin = 5;
+  // overridden is true for a machine setting the project sets itself.
+  bool overridden = 6;
+  bool withheld = 7;
+  // count is how many settings this one stands for, where their names are
+  // withheld too, and 0 for a single setting.
+  int32 count = 8;
+}
+
+message SettingOrigin {
+  // text is the origin as f10 config words it.
+  string text = 1;
+  // set is true when somebody wrote the value in a file.
+  bool set = 2;
+  // layer is whose file it is, such as main, worktree or user.
+  string layer = 3;
+  // file is where to change it: a path on this machine, a file's name for
+  // another device, and empty where no file sets it.
+  string file = 4;
+}
+
+message SettingsFlow {
+  string name = 1;
+  // steps are the flow's entries in order, such as review:local.
+  repeated string steps = 2;
+}
+
+message SettingsPace {
+  string name = 1;
+  // default is true for the pace a run takes when it names none.
+  bool default = 2;
+  // changes are the steps the pace turns off or tunes, each keyed by the
+  // step. A pace with none runs every flow as declared.
+  repeated Setting changes = 3;
+  // origin says where a pace that changes nothing is written, unset for one
+  // whose changes say it.
+  SettingOrigin origin = 4;
+}
+
+message SettingsLayer {
+  string label = 1;
+  // file is its project.md, empty for what the edition bakes in.
+  string file = 2;
+}
+
+message SettingsFile {
+  // name is the file's path under the user's directory, such as paces.md.
+  string name = 1;
+  // path is where it is, empty for another device.
+  string path = 2;
+  string about = 3;
+  // exists is false for a file nobody wrote, whose settings are defaults.
+  bool exists = 4;
+  repeated Setting settings = 5;
+  repeated SettingsProblem problems = 6;
+}
+
+message SettingsProblem {
+  // message is the line f10 config prints, empty when it is withheld.
+  string message = 1;
+  bool error = 2;
+  // file is the file it is in, a name alone for another device.
+  string file = 3;
 }

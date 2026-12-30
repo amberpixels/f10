@@ -42,6 +42,9 @@ const (
 	// ProjectServiceGetDashboardFileProcedure is the fully-qualified name of the ProjectService's
 	// GetDashboardFile RPC.
 	ProjectServiceGetDashboardFileProcedure = "/f10.v1.ProjectService/GetDashboardFile"
+	// ProjectServiceGetSettingsProcedure is the fully-qualified name of the ProjectService's
+	// GetSettings RPC.
+	ProjectServiceGetSettingsProcedure = "/f10.v1.ProjectService/GetSettings"
 )
 
 // ProjectServiceClient is a client for the f10.v1.ProjectService service.
@@ -56,6 +59,12 @@ type ProjectServiceClient interface {
 	// GetDashboardFile reads one file of a project's web directory: a
 	// font, a logo, a template or a file the template names.
 	GetDashboardFile(context.Context, *connect.Request[v1.GetDashboardFileRequest]) (*connect.Response[v1.GetDashboardFileResponse], error)
+	// GetSettings reads what a project and this machine are set to, each value
+	// with where it is written, as f10 config prints them. A call from another
+	// device gets no person, path or free text, and no command but those of
+	// services, which ListServices gives too: such settings come with withheld
+	// set and no value.
+	GetSettings(context.Context, *connect.Request[v1.GetSettingsRequest]) (*connect.Response[v1.GetSettingsResponse], error)
 }
 
 // NewProjectServiceClient constructs a client for the f10.v1.ProjectService service. By default, it
@@ -87,6 +96,12 @@ func NewProjectServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(projectServiceMethods.ByName("GetDashboardFile")),
 			connect.WithClientOptions(opts...),
 		),
+		getSettings: connect.NewClient[v1.GetSettingsRequest, v1.GetSettingsResponse](
+			httpClient,
+			baseURL+ProjectServiceGetSettingsProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("GetSettings")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -95,6 +110,7 @@ type projectServiceClient struct {
 	listProjects     *connect.Client[v1.ListProjectsRequest, v1.ListProjectsResponse]
 	getDashboard     *connect.Client[v1.GetDashboardRequest, v1.GetDashboardResponse]
 	getDashboardFile *connect.Client[v1.GetDashboardFileRequest, v1.GetDashboardFileResponse]
+	getSettings      *connect.Client[v1.GetSettingsRequest, v1.GetSettingsResponse]
 }
 
 // ListProjects calls f10.v1.ProjectService.ListProjects.
@@ -112,6 +128,11 @@ func (c *projectServiceClient) GetDashboardFile(ctx context.Context, req *connec
 	return c.getDashboardFile.CallUnary(ctx, req)
 }
 
+// GetSettings calls f10.v1.ProjectService.GetSettings.
+func (c *projectServiceClient) GetSettings(ctx context.Context, req *connect.Request[v1.GetSettingsRequest]) (*connect.Response[v1.GetSettingsResponse], error) {
+	return c.getSettings.CallUnary(ctx, req)
+}
+
 // ProjectServiceHandler is an implementation of the f10.v1.ProjectService service.
 type ProjectServiceHandler interface {
 	// ListProjects lists the projects the daemon watches or runs a batch in,
@@ -124,6 +145,12 @@ type ProjectServiceHandler interface {
 	// GetDashboardFile reads one file of a project's web directory: a
 	// font, a logo, a template or a file the template names.
 	GetDashboardFile(context.Context, *connect.Request[v1.GetDashboardFileRequest]) (*connect.Response[v1.GetDashboardFileResponse], error)
+	// GetSettings reads what a project and this machine are set to, each value
+	// with where it is written, as f10 config prints them. A call from another
+	// device gets no person, path or free text, and no command but those of
+	// services, which ListServices gives too: such settings come with withheld
+	// set and no value.
+	GetSettings(context.Context, *connect.Request[v1.GetSettingsRequest]) (*connect.Response[v1.GetSettingsResponse], error)
 }
 
 // NewProjectServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -151,6 +178,12 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 		connect.WithSchema(projectServiceMethods.ByName("GetDashboardFile")),
 		connect.WithHandlerOptions(opts...),
 	)
+	projectServiceGetSettingsHandler := connect.NewUnaryHandler(
+		ProjectServiceGetSettingsProcedure,
+		svc.GetSettings,
+		connect.WithSchema(projectServiceMethods.ByName("GetSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.ProjectService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ProjectServiceListProjectsProcedure:
@@ -159,6 +192,8 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 			projectServiceGetDashboardHandler.ServeHTTP(w, r)
 		case ProjectServiceGetDashboardFileProcedure:
 			projectServiceGetDashboardFileHandler.ServeHTTP(w, r)
+		case ProjectServiceGetSettingsProcedure:
+			projectServiceGetSettingsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -178,4 +213,8 @@ func (UnimplementedProjectServiceHandler) GetDashboard(context.Context, *connect
 
 func (UnimplementedProjectServiceHandler) GetDashboardFile(context.Context, *connect.Request[v1.GetDashboardFileRequest]) (*connect.Response[v1.GetDashboardFileResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ProjectService.GetDashboardFile is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) GetSettings(context.Context, *connect.Request[v1.GetSettingsRequest]) (*connect.Response[v1.GetSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ProjectService.GetSettings is not implemented"))
 }

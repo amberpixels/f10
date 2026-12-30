@@ -1,6 +1,10 @@
 package daemon
 
-import "context"
+import (
+	"context"
+
+	"connectrpc.com/connect"
+)
 
 // A Caller is who makes a call on the tailnet: the device token's name, its
 // scopes and the procedures they allow. A call with none in its context
@@ -9,6 +13,19 @@ type Caller struct {
 	Token      string
 	Scopes     []string
 	Procedures []string
+	// Machine is true for this machine's own user in a browser, never for a
+	// device token, whatever its name or scopes.
+	Machine bool
+}
+
+// OnMachine reports a call by this machine's user: over the unix socket, or
+// in the browser session the local listener opened.
+func OnMachine(ctx context.Context, req connect.AnyRequest) bool {
+	if c, ok := CallerOf(ctx); ok {
+		return c.Machine
+	}
+
+	return IsLocal(req)
 }
 
 type callerKey struct{}

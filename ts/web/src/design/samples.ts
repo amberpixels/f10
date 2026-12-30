@@ -33,7 +33,7 @@ import {
   PickWay,
 } from "../../../gen/f10/v1/day_pb";
 import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
-import { KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
+import { KnownProjectSchema, SettingsSchema } from "../../../gen/f10/v1/projects_pb";
 import { GetRecordResponseSchema, MovedState, RecordKind } from "../../../gen/f10/v1/records_pb";
 import { CheckSchema, FinishPreviewSchema, GateSchema, HeadChecksSchema, PhaseStatus, RunSchema, RunStatusSchema, ShipmentSchema } from "../../../gen/f10/v1/runs_pb";
 import { ListServicesResponseSchema, OutsideServerSchema, ServiceDeclSchema, ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb";
@@ -565,3 +565,35 @@ export const projects = [
   ["github.com/acme/tides", "tides"],
 ].map(([id, name]) => create(KnownProjectSchema, { id, name }));
 export const manyProjects = [...projects, ...["anchor", "buoy", "compass", "dock", "ferry", "gangway"].map((name) => create(KnownProjectSchema, { id: `github.com/acme/${name}`, name }))];
+
+const inFile = { text: "declared (main, frontmatter)", set: true, layer: "main", file: "/code/harbor/.f10/instructions/project.md" };
+const mine = (file: string) => ({ text: `declared (user, /home/ann/.f10/${file})`, set: true, layer: "user", file: `/home/ann/.f10/${file}` });
+const builtIn = { text: "built-in" };
+const agentsAbout = "The agent, model and effort a step runs on";
+
+/** settings is what the project and the machine are set to. */
+export const settings = create(SettingsSchema, {
+  whole: true,
+  layers: [{ label: "main", file: inFile.file }],
+  project: [
+    { key: "tracker.id", value: "HB-", about: "The letters a task's id starts with", group: "Tracker", origin: inFile },
+    { key: "flows", value: "default: plan judge implement pr review:local judge cleanup pr finish", about: "The steps a task runs through", group: "Flows and paces", origin: inFile },
+    { key: "agents.default", value: "sonnet:high", about: agentsAbout, group: "Flows and paces", origin: inFile },
+    { key: "catchup", value: "rebase", about: "How a branch is brought up to date with its base", group: "Review and merge", origin: { text: "default" } },
+    { key: "watch_ci", value: "on", about: "Whether the daemon also sends a red PR to its agent", group: "The daemon", origin: inFile },
+  ],
+  flows: [{ name: "default", steps: ["plan", "judge", "implement", "pr", "review:local", "judge", "cleanup", "pr", "finish"] }],
+  paces: [
+    { name: "medium", default: true, origin: builtIn },
+    { name: "ultra", changes: [{ key: "plan", value: "off", origin: builtIn }, { key: "review", value: "by local, depth light", origin: builtIn }] },
+  ],
+  machine: [
+    { name: "agents.md", path: "/home/ann/.f10/agents.md", about: "The agent profiles every project starts from", exists: true, settings: [{ key: "agents.default", value: "opus:high", about: agentsAbout, overridden: true, origin: mine("agents.md") }] },
+    { name: "board.md", path: "/home/ann/.f10/board.md", about: "What the board reads beyond one project, and who is who" },
+  ],
+});
+
+/** withheld is a setting as another device reads it. */
+export const withheld = create(SettingsSchema, {
+  project: [{ key: "verify", withheld: true, about: "The commands that check a change", origin: { ...inFile, file: "project.md" } }],
+}).project;

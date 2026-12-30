@@ -44,6 +44,7 @@ export const screens: Page[] = [
   { slug: "agents", title: "Agents", frames: "one", samples: moods(at("/agents")) },
   { slug: "inbox", title: "Inbox", frames: "one", samples: moods(at("/inbox")) },
   { slug: "servers", title: "Servers", frames: "one", samples: [...moods(at("/servers")), { name: "A log open", at: at("/servers", { t: "HB-221", s: "web" }), height: HEIGHT, draw: Screen }] },
+  { slug: "settings", title: "Settings", frames: "one", samples: moods(at("/settings"), ["Full", "Loading", "Failed"]) },
   { slug: "task", title: "A task", frames: "one", samples: moods(at("/task", { t: "HB-221" })) },
   { slug: "file", title: "A file", frames: "one", samples: moods(at("/artifact", { t: "HB-221", k: "plan", n: "HB-221.md" }), ["Full", "Loading", "Failed"]) },
   { slug: "explains", title: "Explains", frames: "one", samples: moods(at("/explains")) },

@@ -143,167 +143,326 @@
     {
       "key": "visibility",
       "value": "stealth",
-      "origin": "default"
+      "origin": "default",
+      "group": "Project",
+      "about": "Whether text that leaves this machine may name f10"
     },
     {
       "key": "storage",
       "value": "in-repo",
-      "origin": "default"
+      "origin": "default",
+      "group": "Project",
+      "about": "Where plans, reviews and verdicts are kept: in the repo or outside it"
     },
     {
       "key": "tracker.id",
       "value": "DEM",
-      "origin": "derived from project name demo"
+      "origin": "derived from project name demo",
+      "group": "Tracker",
+      "about": "The letters a task's id starts with"
     },
     {
       "key": "tracker.title",
       "value": "{id}: {title}",
-      "origin": "default"
+      "origin": "default",
+      "group": "Tracker",
+      "about": "How a task's title is written on the tracker"
     },
     {
       "key": "catchup",
       "value": "rebase",
-      "origin": "default"
+      "origin": "default",
+      "group": "Review and merge",
+      "about": "How a branch is brought up to date with its base"
     },
     {
       "key": "catchup_stacked",
       "value": "merge",
-      "origin": "default"
+      "origin": "default",
+      "group": "Review and merge",
+      "about": "The same, when the base is another task's branch"
     },
     {
       "key": "traces",
       "value": "off",
-      "origin": "default"
+      "origin": "default",
+      "group": "Traces and lore",
+      "about": "Whether commits and PRs carry each step's mark"
     },
     {
       "key": "lore",
       "value": "local",
-      "origin": "default"
+      "origin": "default",
+      "group": "Traces and lore",
+      "about": "Where decisions and lessons are kept: on this machine or in the repo"
     },
     {
       "key": "lore_gate",
       "value": "warn",
-      "origin": "default"
+      "origin": "default",
+      "group": "Traces and lore",
+      "about": "What finish does when the lore check fails before a merge"
     },
     {
       "key": "stale_after",
       "value": "off",
-      "origin": "default"
+      "origin": "default",
+      "group": "Tracker",
+      "about": "A task older than this is judged before it is planned"
     },
     {
       "key": "driver_timeout",
       "value": "30s",
-      "origin": "default"
+      "origin": "default",
+      "group": "Tracker",
+      "about": "How long one call to the project's tracker driver may take"
     },
     {
       "key": "bundle_max_lines",
       "value": "300",
-      "origin": "default"
+      "origin": "default",
+      "group": "Flows and paces",
+      "about": "The most changed lines a proposed bundle may hold"
     },
     {
       "key": "report_back",
       "value": "on",
-      "origin": "default"
+      "origin": "default",
+      "group": "Tracker",
+      "about": "Whether a finished ship is reported on the task"
     },
     {
       "key": "reports",
       "value": "status",
-      "origin": "default"
+      "origin": "default",
+      "group": "The daemon",
+      "about": "How a batch's end and halts reach you"
     },
     {
       "key": "watch",
       "value": "finish",
-      "origin": "default"
+      "origin": "default",
+      "group": "The daemon",
+      "about": "What the daemon does for tasks no batch owns"
     },
     {
       "key": "watch_catchup",
       "value": "off",
-      "origin": "default"
+      "origin": "default",
+      "group": "The daemon",
+      "about": "Whether the daemon also brings an open PR up to date"
     },
     {
       "key": "watch_ci",
       "value": "off",
-      "origin": "default"
+      "origin": "default",
+      "group": "The daemon",
+      "about": "Whether the daemon also sends a red PR to its agent"
     },
     {
       "key": "web_finish",
       "value": "off",
-      "origin": "default"
+      "origin": "default",
+      "group": "The web pages",
+      "about": "Whether Finish in f10 web may merge where the ceiling turns finish off"
     },
     {
       "key": "debug",
       "value": "on",
-      "origin": "default"
+      "origin": "default",
+      "group": "Flows and paces",
+      "about": "Whether a bug is investigated before it is planned"
     },
     {
       "key": "debug_costly",
       "value": "skip",
-      "origin": "default"
+      "origin": "default",
+      "group": "Flows and paces",
+      "about": "What an unattended run does with a bug that is costly to reproduce"
     },
     {
       "key": "panes.commands",
       "value": "pane",
-      "origin": "default"
+      "origin": "default",
+      "group": "What runs beside a task",
+      "about": "Where a long command runs"
     },
     {
       "key": "panes.demo_script",
       "value": "pane",
-      "origin": "default"
+      "origin": "default",
+      "group": "What runs beside a task",
+      "about": "Where a demo's script is shown"
     },
     {
       "key": "flows",
       "value": "default: plan implement pr finish",
-      "origin": "default"
+      "origin": "default",
+      "group": "Flows and paces",
+      "about": "The steps a task runs through"
     },
     {
       "key": "paces.fast.judge",
       "value": "effort low",
-      "origin": "built-in"
+      "origin": "built-in",
+      "group": "Flows and paces",
+      "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.fast.review",
       "value": "by local, rounds 1",
-      "origin": "built-in"
+      "origin": "built-in",
+      "group": "Flows and paces",
+      "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.medium",
       "value": "(no dials: flows run as declared)",
-      "origin": "built-in"
+      "origin": "built-in",
+      "group": "Flows and paces",
+      "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.slow.review",
       "value": "by local+ci?, rounds 2",
-      "origin": "built-in"
+      "origin": "built-in",
+      "group": "Flows and paces",
+      "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.cleanup",
       "value": "off",
-      "origin": "built-in"
+      "origin": "built-in",
+      "group": "Flows and paces",
+      "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.demo",
       "value": "off",
-      "origin": "built-in"
+      "origin": "built-in",
+      "group": "Flows and paces",
+      "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.judge",
       "value": "off",
-      "origin": "built-in"
+      "origin": "built-in",
+      "group": "Flows and paces",
+      "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.plan",
       "value": "off",
-      "origin": "built-in"
+      "origin": "built-in",
+      "group": "Flows and paces",
+      "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.pr",
       "value": "marker fast",
-      "origin": "built-in"
+      "origin": "built-in",
+      "group": "Flows and paces",
+      "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.review",
       "value": "by local, depth light",
-      "origin": "built-in"
+      "origin": "built-in",
+      "group": "Flows and paces",
+      "about": "How a pace changes a step of the flow"
+    }
+  ],
+  "machine": [
+    {
+      "name": "agents.md",
+      "path": "$HOME/.f10/agents.md",
+      "about": "The agent profiles every project starts from",
+      "exists": false
+    },
+    {
+      "name": "paces.md",
+      "path": "$HOME/.f10/paces.md",
+      "about": "Your own paces, and the pace a run takes",
+      "exists": false
+    },
+    {
+      "name": "inbox.md",
+      "path": "$HOME/.f10/inbox.md",
+      "about": "How asks, halts and ends reach you",
+      "exists": false,
+      "settings": [
+        {
+          "key": "notify",
+          "value": "a desktop notification",
+          "origin": "default",
+          "about": "The command that tells you of an ask, a halt or an end"
+        },
+        {
+          "key": "reports",
+          "value": "status",
+          "origin": "default",
+          "group": "The daemon",
+          "about": "How a batch's end and halts reach you"
+        }
+      ]
+    },
+    {
+      "name": "board.md",
+      "path": "$HOME/.f10/board.md",
+      "about": "What the board reads beyond one project, and who is who",
+      "exists": false
+    },
+    {
+      "name": "standup.md",
+      "path": "$HOME/.f10/standup.md",
+      "about": "Your working days and what a standup covers",
+      "exists": false,
+      "settings": [
+        {
+          "key": "workdays",
+          "value": "mon, tue, wed, thu, fri",
+          "origin": "default",
+          "about": "The days you work"
+        }
+      ]
+    },
+    {
+      "name": "atlas.md",
+      "path": "$HOME/.f10/atlas.md",
+      "about": "What you say about each project",
+      "exists": false
+    },
+    {
+      "name": "remote/config.json",
+      "path": "$HOME/.f10/remote/config.json",
+      "about": "How your other devices and the browser reach the daemon; `f10 remote` writes it too",
+      "exists": false,
+      "settings": [
+        {
+          "key": "enabled",
+          "value": "off",
+          "origin": "default",
+          "about": "Whether your other devices can reach this machine's daemon"
+        },
+        {
+          "key": "port",
+          "value": "7410",
+          "origin": "default",
+          "about": "The port they reach it on"
+        },
+        {
+          "key": "mcp",
+          "value": "off",
+          "origin": "default",
+          "about": "Whether it also serves MCP tools there"
+        },
+        {
+          "key": "local_port",
+          "value": "7411",
+          "origin": "default",
+          "about": "The port f10 web opens on this machine"
+        }
+      ]
     }
   ]
 }

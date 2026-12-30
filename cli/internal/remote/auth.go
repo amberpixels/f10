@@ -39,6 +39,7 @@ func authWith(verify func(secret string) (Token, bool), next http.Handler) http.
 			Token:      tok.Name,
 			Scopes:     scopes,
 			Procedures: Procedures(tok),
+			Machine:    tok.session,
 		})))
 	})
 }

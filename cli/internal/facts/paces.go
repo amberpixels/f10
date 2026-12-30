@@ -899,6 +899,9 @@ func published(entries []ResolvedEntry) bool {
 	})
 }
 
+// emptyPace is how a pace with no dials prints.
+const emptyPace = "(no dials: flows run as declared)"
+
 // DefaultPaceName is the pace an unnamed run takes when no layer names one.
 const DefaultPaceName = "medium"
 
@@ -959,6 +962,10 @@ func (e *Effective) resolvePaces(fm *layered, localOnly bool) {
 	if s.Default != "" {
 		if _, err := s.Lookup(s.Default); err != nil {
 			e.problem(s.DefaultOrigin.Layer != userLayer, "pace (%s): %v", s.DefaultOrigin, err)
+
+			if s.DefaultOrigin.Layer == userLayer {
+				e.Problems[len(e.Problems)-1].Project = s.DefaultOrigin.Detail
+			}
 		}
 	}
 
@@ -977,7 +984,7 @@ func (e *Effective) paceFacts() {
 		if p.Empty() {
 			e.Facts = append(e.Facts, Fact{
 				Key:    "paces." + name,
-				Value:  "(no dials: flows run as declared)",
+				Value:  emptyPace,
 				Origin: s.Origins[name],
 			})
 

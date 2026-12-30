@@ -77,6 +77,7 @@ var Table = []Rule{
 	{Prefix: "internal/runplan", Rank: 2, Peers: true},
 	{Prefix: "internal/reviews", Rank: 2, Peers: true},
 	{Prefix: "internal/scope", Rank: 2, Peers: true},
+	{Prefix: "internal/settings", Rank: 2, Peers: true}, // the config view, which the command and the API share
 	{Prefix: "internal/launch", Rank: 2, Peers: true},
 	{Prefix: "internal/drivectl", Rank: 2, Peers: true},
 	{Prefix: "internal/asknotify", Rank: 2, Peers: true},

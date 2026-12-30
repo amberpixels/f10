@@ -1,4 +1,4 @@
-package config_test
+package settings_test
 
 import (
 	"reflect"
@@ -7,8 +7,8 @@ import (
 
 	"github.com/amberpixels/k1/reflectish"
 
-	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/settings"
 )
 
 // The config view copies Effective field by field, so a field added there
@@ -24,7 +24,7 @@ func TestConfigViewCoversEffective(t *testing.T) {
 		"ceilingExceptOrigin", // the ceiling's last entry's origin
 	}
 
-	shown := reflectish.JSONFields(reflect.TypeFor[configcmd.View]())
+	shown := reflectish.JSONFields(reflect.TypeFor[settings.View]())
 
 	for key := range reflectish.JSONFields(reflect.TypeFor[facts.Effective]()) {
 		if _, ok := shown[key]; !ok && !slices.Contains(folded, key) {

@@ -34,9 +34,15 @@ type Problem struct {
 	Message string `json:"message"`
 	// File is the user's file the problem is in, "" for the project's facts
 	File string `json:"-"`
+	// Project is the project.md the problem is in, its path, or the bare name
+	// when the layers were merged before it showed. "" is none.
+	Project string `json:"-"`
 	// Edition says the edition's plugin is at fault, not any project.md
 	Edition bool `json:"-"`
 }
+
+// projectFile is the file a project declares itself in.
+const projectFile = "project.md"
 
 // A source is a fact as the frontmatter declares it.
 type source struct {
@@ -67,7 +73,7 @@ func (e *Effective) scalar(fm *layered, key string) string {
 	k := scalarNamed(key)
 
 	if value := *k.field(&fm.Declared); value != "" {
-		e.Facts = append(e.Facts, Fact{Key: key, Value: value, Origin: DeclaredFrontmatter(fm.origin[key])})
+		e.Facts = append(e.Facts, Fact{Key: key, Value: value, Origin: fm.originOf(key)})
 
 		return value
 	}
@@ -80,7 +86,10 @@ func (e *Effective) scalar(fm *layered, key string) string {
 }
 
 func (e *Effective) problem(isError bool, format string, args ...any) {
-	e.Problems = append(e.Problems, Problem{Error: isError, Message: fmt.Sprintf(format, args...)})
+	e.Problems = append(
+		e.Problems,
+		Problem{Error: isError, Project: projectFile, Message: fmt.Sprintf(format, args...)},
+	)
 }
 
 // ErrorProblems are the problems that stop a command.

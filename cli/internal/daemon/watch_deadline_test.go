@@ -77,9 +77,8 @@ func TestWatchPassPastItsDeadlineIsKilledWithItsGroup(t *testing.T) {
 
 	waitFor(t, "a pass after the stuck one", func() bool { return len(passes(t, project)) >= 2 })
 
-	if err := syscall.Kill(child, 0); err == nil {
-		t.Errorf("the stuck pass's child %d outlived its pass", child)
-	}
+	// a killed process answers until the system reaps it, which a busy one does late
+	waitFor(t, "the stuck pass's child to be gone", func() bool { return syscall.Kill(child, 0) != nil })
 
 	if out := logged.String(); !strings.Contains(out, "stopped at its 300ms deadline") {
 		t.Errorf("no deadline line in the daemon log:\n%s", out)

@@ -155,7 +155,7 @@ func (l *Local) verify(secret string) (Token, bool) {
 	l.mu.Unlock()
 
 	if session != "" && subtle.ConstantTimeCompare([]byte(secret), []byte(session)) == 1 {
-		return Token{Name: LocalToken, Scopes: Scopes}, true
+		return Token{Name: LocalToken, Scopes: Scopes, session: true}, true
 	}
 
 	return store.Verify(secret)

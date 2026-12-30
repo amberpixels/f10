@@ -62,6 +62,7 @@ export const P = {
   projects: proc(ProjectService, "listProjects"),
   dashboard: proc(ProjectService, "getDashboard"),
   dashboardFile: proc(ProjectService, "getDashboardFile"),
+  settings: proc(ProjectService, "getSettings"),
   events: proc(EventService, "watchEvents"),
   follow: proc(EventService, "follow"),
   listAgents: proc(AgentService, "listAgents"),

@@ -33,6 +33,7 @@ import { Inbox } from "./views/Inbox";
 import { PickView } from "./views/Pick";
 import { RecordsView } from "./views/Records";
 import { ServersView } from "./views/Servers";
+import { SettingsView } from "./views/Settings";
 import { TaskView } from "./views/Task";
 
 function Page() {
@@ -57,6 +58,8 @@ function Page() {
       return <Agents />;
     case "/servers":
       return <ServersView project={proj} />;
+    case "/settings":
+      return <SettingsView project={proj} />;
     case "/board":
       return <Board project={proj} />;
     case "/explains":

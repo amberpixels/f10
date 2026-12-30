@@ -10,6 +10,7 @@ import (
 	"time"
 
 	hookcmd "github.com/amberpixels/f10/cli/internal/command/hook"
+	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/statusview"
 	"github.com/amberpixels/f10/cli/internal/testkit"
@@ -141,6 +142,9 @@ func TestStateShowPrintsTheRunBlock(t *testing.T) {
 // A status for one task id answers from that task's checkout: its block with
 // no turn for the model, unless the run asks; a token naming no task passes.
 func TestHookStatusTextForATask(t *testing.T) {
+	// what it answers is tested here, not how fast a busy machine reads git
+	seam.Swap(t, &statusview.HookStatusDeadline, time.Minute)
+
 	fx := newLaunchFixture(t)
 
 	fx.worktree(t, "DM-3", state.Run{Capture: "prior", Plan: "done", Ship: "running", Leaf: "implement"})

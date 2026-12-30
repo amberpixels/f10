@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
 	"github.com/amberpixels/f10/cli/internal/runplan"
+	"github.com/amberpixels/f10/cli/internal/settings"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -34,7 +34,7 @@ func TestFlowAndConfigAgree(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var config configcmd.View
+	var config settings.View
 	if err := json.Unmarshal([]byte(runApp(t, "-C", repo, "config", "--json").must(t)), &config); err != nil {
 		t.Fatal(err)
 	}

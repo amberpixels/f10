@@ -9,11 +9,12 @@ import (
 func WriteUserFile(t *testing.T, home, name, body string) {
 	t.Helper()
 
-	if err := os.MkdirAll(filepath.Join(home, ".f10"), 0o750); err != nil {
+	path := filepath.Join(home, ".f10", name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := os.WriteFile(filepath.Join(home, ".f10", name), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }

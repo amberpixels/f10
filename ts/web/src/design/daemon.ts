@@ -26,7 +26,7 @@ export type Mood = "full" | "empty" | "loading" | "failed" | "read-only";
 const READS = [
   PROC.status, PROC.readTask, PROC.listAsks, PROC.artifacts, PROC.card, PROC.findTasks, PROC.board, PROC.now, PROC.finished, PROC.day, PROC.candidates, PROC.pick,
   PROC.projects, PROC.dashboard, PROC.dashboardFile, PROC.events, PROC.follow, PROC.listAgents, PROC.listWorkspaces, PROC.listServices,
-  PROC.listRecords, PROC.getRecord,
+  PROC.listRecords, PROC.getRecord, PROC.settings,
 ];
 const everything = create(CallerSchema, { local: true });
 const reader: Caller = create(CallerSchema, { token: "phone", scopes: ["read"], procedures: READS });
@@ -132,7 +132,7 @@ function transport(mood: Mood) {
         await new Promise((done) => ctx.signal.addEventListener("abort", done));
       },
     });
-    serve(ProjectService, { listProjects: () => ({ projects: s.projects }), getDashboard: () => ({}) });
+    serve(ProjectService, { listProjects: () => ({ projects: s.projects }), getDashboard: () => ({}), getSettings: () => read({ settings: s.settings }) });
     serve(EventService, {
       follow: () => ({
         sources: [
