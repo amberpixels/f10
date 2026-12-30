@@ -43,6 +43,8 @@ func Forms(p Project, home string) []string {
 
 	if parts := strings.Split(p.ID, "/"); hosted(p.ID) && len(parts) > 1 {
 		name, owner = parts[len(parts)-1], strings.Join(parts[1:len(parts)-1], "-")
+	} else if p.Dir == home {
+		name = "home"
 	} else if parent := filepath.Dir(p.Dir); parent != home && parent != filepath.Dir(parent) {
 		owner = filepath.Base(parent)
 	}

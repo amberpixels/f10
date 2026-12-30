@@ -182,6 +182,11 @@ let unread = "";
 let settling = 0;
 /** An id or a path that was stored before projects had names. */
 let old = "";
+/** The id of the stored project whose folder is gone. A listed one with it is the same project, moved. */
+let gone = "";
+
+/** checking says the daemon is asked whether a stored project still stands. The address waits, because writing it would drop the answer. */
+export const checking = signal(false);
 
 /** openProject moves the tab to a project the daemon named. */
 export function openProject(p: KnownProject) {
@@ -222,6 +227,7 @@ export async function settle(sure = false): Promise<void> {
   if (!want) {
     if (opening.peek().is !== "open") opening.value = { is: "open" };
     settling++;
+    if (sure && now) await checkStored(now);
     return;
   }
   const at = says(now, { name, ref }) ? now : projects.peek().find((p) => says(p, { name, ref }));
@@ -233,6 +239,7 @@ export async function settle(sure = false): Promise<void> {
   if (!caller.peek()) return;
   if (!can(caller.peek(), P.resolve)) return setProject(want);
   const mine = ++settling;
+  if (sure) checking.value = true;
   try {
     const res = await api.projects.resolveProject({ project: want });
     if (mine !== settling) return;
@@ -249,11 +256,32 @@ export async function settle(sure = false): Promise<void> {
       return openFirst();
     }
     opening.value = { is: "unknown", name: want };
+  } finally {
+    if (sure) checking.value = false;
+  }
+}
+
+/** checkStored asks about the project a new tab took from the last one, whose folder may have moved or gone since. */
+async function checkStored(p: KnownProject) {
+  if (!can(caller.peek(), P.resolve)) return;
+  const mine = settling;
+  checking.value = true;
+  try {
+    const res = await api.projects.resolveProject({ project: p.checkout });
+    if (mine === settling && res.project) openProject(res.project);
+  } catch (e) {
+    if (mine !== settling || !notFound(e)) return;
+    gone = p.id;
+    named.value = new Map([...named.peek()].filter(([at]) => at !== p.checkout));
+    project.value = "";
+    openFirst();
+  } finally {
+    checking.value = false;
   }
 }
 
 function openFirst() {
-  const first = projects.peek()[0];
+  const first = projects.peek().find((p) => p.id === gone) ?? projects.peek()[0];
   if (!project.peek() && opening.peek().is === "open" && !old && first) openProject(first);
 }
 
@@ -561,7 +589,7 @@ async function renameNamed(list: KnownProject[]) {
   const rest = [...named.peek().values()].filter((p) => !list.some((x) => x.checkout === p.checkout));
   const read = await Promise.all(rest.map((p) => api.projects.resolveProject({ project: p.checkout }).then((r) => r.project ?? p, () => p)));
   // one that was named meanwhile stays
-  named.value = new Map([...[...named.peek().values()].filter((p) => !list.some((x) => x.checkout === p.checkout)), ...read].map((p) => [p.checkout, p]));
+  named.value = new Map([...[...named.peek().values()].filter((p) => !list.some((x) => x.checkout === p.checkout)), ...read.filter((p) => named.peek().has(p.checkout))].map((p) => [p.checkout, p]));
 }
 
 /** refreshProjects reads the list of projects, and with it the names an address uses. */

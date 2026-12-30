@@ -16,7 +16,7 @@ import { notifyState } from "../notify";
 import { guardMoves, navigate, rename, route } from "../router";
 import { nowOf } from "../nowOf";
 import { caller, token } from "../session";
-import { agents, api, openAsks, project, projects, projectsRead, servers, setProject, workspaces } from "../store";
+import { agents, api, openAsks, openProject, project, projects, projectsRead, servers, setProject, workspaces } from "../store";
 import { leaving, mayLeave } from "../unsent";
 import { known, resolving } from "../testing";
 import { readLine } from "./KeyBar";
@@ -276,6 +276,35 @@ describe("a name that does not say which project", () => {
     byText("Try again").click();
     await settled(120);
     expect(project.value).toBe("/code/fresh");
+  });
+});
+
+describe("a project a tab took from the last one", () => {
+  it("asks when its name is shared by now, though the list has its new one first", async () => {
+    openProject(known("widgets"));
+    const shared = [{ ...known("widgets"), slug: "acme-widgets" }, known("widgets", "north")];
+    vi.mocked(api.projects.listProjects).mockResolvedValue({ projects: shared } as never);
+    vi.mocked(api.projects.resolveProject).mockImplementation((async (r: { project: string }) => {
+      await new Promise((done) => setTimeout(done, 30));
+      return resolving(() => shared)(r);
+    }) as never);
+    await open("/widgets/now");
+    expect(q(".f-main").textContent).toContain("Which widgets?");
+    expect(at()).toBe("/widgets/now");
+  });
+
+  it("is found again where its folder moved to, and else gives way to the first one listed", async () => {
+    openProject(known("widgets"));
+    const moved = { ...known("widgets"), checkout: "/new/widgets" };
+    vi.mocked(api.projects.listProjects).mockResolvedValue({ projects: [known("gadgets"), moved] } as never);
+    vi.mocked(api.projects.resolveProject).mockImplementation(resolving(() => [known("gadgets"), moved]) as never);
+    await open("/");
+    expect([project.value, at()]).toEqual(["/new/widgets", "/widgets/now"]);
+
+    unmountAll();
+    openProject(known("lost"));
+    await open("/");
+    expect([project.value, at()]).toEqual(["/code/gadgets", "/gadgets/now"]);
   });
 });
 

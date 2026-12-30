@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect } from "preact/hooks";
 import { P } from "../api";
 import { fragment, moves, onBack, rename } from "../router";
 import { caller, can } from "../session";
-import { address, opening, project } from "../store";
+import { address, checking, opening, project } from "../store";
 import { type Held, leaving, useHeld } from "../unsent";
 import { landing, pageHref } from "./pages";
 
@@ -76,11 +76,12 @@ export function usePanelAddress() {
   const { place } = address.value;
   const proj = project.value;
   const { is } = opening.value;
+  const wait = checking.value;
   useEffect(() => {
-    if (place.page !== "panel" || !proj || is !== "open") return;
+    if (place.page !== "panel" || !proj || checking.peek() || project.peek() !== proj || is !== "open") return;
     rename(pageHref(landing().page) + fragment());
     openPanel(place.panel);
-  }, [place, proj, is]);
+  }, [place, proj, is, wait]);
 }
 
 /** The tasks selected on the page that is up, in the order it shows them. */

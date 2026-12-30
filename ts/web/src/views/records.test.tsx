@@ -285,7 +285,7 @@ describe("an explain", () => {
 
     await open(create(GetRecordResponseSchema, { ...paced, record: versions[1], versions }));
     expect(q(".f-notice").textContent).toContain("This is an earlier version");
-    expect(q(".f-notice a").getAttribute("href")).toContain("n=grace");
+    expect(q(".f-notice a").getAttribute("href")).toBe("/widgets/records/explains/grace");
     expect(q(".f-fold a")).toBeNull();
   });
 
