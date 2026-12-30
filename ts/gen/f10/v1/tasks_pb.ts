@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/tasks.proto.
  */
 export const file_f10_v1_tasks: GenFile = /*@__PURE__*/
-  fileDesc("ChJmMTAvdjEvdGFza3MucHJvdG8SBmYxMC52MSJCCgdUYXNrUmVmEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEgsKA3VybBgDIAEoCRIPCgdhcGlfdXJsGAQgASgJIskBCgRUYXNrEhwKA3JlZhgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEg0KBXN0YXRlGAIgASgJEisKB2NyZWF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCG1hcmtkb3duGAQgASgJEg0KBWFmdGVyGAUgASgJEg4KBmxhYmVscxgGIAMoCRIoCgpwcm9wZXJ0aWVzGAcgAygLMhQuZjEwLnYxLlRhc2tQcm9wZXJ0eRIMCgR0ZXh0GAggASgJIisKDFRhc2tQcm9wZXJ0eRIMCgRuYW1lGAEgASgJEg0KBXZhbHVlGAIgASgJIv8CChFDcmVhdGVUYXNrUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEg0KBXRpdGxlGAIgASgJEgwKBGJvZHkYAyABKAkSDgoGc3RhdHVzGAQgASgJEhAKCHByaW9yaXR5GAUgASgJEg4KBmxhYmVscxgGIAMoCRIOCgZwYXJlbnQYByABKAkSPQoKcHJvcGVydGllcxgIIAMoCzIpLmYxMC52MS5DcmVhdGVUYXNrUmVxdWVzdC5Qcm9wZXJ0aWVzRW50cnkSEAoIbWFya2Rvd24YCSABKAkSJQoGY2FsbGVyGAogASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQSDQoFY2hlY2sYCyABKAgSDAoEa2luZBgMIAEoCRIQCghhc3NpZ25lZRgNIAEoCRIRCgltaWxlc3RvbmUYDiABKAkSDQoFYWZ0ZXIYDyABKAkaMQoPUHJvcGVydGllc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiVQoSQ3JlYXRlVGFza1Jlc3BvbnNlEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIgCgdwcmludGVkGAIgASgLMg8uZjEwLnYxLlByaW50ZWQiaQoOR2V0VGFza1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIKCgJpZBgCIAEoCRITCgtza2lwX2ltYWdlcxgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCI/Cg9HZXRUYXNrUmVzcG9uc2USGgoEdGFzaxgBIAEoCzIMLmYxMC52MS5UYXNrEhAKCGRvY3VtZW50GAIgASgJIlIKEEZpbmRUYXNrc1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRINCgVxdWVyeRgCIAEoCRINCgVsaW1pdBgDIAEoBRIPCgd0cmFja2VyGAQgASgIIjMKEUZpbmRUYXNrc1Jlc3BvbnNlEh4KBXRhc2tzGAEgAygLMg8uZjEwLnYxLlRhc2tSZWYy0AEKC1Rhc2tTZXJ2aWNlEkMKCkNyZWF0ZVRhc2sSGS5mMTAudjEuQ3JlYXRlVGFza1JlcXVlc3QaGi5mMTAudjEuQ3JlYXRlVGFza1Jlc3BvbnNlEjoKB0dldFRhc2sSFi5mMTAudjEuR2V0VGFza1JlcXVlc3QaFy5mMTAudjEuR2V0VGFza1Jlc3BvbnNlEkAKCUZpbmRUYXNrcxIYLmYxMC52MS5GaW5kVGFza3NSZXF1ZXN0GhkuZjEwLnYxLkZpbmRUYXNrc1Jlc3BvbnNlQoIBCgpjb20uZjEwLnYxQgpUYXNrc1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_caller, file_google_protobuf_timestamp]);
+  fileDesc("ChJmMTAvdjEvdGFza3MucHJvdG8SBmYxMC52MSJCCgdUYXNrUmVmEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEgsKA3VybBgDIAEoCRIPCgdhcGlfdXJsGAQgASgJIskBCgRUYXNrEhwKA3JlZhgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEg0KBXN0YXRlGAIgASgJEisKB2NyZWF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCG1hcmtkb3duGAQgASgJEg0KBWFmdGVyGAUgASgJEg4KBmxhYmVscxgGIAMoCRIoCgpwcm9wZXJ0aWVzGAcgAygLMhQuZjEwLnYxLlRhc2tQcm9wZXJ0eRIMCgR0ZXh0GAggASgJIisKDFRhc2tQcm9wZXJ0eRIMCgRuYW1lGAEgASgJEg0KBXZhbHVlGAIgASgJIv8CChFDcmVhdGVUYXNrUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEg0KBXRpdGxlGAIgASgJEgwKBGJvZHkYAyABKAkSDgoGc3RhdHVzGAQgASgJEhAKCHByaW9yaXR5GAUgASgJEg4KBmxhYmVscxgGIAMoCRIOCgZwYXJlbnQYByABKAkSPQoKcHJvcGVydGllcxgIIAMoCzIpLmYxMC52MS5DcmVhdGVUYXNrUmVxdWVzdC5Qcm9wZXJ0aWVzRW50cnkSEAoIbWFya2Rvd24YCSABKAkSJQoGY2FsbGVyGAogASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQSDQoFY2hlY2sYCyABKAgSDAoEa2luZBgMIAEoCRIQCghhc3NpZ25lZRgNIAEoCRIRCgltaWxlc3RvbmUYDiABKAkSDQoFYWZ0ZXIYDyABKAkaMQoPUHJvcGVydGllc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiVQoSQ3JlYXRlVGFza1Jlc3BvbnNlEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIgCgdwcmludGVkGAIgASgLMg8uZjEwLnYxLlByaW50ZWQiaQoOR2V0VGFza1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIKCgJpZBgCIAEoCRITCgtza2lwX2ltYWdlcxgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCI/Cg9HZXRUYXNrUmVzcG9uc2USGgoEdGFzaxgBIAEoCzIMLmYxMC52MS5UYXNrEhAKCGRvY3VtZW50GAIgASgJIlIKEEZpbmRUYXNrc1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRINCgVxdWVyeRgCIAEoCRINCgVsaW1pdBgDIAEoBRIPCgd0cmFja2VyGAQgASgIIlQKEUZpbmRUYXNrc1Jlc3BvbnNlEh4KBXRhc2tzGAEgAygLMg8uZjEwLnYxLlRhc2tSZWYSDwoHdHJhY2tlchgCIAEoCRIOCgZ1bnJlYWQYAyABKAky0AEKC1Rhc2tTZXJ2aWNlEkMKCkNyZWF0ZVRhc2sSGS5mMTAudjEuQ3JlYXRlVGFza1JlcXVlc3QaGi5mMTAudjEuQ3JlYXRlVGFza1Jlc3BvbnNlEjoKB0dldFRhc2sSFi5mMTAudjEuR2V0VGFza1JlcXVlc3QaFy5mMTAudjEuR2V0VGFza1Jlc3BvbnNlEkAKCUZpbmRUYXNrcxIYLmYxMC52MS5GaW5kVGFza3NSZXF1ZXN0GhkuZjEwLnYxLkZpbmRUYXNrc1Jlc3BvbnNlQoIBCgpjb20uZjEwLnYxQgpUYXNrc1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_caller, file_google_protobuf_timestamp]);
 
 /**
  * A TaskRef names a task: its id, its title as the tracker holds it, and
@@ -353,7 +353,8 @@ export type FindTasksRequest = Message<"f10.v1.FindTasksRequest"> & {
   project: string;
 
   /**
-   * query is matched against the id and the title, case ignored.
+   * query is words matched against the id and the title, in any order and
+   * case, or one task's full id or address.
    *
    * @generated from field: string query = 2;
    */
@@ -367,8 +368,10 @@ export type FindTasksRequest = Message<"f10.v1.FindTasksRequest"> & {
   limit: number;
 
   /**
-   * tracker also asks the tracker's own search, after the tasks this
-   * machine has seen. It is slower, so a client sets it on a deliberate search.
+   * tracker also asks the tracker, after the tasks this machine has seen. A
+   * full id never read here is read by itself, and anything else goes to the
+   * tracker's own search, which finds open tasks. It is slower, so a client
+   * sets it on a deliberate search.
    *
    * @generated from field: bool tracker = 4;
    */
@@ -387,11 +390,28 @@ export const FindTasksRequestSchema: GenMessage<FindTasksRequest> = /*@__PURE__*
  */
 export type FindTasksResponse = Message<"f10.v1.FindTasksResponse"> & {
   /**
-   * tasks are the matches, the one read most recently first.
+   * tasks are the matches: the task the query is the id of, then ids that
+   * start with it, then the rest, each the one read most recently first. What
+   * only the tracker knew comes last, except a task read by its id.
    *
    * @generated from field: repeated f10.v1.TaskRef tasks = 1;
    */
   tasks: TaskRef[];
+
+  /**
+   * tracker is the project's tracker as a sentence names it, such as GitHub.
+   *
+   * @generated from field: string tracker = 2;
+   */
+  tracker: string;
+
+  /**
+   * unread is the id the query names when this machine has never read that
+   * task, empty otherwise. A call with tracker set would read it.
+   *
+   * @generated from field: string unread = 3;
+   */
+  unread: string;
 };
 
 /**
@@ -428,8 +448,9 @@ export const TaskService: GenService<{
     output: typeof GetTaskResponseSchema;
   },
   /**
-   * FindTasks lists the tasks this machine has read whose id or title
-   * contains the query, from the ledger alone: no tracker call.
+   * FindTasks lists the tasks this machine has read whose id and title hold
+   * every word of the query, from the ledger alone: no tracker call unless
+   * tracker is set.
    *
    * @generated from rpc f10.v1.TaskService.FindTasks
    */

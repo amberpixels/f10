@@ -48,8 +48,18 @@ A project can have working days. Only then does the page name a day.
 
 ## Shortcuts
 
-N new task, S start tasks, P project, V view, / find, ? all keys.
+N new task, S start tasks, P project, V view, / search the page, ? all keys.
+Cmd+K or Ctrl+K finds a task. Cmd+K works while a field has the focus too. On a Mac, Ctrl+K in a field stays the field's own.
 In an explain read by beats, Enter or the right arrow is next and the left arrow is back.
+
+## Finding a task
+
+- The finder searches the tab's project alone, by an id or by words in any order.
+- What this machine has read shows as the person types. The tracker is asked by itself only when none of it matches.
+- When some matches, the last row offers the tracker by its name: "Search GitHub too".
+- A full id never read here is read by itself. When longer ids match too, the first row offers it: "Read ABC-9 from GitHub". So Enter never opens ABC-90 in its place.
+- A tracker that fails says so under the rows, and what matched stays.
+- A task that is picked opens its page. Typed text on the page under it is asked about first.
 
 ## States
 
@@ -74,7 +84,7 @@ In an explain read by beats, Enter or the right arrow is next and the left arrow
 ## Phone
 
 - TabBar in place of PageTabs, no KeyBar, neither timeline.
-- New task is at the top. Start is under More.
+- New task is at the top. Find a task and Start are under More.
 - Panels take the whole screen.
 
 ## Screens with no mockup

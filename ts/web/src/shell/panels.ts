@@ -62,10 +62,18 @@ export function askClose() {
 }
 
 // on a phone a panel looks like a page, so Back closes it and keeps the page under it
-onBack(() => {
-  if (!panel.value) return false;
-  askClose();
-  return true;
+let away = () => {};
+let was = false;
+panel.subscribe((p) => {
+  if (!!p === was) return;
+  was = !!p;
+  away();
+  away = p
+    ? onBack(() => {
+        askClose();
+        return true;
+      })
+    : () => {};
 });
 
 // a panel belongs to the page it was opened over

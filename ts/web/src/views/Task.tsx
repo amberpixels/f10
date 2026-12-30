@@ -26,6 +26,7 @@ import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
 import { ExplainLinks } from "../records/ExplainLinks";
 import { ExplainKey, ExplainTask, mayExplain } from "../records/start";
+import { noteOpened } from "../opened";
 import { cameFrom } from "../router";
 import { addressOf, up } from "../servers";
 import { caller, can } from "../session";
@@ -305,6 +306,8 @@ function TaskPage({ root, task }: { root: string; task: string }) {
   const [acted, setActed] = useState(0);
   const changed = () => setActed((n) => n + 1);
 
+  const noted = useRef(false);
+
   // the run list moves with live events; the task's own read follows it
   const tick = runs.value;
   // a question that closed with no run moving is no longer the task's move
@@ -317,6 +320,11 @@ function TaskPage({ root, task }: { root: string; task: string }) {
       try {
         const card = (await api.artifacts.getTaskCard({ project: root, task })).card ?? null;
         if (gone) return;
+        if (card?.task?.title && can(c, P.findTasks)) {
+          // once a visit, or a page in the background would keep moving its task to the front
+          noteOpened(root, card.task, !noted.current);
+          noted.current = true;
+        }
         if (card) {
           rememberRequests([card.pr, ...card.earlierPrs, ...(card.progress?.parts ?? []), ...(card.bundle?.members ?? []).map((m) => m.pr)]);
           rememberTitles(

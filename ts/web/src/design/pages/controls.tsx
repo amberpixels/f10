@@ -8,6 +8,7 @@ import {
   EmptyState,
   Facts,
   Field,
+  Finder,
   Fold,
   IconButton,
   KeyLink,
@@ -16,6 +17,8 @@ import {
   Notice,
   OptionGroup,
   Panel,
+  PickList,
+  type PickRow,
   Popover,
   SearchField,
   Segmented,
@@ -25,6 +28,7 @@ import {
   Table,
   Tag,
   Tooltip,
+  usePick,
 } from "../../kit";
 import { Hold } from "../Hold";
 import { As, Named, Row } from "../pinned";
@@ -278,6 +282,43 @@ export function SidePanelUse() {
     </>
   );
 }
+
+const PICKS: PickRow[] = s.found.map(({ id, title }) => ({ id, title }));
+
+export function PickListUse() {
+  const [text, setText] = useState("");
+  const [said, say] = useState("");
+  const pick = usePick({ rows: PICKS, text, onPick: (r) => say(`Picked ${r.id}`), onEnter: (r) => r && say(`Picked ${r.id}`) });
+  return (
+    <>
+      <div class="f-field">
+        <textarea aria-label="Note" placeholder="The arrows and Enter choose while you write" value={text} onInput={(e) => setText(e.currentTarget.value)} {...(pick.field as object)} />
+      </div>
+      <PickList label="Tasks" note={said} {...pick.list} />
+    </>
+  );
+}
+
+const Picks = ({ rows, note }: { rows: PickRow[]; note?: string }) => {
+  const pick = usePick({ rows, text: "", onPick: none, onEnter: none });
+  return <PickList label="Tasks" note={note} {...pick.list} />;
+};
+
+export function FinderUse() {
+  const [open, setOpen] = useState(true);
+  const [text, setText] = useState("");
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Find a task</Button>
+      <Finder label="Find a task" open={open} onClose={() => setOpen(false)} text={text} onInput={setText} head="Opened last" rows={PICKS} onPick={() => setOpen(false)} />
+    </>
+  );
+}
+
+const found = (o: { text?: string; head?: string; rows: PickRow[]; note?: string }) => () => (
+  <Finder label="Find a task" open onClose={none} onInput={none} onPick={none} text="" {...o} />
+);
+const act = (title: string, off = false): PickRow => ({ id: "act", title, act: true, off });
 
 const Unsent = () => {
   const [open, setOpen] = useState(false);
@@ -571,6 +612,50 @@ export const controls: Page[] = [
       { name: "Suggestions with long titles", draw: () => <SearchField label={LONG} suggestions={[{ id: "HARBOR-12345", title: LONG, why: LONG }]} onPick={none} /> },
       { name: "Nothing to offer", draw: () => <SearchField label="Follows" suggestions={[]} onPick={none} /> },
       { name: "Disabled", draw: () => <SearchField label="Filter the list" value="" disabled onInput={none} /> },
+    ],
+  },
+  {
+    slug: "pick-list",
+    title: "PickList",
+    text: "PickList",
+    kit: ["PickList"],
+    file: "kit/PickList.tsx",
+    use: { PickListUse },
+    sheets: ["kit/icon.css", "kit/list.css", "kit/picklist.css"],
+    keys: [
+      ["Arrows", "Move the mark"],
+      ["Enter", "Pick the marked one"],
+    ],
+    samples: [
+      { name: "Something to do as the last row", draw: () => <Picks rows={[...PICKS.slice(0, 2), act("Search GitHub too")]} /> },
+      { name: "A second line, and long titles", draw: () => <Picks rows={[...s.suggestions, { id: "HARBOR-12345", title: LONG, why: LONG }]} /> },
+      { name: "While it is asked", draw: () => <Picks rows={[...PICKS.slice(0, 2), act("Asking GitHub…", true)]} /> },
+      { name: "Nothing found", draw: () => <Picks rows={[]} note="No open task in GitHub matches. A closed one opens by its id." /> },
+    ],
+  },
+  {
+    slug: "finder",
+    title: "Finder",
+    text: "Finder",
+    kit: ["Finder"],
+    file: "kit/Finder.tsx",
+    use: { FinderUse },
+    sheets: ["kit/field.css", "kit/finder.css", "kit/icon.css", "kit/sidepanel.css"],
+    frames: "all",
+    keys: [
+      ["⌘K, Ctrl K", "Open it from any page, and close it"],
+      ["Arrows", "Move the mark"],
+      ["Enter", "Open the marked one"],
+      ["Escape", "Close it, and give the focus back"],
+    ],
+    samples: [
+      { name: "The tasks opened last", draw: found({ head: "Opened last", rows: PICKS }), height: 380 },
+      { name: "What this machine has read", draw: found({ text: "sailing", rows: [...PICKS.slice(0, 2), act("Search GitHub too")] }), height: 300 },
+      { name: "An id nobody read here, over a longer one", draw: found({ text: "HB-22", rows: [act("Read HB-22 from GitHub"), PICKS[0]] }), height: 260 },
+      { name: "While the tracker is asked", draw: found({ text: "pier", rows: [act("Asking GitHub…", true)], note: "No task read on this machine matches." }), height: 220 },
+      { name: "The tracker failed", draw: found({ text: "sailing", rows: [PICKS[0], act("Search GitHub again")], note: "Could not ask GitHub: rate limited until 14:20" }), height: 280 },
+      { name: "Nothing anywhere", draw: found({ text: "zeppelin", rows: [], note: "No open task in GitHub matches. A closed one opens by its id." }), height: 200 },
+      { name: "Many, with long titles", draw: found({ text: "h", rows: Array.from({ length: 20 }, (_, i) => ({ id: `HARBOR-${i + 1}`, title: i % 3 ? "Print the timetable" : LONG })) }), height: 560 },
     ],
   },
   {

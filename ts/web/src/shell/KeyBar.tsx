@@ -57,7 +57,10 @@ export function AllKeys() {
           </li>
         ))}
       </ul>
-      <p class="f-muted">Keys work while you are not typing.</p>
+      <p class="f-muted">
+        Keys work while you are not typing.
+        {listed().filter((k) => k.chord).map((k) => ` ${k.shown} works while you type too.`)}
+      </p>
       {/* the panel is drawn outside the frame, whose own handler asks before typed text is lost */}
       <p onClick={onLink}>
         <a href="/design">The design of these pages, part by part</a>

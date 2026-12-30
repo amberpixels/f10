@@ -1,0 +1,25 @@
+/* it lies inside something else, which has the edge and the shadow */
+.f-list.f-picks {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.f-list.f-picks .opts {
+  max-height: none;
+}
+
+.f-list.f-picks .opt > .f-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.f-list.f-picks .none:empty {
+  display: none;
+}

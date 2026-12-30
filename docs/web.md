@@ -45,7 +45,20 @@ Its design has pages of its own at `/design` ([The stylebook](#the-stylebook)).
 The link opens at Candidates, and `/` opens Now.
 The band over every page has a tab each for Now, Inbox, Agents, Candidates, Changes, Records, Servers and Settings. Every tab but Changes, Records and Settings shows a number. The band also has the project's name, which opens the switcher.
 A button at the end of the band says whether the page is live, and opens notifications and Sign out. On a phone these are under More.
-The bar at the foot has the shortcuts, each a button too: `N` new task, `S` start tasks, `P` project, `/` find and `?` every key. They work while you are not typing. A page or a key the token cannot use is not shown.
+The bar at the foot has the shortcuts, each a button too: `N` new task, `S` start tasks, `P` project, `Cmd+K` (`Ctrl+K`) find a task, `/` search the page and `?` every key. They work while you are not typing. `Cmd+K` works while you type too. A page or a key the token cannot use is not shown.
+
+`Cmd+K` opens **the finder** over any page, and on a phone it is "Find a task" under More.
+It finds a task of the tab's project by its id or by words of its title, in any order. The arrows choose, Enter opens the task's page, and Escape closes the finder.
+
+- With nothing typed it lists the tasks opened last, which this browser keeps until you sign out. The task that is up is left out, so `Cmd+K` and Enter go to the one before it.
+- The tasks this machine has read show as you type. The one with that id is first. Ids that start with the text are next, then the rest. In each group the ones read last come first.
+- The tracker is asked by itself only when none of those match and you pause. When some do, the last row offers it, such as "Search GitHub too". Its search finds open tasks only.
+- A full id this machine has never read is read from the tracker by itself. `FT-12`, `#12`, `12` and the task's address all count, and an id with another prefix is only words. When longer ids match too, the first row offers the read, so Enter on `FT-99` never opens FT-990.
+- A tracker that fails says so in the list, and what matched stays.
+
+On a Mac, `Ctrl+K` in a text field still deletes to the end of the line.
+After a click inside a demo report the keys may stay with the report, because its frame runs no script. The button at the foot opens the finder there.
+
 The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
 The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
 Each task opens its page ([The pages](#the-pages)).
@@ -102,7 +115,7 @@ The addresses below leave out the project's name.
 
 - **Candidates** (`/candidates`): the tasks that could join Now, read from saved data (`GetCandidates`). The ones you put off come first, each with its reason and when. Those already started are next, and their rows say how far each is and whose move it is. A row says why it is there only where that adds something, such as "Follow-up of" another task.
   **Add** puts a task into Now, and its row stays in place as "In Now". The row's menu marks it as not a candidate. With several rows ticked, a bar at the foot adds or marks all of them, one call after another. It counts only the ticked rows on the screen, and names each task that was refused.
-  A search filters the pool as you type, and **Search the tracker too** asks the tracker for a task this machine has never seen (`FindTasks` with `tracker`). The filters are All, Has a PR, High priority and Follow-ups. Has a PR means an open one, and High priority includes urgent. Follow-ups leaves out a follow-up that its backlog status already brings in, because the pool gives each task one reason. A filter also shows the tasks past the pool's limit. The tasks marked as not candidates sit in a fold, each with "Bring back".
+  A search filters the pool as you type, by words in any order. **Search the tracker too** asks the tracker for a task this machine has never seen (`FindTasks` with `tracker`), and reads a full id by itself. The filters are All, Has a PR, High priority and Follow-ups. Has a PR means an open one, and High priority includes urgent. Follow-ups leaves out a follow-up that its backlog status already brings in, because the pool gives each task one reason. A filter also shows the tasks past the pool's limit. The tasks marked as not candidates sit in a fold, each with "Bring back".
   "Everything on the board" at its end is your own tasks, then everyone else's folded past the first dozen, then the finished ones. The first two lists are grouped by whose move it is. It reads the board only once opened.
 - **A task** (`/tasks/<id>`): whose move it is first, then everything else that hangs on the task.
   The link at the top leads back to the page the person came from, such as "Back to Candidates", with its search kept. A reload keeps it too. A task opened directly leads back to Now, or to the first page the token can use.

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/textx"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 )
 
@@ -469,8 +470,7 @@ func ordered(all []Candidate, order func(ids []string) []string) []Candidate {
 // pool's order. A candidate matches by its id, title, status, priority or
 // reason. An empty query matches none.
 func (p Pool) Find(query string, title func(id string) string) []Candidate {
-	q := strings.ToLower(strings.TrimSpace(query))
-	if q == "" {
+	if strings.TrimSpace(query) == "" {
 		return nil
 	}
 
@@ -482,7 +482,7 @@ func (p Pool) Find(query string, title func(id string) string) []Candidate {
 			hay = append(hay, title(c.ID))
 		}
 
-		if slices.ContainsFunc(hay, func(s string) bool { return strings.Contains(strings.ToLower(s), q) }) {
+		if textx.HasWords(strings.Join(hay, "\n"), query) {
 			out = append(out, c)
 		}
 	}

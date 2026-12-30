@@ -360,6 +360,29 @@ describe("the Candidates page", () => {
     expect(document.activeElement).toBe(rowOf(root, "FT-90").querySelector(".in"));
   });
 
+  it("shows a task the tracker knew by its id, nothing for an id it has not, and a tracker that failed", async () => {
+    const { root, get } = await open();
+    const find = vi.spyOn(api.tasks, "findTasks").mockResolvedValueOnce({ tasks: [ref("FT-99", "By its id")] } as never);
+    const input = root.querySelector('input[role="searchbox"]') as HTMLInputElement;
+    input.value = "FT-99";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    // the pool's own search first, whose answer draws the page anew
+    await vi.waitFor(() => expect(get).toHaveBeenLastCalledWith({ project: P, query: "FT-99" }), LONG);
+    await settled();
+    const ask = async () => {
+      (root.querySelector("form") as HTMLFormElement).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await settled();
+    };
+    await ask();
+    await vi.waitFor(() => expect(q('[data-block="outside"]', root)?.textContent).toContain("By its id"), LONG);
+    find.mockResolvedValueOnce({ tasks: [] } as never);
+    await ask();
+    await vi.waitFor(() => expect(q('[data-block="outside"]', root)).toBeNull(), LONG);
+    find.mockRejectedValueOnce(new Error("rate limited"));
+    await ask();
+    await vi.waitFor(() => expect(root.textContent).toContain("The tracker was not searched: rate limited"), LONG);
+  });
+
   it("reads the board only once its fold is opened, and the pool again when a mark is recorded", async () => {
     const { root, get } = await open();
     const board = vi.spyOn(api.board, "getBoard").mockResolvedValue({} as never);

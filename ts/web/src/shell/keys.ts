@@ -2,8 +2,10 @@ import { signal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 
 import { P } from "../api";
+import { isFind, keyOf, mac } from "../chord";
 import { caller, can } from "../session";
 import { leave } from "../unsent";
+import { canFind, toggleFinder } from "./finder";
 import { pageHref, placeNow } from "./pages";
 import { canOpen, openPanel } from "./panels";
 import { canSwitch, switcherOpen } from "./ProjectSwitcher";
@@ -12,9 +14,9 @@ import { canSwitch, switcherOpen } from "./ProjectSwitcher";
  * A Key is a shortcut and its button in the key bar. shown is what the button
  * prints for a key whose name is no letter, and unlisted is a second key for
  * what another one lists. last puts it after the page's other keys, whichever
- * came up first.
+ * came up first. chord is a key held with Cmd or Ctrl, which its letter alone never runs.
  */
-export type Key = { key: string; label: string; run: () => void; shown?: string; unlisted?: boolean; last?: boolean };
+export type Key = { key: string; label: string; run: () => void; shown?: string; unlisted?: boolean; last?: boolean; chord?: boolean };
 
 const own = signal<Key[]>([]);
 
@@ -73,7 +75,8 @@ export function keysNow(): Key[] {
     ...(canOpen("new") ? [{ key: "N", label: "New task", run: () => openPanel("new") }] : []),
     ...(canOpen("start") ? [{ key: "S", label: "Start tasks", run: () => openPanel("start") }] : []),
     ...(canSwitch() ? [{ key: "P", label: "Project", run: () => (switcherOpen.value = true) }] : []),
-    ...(finder.value || can(c, P.candidates) ? [{ key: "/", label: "Find", run: find }] : []),
+    ...(canFind() ? [{ key: "K", shown: mac() ? "⌘K" : "Ctrl K", label: "Find a task", run: toggleFinder, chord: true }] : []),
+    ...(finder.value || can(c, P.candidates) ? [{ key: "/", label: "Search", run: find }] : []),
     { key: "?", label: "All keys", run: () => (allKeysOpen.value = true) },
   ];
 }
@@ -99,20 +102,20 @@ function taken(key: string, el: Element | null): boolean {
   return false;
 }
 
-/** keyOf is the shortcut a press names. On a layout with no Latin letters, the key's place decides. */
-export function keyOf(e: KeyboardEvent): string {
-  const place = /^Key([A-Z])$/.exec(e.code)?.[1];
-  const latin = /^[\x20-\x7e]$/.test(e.key);
-  return !latin && place && e.key.length === 1 ? place : e.key.toUpperCase();
-}
-
 /** onKey runs the shortcut a press names, unless the press is meant for something else. */
 export function onKey(e: KeyboardEvent) {
+  // before what keeps letters out of fields and panels: this one works there too
+  if (!e.defaultPrevented && isFind(e) && canFind()) {
+    // or the browser would go to its own search
+    e.preventDefault();
+    if (!e.repeat) toggleFinder();
+    return;
+  }
   if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   if (typing(e.target as Element | null) || document.querySelector(".f-drawer")) return;
   const name = keyOf(e);
   if (taken(name, e.target as Element | null)) return;
-  const key = keysNow().find((k) => k.key === name);
+  const key = keysNow().find((k) => !k.chord && k.key === name);
   if (!key) return;
   // or "/" would open the browser's own search, and the letter land in the field
   e.preventDefault();

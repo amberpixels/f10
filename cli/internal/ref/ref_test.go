@@ -368,3 +368,29 @@ func TestIsID(t *testing.T) {
 		}
 	}
 }
+
+// Only this project's ids are named: a tracker reads by the number alone, so
+// another prefix would find the wrong task.
+func TestNamed(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct{ prefix, text, want string }{
+		{"AB", "ab-12", "AB-12"},
+		{"AB", " 12 ", "AB-12"},
+		{"AB", "#12", "AB-12"},
+		{"AB", "AB-t3", "AB-T3"},
+		{"AB", "https://github.com/acme/widgets/issues/12", "AB-12"},
+		{"AB", "utf-8", ""},
+		{"AB", "XY-T3", ""},
+		{"AB", "AB-1+AB-2", ""},
+		{"AB", "12 monkeys", ""},
+		{"AB", "", ""},
+		{"", "utf-8", ""},
+		{"", "#12", "12"},
+	} {
+		got, ok := Lookup{Prefix: c.prefix}.Named(c.text)
+		if got.ID != c.want || ok != (c.want != "") {
+			t.Errorf("Named(%q) with %q = %q, %v, want %q", c.text, c.prefix, got.ID, ok, c.want)
+		}
+	}
+}

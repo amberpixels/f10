@@ -56,15 +56,23 @@ export function guardMoves(guard: Guard) {
   mayGo = guard;
 }
 
-/** Closes what lies over the page on the browser's Back, and says whether there was anything. The page then stays. */
-const overlays = new Set<() => boolean>();
-const backCloses = () => [...overlays].some((close) => close());
+/** What lies over the page, the topmost first. */
+const layers: (() => boolean)[] = [];
 
-/** onBack adds one that lies over the page. What it returns takes it away again. */
+/**
+ * onBack adds a layer over the page, which the browser's Back closes. f says
+ * whether it was open, and the page then stays. The one added last is asked
+ * first, so a layer is added as it opens. What onBack returns takes it away again.
+ */
 export function onBack(f: () => boolean): () => void {
-  overlays.add(f);
-  return () => void overlays.delete(f);
+  layers.unshift(f);
+  return () => {
+    const at = layers.indexOf(f);
+    if (at >= 0) layers.splice(at, 1);
+  };
 }
+
+const backCloses = () => layers.some((close) => close());
 
 addEventListener("popstate", () => {
   // the browser's own history is not this page's

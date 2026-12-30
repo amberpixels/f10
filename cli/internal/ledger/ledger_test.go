@@ -617,8 +617,8 @@ func TestAnObservationWithNoRowCreatesNoDatabase(t *testing.T) {
 	}
 }
 
-// FindRefs matches the id and the title, case ignored, newest first, capped,
-// and never another project's rows.
+// FindRefs matches words over the id and the title. An id comes first, then the
+// newest, and another project's rows never do.
 func TestFindRefs(t *testing.T) {
 	t.Parallel()
 
@@ -644,7 +644,12 @@ func TestFindRefs(t *testing.T) {
 		limit int
 		want  string
 	}{
-		{"ft-12", 0, "FT-120 FT-12"},
+		{"ft-12", 0, "FT-12 FT-120"},
+		{"ft-12", 1, "FT-12"},
+		{"12", 0, "FT-12 FT-120"},
+		{"ft-1", 0, "FT-120 FT-13 FT-12"},
+		{"once board", 0, "FT-13"},
+		{"repairs 12", 0, "FT-12"},
 		{"REPAIR", 0, "FT-120 FT-12"},
 		{"board", 0, "FT-13"},
 		{"repair", 1, "FT-120"},

@@ -47,8 +47,9 @@ type TaskServiceClient interface {
 	CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.CreateTaskResponse], error)
 	// GetTask reads a task from a project's tracker, comments included.
 	GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.GetTaskResponse], error)
-	// FindTasks lists the tasks this machine has read whose id or title
-	// contains the query, from the ledger alone: no tracker call.
+	// FindTasks lists the tasks this machine has read whose id and title hold
+	// every word of the query, from the ledger alone: no tracker call unless
+	// tracker is set.
 	FindTasks(context.Context, *connect.Request[v1.FindTasksRequest]) (*connect.Response[v1.FindTasksResponse], error)
 }
 
@@ -112,8 +113,9 @@ type TaskServiceHandler interface {
 	CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.CreateTaskResponse], error)
 	// GetTask reads a task from a project's tracker, comments included.
 	GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.GetTaskResponse], error)
-	// FindTasks lists the tasks this machine has read whose id or title
-	// contains the query, from the ledger alone: no tracker call.
+	// FindTasks lists the tasks this machine has read whose id and title hold
+	// every word of the query, from the ledger alone: no tracker call unless
+	// tracker is set.
 	FindTasks(context.Context, *connect.Request[v1.FindTasksRequest]) (*connect.Response[v1.FindTasksResponse], error)
 }
 

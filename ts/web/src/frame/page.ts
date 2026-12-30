@@ -1,3 +1,4 @@
+import { isFind } from "../chord";
 import { cssWith, dirOf, isRelative, normalize, type FrameFile, type FromFrame, type FrameTheme, type ToFrame } from "../custom/protocol";
 
 /** What a template's scripts see as the global `f10`. */
@@ -137,6 +138,13 @@ export function start(win: Window, send: (m: FromFrame) => void, run: Runner = f
     // a refusal the template did not catch is the person's to read, not a broken page
     const reason = (e as PromiseRejectionEvent).reason;
     if (!(reason instanceof Refused)) failed(reason);
+  });
+
+  // on the window, so that a template that takes the press comes first
+  win.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.repeat || !isFind(e)) return;
+    e.preventDefault();
+    send({ kind: "find" });
   });
 
   return async (m) => {

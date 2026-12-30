@@ -608,12 +608,15 @@ func (x *GetTaskResponse) GetDocument() string {
 type FindTasksRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
-	// query is matched against the id and the title, case ignored.
+	// query is words matched against the id and the title, in any order and
+	// case, or one task's full id or address.
 	Query string `protobuf:"bytes,2,opt,name=query,proto3" json:"query,omitempty"`
 	// limit caps the reply; 0 means 20, and 50 is the most.
 	Limit int32 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
-	// tracker also asks the tracker's own search, after the tasks this
-	// machine has seen. It is slower, so a client sets it on a deliberate search.
+	// tracker also asks the tracker, after the tasks this machine has seen. A
+	// full id never read here is read by itself, and anything else goes to the
+	// tracker's own search, which finds open tasks. It is slower, so a client
+	// sets it on a deliberate search.
 	Tracker       bool `protobuf:"varint,4,opt,name=tracker,proto3" json:"tracker,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -679,8 +682,15 @@ func (x *FindTasksRequest) GetTracker() bool {
 
 type FindTasksResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// tasks are the matches, the one read most recently first.
-	Tasks         []*TaskRef `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	// tasks are the matches: the task the query is the id of, then ids that
+	// start with it, then the rest, each the one read most recently first. What
+	// only the tracker knew comes last, except a task read by its id.
+	Tasks []*TaskRef `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	// tracker is the project's tracker as a sentence names it, such as GitHub.
+	Tracker string `protobuf:"bytes,2,opt,name=tracker,proto3" json:"tracker,omitempty"`
+	// unread is the id the query names when this machine has never read that
+	// task, empty otherwise. A call with tracker set would read it.
+	Unread        string `protobuf:"bytes,3,opt,name=unread,proto3" json:"unread,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -720,6 +730,20 @@ func (x *FindTasksResponse) GetTasks() []*TaskRef {
 		return x.Tasks
 	}
 	return nil
+}
+
+func (x *FindTasksResponse) GetTracker() string {
+	if x != nil {
+		return x.Tracker
+	}
+	return ""
+}
+
+func (x *FindTasksResponse) GetUnread() string {
+	if x != nil {
+		return x.Unread
+	}
+	return ""
 }
 
 var File_f10_v1_tasks_proto protoreflect.FileDescriptor
@@ -784,9 +808,11 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
 	"\x05query\x18\x02 \x01(\tR\x05query\x12\x14\n" +
 	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x18\n" +
-	"\atracker\x18\x04 \x01(\bR\atracker\":\n" +
+	"\atracker\x18\x04 \x01(\bR\atracker\"l\n" +
 	"\x11FindTasksResponse\x12%\n" +
-	"\x05tasks\x18\x01 \x03(\v2\x0f.f10.v1.TaskRefR\x05tasks2\xd0\x01\n" +
+	"\x05tasks\x18\x01 \x03(\v2\x0f.f10.v1.TaskRefR\x05tasks\x12\x18\n" +
+	"\atracker\x18\x02 \x01(\tR\atracker\x12\x16\n" +
+	"\x06unread\x18\x03 \x01(\tR\x06unread2\xd0\x01\n" +
 	"\vTaskService\x12C\n" +
 	"\n" +
 	"CreateTask\x12\x19.f10.v1.CreateTaskRequest\x1a\x1a.f10.v1.CreateTaskResponse\x12:\n" +

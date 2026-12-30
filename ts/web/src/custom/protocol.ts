@@ -32,7 +32,9 @@ export type FromFrame =
   | { kind: "error"; message: string }
   | { kind: "height"; px: number }
   | { kind: "act"; id: number; name: string; args: unknown }
-  | { kind: "open"; task: string };
+  | { kind: "open"; task: string }
+  /** Cmd+K was pressed in the frame, whose keys do not reach the page. */
+  | { kind: "find" };
 
 /** The message that hands the frame its end of the channel. */
 export const HANDSHAKE = "f10-frame-port";

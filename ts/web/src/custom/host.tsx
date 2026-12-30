@@ -9,6 +9,7 @@ import { navigate } from "../router";
 import { scheme } from "../scheme";
 import { dateIn } from "../day";
 import type { Listing } from "../now/read";
+import { openFinder } from "../shell/finder";
 import { hrefTo, projectAt } from "../store";
 import { actionsOf, templateCall, type TemplateCall } from "./actions";
 import { dayData, dayOf } from "./dayData";
@@ -240,6 +241,9 @@ export function NowTemplate(props: {
           if (to) navigate(to);
           return;
         }
+        case "find":
+          openFinder();
+          return;
         case "act": {
           const id = Number(m.id);
           const answer = (error?: string) => link.post({ kind: "result", id, ok: !error, error });

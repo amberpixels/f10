@@ -1,0 +1,72 @@
+/* over a side panel too */
+.f-veil.f-finder-veil {
+  z-index: 30;
+}
+
+.f-finder-at {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: min(12vh, 120px) var(--space-4) var(--space-4);
+  pointer-events: none;
+}
+
+.f-finder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(620px, 100%);
+  max-height: min(520px, 100%);
+  padding: var(--space-3);
+  border: 1px solid var(--text);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--text);
+  pointer-events: auto;
+}
+
+.f-finder .top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.f-finder .top > .f-search {
+  flex: 1;
+}
+
+/* Escape closes it where there is a keyboard */
+.f-finder .top > button {
+  display: none;
+}
+
+.f-finder > .head {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--muted);
+  font: var(--text-caption);
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .f-finder-at {
+    padding: 0;
+  }
+
+  .f-finder {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+  }
+
+  .f-finder .top > button {
+    display: inline-flex;
+  }
+}

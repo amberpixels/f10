@@ -22,6 +22,7 @@ import { usePanelAddress } from "./shell/panels";
 import "./shell/shell.css";
 import { SignIn } from "./shell/SignIn";
 import { TabBar } from "./shell/TabBar";
+import { TaskFinder } from "./shell/TaskFinder";
 import { TypedProject } from "./shell/TypedProject";
 import { address, api, bind, checking, hasServers, hrefTo, opening, project, projectAt, projects, projectsRead, serversOf, settle, start } from "./store";
 import { Agents } from "./views/Agents";
@@ -199,6 +200,7 @@ export function Shell() {
       <TabBar />
       <AllKeys />
       <PanelHost />
+      <TaskFinder />
     </div>
   );
 }
