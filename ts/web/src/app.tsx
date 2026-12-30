@@ -23,7 +23,7 @@ import "./shell/shell.css";
 import { SignIn } from "./shell/SignIn";
 import { TabBar } from "./shell/TabBar";
 import { TypedProject } from "./shell/TypedProject";
-import { address, api, bind, hasServers, hrefTo, opening, project, projectAt, projects, projectsRead, serversOf, settle, start } from "./store";
+import { address, api, bind, checking, hasServers, hrefTo, opening, project, projectAt, projects, projectsRead, serversOf, settle, start } from "./store";
 import { Agents } from "./views/Agents";
 import { ArtifactView } from "./views/Artifact";
 import { AuditView } from "./views/Audit";
@@ -143,14 +143,16 @@ function useAddress() {
   const proj = project.value;
   const { is } = opening.value;
   const pick = place.page === "pick";
+  const wait = checking.value;
   // a token that gets no names keeps the one it typed
   const to = name && !projectAt(proj)?.slug ? undefined : hrefTo(proj, at, q);
   useEffect(() => {
-    if (!to || place.page === "panel" || (!pick && (!proj || is !== "open"))) return;
+    // peeked, because start may ask, and the answer move the tab, after this was drawn
+    if (!to || checking.peek() || project.peek() !== proj || place.page === "panel" || (!pick && (!proj || is !== "open"))) return;
     // the address as it is now: a page opened since this was drawn must not be taken back
     const now = route.peek();
     if (address.peek().place === place && to !== (now.q.size ? `${now.path}?${now.q}` : now.path)) rename(to + fragment());
-  }, [place, to, is]);
+  }, [place, to, is, wait]);
 }
 
 /**

@@ -28,6 +28,7 @@ func TestForms(t *testing.T) {
 		"a remote that is a path": {"/srv/git/x.git", "/code/widgets", []string{"widgets", "code-widgets"}},
 		"a relative remote":       {"../x.git", "/code/widgets", []string{"widgets", "code-widgets"}},
 		"right under the home":    {home + "/widgets", home + "/widgets", []string{"widgets"}},
+		"the home folder itself":  {home, home, []string{"home"}},
 		"right under the root":    {"/widgets", "/widgets", []string{"widgets"}},
 		"a space":                 {"/code/my app", "/code/my app", []string{"my-app", "code-my-app"}},
 		"no letter at all":        {"/code/...x/..!", "/code/x/!!", []string{"unnamed", "x-unnamed"}},

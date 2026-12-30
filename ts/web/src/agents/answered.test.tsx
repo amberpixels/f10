@@ -11,10 +11,11 @@ import { mount, q, settled, unmountAll } from "../kit/testing";
 import { rename } from "../router";
 import { caller } from "../session";
 import { answeredAsks, api, boardChanged, openAsks, projectsRead, refreshAsks, refreshRuns, runs, setProject } from "../store";
+import { known, knowing } from "../testing";
 import { Inbox } from "../views/Inbox";
 import { TaskView } from "../views/Task";
 
-const MAIN = "/c/f10";
+const MAIN = "/code/f10";
 const at = (minute: number) => timestampFromDate(new Date(Date.UTC(2026, 11, 29, 10, minute)));
 
 const answered = (minute: number, text: string, answer: string, o: MessageInitShape<typeof AskSchema> = {}) =>
@@ -39,8 +40,8 @@ const press = async (el: Element, key: string) => {
 
 beforeEach(() => {
   caller.value = create(CallerSchema, { local: true });
+  knowing(known("f10"));
   setProject(MAIN);
-  projectsRead.value = "ok";
   vi.spyOn(api.asks, "listAsks").mockResolvedValue({ open: [], answered: [] } as never);
   vi.spyOn(api.runs, "getRunStatus").mockResolvedValue({ runs: [], subtasks: [] } as never);
   vi.spyOn(api.tasks, "getTask").mockResolvedValue({} as never);
@@ -86,7 +87,7 @@ describe("an answered question", () => {
     expect(panel()!.querySelector(".f-opt.on")!.textContent).toContain("merge now");
     expect(panel()!.querySelector(".f-opt.on small")!.textContent).toBe("Default: it deploys");
     expect(panel()!.textContent).toContain("The agent got it");
-    expect(panel()!.querySelector("a")!.getAttribute("href")).toContain("t=FT-7");
+    expect(panel()!.querySelector("a")!.getAttribute("href")).toBe("/f10/tasks/FT-7");
     expect(panel()!.querySelectorAll("input, textarea, form").length).toBe(0);
 
     // a live read brings other rows, and the panel keeps its question
