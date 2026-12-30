@@ -14,6 +14,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/agenthost"
+	"github.com/amberpixels/f10/cli/internal/archive"
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/explain"
 	"github.com/amberpixels/f10/cli/internal/forge"
@@ -183,6 +184,12 @@ func incoming(ctx context.Context, cmd *cli.Command, mode string) (string, expla
 	t, err := target.For(ctx, cmd)
 	if err != nil {
 		return "", none, err
+	}
+
+	// an explain may be the first thing f10 writes in a repository, and an
+	// untracked folder there is one `git add -A` away from a commit
+	if !t.OutOfTree() && t.Effective.Visibility == "stealth" {
+		_, _ = archive.ExcludeF10(ctx, t.Layout.CheckoutRoot)
 	}
 
 	d := explain.ParseBody(string(text))

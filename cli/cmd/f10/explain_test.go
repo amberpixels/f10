@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -171,5 +172,27 @@ func TestExplainSaveReadsWhatWasMeant(t *testing.T) {
 
 	if out := runApp(t, "explain", "list", "--task", "7").must(t); strings.Count(out, "DM-7.") != 3 {
 		t.Errorf("list --task 7:\n%s", out)
+	}
+}
+
+// In a repository f10 was never set up in, the folder a save creates stays
+// out of git, so the save is not what makes the work read as uncommitted.
+func TestExplainSaveStaysUntracked(t *testing.T) {
+	testkit.IsolateEnv(t)
+
+	repo := testkit.MkRepo(t)
+	testkit.Git(t, repo, "commit", "-q", "--allow-empty", "-m", "init")
+	t.Chdir(repo)
+
+	path := savedAt(t, runAppStdin(t, strings.NewReader(beats), "explain", "save", "--subject", "x").must(t), "record")
+
+	if text, err := os.ReadFile(path); err != nil || strings.Contains(string(text), "uncommitted") {
+		t.Errorf("saved %q, %v", text, err)
+	}
+
+	if out, err := exec.CommandContext(t.Context(), "git", "status", "--porcelain").
+		Output(); err != nil ||
+		len(out) > 0 {
+		t.Errorf("git status after a save = %q, %v, want a clean tree", out, err)
 	}
 }
