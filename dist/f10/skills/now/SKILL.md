@@ -270,7 +270,8 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    Its JSON holds two keys.
    Each entry of `groups` has a `name` and a `reason`.
    Each entry of `tasks` has a `task` and a `label`.
-   Where they apply, an entry also has a `group`, a `note` with its `note_while`, `after` and `alone`, and with working days `window` and `must`.
+   Where they apply, an entry also has a `group`, a `note` with its `note_while`, `after` and `alone`.
+   With working days it can also have `window` and `must`.
    The binary adds each task's request and the size of its change.
    It refuses a task the project does not know and a teammate's task the person did not add, naming the entry.
    It also refuses a task put off or sent back, and one that is finished or closed.
@@ -279,7 +280,8 @@ Propose around it: a task the person moved first stays first in your reasoning, 
 9. **Open the page**: `f10 web --now`.
    It prints the link and opens it (`docs/web.md`).
 10. **Report** the printed list in a fenced block.
-    Then add one line per thing the person should know that the block does not say, such as a time that is close, a task left over for days, or a task that looks ready to put off.
+    Then add one line per thing the person should know that the block does not say.
+    Examples are a time that is close, a task left over for days, or a task that looks ready to put off.
     Then the link.
 
 **Driven** (`modes/driven.md`): nothing is asked, and the proposal is made on the defaults above.

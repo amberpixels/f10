@@ -616,9 +616,8 @@ export type DayTask = Message<"f10.v1.DayTask"> & {
    * The last three are for a task of Now in a project with a calendar.
    * left_over_since is the date an unfinished task joined on, empty for one
    * that joined today. One that was put off and is back counts from the first
-   * day somebody worked since. must_since is the date must was
-   * set, when that was an earlier one. window_missed says the window closed
-   * on an earlier day.
+   * day somebody worked since. must_since is the date must was set, when that
+   * was an earlier one. window_missed says the window closed on an earlier day.
    *
    * @generated from field: string left_over_since = 26;
    */

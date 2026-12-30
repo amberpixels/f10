@@ -91,7 +91,7 @@ None names a date, and the fold reads no clock and no time zone, so the same row
   `removed` sends the task back to the candidates, with the person's reason.
 - `now_put_off` has the source `observed`.
   It is a task a person put off, with the reason. `stage` and `next` say how ready it was.
-  In a project with working days `back_on` is the date it is on the table again, `day_named` says the person named that date, and `window` is when it should land then.
+  In a project with working days `back_on` is the date it is on the table again, and `day_named` says the person named that date. `window` is when it should land once it is back, also only with working days.
 - `now_landed` has the source `observed`.
   It is the host's word that a task's request merged or closed. `state` says which, and `at` is the host's time of it.
   A merge is written once per request.

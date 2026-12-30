@@ -138,7 +138,7 @@ func ago(now, t time.Time) string {
 	return t.Format("2 Jan")
 }
 
-// dateText is a YYYY-MM-DD in layout, as it is when it does not read.
+// dateText is a YYYY-MM-DD in layout. Text that is no date stays as it is.
 func dateText(date, layout string) string {
 	t, err := time.Parse(time.DateOnly, date)
 	if err != nil {

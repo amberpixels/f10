@@ -542,10 +542,10 @@ func (s *dayService) now(src daySources) (*f10v1.Now, error) {
 	return out, nil
 }
 
-// finished is the tasks that landed since the newest proposal, or in the
-// working day of a project with a calendar, oldest first
-// and at most finishedMax, with how many there are and since when. A bundle
-// is one, by its lead.
+// finished is the tasks that landed since the newest proposal, with how many
+// there are and since when. With a calendar it is since the working day
+// started. They are oldest first and at most finishedMax. A bundle is one, by
+// its lead.
 func (n onTable) finished(rows map[string]lookaround.Row) ([]day.Task, int, time.Time) {
 	since := n.fold.Since
 	if n.day != nil {

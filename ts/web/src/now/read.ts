@@ -114,7 +114,7 @@ export const editNow = async (project: string, task: string, change: NowChange) 
 /** addToNow puts a task in Now as the person's own choice. */
 export const addToNow = (project: string, task: string) => editNow(project, task, { case: "added", value: { task } });
 
-/** How a task is put off. All but the reason need a calendar: the date it is back, empty for the next working day, and when it should land then, as HH:MM. */
+/** How a task is put off. to is the date it is back, empty for the next working day. from and before are when it should land then, as HH:MM. All three need a calendar. */
 export type Off = { reason: string; to?: string; from?: string; before?: string };
 
 /** putOff takes a task off Now, to the top of the candidates. backOn is empty with no calendar. */

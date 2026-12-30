@@ -181,9 +181,9 @@ func ReadWorkdays() (calendar.Workdays, error) {
 	return w, nil
 }
 
-// CalendarOf is the project's working days, nil when it has none: the
-// declared key, else the machine's days where savedDay says the project
-// planned by the day before the key existed. The API, the config and the
+// CalendarOf is the project's working days, nil when it has none. With no key
+// declared, savedDay says the project planned by the day before the key
+// existed, and it gets the machine's days. The API, the config and the
 // standup all ask it.
 func CalendarOf(c facts.Calendar, savedDay bool) (*calendar.Week, error) {
 	week := &calendar.Week{Days: c.Days, Starts: c.Starts}

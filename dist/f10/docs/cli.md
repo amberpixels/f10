@@ -2170,7 +2170,8 @@ Until something marks a standup, every run starts at the last working day.
 **Your files**, in `~/.f10/`, per person rather than per repo:
 
 - `standup.md`: your settings, YAML frontmatter then free prose.
-  `workdays` lists the working weekdays as `mon` to `sun`, default `[mon, tue, wed, thu, fri]`; a run with no standup stored reads it, and so does a project whose `workdays` is `on`.
+  `workdays` lists the working weekdays as `mon` to `sun`, default `[mon, tue, wed, thu, fri]`.
+  A run with no standup stored reads it, and so does a project whose `workdays` is `on`.
   `groups` maps a name to the checkouts `--group <name>` reads: absolute paths or globs, `~/` expanded.
   A glob keeps the checkouts it matches and skips anything else; a path that is not a checkout is an error.
   Only a run with `--group` reads `groups`.

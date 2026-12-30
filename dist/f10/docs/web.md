@@ -397,7 +397,9 @@ It is empty for a device that may only read, and for a saved Day.
 | `window` | `task`, `start`, `end`, `zone` | sets when a task should land, as ISO times; with neither, it clears it. Only with working days |
 | `must` | `task`, `must`: true or false | says a task has to be done today, or not. Only with working days, and only in version 2 |
 
-`reason` is optional, and so are `to` (a date, the next working day without it), `notBefore` and `landBy` (times such as `07:00`).
+`reason` is optional, and so are `to`, `notBefore` and `landBy`.
+`to` is a date, and without it the task goes to the next working day.
+`notBefore` and `landBy` are times such as `07:00`.
 A project with no [working days](project-setup.md#working-days) has no date, so `window` and `must` are not among its actions, and a date or a time is refused.
 
 These are the changes the built-in page makes, saved by the same calls.

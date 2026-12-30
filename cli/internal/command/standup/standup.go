@@ -235,10 +235,10 @@ func fallbackStart(
 	return start
 }
 
-// lastActive is when the last active working day started, each checkout read
-// on its project's own days and w standing in where it has none, and whether
-// that day held activity rather than being the last working day by default.
-// The latest day wins, because one report has one start.
+// lastActive is when the last active working day started, and whether it held
+// activity rather than being the last working day by default. Each checkout is
+// read on its project's own days, or on w where it has none. The latest day
+// wins, because one report has one start.
 func lastActive(ins []standup.Input, now time.Time, w calendar.Workdays) (time.Time, bool) {
 	var (
 		start time.Time
