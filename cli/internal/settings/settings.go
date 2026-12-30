@@ -104,11 +104,11 @@ type Setting struct {
 
 	Group string `json:"group,omitempty"` // the subject it is listed under
 	About string `json:"about,omitempty"`
-	File  string `json:"file,omitempty"` // where it is written; "" for a value no file sets
+	File  string `json:"file,omitempty"` // where it is written, "" for a value no file sets
 	// Overridden says the project sets the same key, so a machine file's
 	// value is not the one in force there
 	Overridden bool `json:"overridden,omitempty"`
-	// Withheld says the value stays on this machine; Count is then how many
+	// Withheld says the value stays on this machine. Count is then how many
 	// settings of the family were folded into this one, 0 for a single one
 	Withheld bool `json:"withheld,omitempty"`
 	Count    int  `json:"count,omitempty"`
