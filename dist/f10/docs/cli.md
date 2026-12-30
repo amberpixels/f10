@@ -28,6 +28,7 @@ A SessionStart hook runs the resolution in the background, so the first real cal
 It also puts the plugin's `bin/` first on the session's PATH (through `CLAUDE_ENV_FILE`), so an older `f10` in `~/go/bin` cannot shadow the shim.
 Builds are keyed by the checkout they came from, so a worktree's build never replaces the one another checkout of the same version runs.
 The hook rebuilds a checkout's build once its `cli/` or the source of f10 web is newer.
+When f10 web cannot be built, a change in `cli/` is still built, over the old pages, and a later session tries the pages again.
 A checkout running the release binary has no build of its own: after editing either there, run `just install` once, and the hook keeps that build current from then on.
 That holds for a source checkout run as the plugin (`claude --plugin-dir <checkout>`).
 The installed plugin is a copy of `dist/f10`, which no checkout key matches, so it always runs the release binary for its version: a version installed before its `cli/v` release exists has no binary at all.

@@ -12,5 +12,8 @@ import (
 //go:embed all:dist
 var files embed.FS
 
-// Handler serves the embedded page.
-func Handler() http.Handler { return webui.Embedded(files, "The lab page") }
+// Handler serves the embedded page. The lab's server never replaces itself, as
+// the daemon does, so a new binary needs it started again.
+func Handler() http.Handler {
+	return webui.Embedded(files, "The lab page", "stop this lab and start it again")
+}

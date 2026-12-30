@@ -10,7 +10,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 mkdir -p "$tmp/bin" "$tmp/tools" "$tmp/repo"
 # the tools alone, so a real npm never takes part and can be taken away
-for tool in awk bash cat dirname find grep kill ln ls mkdir mktemp mv perl readlink rm sed sha256sum shasum sleep sort touch; do
+for tool in awk bash cat dirname find grep kill ln ls mkdir mktemp mv perl readlink rm rmdir sed sha256sum shasum sleep sort touch; do
   if path="$(type -P "$tool")"; then ln -s "$path" "$tmp/tools/$tool"; fi
 done
 cat >"$tmp/bin/npm" <<STUB
@@ -131,6 +131,26 @@ wait "$gone"
 ln -s "$gone" ts/.web-lock
 echo five >ts/web/src/app.ts
 check "a lock whose owner is gone is taken" "$(run "$with") $(cat "$page")" "0 5 five"
+
+echo six >ts/web/src/app.ts
+ln -s "$gone" ts/.web-lock
+touch "$tmp/slow"
+: >"$tmp/calls"
+runs=()
+for _ in 1 2 3 4 5 6; do
+  PATH="$with" scripts/build-web.sh >>"$tmp/out" 2>&1 &
+  runs+=("$!")
+done
+wait "${runs[@]}"
+rm "$tmp/slow"
+check "six at once on a dead lock build once" "$(grep -c '^web/' "$tmp/calls") $(cat "$page")" "5 six"
+
+ln -s "$$" ts/.web-lock
+echo seven >ts/web/src/app.ts
+check "a lock that is never let go fails" "$(F10_WEB_LOCK_LIMIT=1 run "$with")" "1 0"
+check "and names itself" "$(grep -c "process $$ still holds the build.*remove ts/.web-lock" "$tmp/out")" 1
+rm ts/.web-lock
+check "the build goes on without it" "$(run "$with")" "0 5"
 check "nothing is left behind" "$(find ts -maxdepth 1 -name '.web-*')" "ts/.web-build"
 
 exit "$failed"

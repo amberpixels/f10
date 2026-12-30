@@ -214,7 +214,7 @@ func (f *shimFixture) build() string {
 	must(f.t, err)
 
 	for _, m := range matches {
-		if !strings.HasSuffix(m, ".built") {
+		if !strings.HasSuffix(m, ".built") && !strings.HasSuffix(m, ".web") {
 			return m
 		}
 	}
@@ -580,42 +580,75 @@ func TestShimBuildsThePages(t *testing.T) {
 		})
 	}
 
-	for name, touched := range map[string]bool{"a newer web source": true, "no newer source": false} {
-		t.Run("the hook after "+name, func(t *testing.T) {
+	// the hook rebuilds in the background, where nobody reads a failure
+	for _, c := range []struct {
+		name        string
+		web         int  // what the pages' script exits with at the hook
+		ts, cli     bool // which source changed since the build
+		npm         bool
+		starts, ran bool // the hook started a rebuild, and it ran go
+	}{
+		{"nothing changed", 0, false, false, true, false, false},
+		{"a web source changed", 0, true, false, true, true, true},
+		{"a web source changed and does not build", 1, true, false, true, true, false},
+		{"both changed and the web does not build", 1, true, true, true, true, true},
+		{"a web source changed, with no npm", 4, true, false, false, false, false},
+		{"both changed, with no npm", 4, true, true, false, true, true},
+	} {
+		t.Run("the hook, "+c.name, func(t *testing.T) {
 			f := newShimFixture(t)
 			f.stubGo()
 			f.stubWeb(0)
+
+			if c.npm {
+				f.write(filepath.Join(f.stubs, "npm"), "#!/bin/sh\n", 0o755)
+			}
 
 			if out, code := f.run("--shim-rebuild"); code != 0 {
 				t.Fatalf("--shim-rebuild: %q (exit %d)", out, code)
 			}
 
-			when := time.Now().Add(-time.Hour)
-			if touched {
-				when = time.Now().Add(time.Hour)
+			f.stubWeb(c.web)
+			f.write(filepath.Join(f.root, "cli", "main.go"), "package main\n", 0o644)
+
+			for path, changed := range map[string]bool{"ts/app.ts": c.ts, "cli/main.go": c.cli} {
+				when := time.Now().Add(-time.Hour)
+				if changed {
+					when = time.Now().Add(time.Hour)
+				}
+
+				must(t, os.Chtimes(filepath.Join(f.root, path), when, when))
 			}
 
-			must(t, os.Chtimes(filepath.Join(f.root, "ts", "app.ts"), when, when))
-
-			record := filepath.Join(f.stubs, "ldflags")
+			record, log := filepath.Join(f.stubs, "ldflags"), filepath.Join(f.cache, "resolve.log")
 			must(t, os.Remove(record))
+			must(t, os.Remove(filepath.Join(f.stubs, "web")))
 
 			if out, code := f.run("--shim-hook"); code != 0 || out != "" {
 				t.Fatalf("got %q (exit %d)", out, code)
 			}
 
-			if touched {
+			switch {
+			case !c.starts:
+				time.Sleep(200 * time.Millisecond) // a wrong rebuild opens its log after the hook returns
+
+				if _, err := os.Stat(log); err == nil {
+					t.Error("the hook started a rebuild")
+				}
+			case c.ran:
 				eventually(t, "the background rebuild", func() bool {
 					_, err := os.Stat(record)
 					return err == nil
 				})
+			case c.starts:
+				eventually(t, "the failed rebuild's line", func() bool {
+					data, _ := os.ReadFile(log)
+					return strings.Contains(string(data), "its pages were not built")
+				})
 
-				return
-			}
-
-			// the hook starts a rebuild before it returns, and starts none here
-			if _, err := os.Stat(filepath.Join(f.cache, "resolve.log")); err == nil {
-				t.Error("the hook rebuilt a current binary")
+				if _, err := os.Stat(record); err == nil {
+					t.Error("go ran, though only the pages changed and they do not build")
+				}
 			}
 		})
 	}

@@ -183,7 +183,7 @@ func TestEmbeddedAppHasTheStylebook(t *testing.T) {
 func TestUnbuiltSaysSo(t *testing.T) {
 	t.Parallel()
 
-	h := Embedded(fstest.MapFS{"dist/.gitignore": {Data: []byte("*")}}, "f10 web")
+	h := Embedded(fstest.MapFS{"dist/.gitignore": {Data: []byte("*")}}, "f10 web", "start it again")
 
 	for path, code := range map[string]int{
 		"/":                         http.StatusServiceUnavailable,
@@ -205,7 +205,7 @@ func TestUnbuiltSaysSo(t *testing.T) {
 		}
 
 		if body := rec.Body.String(); !strings.Contains(body, "f10 web is not built") ||
-			!strings.Contains(body, "just install") ||
+			!strings.Contains(body, "<code>just install</code>, then start it again.") ||
 			rec.Header().Get("Cache-Control") != "no-store" || rec.Header().Get("Content-Security-Policy") != csp {
 			t.Errorf("GET %s = %v %q", path, rec.Header(), body)
 		}
