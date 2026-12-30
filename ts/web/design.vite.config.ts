@@ -20,8 +20,13 @@ function policy(): string {
 /** Every page of the stylebook is the one document, as the daemon serves it. */
 const pages = {
   name: "stylebook-pages",
-  configureServer: (s: { middlewares: { use: (f: typeof toDesign) => void } }) => s.middlewares.use(toDesign),
-  configurePreviewServer: (s: { middlewares: { use: (f: typeof toDesign) => void } }) => s.middlewares.use(toDesign),
+  // in braces: Vite calls whatever these return, and use() returns the server itself
+  configureServer: (s: { middlewares: { use: (f: typeof toDesign) => void } }) => {
+    s.middlewares.use(toDesign);
+  },
+  configurePreviewServer: (s: { middlewares: { use: (f: typeof toDesign) => void } }) => {
+    s.middlewares.use(toDesign);
+  },
 };
 
 function toDesign(req: IncomingMessage, _res: unknown, next: () => void) {
