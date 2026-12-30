@@ -16,7 +16,7 @@ import (
 // A Store keeps every checkout that was ever named, so an address goes on
 // working for a project the daemon does not watch.
 type Store struct {
-	// Dir is the daemon's run dir; empty keeps the projects in memory alone.
+	// Dir is the daemon's run dir. Empty keeps the projects in memory alone.
 	Dir string
 
 	mu   sync.Mutex

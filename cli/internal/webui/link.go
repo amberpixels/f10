@@ -12,8 +12,8 @@ const (
 )
 
 // Link is the address on addr of the page at parts, each one part of the
-// path, with the sign-in code in its fragment: a fragment reaches no server
-// and no Referer.
+// path. The sign-in code is in its fragment, which reaches no server and no
+// Referer.
 func Link(addr, code string, parts ...string) string {
 	esc := make([]string, len(parts))
 	for i, p := range parts {
