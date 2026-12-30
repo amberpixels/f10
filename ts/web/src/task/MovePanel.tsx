@@ -52,7 +52,7 @@ export function MovePanel(props: {
   /** The task has an open question, whose card the page draws in the panel's place. */
   asking: boolean;
   /** Where a question is answered when no form is here. */
-  inbox: string;
+  inbox?: string;
   waits: TaskLike[];
   handoff?: string;
   /** Something moved, so the page reads itself again. */
@@ -137,7 +137,7 @@ export function MovePanel(props: {
         {isSent(k) ? "Send it again" : k.label}
       </Button>
     ));
-  const link = (href: string, label: string, primary: boolean, out = false) => (
+  const link = (href: string | undefined, label: string, primary: boolean, out = false) => (
     <a
       class={primary ? "f-btn primary large" : "f-btn"}
       href={href}

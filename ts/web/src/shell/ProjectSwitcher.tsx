@@ -1,16 +1,17 @@
+import { create } from "@bufbuild/protobuf";
 import { signal } from "@preact/signals";
 import { useState } from "preact/hooks";
 
-import type { KnownProject } from "../../../gen/f10/v1/projects_pb";
-import { projectLabel } from "../format";
+import { type KnownProject, KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
 import { Count } from "../kit/Count";
 import { Icon } from "../kit/Icon";
 import { Popover } from "../kit/Popover";
 import { SearchField } from "../kit/SearchField";
-import { askProject, listedAs, openAsks, project, projects, projectsRead } from "../store";
+import { writeAddress } from "../places";
+import { askProject, listedAs, nameOf, openAsks, project, projectAt, projects, projectsRead } from "../store";
 import { leave } from "../unsent";
 import "../task/mover.css";
-import { switchHref } from "./pages";
+import { switchPlace } from "./pages";
 import "./projectswitcher.css";
 import { TypedProject } from "./TypedProject";
 
@@ -23,8 +24,8 @@ const FEW = 7;
 /** plain says a click opens the link here, not in another tab or window. */
 const plain = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && e.button === 0;
 
-function Row({ p, current, asks }: { p: Pick<KnownProject, "id" | "name">; current: boolean; asks: number }) {
-  const to = switchHref(p.id);
+function Row({ p, current, asks }: { p: KnownProject; current: boolean; asks: number }) {
+  const to = writeAddress(p.slug, switchPlace());
   return (
     <li>
       <a
@@ -34,13 +35,13 @@ function Row({ p, current, asks }: { p: Pick<KnownProject, "id" | "name">; curre
           if (!plain(e)) return;
           e.preventDefault();
           switcherOpen.value = false;
-          if (!current) leave(to);
+          if (!current && to) leave(to);
         }}
       >
         <span class="tick">{current && <Icon name="check" />}</span>
         <span class="what">
           <b>{p.name}</b>
-          <small>{p.id}</small>
+          <small>{projects.value.some((x) => x !== p && x.id === p.id) ? p.checkout : p.id}</small>
         </span>
         <Count n={asks} label="waiting for your answer" you />
       </a>
@@ -49,9 +50,10 @@ function Row({ p, current, asks }: { p: Pick<KnownProject, "id" | "name">; curre
 }
 
 /** rowsOf is the panel's projects. One opened by its path, which the daemon does not watch, has a row too. */
-function rowsOf(): Pick<KnownProject, "id" | "name">[] {
+function rowsOf(): KnownProject[] {
   const open = project.value;
-  return open && !listedAs(open) ? [{ id: open, name: projectLabel(open) }, ...projects.value] : projects.value;
+  if (!open || listedAs(open)) return projects.value;
+  return [projectAt(open) ?? create(KnownProjectSchema, { id: open, name: nameOf(open), checkout: open }), ...projects.value];
 }
 
 /** Whether a project is typed, because none could be listed. */
@@ -68,18 +70,18 @@ export function ProjectSwitcher() {
   const open = project.value;
   const listed = listedAs(open);
   const all = rowsOf();
-  const name = listed?.name ?? projectLabel(open);
+  const name = open && nameOf(open);
   if (!canSwitch()) return <b class="f-project">{name}</b>;
 
-  // by id, because two owners may each have a project of one name
+  // by checkout, because two owners may each have a project of one name
   const waiting = new Map<string, number>();
   for (const a of openAsks.value ?? []) {
-    const id = listedAs(askProject(a))?.id;
-    if (id) waiting.set(id, (waiting.get(id) ?? 0) + 1);
+    const at = listedAs(askProject(a))?.checkout;
+    if (at) waiting.set(at, (waiting.get(at) ?? 0) + 1);
   }
-  const elsewhere = [...waiting.keys()].some((id) => id !== listed?.id);
+  const elsewhere = [...waiting.keys()].some((at) => at !== listed?.checkout);
   const q = query.trim().toLowerCase();
-  const shown = all.filter((p) => !q || p.id.toLowerCase().includes(q));
+  const shown = all.filter((p) => !q || `${p.id} ${p.slug}`.toLowerCase().includes(q));
   return (
     <Popover
       label="Projects"
@@ -107,7 +109,7 @@ export function ProjectSwitcher() {
       {all.length > 0 && (
         <ul>
           {shown.map((p) => (
-            <Row key={p.id} p={p} current={p.id === (listed?.id ?? open)} asks={waiting.get(p.id) ?? 0} />
+            <Row key={p.checkout} p={p} current={p.checkout === open} asks={waiting.get(p.checkout) ?? 0} />
           ))}
         </ul>
       )}

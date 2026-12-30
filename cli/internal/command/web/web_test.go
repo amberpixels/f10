@@ -1,28 +1,51 @@
 package web
 
-import "testing"
+import (
+	"context"
+	"errors"
+	"testing"
 
-// The link opens the project's Candidates page by its main checkout, which a worktree
-// of it shares, and carries the code in its fragment, never in the query.
+	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/seam"
+)
+
+// The link names the project and carries the code in its fragment, never in
+// the query. A daemon from before names gets the checkout's path instead.
 func TestLink(t *testing.T) {
-	t.Parallel()
+	names := map[string]string{"/code/widgets": "widgets", "/code/größe": "größe"}
+	seam.Swap(t, &nameOf, func(_ context.Context, _, dir string) (string, error) { return names[dir], nil })
+
+	const at = "http://127.0.0.1:7411"
 
 	for _, c := range []struct {
 		name, main string
-		now        bool
+		now, older bool
 		want       string
 	}{
-		{"a checkout", "/code/widgets", false, "http://127.0.0.1:7411/project?p=%2Fcode%2Fwidgets#code=abc"},
-		{
-			"a path with a space", "/my code/widgets", false,
-			"http://127.0.0.1:7411/project?p=%2Fmy+code%2Fwidgets#code=abc",
-		},
-		{"no project", "", false, "http://127.0.0.1:7411/#code=abc"},
-		{"Now", "/code/widgets", true, "http://127.0.0.1:7411/now?p=%2Fcode%2Fwidgets#code=abc"},
-		{"Now, no project", "", true, "http://127.0.0.1:7411/#code=abc"},
+		{"a checkout", "/code/widgets", false, false, at + "/widgets/candidates#code=abc"},
+		{"Now", "/code/widgets", true, false, at + "/widgets/now#code=abc"},
+		{"a name outside ASCII", "/code/größe", true, false, at + "/gr%C3%B6%C3%9Fe/now#code=abc"},
+		{"no project", "", false, false, at + "/#code=abc"},
+		{"Now, no project", "", true, false, at + "/#code=abc"},
+		{"a folder that is no project", "/tmp", false, false, at + "/#code=abc"},
+		{"an older daemon", "/my code/widgets", false, true, at + "/candidates?p=%2Fmy+code%2Fwidgets#code=abc"},
+		{"Now on an older daemon", "/code/widgets", true, true, at + "/now?p=%2Fcode%2Fwidgets#code=abc"},
 	} {
-		if got := Link("127.0.0.1:7411", c.main, "abc", c.now); got != c.want {
-			t.Errorf("%s: link = %s, want %s", c.name, got, c.want)
+		d := daemon.Dashboard{Addr: "127.0.0.1:7411", Code: "abc", NamesProjects: !c.older}
+		if got, err := link(t.Context(), "", d, c.main, c.now); err != nil || got != c.want {
+			t.Errorf("%s: link = %s, %v, want %s", c.name, got, err, c.want)
 		}
+	}
+}
+
+func TestLinkSaysWhyAProjectHasNoName(t *testing.T) {
+	seam.Swap(
+		t,
+		&nameOf,
+		func(context.Context, string, string) (string, error) { return "", errors.New("the daemon stopped") },
+	)
+
+	if _, err := link(t.Context(), "", daemon.Dashboard{NamesProjects: true}, "/code/widgets", false); err == nil {
+		t.Error("a name that could not be asked for gave a link and no error")
 	}
 }

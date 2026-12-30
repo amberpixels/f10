@@ -39,7 +39,7 @@ function ExplainPage({ project, name }: { project: string; name: string }) {
   return (
     <RecordPage
       read={read}
-      back={{ path: "/explains", label: "Explains" }}
+      back={{ page: "explains", label: "Explains" }}
       project={project}
       title={title}
       facts={[

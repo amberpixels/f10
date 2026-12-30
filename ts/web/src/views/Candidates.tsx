@@ -19,12 +19,11 @@ import { SearchField } from "../kit/SearchField";
 import { Segmented } from "../kit/Segmented";
 import { Skeleton } from "../kit/Skeleton";
 import { Tag } from "../kit/Tag";
-import { href } from "../router";
 import { caller, can } from "../session";
 import { useFind } from "../shell/keys";
 import { PageFrame } from "../shell/PageFrame";
 import { useSelected } from "../shell/panels";
-import { api, boardChanged, dayChanged, rememberTitles } from "../store";
+import { api, boardChanged, dayChanged, hrefTo, rememberTitles } from "../store";
 import { RowLinks, TaskLink } from "../task/links";
 import { GuessNote, MoveLine } from "../task/Mover";
 import { cap, stepText } from "../task/progress";
@@ -550,7 +549,7 @@ export function CandidatesView({ project }: { project: string }) {
         title="Candidates"
         lead={
           <>
-            Tasks that could join <a href={href("/now", { p: project })}>Now</a>: what you put off, then the rest, closest to done first.
+            Tasks that could join <a href={hrefTo(project, { page: "now" })}>Now</a>: what you put off, then the rest, closest to done first.
           </>
         }
       >
@@ -609,7 +608,7 @@ export function CandidatesView({ project }: { project: string }) {
                         Bring back
                       </Button>
                     ) : (
-                      <a href={href("/now", { p: project })}>Open Now</a>
+                      <a href={hrefTo(project, { page: "now" })}>Open Now</a>
                     )
                   }
                 >

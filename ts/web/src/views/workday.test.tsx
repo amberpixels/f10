@@ -1,6 +1,6 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { DayCandidateSchema, DayCarriedSchema, DaySchema, DayTaskSchema, DayTaskState } from "../../../gen/f10/v1/day_pb";
@@ -12,11 +12,14 @@ import { listingOf } from "../now/read";
 import { nowOf } from "../nowOf";
 import { caller } from "../session";
 import { api } from "../store";
+import { known, knowing } from "../testing";
 import { CandidateRow } from "./Candidates";
 import { FinishedView } from "./Finished";
 import { ListingBody, type NowActions, NowView } from "./Now";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 const ref = (id: string) => create(TaskRefSchema, { id, title: `Title ${id}` });
 const at = (d: number, h: number) => timestampFromDate(new Date(Date.UTC(2026, 11, d, h)));
 const noon = Date.UTC(2026, 11, 29, 12);

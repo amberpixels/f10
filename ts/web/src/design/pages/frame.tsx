@@ -9,6 +9,7 @@ import { ProjectSwitcher } from "../../shell/ProjectSwitcher";
 import { TabBar } from "../../shell/TabBar";
 import { projects, start } from "../../store";
 import { As } from "../pinned";
+import { type Section, writeAddress } from "../../places";
 import * as s from "../samples";
 import type { Children, Page } from "../types";
 
@@ -45,7 +46,7 @@ const inBand = (Part: preact.ComponentType) => () => (
   </Band>
 );
 const Space = () => <div class="d-grow" />;
-const at = (path: string) => `${path}?p=${encodeURIComponent(s.P)}`;
+const at = (page: Section) => writeAddress("harbor", { page })!;
 
 /** Switcher is the project in its band, with as many projects to go to. */
 const switcher = (list: typeof s.projects) => () => {
@@ -80,10 +81,11 @@ export const frame: Page[] = [
     sheets: ["shell/pagetabs.css", "shell/shell.css", "kit/button.css", "kit/count.css"],
     frames: "all",
     samples: [
-      { name: "On Now", draw: inBand(PageTabs), at: at("/now"), height: 260 },
-      { name: "Another tab hovered", draw: inBand(() => <As state="hover" of="nav > a:nth-child(2)"><PageTabs /></As>), at: at("/now"), height: 120 },
-      { name: "On a project with no servers and no counts", draw: inBand(PageTabs), at: at("/inbox"), mood: "empty", height: 260 },
-      { name: "Read-only", draw: inBand(PageTabs), at: at("/agents"), mood: "read-only", height: 260 },
+      { name: "On Now", draw: inBand(PageTabs), at: at("now"), height: 260 },
+      { name: "Another tab hovered", draw: inBand(() => <As state="hover" of="nav > a:nth-child(2)"><PageTabs /></As>), at: at("now"), height: 120 },
+      { name: "On a task's page, which lights none", draw: inBand(PageTabs), at: writeAddress("harbor", { page: "task", task: "HB-221" }), height: 120 },
+      { name: "On a project with no servers and no counts", draw: inBand(PageTabs), at: at("inbox"), mood: "empty", height: 260 },
+      { name: "Read-only", draw: inBand(PageTabs), at: at("agents"), mood: "read-only", height: 260 },
     ],
   },
   {
@@ -99,9 +101,9 @@ export const frame: Page[] = [
     sheets: ["shell/projectswitcher.css", "task/mover.css", "shell/shell.css"],
     frames: "all",
     samples: [
-      { name: "A few projects", draw: switcher(s.projects), at: at("/now"), height: 340 },
-      { name: "Past seven, with a search", draw: switcher(s.manyProjects), at: at("/now"), height: 460 },
-      { name: "Only this one", draw: switcher(s.projects.slice(0, 1)), at: at("/now"), height: 120 },
+      { name: "A few projects", draw: switcher(s.projects), at: at("now"), height: 340 },
+      { name: "Past seven, with a search", draw: switcher(s.manyProjects), at: at("now"), height: 460 },
+      { name: "Only this one", draw: switcher(s.projects.slice(0, 1)), at: at("now"), height: 120 },
     ],
   },
   {
@@ -114,9 +116,9 @@ export const frame: Page[] = [
     sheets: ["shell/keybar.css", "shell/shell.css"],
     frames: "all",
     samples: [
-      { name: "Every key", draw: atFoot(KeyBar), at: at("/now"), height: 420 },
-      { name: "A source that failed", draw: atFoot(KeyBar), at: at("/now"), mood: "failed", height: 120 },
-      { name: "Read-only", draw: atFoot(KeyBar), at: at("/now"), mood: "read-only", height: 120 },
+      { name: "Every key", draw: atFoot(KeyBar), at: at("now"), height: 420 },
+      { name: "A source that failed", draw: atFoot(KeyBar), at: at("now"), mood: "failed", height: 120 },
+      { name: "Read-only", draw: atFoot(KeyBar), at: at("now"), mood: "read-only", height: 120 },
     ],
   },
   {
@@ -129,8 +131,9 @@ export const frame: Page[] = [
     frames: "all",
     phoneOnly: true,
     samples: [
-      { name: "On Now", draw: atFoot(TabBar), at: at("/now"), height: 520 },
-      { name: "On a page under More", draw: atFoot(TabBar), at: at("/candidates"), height: 520 },
+      { name: "On Now", draw: atFoot(TabBar), at: at("now"), height: 520 },
+      { name: "On a task's page, which lights none", draw: atFoot(TabBar), at: writeAddress("harbor", { page: "task", task: "HB-221" }), height: 520 },
+      { name: "On a page under More", draw: atFoot(TabBar), at: at("candidates"), height: 520 },
     ],
   },
 ];

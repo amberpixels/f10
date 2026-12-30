@@ -102,6 +102,8 @@ type idleDaemon struct{ api.Supervisor }
 
 func (idleDaemon) Working() func() { return func() {} }
 
+func (idleDaemon) StateDir() string { return "" }
+
 // f10 web draws what f10 config prints: the API's view is the command's
 // --json byte for byte.
 func TestSettingsEqualConfig(t *testing.T) {

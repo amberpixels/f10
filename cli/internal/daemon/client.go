@@ -27,6 +27,8 @@ type Client struct {
 	Dir    string
 	Daemon f10v1connect.DaemonServiceClient
 	Runs   f10v1connect.RunServiceClient
+
+	Projects f10v1connect.ProjectServiceClient
 }
 
 // Dial is the client of the daemon in dir; nothing is dialled until a call.
@@ -37,6 +39,8 @@ func Dial(dir string) *Client {
 		Dir:    dir,
 		Daemon: f10v1connect.NewDaemonServiceClient(hc, SocketURL),
 		Runs:   f10v1connect.NewRunServiceClient(hc, SocketURL),
+
+		Projects: f10v1connect.NewProjectServiceClient(hc, SocketURL),
 	}
 }
 
@@ -340,6 +344,9 @@ func IsLocal(req connect.AnyRequest) bool {
 // and a code to sign a browser in, or why none is bound.
 type Dashboard struct {
 	Addr, Code, Reason string
+	// NamesProjects is false for an older daemon, whose page takes a
+	// project's path in the query
+	NamesProjects bool
 }
 
 // OpenDashboard has the daemon in runDir bind its loopback listener, when
@@ -353,7 +360,33 @@ func OpenDashboard(ctx context.Context, runDir string) (Dashboard, error) {
 		return Dashboard{}, fmt.Errorf("opening %s web: %w", edition.CLI(), err)
 	}
 
-	return Dashboard{Addr: res.Msg.GetAddr(), Code: res.Msg.GetCode(), Reason: res.Msg.GetReason()}, nil
+	return Dashboard{
+		Addr: res.Msg.GetAddr(), Code: res.Msg.GetCode(), Reason: res.Msg.GetReason(),
+		NamesProjects: res.Msg.GetNamesProjects(),
+	}, nil
+}
+
+// NameOf is the name the page in runDir's daemon has for the project at dir,
+// "" when dir is in no project.
+func NameOf(ctx context.Context, runDir, dir string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, callTimeout)
+	defer cancel()
+
+	res, err := Dial(
+		runDir,
+	).Projects.ResolveProject(
+		ctx,
+		connect.NewRequest(&f10v1.ResolveProjectRequest{Project: dir}),
+	)
+	if connect.CodeOf(err) == connect.CodeNotFound {
+		return "", nil
+	}
+
+	if err != nil {
+		return "", fmt.Errorf("naming the project at %s: %w", dir, err)
+	}
+
+	return res.Msg.GetProject().GetSlug(), nil
 }
 
 // retryTimeout bounds a certificate retry: the daemon waits up to three

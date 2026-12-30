@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -128,7 +129,7 @@ const offerJSON = `{
   ]}]
 }`
 
-var served = daemon.Dashboard{Addr: "127.0.0.1:7411", Code: "abc"}
+var served = daemon.Dashboard{Addr: "127.0.0.1:7411", Code: "abc", NamesProjects: true}
 
 func TestPickOpenFromAFileAndFromStdin(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "offer.json")
@@ -148,7 +149,7 @@ func TestPickOpenFromAFileAndFromStdin(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 
-		const link = "http://127.0.0.1:7411/pick?id=p1#code=abc"
+		const link = "http://127.0.0.1:7411/pick/p1#code=abc"
 		if out != "pick: p1\nlink: "+link+"\n" {
 			t.Errorf("%s printed %q", name, out)
 		}
@@ -169,8 +170,19 @@ func TestPickOpenWithLinkOpensNothing(t *testing.T) {
 	seam.Swap(t, &pickOpener, func() string { return "" })
 
 	out, err := runPick(t, offerJSON, "open", "--link", "-")
-	if err != nil || !strings.Contains(out, "link: http://127.0.0.1:7411/pick?id=p1#code=abc") || len(*links) != 0 {
+	if err != nil || !strings.Contains(out, "link: http://127.0.0.1:7411/pick/p1#code=abc") || len(*links) != 0 {
 		t.Errorf("--link: %q, %v, opened %v", out, err, *links)
+	}
+}
+
+// An older daemon runs on for a while after an update, and its page reads the
+// pick from the query.
+func TestPickOpenOnAnOlderDaemon(t *testing.T) {
+	links := pickEnv(t, &pickAPI{}, daemon.Dashboard{Addr: served.Addr, Code: served.Code})
+
+	if _, err := runPick(t, offerJSON, "open", "-"); err != nil ||
+		!slices.Equal(*links, []string{"http://127.0.0.1:7411/pick?id=p1#code=abc"}) {
+		t.Errorf("opened %v, %v", *links, err)
 	}
 }
 

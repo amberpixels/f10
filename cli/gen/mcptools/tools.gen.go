@@ -783,6 +783,21 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "resolve_project",
+		Procedure:   "/f10.v1.ProjectService/ResolveProject",
+		Description: "ResolveProject finds the project a name, an id or a path means, one the daemon does not watch included, and keeps its name for later addresses.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project is a slug, a project id, or a path in any of its checkouts. The path of a task's worktree that is gone still finds its main checkout.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.ResolveProjectRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewProjectServiceClient(hc, baseURL, opts...).ResolveProject(ctx, connect.NewRequest(req.(*v11.ResolveProjectRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "get_dashboard",
 		Procedure:   "/f10.v1.ProjectService/GetDashboard",
 		Description: "GetDashboard reads how a project wants f10 web drawn: its theme, the blocks of each page, and a page's own template. A project that declares nothing gets the built-in look.",

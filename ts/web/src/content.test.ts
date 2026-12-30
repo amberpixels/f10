@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { inlineImages, isRelative, normalize } from "./demo";
 import { renderMarkdown } from "./markdown";
 import { guardMoves, navigate, onBack, onLink, route } from "./router";
-import { mainOf, projectLabel, sameProject } from "./format";
+import { mainOf } from "./format";
 
 describe("renderMarkdown", () => {
   it("escapes raw HTML", () => {
@@ -76,33 +76,7 @@ describe("inlineImages", () => {
   });
 });
 
-describe("projectLabel", () => {
-  it("names a worktree by its main checkout", () => {
-    expect(projectLabel("/code/f10.FT-536-build-a-client")).toBe("f10");
-    expect(projectLabel("/code/widgets")).toBe("widgets");
-  });
-});
-
-describe("sameProject", () => {
-  it.each([
-    ["github.com/acme/widgets", "github.com/acme/widgets", true],
-    ["github.com/acme/widgets", "github.com/north/widgets", false],
-    ["/code/widgets", "/code/widgets.FT-2-slug", true],
-    ["/code/widgets", "/code/widgets.FT-2+FT-3-slug", true],
-    ["/code/widgets", "/old/widgets", false],
-    ["/code/widgets", "/code/widgets/", true],
-    ["/code/socket.io", "/code/socket.io-client", false],
-    ["github.com/acme/widgets", "/code/widgets", true],
-    ["github.com/acme/widgets", "/code/widgets.FT-2-slug", true],
-    ["github.com/acme/widgets", "/code/gadgets", false],
-    ["widgets", "github.com/acme/widgets", true],
-    ["", "", false],
-    ["", "/code/widgets", false],
-  ])("%s and %s: %s", (a, b, same) => {
-    expect(sameProject(a, b)).toBe(same);
-    expect(sameProject(b, a)).toBe(same);
-  });
-
+describe("mainOf", () => {
   it("finds a worktree's main checkout, and leaves a dot in a name alone", () => {
     expect(mainOf("/code/socket.io.FT-2-slug")).toBe("/code/socket.io");
     expect(mainOf("/code/socket.io")).toBe("/code/socket.io");
@@ -121,8 +95,8 @@ describe("a link in the page", () => {
   };
 
   it("is left to the browser within the page that is up, and opened by the app elsewhere", () => {
-    navigate("/now?p=a");
-    expect(click("/now?p=a#day-task-FT-2")).toBe(false);
+    navigate("/a/now");
+    expect(click("/a/now#day-task-FT-2")).toBe(false);
     // the browser says it moved, and no typed text is lost by that
     const asked = vi.fn(() => false);
     guardMoves(asked);
@@ -134,26 +108,11 @@ describe("a link in the page", () => {
     onBack(over);
     dispatchEvent(new PopStateEvent("popstate"));
     expect(over).toHaveBeenCalledTimes(1);
-    expect(location.pathname + location.search).toBe("/now?p=a");
+    expect(location.pathname + location.search).toBe("/a/now");
     onBack(() => false);
-    expect(click("/task?p=a&t=FT-2")).toBe(true);
-    expect(route.value.path).toBe("/task");
-    expect(click("/now?p=a#day-task-FT-2")).toBe(true);
-    expect(route.value.path).toBe("/now");
-  });
-});
-
-describe("the address Now had as Today", () => {
-  it.each([
-    ["/day", "/now"],
-    ["/day?p=a&builtin=1#day-task-FT-2", "/now?p=a&builtin=1#day-task-FT-2"],
-    ["/day?p=a&d=2026-12-28", "/finished?p=a&d=2026-12-28"],
-  ])("%s leads to %s, and Back does not come to it again", (old, now) => {
-    navigate("/inbox?p=a");
-    const entries = history.length;
-    navigate(old);
-    expect(location.pathname + location.search + location.hash).toBe(now);
-    expect(route.value.path).toBe(new URL(now, location.origin).pathname);
-    expect(history.length).toBe(entries + 1);
+    expect(click("/a/tasks/FT-2")).toBe(true);
+    expect(route.value.path).toBe("/a/tasks/FT-2");
+    expect(click("/a/now#day-task-FT-2")).toBe(true);
+    expect(route.value.path).toBe("/a/now");
   });
 });

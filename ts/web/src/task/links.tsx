@@ -2,8 +2,7 @@ import type { ComponentChildren } from "preact";
 
 import { Icon, type IconName } from "../kit/Icon";
 import "../kit/tone.css";
-import { href as pageHref } from "../router";
-import { taskTitle } from "../store";
+import { hrefTo, taskTitle } from "../store";
 import "./links.css";
 
 /** What a task's links need: the API's TaskRef, or an id alone. */
@@ -32,7 +31,7 @@ export function TaskLink(props: { task: TaskLike; project: string; inline?: bool
   // with no title known it is the id alone: calling it untitled would be a guess
   const title = task.title || taskTitle(project, task.id);
   const link = (
-    <a class={inline ? "f-ref" : undefined} data-ref="task" href={pageHref("/task", { p: project, t: task.id })}>
+    <a class={inline ? "f-ref" : undefined} data-ref="task" href={hrefTo(project, { page: "task", task: task.id })}>
       <span class="f-id">{task.id}</span>
       {title && (
         <>

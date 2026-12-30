@@ -81,6 +81,8 @@ func (*Server) SessionEnv() []string { return nil }
 
 func (*Server) Remember([]string) {}
 
+func (s *Server) StateDir() string { return s.Dir }
+
 // A QueuedStart is a start waiting for the daemon's refresh.
 type QueuedStart struct {
 	Dir  string

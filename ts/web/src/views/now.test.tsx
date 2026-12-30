@@ -3,7 +3,7 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
 // what the kit's Zag controls load: it turns onChange on a text input into input
 import "preact/compat";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BundleMemberSchema, NextSchema, PartSchema, PrRefSchema, ProgressSchema, SignOffSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
@@ -25,9 +25,12 @@ import { leave, press, settled, type as typeIn } from "../kit/testing";
 import { keysNow } from "../shell/keys";
 import { offered } from "../now/AddTask";
 import { listView, timelineView } from "../now/view";
+import { known, knowing } from "../testing";
 import { countLine, ListingBody, NowView, type NowActions, type TaskWork } from "./Now";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 
 const roots: Element[] = [];
 
@@ -357,7 +360,7 @@ describe("the rest of the page", () => {
     expect(moved.querySelector("h2")!.textContent).toBe("Moved off this day");
     expect(moved.textContent).toContain("Split the store");
     expect(moved.textContent).toContain("To 30 Dec: deploy alone. Must land before 07:00, Berlin time");
-    expect(moved.querySelector("a[href*='/finished?']")!.getAttribute("href")).toContain("d=2026-12-30");
+    expect(moved.querySelector("a[href*='/finished/']")!.getAttribute("href")).toBe("/widgets/now/finished/2026-12-30");
 
     // one listed, one sent back by the person, five more
     expect(root.querySelector('[data-block="candidates"]')).toBeNull();
@@ -365,7 +368,7 @@ describe("the rest of the page", () => {
     expect(now.querySelector('[data-block="moved"]')).toBeNull();
     const pool = now.querySelector('[data-block="candidates"]')!;
     expect(pool.textContent).toBe("6 candidates could join Now.");
-    expect(pool.querySelector('a[href^="/candidates"]')).not.toBeNull();
+    expect(pool.querySelector('a[href="/widgets/candidates"]')).not.toBeNull();
     expect(root.textContent).not.toContain("Left out");
   });
 
@@ -472,7 +475,7 @@ describe("a task's key in the page", () => {
     const root = mount(<ListingBody listing={L(d)} project={P} now={mid} work={can} />);
     const answer = root.querySelector<HTMLAnchorElement>('[data-key="act"]')!;
     expect(answer.textContent).toBe("Answer");
-    expect(answer.getAttribute("href")).toContain("/task?");
+    expect(answer.getAttribute("href")).toBe("/widgets/tasks/FT-2");
   });
 
   it("merges only after the request and its head were shown, and M never confirms", async () => {

@@ -2,7 +2,7 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { timestampFromMs, timestampNow } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { EventSchema } from "../../../gen/f10/v1/events_pb";
@@ -25,9 +25,12 @@ import { addressOf, appendLog, countLine, groupRuns, logHref, newest, pickedIn, 
 import { LOG_RETRY_MS } from "../services/ServerLog";
 import { caller } from "../session";
 import { api, hasServers, onEvent, refreshServers, servers, setProject } from "../store";
+import { known, knowing } from "../testing";
 import { CardServices, ServersBody, ServersView } from "./Servers";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 
 const roots: Element[] = [];
 
@@ -152,7 +155,7 @@ describe("the servers' rules", () => {
       const res = listed(o);
       servers.value = { project: P, res, error: "" };
       const text = countLine(res);
-      if (text) expect(Number(/^\d+/.exec(text)?.[0] ?? 0)).toBe(countOf("/servers")?.n);
+      if (text) expect(Number(/^\d+/.exec(text)?.[0] ?? 0)).toBe(countOf("servers")?.n);
       return text;
     };
     expect(line({})).toBe("2 are up, 1 stopped with an error. 1 was started outside f10.");
@@ -596,21 +599,21 @@ describe("the log's address", () => {
 });
 
 describe("the Servers tab", () => {
-  const paths = () => tabs().map((t) => t.path);
+  const paths = () => tabs().map((t) => t.page);
 
   it("is shown only for the open project's own services", () => {
     caller.value = local();
     setProject(P);
     expect(hasServers()).toBe(false);
     const before = paths();
-    expect(before).not.toContain("/servers");
+    expect(before).not.toContain("servers");
 
     servers.value = { project: P, res: create(ListServicesResponseSchema, {}), error: "" };
     // a project that declares none has the tabs it had
     expect(paths()).toEqual(before);
 
     servers.value = { project: P, res: listed(), error: "" };
-    expect(paths()).toEqual([...before.slice(0, -1), "/servers", "/settings"]);
+    expect(paths()).toEqual([...before.slice(0, -1), "servers", "settings"]);
 
     // the old project's list stands until the new one's is read
     setProject("github.com/acme/gadgets");
@@ -621,7 +624,7 @@ describe("the Servers tab", () => {
     caller.value = create(CallerSchema, { procedures: [procs.board, procs.day, procs.listAsks] });
     setProject(P);
     servers.value = { project: P, res: listed(), error: "" };
-    expect(paths()).not.toContain("/servers");
+    expect(paths()).not.toContain("servers");
   });
 });
 

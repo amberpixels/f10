@@ -25,24 +25,25 @@ async function tap(target: string, ...urls: string[]) {
 }
 
 describe("a tapped notification", () => {
-  const target = "/inbox?p=github.com%2Facme%2Fwidgets";
+  const target = "/widgets/inbox";
 
   it("brings forward the project's inbox as it is", async () => {
-    const { wins, openWindow } = await tap(target, "/day?p=github.com%2Facme%2Fwidgets", target);
+    const { wins, openWindow } = await tap(target, "/widgets/now", "/widgets/inbox?q=x");
     expect(wins[1].focus).toHaveBeenCalled();
     expect(wins[1].postMessage).not.toHaveBeenCalled();
     expect(wins[0].focus).not.toHaveBeenCalled();
     expect(openWindow).not.toHaveBeenCalled();
   });
 
-  it("sends another page of the project there, one opened by its checkout's path included", async () => {
-    const { wins } = await tap(target, "/task?p=%2Fcode%2Fwidgets.FT-2-x&t=FT-2");
-    expect(wins[0].postMessage).toHaveBeenCalledWith({ open: target });
-    expect(wins[0].focus).toHaveBeenCalled();
+  it("sends another page of the project there", async () => {
+    const { wins } = await tap(target, "/north-widgets/inbox", "/widgets/tasks/FT-2/files/plan/FT-2.md");
+    expect(wins[1].postMessage).toHaveBeenCalledWith({ open: target });
+    expect(wins[1].focus).toHaveBeenCalled();
+    expect(wins[0].focus).not.toHaveBeenCalled();
   });
 
-  it("opens a window of its own beside another project's", async () => {
-    const { wins, openWindow } = await tap(target, "/inbox?p=github.com%2Fnorth%2Fwidgets", "/frame");
+  it("opens a window of its own beside another project's, a pick and the root", async () => {
+    const { wins, openWindow } = await tap(target, "/north-widgets/inbox", "/pick/p1", "/", "/frame.html");
     expect(openWindow).toHaveBeenCalledWith(target);
     for (const w of wins) expect(w.focus).not.toHaveBeenCalled();
   });

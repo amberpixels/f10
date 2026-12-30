@@ -32,7 +32,7 @@ function filesOf(card: TaskCard): { now: FileRow[]; before: FileRow[] } {
 }
 
 /** FileList is the files kept for a task, named by kind. They open inside f10, all but a demo that was published. */
-export function FileList(props: { card: TaskCard; href: (f: Artifact) => string }) {
+export function FileList(props: { card: TaskCard; href: (f: Artifact) => string | undefined }) {
   const { card, href } = props;
   const { now, before } = filesOf(card);
   const url = card.demo?.url;

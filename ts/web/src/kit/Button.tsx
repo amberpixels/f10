@@ -43,7 +43,7 @@ export function Button({ kind, size, icon, busy, busyLabel, children, ...rest }:
 }
 
 export interface KeyLinkProps extends Pick<ButtonProps, "kind" | "size" | "children"> {
-  href: string;
+  href?: string;
   /** It leaves f10, for a tab of its own. */
   out?: boolean;
   "aria-label"?: string;

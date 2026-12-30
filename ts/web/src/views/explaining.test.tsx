@@ -15,14 +15,17 @@ import { shownRuns } from "../records/runs";
 import { navigate, route } from "../router";
 import { caller } from "../session";
 import { useShortcuts } from "../shell/keys";
-import { api, onEvent, setProject } from "../store";
+import { address, api, onEvent, setProject } from "../store";
+import { known, knowing } from "../testing";
 import { ArtifactView } from "./Artifact";
 import { Changes } from "./Board";
 import { ExplainView, readingWay } from "./Explain";
 import { RecordsView } from "./Records";
 import { TaskView } from "./Task";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 const { RUNNING, DONE, FAILED, STOPPED, INTERRUPTED } = ExplainState;
 
 const run = (o: MessageInitShape<typeof ExplainRunSchema> = {}) =>
@@ -42,8 +45,8 @@ let beats: MessageInitShape<typeof GetRecordResponseSchema>["beats"];
 /** View is the page the address names, as the shell draws it. */
 function View() {
   useShortcuts();
-  const { q: at } = route.value;
-  return <ExplainView project={P} name={at.get("n") ?? ""} run={at.get("run") ?? ""} />;
+  const { place } = address.value;
+  return <ExplainView project={P} name={place.page === "explain" ? place.name : ""} run={place.page === "run" ? place.run : ""} />;
 }
 
 const moved = async () => {
@@ -79,7 +82,7 @@ afterEach(() => {
 
 describe("starting an explain", () => {
   it("takes anything on the Explains page, with what the person wants to know, and opens the run", async () => {
-    navigate(`/explains?p=${P}`);
+    navigate(`/widgets/records/explains`);
     mount(<RecordsView project={P} kind={RecordKind.EXPLAIN} query="" />);
     await settled();
     const [what, asked] = document.querySelectorAll<HTMLInputElement>(".f-explain-form input");
@@ -92,7 +95,7 @@ describe("starting an explain", () => {
       asked: "is it a delay?",
       again: false,
     });
-    expect(route.value.path + route.value.q.get("run")).toBe("/explainr1");
+    expect(route.value.path).toBe("/widgets/records/explains/run/r1");
   });
 
   it("keeps what was typed when the start is refused", async () => {
@@ -114,7 +117,7 @@ describe("starting an explain", () => {
     await type(q<HTMLInputElement>(".f-explain-form input"), "stack");
     await click("Explain");
     expect(page()).toContain("It was explained just now, and nothing has changed since.");
-    expect(q(".f-notice a").getAttribute("href")).toContain("n=old");
+    expect(q(".f-notice a").getAttribute("href")).toBe("/widgets/records/explains/old");
     await click("Explain it again");
     expect(start).toHaveBeenLastCalledWith(expect.objectContaining({ again: true, subject: { case: "text", value: "stack" } }));
   });
@@ -169,7 +172,7 @@ describe("starting an explain", () => {
     expect(document.querySelector(".f-explain-form")).toBeNull();
     expect(q("[data-run]").textContent).toContain("Running since");
     unmountAll();
-    navigate(`/explain?p=${P}&n=n`);
+    navigate(`/widgets/records/explains/n`);
     mount(<View />);
     await settled();
     expect(button("Ask about this")).toBeUndefined();
@@ -180,22 +183,21 @@ describe("starting an explain", () => {
 describe("a run's page", () => {
   it("says since when it runs, and becomes the record once another device sees it end", async () => {
     runs = [run()];
-    navigate(`/explain?p=${P}&run=r1`);
+    navigate(`/widgets/records/explains/run/r1`);
     mount(<View />);
     await settled();
     expect(page()).toMatch(/Running since \d\d:\d\d/);
     const entries = history.length;
     runs = [run({ state: DONE, record: "n" })];
     await moved();
-    expect(route.value.q.get("n")).toBe("n");
-    expect(route.value.q.get("run")).toBeNull();
+    expect(route.value.path).toBe("/widgets/records/explains/n");
     expect(history.length).toBe(entries);
     expect(page()).toContain("two");
   });
 
   it("stops one, and leaving stops nothing", async () => {
     runs = [run()];
-    navigate(`/explain?p=${P}&run=r1`);
+    navigate(`/widgets/records/explains/run/r1`);
     mount(<View />);
     await settled();
     unmountAll();
@@ -209,7 +211,7 @@ describe("a run's page", () => {
 
   it("says why one failed and tries the same subject again", async () => {
     runs = [run({ state: FAILED, reason: "Claude Code is not signed in on this machine: run claude there and sign in" })];
-    navigate(`/explain?p=${P}&run=r1`);
+    navigate(`/widgets/records/explains/run/r1`);
     mount(<View />);
     await settled();
     expect(q("[role=alert]").textContent).toContain("not signed in on this machine");
@@ -254,7 +256,7 @@ describe("asking about an explain", () => {
       runs = [made];
       return { run: made };
     }) as never);
-    navigate(`/explain?p=${P}&n=n`);
+    navigate(`/widgets/records/explains/n`);
   });
 
   const send = async (box: Element, text: string) => {

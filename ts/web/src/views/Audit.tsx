@@ -26,7 +26,7 @@ function AuditPage({ project, name }: { project: string; name: string }) {
   return (
     <RecordPage
       read={read}
-      back={{ path: "/audits", label: "Audits" }}
+      back={{ page: "audits", label: "Audits" }}
       project={project}
       title={title}
       facts={[

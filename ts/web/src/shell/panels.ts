@@ -2,11 +2,11 @@ import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect } from "preact/hooks";
 
 import { P } from "../api";
-import { moves, onBack, rename, route } from "../router";
+import { fragment, moves, onBack, rename } from "../router";
 import { caller, can } from "../session";
-import { project } from "../store";
+import { address, opening, project } from "../store";
 import { type Held, leaving, useHeld } from "../unsent";
-import { landing, pageHref, PANEL_AT } from "./pages";
+import { landing, pageHref } from "./pages";
 
 export type Panel = "new" | "start" | "audit";
 
@@ -73,14 +73,14 @@ moves.subscribe(closePanel);
 
 /** usePanelAddress opens the panel an old address names over Now, once the project is known. */
 export function usePanelAddress() {
-  const { path } = route.value;
+  const { place } = address.value;
   const proj = project.value;
+  const { is } = opening.value;
   useEffect(() => {
-    const named = PANEL_AT[path];
-    if (!named || !proj) return;
-    rename(pageHref(landing()));
-    openPanel(named);
-  }, [path, proj]);
+    if (place.page !== "panel" || !proj || is !== "open") return;
+    rename(pageHref(landing().page) + fragment());
+    openPanel(place.panel);
+  }, [place, proj, is]);
 }
 
 /** The tasks selected on the page that is up, in the order it shows them. */

@@ -1,17 +1,19 @@
-import { signal } from "@preact/signals";
+import { computed, signal } from "@preact/signals";
+import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
 import type { Agent, Workspace } from "../../gen/agents/v1/agents_pb";
 import type { Ask } from "../../gen/agents/v1/asks_pb";
-import type { KnownProject } from "../../gen/f10/v1/projects_pb";
+import { type KnownProject, KnownProjectSchema } from "../../gen/f10/v1/projects_pb";
 import type { ListSkillRunsResponse, RunStatus } from "../../gen/f10/v1/runs_pb";
 import type { ListServicesResponse } from "../../gen/f10/v1/services_pb";
 import type { Event, FollowedSource } from "../../gen/f10/v1/events_pb";
-import { clients, message, P, type Clients } from "./api";
-import { mainOf, projectLabel, projectOf, sameProject, startOfToday } from "./format";
+import { clients, message, notFound, P, type Clients } from "./api";
+import { isPath, isWorktree, mainOf, projectOf, startOfToday } from "./format";
 import { debounced, runLive, type LiveState } from "./live";
 import { notifyAsk } from "./notify";
-import { href, projectIn, route } from "./router";
+import { type Address, type How, type Place, readAddress, writeAddress } from "./places";
+import { route } from "./router";
 import { caller, can, dropToken, token } from "./session";
 import { leave } from "./unsent";
 
@@ -56,20 +58,201 @@ export function store(storage: () => Storage, key: string, value: string) {
 const tab = () => sessionStorage;
 export const browser = () => localStorage;
 
-/** The one project every page of this tab is about: the address's, else the tab's, else the one last opened. */
-export const project = signal(
-  projectOf(projectIn(route.peek().q) || stored(tab, TAB_KEY) || stored(browser, LAST_KEY)),
-);
+/** address is what the open address says. */
+export const address = computed<Address>(() => readAddress(route.value.path, route.value.q));
+
+/** What was stored of a project: all that opens it at once, or an id or a path from before names. */
+function parsed(text: string): KnownProject | string {
+  if (!text.startsWith("{")) return text;
+  try {
+    const { id, name, slug, checkout } = JSON.parse(text) as Partial<KnownProject>;
+    if (checkout) return create(KnownProjectSchema, { id, name, slug, checkout });
+  } catch {
+    // written by hand, or cut
+  }
+  return "";
+}
+
+const written = ({ id, name, slug, checkout }: KnownProject) => JSON.stringify({ id, name, slug, checkout });
+
+/** Projects the daemon named one by one, which its list does not have, by their checkout. */
+const named = signal<ReadonlyMap<string, KnownProject>>(new Map());
+/** What the daemon said of a path no project's checkout is at: its main checkout, or "" for none. */
+const mains = signal<ReadonlyMap<string, string>>(new Map());
+
+function byCheckout(checkout: string): KnownProject | undefined {
+  return projects.value.find((p) => p.checkout === checkout) ?? named.value.get(checkout);
+}
+
+function keepNamed(p: KnownProject) {
+  if (projects.peek().some((x) => x.checkout === p.checkout)) return;
+  named.value = new Map(named.peek()).set(p.checkout, p);
+}
+
+/** The paths asked about, each once. */
+const asked = new Set<string>();
+
+/** askMain asks the daemon which project a path is in, for a worktree whose name does not say it. */
+function askMain(path: string) {
+  if (!isPath(path) || asked.has(path) || projectsRead.peek() === "loading" || !can(caller.peek(), P.resolve)) return;
+  asked.add(path);
+  const say = (main: string) => {
+    mains.value = new Map(mains.peek()).set(path, main);
+  };
+  api.projects.resolveProject({ project: path }).then(
+    ({ project: p }) => {
+      if (!p) return say("");
+      keepNamed(p);
+      moveTitles(path, p.checkout);
+      say(p.checkout);
+    },
+    (e) => {
+      say("");
+      // refreshProjects forgets the answer of one that failed on the way
+      if (!notFound(e)) asked.delete(path);
+    },
+  );
+}
+
+/**
+ * projectAt is the project a checkout, a worktree or an id belongs to. A
+ * worktree is known by its name, <main>.<task>-<slug>, and one named
+ * otherwise by asking the daemon once: until then it is of no project.
+ */
+export function projectAt(root: string): KnownProject | undefined {
+  if (!root) return undefined;
+  if (!isPath(root)) {
+    const of = projects.value.filter((p) => p.id === root);
+    return of.length === 1 ? of[0] : undefined;
+  }
+  const at = byCheckout(root) ?? byCheckout(mainOf(root));
+  if (at) return at;
+  const main = mains.value.get(root);
+  if (main === undefined) askMain(root);
+  return main ? byCheckout(main) : undefined;
+}
+
+/** keyOf is the main checkout root belongs to, which every page names a project by. */
+export const keyOf = (root: string): string => projectAt(root)?.checkout ?? mainOf(root);
+
+/** sameProject says two checkouts are of one project. */
+export const sameProject = (a: string, b: string): boolean => !!a && !!b && keyOf(a) === keyOf(b);
+
+/** inWorktree says root is a task's worktree and not a main checkout, whose own name may hold a dot. */
+export function inWorktree(root: string): boolean {
+  const at = projectAt(root);
+  return at && isPath(root) ? at.checkout !== root : isWorktree(root);
+}
+
+/** nameOf is what a project is called on a page. */
+export function nameOf(root: string): string {
+  return projectAt(root)?.name || (keyOf(root).split("/").filter(Boolean).pop() ?? root);
+}
+
+/**
+ * hrefTo is the address of a place in the project of root, undefined while
+ * the project has no name here, when a link is plain text. The tab's own
+ * project needs none for a section: a token that may not read the projects
+ * gets no names.
+ */
+export function hrefTo(root: string, place: Place, how?: How): string | undefined {
+  const slug = projectAt(root)?.slug;
+  if (slug) return writeAddress(slug, place, how);
+  return !root || root === project.value ? writeAddress("", place, how) : undefined;
+}
+
+/** How the address's project stands. The tab keeps the project it had until another one is known. */
+export type Opening =
+  | { is: "open" }
+  | { is: "loading" }
+  /** Several projects go by the name. */
+  | { is: "which"; name: string; choices: KnownProject[] }
+  | { is: "unknown"; name: string }
+  | { is: "failed"; error: string };
+
+/** The main checkout every page of this tab is about: the address's, else the tab's, else the one last opened. */
+export const project = signal("");
+export const opening = signal<Opening>({ is: "open" });
 
 /** The project this tab moved to and has not read yet. */
-let unread = project.peek();
+let unread = "";
+/** What the last question about the address's project was, so that an older answer is dropped. */
+let settling = 0;
+/** An id or a path that was stored before projects had names. */
+let old = "";
 
-/** setProject moves the tab to a project. */
-export function setProject(named: string) {
-  const id = projectOf(named);
-  unread = id;
-  project.value = id;
-  store(tab, TAB_KEY, id);
+/** openProject moves the tab to a project the daemon named. */
+export function openProject(p: KnownProject) {
+  keepNamed(p);
+  move(p.checkout);
+  store(tab, TAB_KEY, written(p));
+}
+
+/** setProject moves the tab to a project by an id or a path alone, for a session that gets no names. */
+export function setProject(ref: string) {
+  const key = projectOf(ref);
+  move(key);
+  store(tab, TAB_KEY, key);
+}
+
+function move(key: string) {
+  settling++;
+  old = "";
+  opening.value = { is: "open" };
+  if (project.peek() === key) return;
+  unread = key;
+  project.value = key;
+}
+
+/** says tells whether p is what an address names. A longer form of a name is asked about, because it may fit more. */
+const says = (p: KnownProject | undefined, a: { name: string; ref: string }) =>
+  !!p && (a.name ? p.slug === a.name : a.ref === p.checkout || a.ref === p.slug || mainOf(a.ref) === p.checkout);
+
+/**
+ * settle finds the project the address names. One the list has opens at once,
+ * and the daemon is asked about any other. sure asks about the open one too,
+ * because its name may have become another project's since it was stored.
+ */
+export async function settle(sure = false): Promise<void> {
+  const { name, ref } = address.peek();
+  const want = name || ref || old;
+  const now = byCheckout(project.peek());
+  if (!want) {
+    if (opening.peek().is !== "open") opening.value = { is: "open" };
+    settling++;
+    return;
+  }
+  const at = says(now, { name, ref }) ? now : projects.peek().find((p) => says(p, { name, ref }));
+  if (at) {
+    openProject(at);
+    if (!sure) return;
+  } else opening.value = { is: "loading" };
+  // before sign-in nothing is asked, and start settles it
+  if (!caller.peek()) return;
+  if (!can(caller.peek(), P.resolve)) return setProject(want);
+  const mine = ++settling;
+  try {
+    const res = await api.projects.resolveProject({ project: want });
+    if (mine !== settling) return;
+    if (res.project) openProject(res.project);
+    else opening.value = { is: "which", name: want, choices: res.choices };
+  } catch (e) {
+    if (mine !== settling) return;
+    // a page that is up stays up: its own reads say what failed
+    if (!notFound(e)) return void (at || (opening.value = { is: "failed", error: message(e) }));
+    // the project stored last is gone, and the list's first one takes its place
+    if (!name && !ref) {
+      old = "";
+      opening.value = { is: "open" };
+      return openFirst();
+    }
+    opening.value = { is: "unknown", name: want };
+  }
+}
+
+function openFirst() {
+  const first = projects.peek()[0];
+  if (!project.peek() && opening.peek().is === "open" && !old && first) openProject(first);
 }
 
 /**
@@ -77,20 +260,23 @@ export function setProject(named: string) {
  * read calls it, so a mistyped address is not kept. Only the first read
  * counts, or a tab in the background would take the place of the one opened last.
  */
-export function keepProject(id: string) {
-  if (id !== unread) return;
+export function keepProject(key: string) {
+  if (key !== unread) return;
   unread = "";
-  store(browser, LAST_KEY, id);
+  const p = byCheckout(key);
+  store(browser, LAST_KEY, p ? written(p) : key);
 }
 
-// Before any page draws. The same project under its other name, such as the
-// path in an ask's link, moves nothing: the page would start over for it.
-route.subscribe(({ q }) => {
-  const named = projectIn(q);
-  const now = project.peek();
-  if (named && !sameProject(named, now)) setProject(named);
-  else if (now) store(tab, TAB_KEY, now);
-});
+/** The project the tab, else any tab, last had. */
+const had = parsed(stored(tab, TAB_KEY) || stored(browser, LAST_KEY));
+if (typeof had === "string") old = had;
+else {
+  named.value = new Map([[had.checkout, had]]);
+  project.value = unread = had.checkout;
+}
+
+// before any page draws
+route.subscribe(() => void settle());
 
 export const bound = signal(stored(tab, BOUND_KEY) !== "");
 
@@ -100,15 +286,16 @@ export function bind(on = true) {
   store(tab, BOUND_KEY, on ? "1" : "");
 }
 
-/** listedAs is the listed project a checkout or an id belongs to. */
+/** listedAs is the listed project a checkout belongs to. */
 export function listedAs(root: string): KnownProject | undefined {
-  return projects.value.find((p) => p.id === root) ?? projects.value.find((p) => sameProject(p.id, root));
+  const key = projectAt(root)?.checkout;
+  return key ? projects.value.find((p) => p.checkout === key) : undefined;
 }
 
 /**
  * ours says whether this tab shows what belongs to root. Something of no
- * listed project shows in every tab: a checkout named apart from its repo
- * matches nothing, and an ask nobody sees leaves its agent waiting.
+ * listed project shows in every tab, because an ask nobody sees leaves its
+ * agent waiting.
  */
 export function ours(root: string): boolean {
   if (sameProject(root, project.value)) return true;
@@ -207,11 +394,18 @@ export function setEveryone(on: boolean) {
 /**
  * The titles a board or a card brought, so a page that holds an id alone,
  * such as a run or an ask, still draws the name. Keyed by the project's
- * directory name, which a project id and a worktree's path both end in.
+ * main checkout, because two projects of one name may each have a task of that id.
  */
 const titles = signal(new Map<string, string>());
 
-const titleKey = (proj: string, id: string) => `${projectLabel(proj)}|${id.toUpperCase()}`;
+const titleKey = (proj: string, id: string) => `${keyOf(proj)}|${id.toUpperCase()}`;
+
+/** moveTitles gives main the titles read under a worktree's path before the daemon said whose it is. */
+function moveTitles(path: string, main: string) {
+  const at = `${mainOf(path)}|`;
+  if (![...titles.peek().keys()].some((k) => k.startsWith(at))) return;
+  titles.value = new Map([...titles.peek()].map(([k, t]) => [k.startsWith(at) ? `${main}|${k.slice(at.length)}` : k, t]));
+}
 
 export function rememberTitles(proj: string, tasks: { id?: string; title?: string }[]) {
   const next = new Map(titles.value);
@@ -236,7 +430,7 @@ export const homeOrder = signal<{ project: string; ids: string[] }>({ project: "
 /** nextTask is the task after id in the home's order, "" at its end or with no order. */
 export function nextTask(proj: string, id: string): string {
   const o = homeOrder.value;
-  if (projectLabel(o.project) !== projectLabel(proj)) return "";
+  if (!sameProject(o.project, proj)) return "";
   const i = o.ids.findIndex((x) => x.toUpperCase() === id.toUpperCase());
   return i >= 0 ? (o.ids[i + 1] ?? "") : "";
 }
@@ -304,15 +498,29 @@ export async function refreshAgents() {
   }
 }
 
+/** renameNamed reads the names of the projects the list does not have again: a second project of one name changes the first one's too. */
+async function renameNamed(list: KnownProject[]) {
+  if (!can(caller.peek(), P.resolve)) return;
+  const rest = [...named.peek().values()].filter((p) => !list.some((x) => x.checkout === p.checkout));
+  const read = await Promise.all(rest.map((p) => api.projects.resolveProject({ project: p.checkout }).then((r) => r.project ?? p, () => p)));
+  // one that was named meanwhile stays
+  named.value = new Map([...[...named.peek().values()].filter((p) => !list.some((x) => x.checkout === p.checkout)), ...read].map((p) => [p.checkout, p]));
+}
+
+/** refreshProjects reads the list of projects, and with it the names an address uses. */
 export async function refreshProjects() {
   if (!can(caller.value, P.projects)) {
     projectsRead.value = "failed";
     return;
   }
   try {
-    projects.value = (await api.projects.listProjects({})).projects;
+    const list = (await api.projects.listProjects({})).projects;
+    // a path that could not be asked about is asked about again
+    mains.value = new Map([...mains.peek()].filter(([path]) => asked.has(path)));
+    projects.value = list;
     projectsRead.value = "ok";
-    if (!project.value && projects.value[0]) setProject(projects.value[0].id);
+    openFirst();
+    await renameNamed(list);
   } catch {
     // the switcher takes a typed project instead
     projectsRead.value = "failed";
@@ -386,21 +594,25 @@ const later = debounced(1000, (key) => {
   else void refreshRuns();
 });
 
-/** inboxOf is the inbox that lists an ask of root, by the name its tab goes by. */
+/** inboxOf is the inbox that lists an ask of root. */
 export function inboxOf(root: string): string {
-  return href("/inbox", { p: ours(root) ? project.value : (listedAs(root)?.id ?? mainOf(root)) });
+  const own = ours(root) ? undefined : listedAs(root);
+  return (own ? hrefTo(own.checkout, { page: "inbox" }) : hrefTo(project.value, { page: "inbox" })) ?? "/inbox";
+}
+
+/** tell notifies of an ask, once the names are read again: the tab it is for may have a newer one than this tab knows. */
+async function tell(ask: Ask) {
+  await refreshProjects();
+  const where = askProject(ask);
+  // a tab opened for one project says nothing of another's ask, which its inbox does not list
+  if (!bound.value || ours(where)) void notifyAsk(ask, inboxOf(where), taskTitle(where, ask.labels.task ?? ""));
 }
 
 /** onEvent refetches what an event changed, rather than folding it in. */
 export function onEvent(e: Event) {
   if (e.kind.startsWith("ask_")) {
     later("asks");
-    if (e.payload.case === "askRaised" && e.payload.value.ask) {
-      const ask = e.payload.value.ask;
-      const where = askProject(ask);
-      // a tab opened for one project says nothing of another's ask, which its inbox does not list
-      if (!bound.value || ours(where)) void notifyAsk(ask, inboxOf(where), taskTitle(where, ask.labels.task ?? ""));
-    }
+    if (e.payload.case === "askRaised" && e.payload.value.ask) void tell(e.payload.value.ask);
   }
   // a finish takes a task off Now, and a hidden or returned candidate changes
   // the pool beside it. A status the tracker changed counts for the board,
@@ -416,6 +628,7 @@ export function onEvent(e: Event) {
 }
 
 function reload() {
+  void refreshProjects();
   void refreshRuns();
   void refreshAsks();
   void refreshAgents();
@@ -424,10 +637,8 @@ function reload() {
 /** start loads every list and follows the event stream until stop. */
 export function start(): () => void {
   const ctl = new AbortController();
-  void refreshRuns();
-  void refreshAsks();
-  void refreshAgents();
-  void refreshProjects();
+  void settle(true);
+  reload();
   if (can(caller.value, P.events)) {
     void runLive(
       {

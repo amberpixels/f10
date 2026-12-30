@@ -15,14 +15,17 @@ import { navigate, route } from "../router";
 import { caller } from "../session";
 import { KeyBar } from "../shell/KeyBar";
 import { useShortcuts } from "../shell/keys";
-import { placeOf, switchHref, tabOf, tabs } from "../shell/pages";
+import { tabs } from "../shell/pages";
 import { api, setProject } from "../store";
+import { known, knowing } from "../testing";
 import { AuditView } from "./Audit";
 import { ExplainView, readingWay } from "./Explain";
 import { RecordsView } from "./Records";
 import { TaskView } from "./Task";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 const { EXPLAIN, AUDIT } = RecordKind;
 
 const record = (name: string, o: MessageInitShape<typeof RecordSchema> = {}) =>
@@ -45,18 +48,8 @@ afterEach(() => {
 });
 
 describe("where the records stand", () => {
-  it("puts both lists and each record under one tab", () => {
-    for (const path of ["/explains", "/audits", "/explain", "/audit"]) {
-      expect(placeOf(path)).toBe(path);
-      expect(tabOf(path)).toBe("/explains");
-    }
+  it("have one tab, by the first of their lists", () => {
     expect(tabs().map((t) => t.label)).toContain("Records");
-  });
-
-  it("goes from a record to its list in another project, and keeps a list", () => {
-    expect(switchHref("b", "/audit")).toBe("/audits?p=b");
-    expect(switchHref("b", "/explain")).toBe("/explains?p=b");
-    expect(switchHref("b", "/audits")).toBe("/audits?p=b");
   });
 
   it("has no tab for a token that may read no record", () => {
@@ -100,7 +93,7 @@ describe("a list", () => {
     } as never);
     mount(<RecordsView project={P} kind={EXPLAIN} query="" />);
     await settled();
-    expect(q(".f-rows a").getAttribute("href")).toBe(`/explain?p=${encodeURIComponent(P)}&n=archive%2FFT-1`);
+    expect(q(".f-rows a").getAttribute("href")).toBe(`/widgets/records/explains/archive/FT-1`);
     expect(q(".f-rows").textContent).toMatch(/Asked: very short.*FT-1.*just now, 3 commits since/);
   });
 
@@ -109,14 +102,14 @@ describe("a list", () => {
     mount(<RecordsView project={P} kind={AUDIT} query="" />);
     await settled();
     expect(q(".f-rows").textContent).toContain("12 findings");
-    expect(q(".f-rows a").getAttribute("href")).toContain("/audit?");
+    expect(q(".f-rows a").getAttribute("href")).toBe("/widgets/records/audits/a");
   });
 
   it("drops a late answer to an older search, and keeps the search in the address", async () => {
     let late = (_: unknown) => {};
     vi.spyOn(api.records, "listRecords").mockImplementation(((req: { subject: string }) =>
       req.subject === "gr" ? new Promise((r) => (late = r)) : Promise.resolve({ records: [record(req.subject || "all")], total: 1 })) as never);
-    navigate(`/explains?p=${P}`);
+    navigate(`/widgets/records/explains`);
     mount(<RecordsView project={P} kind={EXPLAIN} query="" />);
     await settled();
     const field = q<HTMLInputElement>("[role=searchbox]");
@@ -308,7 +301,7 @@ describe("an audit", () => {
     await settled();
     expect(row.textContent).toContain("The whole bug.");
     expect(row.textContent).toContain("target: one hold");
-    expect(q(".became a", root).getAttribute("href")).toContain("/task?");
+    expect(q(".became a", root).getAttribute("href")).toBe("/widgets/tasks/FT-7");
     expect(q("summary a", root)).toBeNull();
   });
 
@@ -337,6 +330,6 @@ describe("a task's explains", () => {
       unmountAll();
     }
     const root = mount(<ExplainLinks records={[record("grace")]} project={P} />);
-    expect(q("a", root).getAttribute("href")).toContain("n=grace");
+    expect(q("a", root).getAttribute("href")).toBe("/widgets/records/explains/grace");
   });
 });

@@ -6,8 +6,9 @@ import { EmptyState } from "../kit/EmptyState";
 import { Facts } from "../kit/Facts";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
-import { href, rename } from "../router";
+import { rename } from "../router";
 import { TaskLink } from "../task/links";
+import { hrefTo } from "../store";
 import { endWords, isRunning, since, useExplainRuns } from "./runs";
 import { mayExplain, Started, useExplain } from "./start";
 import { StopKey } from "./StopKey";
@@ -22,12 +23,13 @@ export function RunPage({ project, run }: { project: string; run: string }) {
   const r = runs?.[0];
   const record = r?.state === ExplainState.DONE ? r.record : "";
   useEffect(() => {
-    if (record) rename(href("/explain", { p: project, n: record }));
+    const to = record && hrefTo(project, { page: "explain", name: record });
+    if (to) rename(to);
   }, [record]);
   return (
     <article class="f-doc-page f-record">
       <header class="f-doc-head">
-        <a class="f-back" href={href("/explains", { p: project })}>
+        <a class="f-back" href={hrefTo(project, { page: "explains" })}>
           Back to Explains
         </a>
         <h1 tabIndex={-1}>{r?.subject || "An explain"}</h1>

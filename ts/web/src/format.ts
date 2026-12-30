@@ -34,16 +34,6 @@ export function phaseWord(p: PhaseStatus): string {
   return PhaseStatus[p]?.toLowerCase() ?? "unknown";
 }
 
-/**
- * projectLabel names the project a checkout belongs to: f10 names a task's
- * worktree `<main>.<task>-<slug>`, so the part before the first dot is the
- * main checkout's directory.
- */
-export function projectLabel(root: string): string {
-  const base = root.split("/").filter(Boolean).pop() ?? root;
-  return base.split(".")[0] || base;
-}
-
 /** A task's worktree beside its main checkout: `<main>.<TASK-ID>-<slug>`, or `<main>.<ID>+<ID>-<slug>` for a bundle. */
 const WORKTREE = /\.[A-Za-z][A-Za-z0-9]*-T?\d+[+-][^/]*$/;
 
@@ -62,21 +52,7 @@ export function projectOf(named: string): string {
   return isWorktree(named) ? mainOf(named) : named;
 }
 
-const isPath = (project: string) => project.startsWith("/");
-const isId = (project: string) => !isPath(project) && project.includes("/");
-
-/**
- * sameProject says two names mean one project. A page holds a project's id or
- * a checkout's path, and nothing the daemon answers joins the two, so an id
- * and a path are compared by their directory name. Two ids, or two paths, are
- * compared whole: two owners may each have a repo of that name.
- */
-export function sameProject(a: string, b: string): boolean {
-  if (!a || !b) return false;
-  if ((isPath(a) && isPath(b)) || (isId(a) && isId(b))) return mainOf(a) === mainOf(b);
-  return projectLabel(a) === projectLabel(b);
-}
-
+export const isPath = (project: string) => project.startsWith("/");
 /** wordsOf is a title's words, without the ids and the commit type it opens with. */
 function wordsOf(title: string): string[] {
   const bare = title

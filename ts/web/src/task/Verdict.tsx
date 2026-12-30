@@ -24,7 +24,7 @@ export function Verdict({ verdict: v, href }: { verdict: CardVerdict; href?: str
 }
 
 /** Verdicts is the last verdict, with the ones before it folded. The card lists them from the first. */
-export function Verdicts({ verdicts, href }: { verdicts: CardVerdict[]; href: (v: CardVerdict) => string }) {
+export function Verdicts({ verdicts, href }: { verdicts: CardVerdict[]; href: (v: CardVerdict) => string | undefined }) {
   const [last, ...before] = [...verdicts].reverse();
   if (!last) return null;
   return (

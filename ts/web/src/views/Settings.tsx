@@ -2,18 +2,17 @@ import { useEffect, useState } from "preact/hooks";
 
 import type { Setting, Settings, SettingsFile, SettingsProblem } from "../../../gen/f10/v1/projects_pb";
 import { message } from "../api";
-import { projectLabel } from "../format";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
 import { Segmented } from "../kit/Segmented";
 import { Skeleton } from "../kit/Skeleton";
-import { href, rename, route } from "../router";
+import { rename, route } from "../router";
 import { FlowSteps } from "../settings/FlowSteps";
 import { baseName, ceilingOf, countLine, groupsOf, isSet, named, originWords, problemsOf } from "../settings/model";
 import { PaceCard } from "../settings/PaceCard";
 import { ELSEWHERE, SettingRows, Value } from "../settings/SettingRow";
 import { PageFrame } from "../shell/PageFrame";
-import { api, keepProject } from "../store";
+import { api, hrefTo, keepProject, nameOf } from "../store";
 import { CopyKey } from "../task/CopyKey";
 import { ExternalLink } from "../task/links";
 
@@ -95,7 +94,7 @@ function Project({ s, project, onlySet }: { s: Settings; project: string; onlySe
   const groups = groupsOf(s, onlySet);
   return (
     <section class="f-setpart" aria-label="This project">
-      <h2>This project: {projectLabel(project)}</h2>
+      <h2>This project: {nameOf(project)}</h2>
       <Written s={s} />
       <Flows s={s} onlySet={onlySet} />
       <Paces s={s} onlySet={onlySet} />
@@ -179,7 +178,7 @@ export function SettingsView({ project }: { project: string }) {
     };
   }, [project]);
 
-  const show = (v: string) => rename(href("/settings", { p: project, set: v === SET ? "1" : "" }));
+  const show = (v: string) => rename(hrefTo(project, { page: "settings" }, { set: v === SET ? "1" : "" }) ?? "/");
   return (
     <PageFrame
       title="Settings"

@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { DayCandidateSchema } from "../../../gen/f10/v1/day_pb";
-import { KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
 import { StartMode } from "../../../gen/f10/v1/runs_pb";
 import { P } from "../api";
 import { Shell } from "../app";
@@ -15,10 +14,11 @@ import { nowOf } from "../nowOf";
 import { caller, token } from "../session";
 import { agents, api, dayChanged, openAsks, project, projects, projectsRead, servers, setProject, workspaces } from "../store";
 import { leave, leaving } from "../unsent";
+import { known, resolving } from "../testing";
 import { closePanel, panel, selected, useSelected } from "./panels";
 
-const A = "github.com/acme/widgets";
-const B = "github.com/acme/gadgets";
+const A = "/code/widgets";
+const B = "/code/gadgets";
 
 /** later is an answer the test gives when it wants to. */
 function later<T>() {
@@ -36,7 +36,7 @@ let createTask: ReturnType<typeof vi.spyOn>;
 let start: ReturnType<typeof vi.spyOn>;
 let editNow: ReturnType<typeof vi.spyOn>;
 
-const known = (...ids: string[]) => ({ projects: ids.map((id) => create(KnownProjectSchema, { id, name: id.split("/").pop() })) });
+const listing = (...dirs: string[]) => ({ projects: dirs.map((d) => known(d.split("/").pop()!)) });
 const task = { id: "FT-9", title: "Name the sailing", url: "https://github.com/acme/widgets/issues/9" };
 const batch = (o: object = {}) => ({ batch: 4, attached: false, task: "", branch: "", printed: { stdout: "batch 4 started\n", stderr: "" }, ...o });
 
@@ -44,7 +44,7 @@ beforeEach(() => {
   caller.value = create(CallerSchema, { local: true });
   token.value = "t";
   setProject(A);
-  listed = async () => known(A, B);
+  listed = async () => listing(A, B);
   const never = (async function* (_: unknown, o: { signal: AbortSignal }) {
     await new Promise((r) => o.signal.addEventListener("abort", r));
   }) as never;
@@ -54,6 +54,7 @@ beforeEach(() => {
   vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({} as never);
   vi.spyOn(api.projects, "getDashboard").mockResolvedValue({} as never);
   vi.spyOn(api.projects, "listProjects").mockImplementation((() => listed()) as never);
+  vi.spyOn(api.projects, "resolveProject").mockImplementation(resolving(() => [known("widgets"), known("gadgets")]) as never);
   vi.spyOn(api.asks, "listAsks").mockResolvedValue({
     open: [
       create(AskSchema, {
@@ -97,7 +98,7 @@ afterEach(() => {
 });
 
 const at = () => location.pathname + location.search;
-const to = (path: string, p = A) => `${path}?p=${encodeURIComponent(p)}`;
+const to = (path: string, p = A) => `/${p.split("/").pop()}${path}`;
 const drawer = () => q<HTMLElement>(".f-drawer");
 const title = () => drawer()?.querySelector("h2")?.textContent;
 const question = () => q("[role=alertdialog]")?.querySelector("p")?.textContent;
@@ -124,7 +125,7 @@ async function open(address = to("/inbox")) {
 describe("a panel", () => {
   it("opens over any page and leaves it as it is", async () => {
     await open();
-    for (const path of ["/inbox", "/agents", "/candidates", "/board", "/now"]) {
+    for (const path of ["/inbox", "/agents", "/candidates", "/changes", "/now"]) {
       navigate(to(path));
       await settled(120);
       const page = q(".f-main").firstElementChild;
@@ -196,7 +197,7 @@ describe("a panel", () => {
   it("closes on a move, and not when the page rewrites its own address", async () => {
     await open();
     await key("n");
-    rename(`${to("/inbox")}&a=1`);
+    rename(`${to("/inbox")}?a=1`);
     await settled();
     expect(title()).toBe("New task");
     navigate(to("/agents"));
@@ -221,8 +222,9 @@ describe("an old address", () => {
 
   it("opens Now alone for a token that may not", async () => {
     caller.value = create(CallerSchema, { procedures: [P.now, P.listAsks] });
-    await open("/start");
-    expect(at()).toBe(to("/now"));
+    await open(`/start?p=${encodeURIComponent(A)}`);
+    // it reads no projects' names either, and the path does not stay in the address
+    expect(at()).toBe("/now");
     expect(drawer()).toBeNull();
   });
 
@@ -232,7 +234,7 @@ describe("an old address", () => {
     listed = () => list.answer;
     await open("/start");
     expect(drawer()).toBeNull();
-    list.give(known(B));
+    list.give(listing(B));
     await settled(120);
     expect(title()).toBe("Start tasks");
     expect(at()).toBe(to("/now", B));
@@ -289,7 +291,7 @@ describe("closing with text not sent", () => {
     await open(to("/agents"));
     await key("n");
     await type(field("Title"), "Refund");
-    leave(`${to("/agents")}&a=w1`);
+    leave(`${to("/agents")}?a=w1`);
     await settled();
     expect(question()).toContain("Leaving this page");
     expect(field("Title").value).toBe("Refund");
@@ -415,7 +417,7 @@ describe("New task", () => {
     // the link stays in the app
     q<HTMLAnchorElement>(".f-answer a[data-ref=task]").click();
     await settled();
-    expect(route.value.path).toBe("/task");
+    expect(route.value.path).toBe("/widgets/tasks/FT-9");
     expect(drawer()).toBeNull();
   });
 

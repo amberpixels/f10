@@ -35,6 +35,7 @@ type fakeSup struct {
 	nudges []string   // the events the watcher was woken for
 	// stopping is why no work that outlives its call is taken
 	stopping error
+	stateDir string
 }
 
 func (*fakeSup) Working() func() { return func() {} }
@@ -69,6 +70,8 @@ func (*fakeSup) ResumeDrive(string, string, []string, int) (daemon.Started, erro
 func (*fakeSup) SessionEnv() []string { return []string{"HERDR_ENV=1"} }
 
 func (*fakeSup) Remember([]string) {}
+
+func (f *fakeSup) StateDir() string { return f.stateDir }
 
 // A drive from the CLI passes its typed arguments and its own environment,
 // which the handler hands the supervisor unchanged.

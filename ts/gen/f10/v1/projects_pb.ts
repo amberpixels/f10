@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/projects.proto.
  */
 export const file_f10_v1_projects: GenFile = /*@__PURE__*/
-  fileDesc("ChVmMTAvdjEvcHJvamVjdHMucHJvdG8SBmYxMC52MSI5CgxLbm93blByb2plY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgd3YXRjaGVkGAMgASgIIhUKE0xpc3RQcm9qZWN0c1JlcXVlc3QiPgoUTGlzdFByb2plY3RzUmVzcG9uc2USJgoIcHJvamVjdHMYASADKAsyFC5mMTAudjEuS25vd25Qcm9qZWN0ImoKCURhc2hib2FyZBIlCgV0aGVtZRgBIAEoCzIWLmYxMC52MS5EYXNoYm9hcmRUaGVtZRIkCgVwYWdlcxgCIAMoCzIVLmYxMC52MS5EYXNoYm9hcmRQYWdlEhAKCHByb2JsZW1zGAMgAygJIr4CCg5EYXNoYm9hcmRUaGVtZRIyCgZjb2xvcnMYASADKAsyIi5mMTAudjEuRGFzaGJvYXJkVGhlbWUuQ29sb3JzRW50cnkSLgoEZGFyaxgCIAMoCzIgLmYxMC52MS5EYXNoYm9hcmRUaGVtZS5EYXJrRW50cnkSMAoFZm9udHMYAyADKAsyIS5mMTAudjEuRGFzaGJvYXJkVGhlbWUuRm9udHNFbnRyeRIMCgRsb2dvGAQgASgJGi0KC0NvbG9yc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaKwoJRGFya0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaLAoKRm9udHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlAKDURhc2hib2FyZFBhZ2USDAoEbmFtZRgBIAEoCRIOCgZibG9ja3MYAiADKAkSDwoHY2F0YWxvZxgDIAMoCRIQCgh0ZW1wbGF0ZRgEIAEoCSImChNHZXREYXNoYm9hcmRSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiPAoUR2V0RGFzaGJvYXJkUmVzcG9uc2USJAoJZGFzaGJvYXJkGAEgASgLMhEuZjEwLnYxLkRhc2hib2FyZCI4ChdHZXREYXNoYm9hcmRGaWxlUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkiTwoYR2V0RGFzaGJvYXJkRmlsZVJlc3BvbnNlEgwKBG5hbWUYASABKAkSFAoMY29udGVudF90eXBlGAIgASgJEg8KB2NvbnRlbnQYAyABKAwiJQoSR2V0U2V0dGluZ3NSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiRwoTR2V0U2V0dGluZ3NSZXNwb25zZRIiCghzZXR0aW5ncxgBIAEoCzIQLmYxMC52MS5TZXR0aW5ncxIMCgR2aWV3GAIgASgMIqECCghTZXR0aW5ncxINCgV3aG9sZRgBIAEoCBIgCgdwcm9qZWN0GAIgAygLMg8uZjEwLnYxLlNldHRpbmcSIQoIc2VjdGlvbnMYAyADKAsyDy5mMTAudjEuU2V0dGluZxIjCgVmbG93cxgEIAMoCzIULmYxMC52MS5TZXR0aW5nc0Zsb3cSIwoFcGFjZXMYBSADKAsyFC5mMTAudjEuU2V0dGluZ3NQYWNlEiUKBmxheWVycxgGIAMoCzIVLmYxMC52MS5TZXR0aW5nc0xheWVyEiUKB21hY2hpbmUYByADKAsyFC5mMTAudjEuU2V0dGluZ3NGaWxlEikKCHByb2JsZW1zGAggAygLMhcuZjEwLnYxLlNldHRpbmdzUHJvYmxlbSKfAQoHU2V0dGluZxILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAkSDQoFYWJvdXQYAyABKAkSDQoFZ3JvdXAYBCABKAkSJQoGb3JpZ2luGAUgASgLMhUuZjEwLnYxLlNldHRpbmdPcmlnaW4SEgoKb3ZlcnJpZGRlbhgGIAEoCBIQCgh3aXRoaGVsZBgHIAEoCBINCgVjb3VudBgIIAEoBSJHCg1TZXR0aW5nT3JpZ2luEgwKBHRleHQYASABKAkSCwoDc2V0GAIgASgIEg0KBWxheWVyGAMgASgJEgwKBGZpbGUYBCABKAkiKwoMU2V0dGluZ3NGbG93EgwKBG5hbWUYASABKAkSDQoFc3RlcHMYAiADKAkidgoMU2V0dGluZ3NQYWNlEgwKBG5hbWUYASABKAkSDwoHZGVmYXVsdBgCIAEoCBIgCgdjaGFuZ2VzGAMgAygLMg8uZjEwLnYxLlNldHRpbmcSJQoGb3JpZ2luGAQgASgLMhUuZjEwLnYxLlNldHRpbmdPcmlnaW4iLAoNU2V0dGluZ3NMYXllchINCgVsYWJlbBgBIAEoCRIMCgRmaWxlGAIgASgJIpcBCgxTZXR0aW5nc0ZpbGUSDAoEbmFtZRgBIAEoCRIMCgRwYXRoGAIgASgJEg0KBWFib3V0GAMgASgJEg4KBmV4aXN0cxgEIAEoCBIhCghzZXR0aW5ncxgFIAMoCzIPLmYxMC52MS5TZXR0aW5nEikKCHByb2JsZW1zGAYgAygLMhcuZjEwLnYxLlNldHRpbmdzUHJvYmxlbSI/Cg9TZXR0aW5nc1Byb2JsZW0SDwoHbWVzc2FnZRgBIAEoCRINCgVlcnJvchgCIAEoCBIMCgRmaWxlGAMgASgJMsUCCg5Qcm9qZWN0U2VydmljZRJJCgxMaXN0UHJvamVjdHMSGy5mMTAudjEuTGlzdFByb2plY3RzUmVxdWVzdBocLmYxMC52MS5MaXN0UHJvamVjdHNSZXNwb25zZRJJCgxHZXREYXNoYm9hcmQSGy5mMTAudjEuR2V0RGFzaGJvYXJkUmVxdWVzdBocLmYxMC52MS5HZXREYXNoYm9hcmRSZXNwb25zZRJVChBHZXREYXNoYm9hcmRGaWxlEh8uZjEwLnYxLkdldERhc2hib2FyZEZpbGVSZXF1ZXN0GiAuZjEwLnYxLkdldERhc2hib2FyZEZpbGVSZXNwb25zZRJGCgtHZXRTZXR0aW5ncxIaLmYxMC52MS5HZXRTZXR0aW5nc1JlcXVlc3QaGy5mMTAudjEuR2V0U2V0dGluZ3NSZXNwb25zZUKFAQoKY29tLmYxMC52MUINUHJvamVjdHNQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw");
+  fileDesc("ChVmMTAvdjEvcHJvamVjdHMucHJvdG8SBmYxMC52MSJZCgxLbm93blByb2plY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgd3YXRjaGVkGAMgASgIEgwKBHNsdWcYBCABKAkSEAoIY2hlY2tvdXQYBSABKAkiFQoTTGlzdFByb2plY3RzUmVxdWVzdCI+ChRMaXN0UHJvamVjdHNSZXNwb25zZRImCghwcm9qZWN0cxgBIAMoCzIULmYxMC52MS5Lbm93blByb2plY3QiKAoVUmVzb2x2ZVByb2plY3RSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiZgoWUmVzb2x2ZVByb2plY3RSZXNwb25zZRIlCgdwcm9qZWN0GAEgASgLMhQuZjEwLnYxLktub3duUHJvamVjdBIlCgdjaG9pY2VzGAIgAygLMhQuZjEwLnYxLktub3duUHJvamVjdCJqCglEYXNoYm9hcmQSJQoFdGhlbWUYASABKAsyFi5mMTAudjEuRGFzaGJvYXJkVGhlbWUSJAoFcGFnZXMYAiADKAsyFS5mMTAudjEuRGFzaGJvYXJkUGFnZRIQCghwcm9ibGVtcxgDIAMoCSK+AgoORGFzaGJvYXJkVGhlbWUSMgoGY29sb3JzGAEgAygLMiIuZjEwLnYxLkRhc2hib2FyZFRoZW1lLkNvbG9yc0VudHJ5Ei4KBGRhcmsYAiADKAsyIC5mMTAudjEuRGFzaGJvYXJkVGhlbWUuRGFya0VudHJ5EjAKBWZvbnRzGAMgAygLMiEuZjEwLnYxLkRhc2hib2FyZFRoZW1lLkZvbnRzRW50cnkSDAoEbG9nbxgEIAEoCRotCgtDb2xvcnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGisKCURhcmtFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGiwKCkZvbnRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJQCg1EYXNoYm9hcmRQYWdlEgwKBG5hbWUYASABKAkSDgoGYmxvY2tzGAIgAygJEg8KB2NhdGFsb2cYAyADKAkSEAoIdGVtcGxhdGUYBCABKAkiJgoTR2V0RGFzaGJvYXJkUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJIjwKFEdldERhc2hib2FyZFJlc3BvbnNlEiQKCWRhc2hib2FyZBgBIAEoCzIRLmYxMC52MS5EYXNoYm9hcmQiOAoXR2V0RGFzaGJvYXJkRmlsZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJIk8KGEdldERhc2hib2FyZEZpbGVSZXNwb25zZRIMCgRuYW1lGAEgASgJEhQKDGNvbnRlbnRfdHlwZRgCIAEoCRIPCgdjb250ZW50GAMgASgMIiUKEkdldFNldHRpbmdzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJIkcKE0dldFNldHRpbmdzUmVzcG9uc2USIgoIc2V0dGluZ3MYASABKAsyEC5mMTAudjEuU2V0dGluZ3MSDAoEdmlldxgCIAEoDCKhAgoIU2V0dGluZ3MSDQoFd2hvbGUYASABKAgSIAoHcHJvamVjdBgCIAMoCzIPLmYxMC52MS5TZXR0aW5nEiEKCHNlY3Rpb25zGAMgAygLMg8uZjEwLnYxLlNldHRpbmcSIwoFZmxvd3MYBCADKAsyFC5mMTAudjEuU2V0dGluZ3NGbG93EiMKBXBhY2VzGAUgAygLMhQuZjEwLnYxLlNldHRpbmdzUGFjZRIlCgZsYXllcnMYBiADKAsyFS5mMTAudjEuU2V0dGluZ3NMYXllchIlCgdtYWNoaW5lGAcgAygLMhQuZjEwLnYxLlNldHRpbmdzRmlsZRIpCghwcm9ibGVtcxgIIAMoCzIXLmYxMC52MS5TZXR0aW5nc1Byb2JsZW0inwEKB1NldHRpbmcSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJEg0KBWFib3V0GAMgASgJEg0KBWdyb3VwGAQgASgJEiUKBm9yaWdpbhgFIAEoCzIVLmYxMC52MS5TZXR0aW5nT3JpZ2luEhIKCm92ZXJyaWRkZW4YBiABKAgSEAoId2l0aGhlbGQYByABKAgSDQoFY291bnQYCCABKAUiRwoNU2V0dGluZ09yaWdpbhIMCgR0ZXh0GAEgASgJEgsKA3NldBgCIAEoCBINCgVsYXllchgDIAEoCRIMCgRmaWxlGAQgASgJIisKDFNldHRpbmdzRmxvdxIMCgRuYW1lGAEgASgJEg0KBXN0ZXBzGAIgAygJInYKDFNldHRpbmdzUGFjZRIMCgRuYW1lGAEgASgJEg8KB2RlZmF1bHQYAiABKAgSIAoHY2hhbmdlcxgDIAMoCzIPLmYxMC52MS5TZXR0aW5nEiUKBm9yaWdpbhgEIAEoCzIVLmYxMC52MS5TZXR0aW5nT3JpZ2luIiwKDVNldHRpbmdzTGF5ZXISDQoFbGFiZWwYASABKAkSDAoEZmlsZRgCIAEoCSKXAQoMU2V0dGluZ3NGaWxlEgwKBG5hbWUYASABKAkSDAoEcGF0aBgCIAEoCRINCgVhYm91dBgDIAEoCRIOCgZleGlzdHMYBCABKAgSIQoIc2V0dGluZ3MYBSADKAsyDy5mMTAudjEuU2V0dGluZxIpCghwcm9ibGVtcxgGIAMoCzIXLmYxMC52MS5TZXR0aW5nc1Byb2JsZW0iPwoPU2V0dGluZ3NQcm9ibGVtEg8KB21lc3NhZ2UYASABKAkSDQoFZXJyb3IYAiABKAgSDAoEZmlsZRgDIAEoCTKWAwoOUHJvamVjdFNlcnZpY2USSQoMTGlzdFByb2plY3RzEhsuZjEwLnYxLkxpc3RQcm9qZWN0c1JlcXVlc3QaHC5mMTAudjEuTGlzdFByb2plY3RzUmVzcG9uc2USTwoOUmVzb2x2ZVByb2plY3QSHS5mMTAudjEuUmVzb2x2ZVByb2plY3RSZXF1ZXN0Gh4uZjEwLnYxLlJlc29sdmVQcm9qZWN0UmVzcG9uc2USSQoMR2V0RGFzaGJvYXJkEhsuZjEwLnYxLkdldERhc2hib2FyZFJlcXVlc3QaHC5mMTAudjEuR2V0RGFzaGJvYXJkUmVzcG9uc2USVQoQR2V0RGFzaGJvYXJkRmlsZRIfLmYxMC52MS5HZXREYXNoYm9hcmRGaWxlUmVxdWVzdBogLmYxMC52MS5HZXREYXNoYm9hcmRGaWxlUmVzcG9uc2USRgoLR2V0U2V0dGluZ3MSGi5mMTAudjEuR2V0U2V0dGluZ3NSZXF1ZXN0GhsuZjEwLnYxLkdldFNldHRpbmdzUmVzcG9uc2VChQEKCmNvbS5mMTAudjFCDVByb2plY3RzUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM");
 
 /**
  * A KnownProject is a project the daemon watches or runs a batch in.
@@ -37,6 +37,23 @@ export type KnownProject = Message<"f10.v1.KnownProject"> & {
    * @generated from field: bool watched = 3;
    */
   watched: boolean;
+
+  /**
+   * slug is the project's short name in f10 web's addresses, such as widgets
+   * in /widgets/now. It is unique among the projects on this machine, and
+   * changes once another project of that name is known.
+   *
+   * @generated from field: string slug = 4;
+   */
+  slug: string;
+
+  /**
+   * checkout is the main checkout's path, which every request's project field
+   * takes too. Two clones of one repository share an id and differ in this.
+   *
+   * @generated from field: string checkout = 5;
+   */
+  checkout: string;
 };
 
 /**
@@ -77,6 +94,52 @@ export const ListProjectsResponseSchema: GenMessage<ListProjectsResponse> = /*@_
   messageDesc(file_f10_v1_projects, 2);
 
 /**
+ * @generated from message f10.v1.ResolveProjectRequest
+ */
+export type ResolveProjectRequest = Message<"f10.v1.ResolveProjectRequest"> & {
+  /**
+   * project is a slug, a project id, or a path in any of its checkouts. The
+   * path of a task's worktree that is gone still finds its main checkout.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+};
+
+/**
+ * Describes the message f10.v1.ResolveProjectRequest.
+ * Use `create(ResolveProjectRequestSchema)` to create a new message.
+ */
+export const ResolveProjectRequestSchema: GenMessage<ResolveProjectRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 3);
+
+/**
+ * @generated from message f10.v1.ResolveProjectResponse
+ */
+export type ResolveProjectResponse = Message<"f10.v1.ResolveProjectResponse"> & {
+  /**
+   * project is unset when several fit.
+   *
+   * @generated from field: f10.v1.KnownProject project = 1;
+   */
+  project?: KnownProject | undefined;
+
+  /**
+   * choices are the projects that all fit a slug or an id.
+   *
+   * @generated from field: repeated f10.v1.KnownProject choices = 2;
+   */
+  choices: KnownProject[];
+};
+
+/**
+ * Describes the message f10.v1.ResolveProjectResponse.
+ * Use `create(ResolveProjectResponseSchema)` to create a new message.
+ */
+export const ResolveProjectResponseSchema: GenMessage<ResolveProjectResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 4);
+
+/**
  * A Dashboard is how f10 web is drawn for a project. A declared value that
  * is wrong is left out for the built-in one and named in problems.
  *
@@ -109,7 +172,7 @@ export type Dashboard = Message<"f10.v1.Dashboard"> & {
  * Use `create(DashboardSchema)` to create a new message.
  */
 export const DashboardSchema: GenMessage<Dashboard> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 3);
+  messageDesc(file_f10_v1_projects, 5);
 
 /**
  * @generated from message f10.v1.DashboardTheme
@@ -148,7 +211,7 @@ export type DashboardTheme = Message<"f10.v1.DashboardTheme"> & {
  * Use `create(DashboardThemeSchema)` to create a new message.
  */
 export const DashboardThemeSchema: GenMessage<DashboardTheme> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 4);
+  messageDesc(file_f10_v1_projects, 6);
 
 /**
  * @generated from message f10.v1.DashboardPage
@@ -189,7 +252,7 @@ export type DashboardPage = Message<"f10.v1.DashboardPage"> & {
  * Use `create(DashboardPageSchema)` to create a new message.
  */
 export const DashboardPageSchema: GenMessage<DashboardPage> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 5);
+  messageDesc(file_f10_v1_projects, 7);
 
 /**
  * @generated from message f10.v1.GetDashboardRequest
@@ -208,7 +271,7 @@ export type GetDashboardRequest = Message<"f10.v1.GetDashboardRequest"> & {
  * Use `create(GetDashboardRequestSchema)` to create a new message.
  */
 export const GetDashboardRequestSchema: GenMessage<GetDashboardRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 6);
+  messageDesc(file_f10_v1_projects, 8);
 
 /**
  * @generated from message f10.v1.GetDashboardResponse
@@ -225,7 +288,7 @@ export type GetDashboardResponse = Message<"f10.v1.GetDashboardResponse"> & {
  * Use `create(GetDashboardResponseSchema)` to create a new message.
  */
 export const GetDashboardResponseSchema: GenMessage<GetDashboardResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 7);
+  messageDesc(file_f10_v1_projects, 9);
 
 /**
  * @generated from message f10.v1.GetDashboardFileRequest
@@ -250,7 +313,7 @@ export type GetDashboardFileRequest = Message<"f10.v1.GetDashboardFileRequest"> 
  * Use `create(GetDashboardFileRequestSchema)` to create a new message.
  */
 export const GetDashboardFileRequestSchema: GenMessage<GetDashboardFileRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 8);
+  messageDesc(file_f10_v1_projects, 10);
 
 /**
  * @generated from message f10.v1.GetDashboardFileResponse
@@ -277,7 +340,7 @@ export type GetDashboardFileResponse = Message<"f10.v1.GetDashboardFileResponse"
  * Use `create(GetDashboardFileResponseSchema)` to create a new message.
  */
 export const GetDashboardFileResponseSchema: GenMessage<GetDashboardFileResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 9);
+  messageDesc(file_f10_v1_projects, 11);
 
 /**
  * @generated from message f10.v1.GetSettingsRequest
@@ -296,7 +359,7 @@ export type GetSettingsRequest = Message<"f10.v1.GetSettingsRequest"> & {
  * Use `create(GetSettingsRequestSchema)` to create a new message.
  */
 export const GetSettingsRequestSchema: GenMessage<GetSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 10);
+  messageDesc(file_f10_v1_projects, 12);
 
 /**
  * @generated from message f10.v1.GetSettingsResponse
@@ -321,7 +384,7 @@ export type GetSettingsResponse = Message<"f10.v1.GetSettingsResponse"> & {
  * Use `create(GetSettingsResponseSchema)` to create a new message.
  */
 export const GetSettingsResponseSchema: GenMessage<GetSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 11);
+  messageDesc(file_f10_v1_projects, 13);
 
 /**
  * Settings is what a project runs with, and what this machine sets for
@@ -387,7 +450,7 @@ export type Settings = Message<"f10.v1.Settings"> & {
  * Use `create(SettingsSchema)` to create a new message.
  */
 export const SettingsSchema: GenMessage<Settings> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 12);
+  messageDesc(file_f10_v1_projects, 14);
 
 /**
  * @generated from message f10.v1.Setting
@@ -451,7 +514,7 @@ export type Setting = Message<"f10.v1.Setting"> & {
  * Use `create(SettingSchema)` to create a new message.
  */
 export const SettingSchema: GenMessage<Setting> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 13);
+  messageDesc(file_f10_v1_projects, 15);
 
 /**
  * @generated from message f10.v1.SettingOrigin
@@ -492,7 +555,7 @@ export type SettingOrigin = Message<"f10.v1.SettingOrigin"> & {
  * Use `create(SettingOriginSchema)` to create a new message.
  */
 export const SettingOriginSchema: GenMessage<SettingOrigin> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 14);
+  messageDesc(file_f10_v1_projects, 16);
 
 /**
  * @generated from message f10.v1.SettingsFlow
@@ -516,7 +579,7 @@ export type SettingsFlow = Message<"f10.v1.SettingsFlow"> & {
  * Use `create(SettingsFlowSchema)` to create a new message.
  */
 export const SettingsFlowSchema: GenMessage<SettingsFlow> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 15);
+  messageDesc(file_f10_v1_projects, 17);
 
 /**
  * @generated from message f10.v1.SettingsPace
@@ -556,7 +619,7 @@ export type SettingsPace = Message<"f10.v1.SettingsPace"> & {
  * Use `create(SettingsPaceSchema)` to create a new message.
  */
 export const SettingsPaceSchema: GenMessage<SettingsPace> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 16);
+  messageDesc(file_f10_v1_projects, 18);
 
 /**
  * @generated from message f10.v1.SettingsLayer
@@ -580,7 +643,7 @@ export type SettingsLayer = Message<"f10.v1.SettingsLayer"> & {
  * Use `create(SettingsLayerSchema)` to create a new message.
  */
 export const SettingsLayerSchema: GenMessage<SettingsLayer> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 17);
+  messageDesc(file_f10_v1_projects, 19);
 
 /**
  * @generated from message f10.v1.SettingsFile
@@ -628,7 +691,7 @@ export type SettingsFile = Message<"f10.v1.SettingsFile"> & {
  * Use `create(SettingsFileSchema)` to create a new message.
  */
 export const SettingsFileSchema: GenMessage<SettingsFile> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 18);
+  messageDesc(file_f10_v1_projects, 20);
 
 /**
  * @generated from message f10.v1.SettingsProblem
@@ -659,7 +722,7 @@ export type SettingsProblem = Message<"f10.v1.SettingsProblem"> & {
  * Use `create(SettingsProblemSchema)` to create a new message.
  */
 export const SettingsProblemSchema: GenMessage<SettingsProblem> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 19);
+  messageDesc(file_f10_v1_projects, 21);
 
 /**
  * ProjectService names the projects this machine works on, so a client can
@@ -678,6 +741,17 @@ export const ProjectService: GenService<{
     methodKind: "unary";
     input: typeof ListProjectsRequestSchema;
     output: typeof ListProjectsResponseSchema;
+  },
+  /**
+   * ResolveProject finds the project a name, an id or a path means, one the
+   * daemon does not watch included, and keeps its name for later addresses.
+   *
+   * @generated from rpc f10.v1.ProjectService.ResolveProject
+   */
+  resolveProject: {
+    methodKind: "unary";
+    input: typeof ResolveProjectRequestSchema;
+    output: typeof ResolveProjectResponseSchema;
   },
   /**
    * GetDashboard reads how a project wants f10 web drawn: its theme,

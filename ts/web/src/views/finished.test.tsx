@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PrRefSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
@@ -14,9 +14,12 @@ import { addDays } from "../day";
 import { mount, settled, unmountAll } from "../kit/testing";
 import { caller } from "../session";
 import { api, dayChanged } from "../store";
+import { known, knowing } from "../testing";
 import { byDate, FinishedView } from "./Finished";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 const ref = (id: string) => create(TaskRefSchema, { id, title: `Title ${id}` });
 const landing = (id: string, at: Date, number = 0): FinishedTask =>
   create(FinishedTaskSchema, { task: ref(id), landedAt: timestampFromDate(at), pr: number ? create(PrRefSchema, { number, url: `https://example.com/pull/${number}` }) : undefined });
@@ -35,7 +38,7 @@ function serve(tasks: FinishedTask[], day?: Day) {
     day: vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day ?? create(DaySchema, { date: "2026-12-20" }) } as never),
   };
 }
-const links = (root: Element) => [...root.querySelectorAll(".f-finished-nav a")].map((a) => [a.textContent, new URL((a as HTMLAnchorElement).href).search.replace(/^\?p=[^&]*&?/, "")]);
+const links = (root: Element) => [...root.querySelectorAll(".f-finished-nav a")].map((a) => [a.textContent, a.getAttribute("href")!.replace("/widgets/now", "")]);
 
 describe("what was finished", () => {
   it("is grouped by the date it landed on in the zone, across midnight, the newest first", () => {
@@ -64,7 +67,7 @@ describe("what was finished", () => {
     ]);
     expect(root.textContent).toContain("Finished at 10:00");
     expect(root.textContent).toContain("Merged at 09:00");
-    expect(links(root)[1]).toEqual(["Earlier", "until=2026-11-30"]);
+    expect(links(root)[1]).toEqual(["Earlier", "/finished?until=2026-11-30"]);
   });
 
   it("keeps both rows of a task finished twice on one date with no request, when the list is drawn again", async () => {
@@ -96,8 +99,8 @@ describe("what was finished", () => {
     expect([...root.querySelectorAll(".f-btn")].map((b) => b.textContent)).toEqual(["View"]);
     expect(links(root)).toEqual([
       ["Back to Now", ""],
-      ["All dates", "until=2026-12-20"],
-      ["Earlier plan: 19 Dec", "d=2026-12-19"],
+      ["All dates", "/finished?until=2026-12-20"],
+      ["Earlier plan: 19 Dec", "/finished/2026-12-19"],
     ]);
   });
 
@@ -117,13 +120,13 @@ describe("what was finished", () => {
     const { day } = serve([], create(DaySchema, { date: "2026-12-30", earlier: "2026-12-20" }));
     const root = mount(<FinishedView project={P} date="" until="" />);
     await settled();
-    expect(links(root)).toContainEqual(["Last saved plan: 20 Dec", "d=2026-12-20"]);
+    expect(links(root)).toContainEqual(["Last saved plan: 20 Dec", "/finished/2026-12-20"]);
     unmountAll();
     // the Day of the date it is
     day.mockResolvedValue({ day: create(DaySchema, { date: "2026-12-30", saved: true, earlier: "2026-12-20" }) } as never);
     const same = mount(<FinishedView project={P} date="" until="" />);
     await settled();
-    expect(links(same)).toContainEqual(["Last saved plan: 30 Dec", "d=2026-12-30"]);
+    expect(links(same)).toContainEqual(["Last saved plan: 30 Dec", "/finished/2026-12-30"]);
   });
 
   it("offers the built-in page beside a project's own, and the way back, with View where the built-in one stands in", async () => {
@@ -133,12 +136,12 @@ describe("what was finished", () => {
     vi.spyOn(api.projects, "getDashboardFile").mockResolvedValue({ contentType: "text/html", content: new TextEncoder().encode('<meta name="f10-data" content="2"><p>x</p>') } as never);
     const root = mount(<FinishedView project={P} date="2026-12-20" until="" />);
     await settled();
-    expect(links(root).at(-1)).toEqual(["Built-in page", "d=2026-12-20&builtin=1"]);
+    expect(links(root).at(-1)).toEqual(["Built-in page", "/finished/2026-12-20?builtin=1"]);
     expect(root.querySelector("iframe")).toBeNull();
     expect(root.querySelectorAll(".f-viewkey").length).toBe(1);
     const own = mount(<FinishedView project={P} date="2026-12-20" until="" builtin />);
     await settled();
-    expect(links(own).at(-1)).toEqual(["Project's page", "d=2026-12-20"]);
+    expect(links(own).at(-1)).toEqual(["Project's page", "/finished/2026-12-20"]);
     expect(own.querySelectorAll(".f-viewkey").length).toBe(1);
   });
 

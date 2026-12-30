@@ -2,23 +2,45 @@ import { signal } from "@preact/signals";
 
 export type Route = { path: string; q: URLSearchParams };
 
-/** The addresses gone through, the open one last, where they are kept apart from the browser's. Null where they are the browser's own. */
-let kept: string[] | null = null;
+/** One address gone through, and the one the person came to it from. */
+type Entry = { at: string; from: string };
 
-/** The page of Now was Today at /day, and with a date in d a past one. Saved links hold that address. */
-const OLD_NOW = "/day";
+/** The addresses gone through, the open one last, where they are kept apart from the browser's. Null where they are the browser's own. */
+let kept: Entry[] | null = null;
+
+const last = () => kept![kept!.length - 1];
+
+/** The address of the page the open one was reached from, "" where none is known. It is in the history's entry, so a reload keeps it. */
+export const cameFrom = signal(fromEntry());
+
+function fromEntry(): string {
+  if (kept) return last().from;
+  const from = (history.state as { from?: unknown } | null)?.from;
+  return typeof from === "string" ? from : "";
+}
+
+const entry = (from: string) => (from ? { from } : null);
+
+/** What a new page is said to be reached from. The part that knows the pages sets it. */
+let originOf: (here: string, to: string, was: string) => string = (here) => here;
+
+export function onOrigin(f: typeof originOf) {
+  originOf = f;
+}
 
 function current(): Route {
-  const { pathname, search, hash } = kept ? new URL(kept[kept.length - 1], location.origin) : location;
-  const q = new URLSearchParams(search);
-  if (pathname !== OLD_NOW) return { path: pathname, q };
-  const path = q.get("d") ? "/finished" : "/now";
-  const to = path + search + hash;
-  // in place of the old one, so Back does not come here again
-  if (kept) kept[kept.length - 1] = to;
-  else history.replaceState(null, "", to);
-  return { path, q };
+  const { pathname, search } = kept ? new URL(last().at, location.origin) : location;
+  return { path: pathname, q: new URLSearchParams(search) };
 }
+
+/** moved takes the open address over from the history. */
+function moved() {
+  cameFrom.value = fromEntry();
+  route.value = current();
+}
+
+/** fragment is the open address's own, with its #. */
+export const fragment = () => (kept ? new URL(last().at, location.origin) : location).hash;
 
 export const route = signal<Route>(current());
 
@@ -49,16 +71,16 @@ addEventListener("popstate", () => {
   if (kept) return;
   const to = location.pathname + location.search;
   const { path, q } = route.peek();
-  const here = q.size ? `${path}?${q}` : path;
+  const here = address();
   const closed = backCloses();
   // a link to a place in the page that is up leaves nothing
   if (!closed && path === location.pathname && `${q}` === `${new URLSearchParams(location.search)}`) return;
   if (!closed && mayGo(to)) {
-    route.value = current();
+    moved();
     moves.value++;
   }
-  // the browser has moved already, so the page still up gets its address back
-  else history.pushState(null, "", here);
+  // the browser has moved already, so the page still up gets its address back, and where it was reached from
+  else history.pushState(entry(cameFrom.peek()), "", here);
 });
 
 /** href builds an app link with its query, skipping empty values. */
@@ -69,43 +91,45 @@ export function href(path: string, q: Record<string, string | undefined> = {}): 
   return s ? `${path}?${s}` : path;
 }
 
+/** address is the open one, as a link to it is written. */
+function address(): string {
+  const { path, q } = route.peek();
+  return q.size ? `${path}?${q}` : path;
+}
+
 /** The stylebook is a document of its own, built apart from the app. */
 const inDesign = (path: string) => /^\/design(\/|$)/.test(path);
 
 export function navigate(to: string) {
-  if (kept) kept.push(to);
+  const from = originOf(address(), to, cameFrom.peek());
+  if (kept) kept.push({ at: to, from });
   else if (inDesign(new URL(to, location.origin).pathname) !== inDesign(location.pathname)) return location.assign(to);
-  else history.pushState(null, "", to);
-  route.value = current();
+  else history.pushState(entry(from), "", to);
+  moved();
   moves.value++;
   scrollTo(0, 0);
 }
 
 /** rename puts another address on the page that is up, with no entry in the history. */
 export function rename(to: string) {
-  if (kept) kept[kept.length - 1] = to;
-  else history.replaceState(null, "", to);
+  if (kept) last().at = to;
+  else history.replaceState(entry(cameFrom.peek()), "", to);
   route.value = current();
 }
 
 /** back goes to the address before this one, as the browser's Back does. */
 export function back() {
   if (!kept) return history.back();
-  if (kept.length < 2 || backCloses() || !mayGo(kept[kept.length - 2])) return;
+  if (kept.length < 2 || backCloses() || !mayGo(kept[kept.length - 2].at)) return;
   kept.pop();
-  route.value = current();
+  moved();
   moves.value++;
 }
 
 /** keepApart opens the app at an address that lives in memory alone, so a sample of it leaves the browser's address and history as they are. */
 export function keepApart(at: string) {
-  kept = [at];
-  route.value = current();
-}
-
-/** projectIn is the project an address names. A link made before the pages shared one name for it says root. */
-export function projectIn(q: URLSearchParams): string {
-  return q.get("p") || q.get("root") || "";
+  kept = [{ at, from: "" }];
+  moved();
 }
 
 /** onLink lets a plain <a> navigate inside the app. */

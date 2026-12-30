@@ -32,7 +32,6 @@ import {
   WhoSchema,
 } from "../../../gen/f10/v1/board_pb";
 import { DayTaskSchema, DayTaskState } from "../../../gen/f10/v1/day_pb";
-import { KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
 import { PrintedSchema } from "../../../gen/f10/v1/caller_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import {
@@ -48,17 +47,20 @@ import { ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb"
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { drafts } from "../agents/drafts";
 import { P as procs } from "../api";
-import { landing, placeOf, switchHref, tabOf } from "../shell/pages";
+import { landing } from "../shell/pages";
 import { nowOf } from "../nowOf";
 import { caller, forgetToken, loopback, takeCode } from "../session";
 import { api, homeOrder, nextTask, openAsks, projects, projectsRead, runs, setProject } from "../store";
 import { askTitle } from "../notify";
+import { known, knowing } from "../testing";
 import { ArtifactView } from "./Artifact";
 import { DemoView, nextHref } from "./Demo";
 import { entries, HomeList, matches, orderOf, OTHERS_SHOWN, split } from "./Home";
 import { TaskView } from "./Task";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 const P_LIST_ASKS = procs.listAsks;
 
 function mount(node: preact.ComponentChild) {
@@ -178,7 +180,7 @@ describe("Home", () => {
     const ids = drawn(root);
     expect(ids).toEqual(["FT-2", "FT-3", "FT-1", "FT-4"]);
     // every row opens its card
-    expect(root.querySelector(".f-row a")!.getAttribute("href")).toContain("/task?");
+    expect(root.querySelector(".f-row a")!.getAttribute("href")).toBe("/widgets/tasks/FT-2");
   });
 
   it("puts open work first and folds the finished at the end, the user's first in it", () => {
@@ -263,9 +265,9 @@ describe("Home", () => {
     const b = create(BoardSchema, { rows: [row("FT-6", "Named by the ledger", { stage: "done", pr: 52 }), bare, request] });
     const cards = [...mount(<HomeList board={b} project={P} query="" found={[]} />).querySelectorAll(".f-row")];
 
-    expect(cards[0].querySelector("a")!.getAttribute("href")).toContain("/task?");
+    expect(cards[0].querySelector("a")!.getAttribute("href")).toBe("/widgets/tasks/FT-6");
     expect(cards[0].querySelector(".t")!.textContent).toBe("Named by the ledger");
-    expect(cards[1].querySelector("a")!.getAttribute("href")).toContain("t=FT-5");
+    expect(cards[1].querySelector("a")!.getAttribute("href")).toBe("/widgets/tasks/FT-5");
     // a request no task names is still its request
     expect(cards[2].querySelector(".t")!.textContent).toBe("No task");
     expect(cards[2].querySelector("a")!.getAttribute("href")).toBe("https://example.com/pull/51");
@@ -320,7 +322,7 @@ describe("Home", () => {
     expect(heads).toContain("Finished or not on the board");
     const off = [...root.querySelectorAll('[data-block="off"] li .f-task')].map((li) => li.textContent);
     expect(off).toEqual(["FT-90 Shipped last month"]);
-    expect(root.querySelector('[data-block="off"] a')!.getAttribute("href")).toContain("t=FT-90");
+    expect(root.querySelector('[data-block="off"] a')!.getAttribute("href")).toBe("/widgets/tasks/FT-90");
   });
 
   it("says so when nothing matches", () => {
@@ -349,7 +351,7 @@ describe("the task card", () => {
     expect(root.querySelector('a[href="https://example.com/pull/30"]')).not.toBeNull();
     const files = [...root.querySelectorAll(".aside .f-rows a")].map((l) => l.textContent);
     expect(files).toEqual(["Plan", "Verdict", "Review round 1", "Handoff", "Demo report", "Published demo", "Earlier plan", "Review round 1"]);
-    expect(root.querySelector('.aside a[href^="/demo?"]')).not.toBeNull();
+    expect(root.querySelector('.aside a[href$="/demo"]')).not.toBeNull();
     expect(root.querySelector('a[href="https://example.com/demo"]')).not.toBeNull();
     // the task it builds on is listed once, though it also blocks it
     expect(texts(root, ".main .f-rows .f-task .f-id")).toEqual(["FT-1", "FT-9"]);
@@ -378,7 +380,7 @@ describe("the task card", () => {
 
     const one = await page(create(TaskCardSchema, { task: ref("FT-5"), plan: file(ArtifactKind.PLAN, "FT-5", "Plan") }));
     expect(texts(one, ".part > h2")).toEqual(["Details", "Files", "Explains"]);
-    expect(one.querySelector(".aside a")!.getAttribute("href")).toBe(`/artifact?p=${encodeURIComponent(P)}&t=FT-5&k=plan&n=FT-5`);
+    expect(one.querySelector(".aside a")!.getAttribute("href")).toBe(`/widgets/tasks/FT-5/files/plan/FT-5`);
   });
 
   it("links the task's servers that are up, and dates only the step the tracker dates", async () => {
@@ -449,13 +451,12 @@ describe("the task card", () => {
     projectsRead.value = "ok";
     setProject(P);
     openAsks.value = [
-      create(AskSchema, { id: "a", labels: { task: "ft-52", main: "/c/widgets" }, questions: [{ n: 1, text: "Which one?", options: [] }] }),
+      create(AskSchema, { id: "a", labels: { task: "ft-52", main: "/code/widgets" }, questions: [{ n: 1, text: "Which one?", options: [] }] }),
       // the same id in another listed project
-      create(AskSchema, { id: "b", labels: { task: "FT-52", main: "/c/gadgets" }, questions: [{ n: 1, text: "Not this", options: [] }] }),
+      create(AskSchema, { id: "b", labels: { task: "FT-52", main: "/code/gadgets" }, questions: [{ n: 1, text: "Not this", options: [] }] }),
       // and in a checkout no listed project's name matches
       create(AskSchema, { id: "c", labels: { task: "FT-52", main: "/c/odd-name" }, questions: [{ n: 1, text: "Mine too", options: [] }] }),
     ];
-    projects.value = [create(KnownProjectSchema, { id: P }), create(KnownProjectSchema, { id: "github.com/acme/gadgets" })];
     const root = await page(card, run);
     expect(root.querySelectorAll("form.f-ask").length).toBe(2);
     expect(root.textContent).not.toContain("Not this");
@@ -483,7 +484,7 @@ describe("the task card", () => {
     // with no form to draw, the way to the answer stays
     openAsks.value = [];
     await tick();
-    expect(root.querySelector(".f-move a.primary")!.getAttribute("href")).toBe(`/inbox?p=${encodeURIComponent(P)}`);
+    expect(root.querySelector(".f-move a.primary")!.getAttribute("href")).toBe(`/widgets/inbox`);
     expect(root.textContent).toContain("1. Which one?");
     expect(root.querySelector<HTMLTextAreaElement>(".f-send textarea")!.value).toBe("half a note");
   });
@@ -604,7 +605,7 @@ describe("a task's page", () => {
     await tick();
     expect(member.querySelector(".f-bundle")).toBeNull();
     expect(member.textContent).toContain("Ships with");
-    expect(member.querySelector(`a[href="/task?p=${encodeURIComponent(P)}&t=FT-7"]`)).not.toBeNull();
+    expect(member.querySelector(`a[href="/widgets/tasks/FT-7"]`)).not.toBeNull();
     expect(member.querySelector(".f-signoff .f-tag")!.textContent).toBe("Waiting for Ann's OK");
   });
 
@@ -695,7 +696,7 @@ describe("a task's page", () => {
 
     const items = [...root.querySelectorAll(".main .f-row")];
     expect(items.map((li) => li.querySelector(".t")!.textContent)).toEqual(["The first subtask", "The second subtask"]);
-    expect(items[0].querySelector('a[href^="/task?"]')!.getAttribute("href")).toContain("t=FT-8");
+    expect(items[0].querySelector("a[data-ref=task]")!.getAttribute("href")).toBe("/widgets/tasks/FT-8");
     expect(items[0].textContent).toContain("Shipped");
     expect(items[0].querySelector('a[href="https://example.com/pull/22"]')).not.toBeNull();
     expect(items[1].textContent).toContain("Building, implement");
@@ -770,14 +771,14 @@ describe("the demo page", () => {
   it("follows the home's order to the next task", () => {
     homeOrder.value = { project: P, ids: ["FT-2", "FT-3", "FT-1"] };
     expect(nextTask(P, "FT-2")).toBe("FT-3");
-    expect(nextTask("/c/widgets.FT-2-x", "ft-3")).toBe("FT-1");
+    expect(nextTask("/code/widgets.FT-2-x", "ft-3")).toBe("FT-1");
     expect(nextTask(P, "FT-1")).toBe("");
     expect(nextTask(P, "FT-99")).toBe("");
-    expect(nextTask("github.com/acme/gadgets", "FT-2")).toBe("");
+    expect(nextTask("/code/gadgets", "FT-2")).toBe("");
 
-    expect(nextHref(P, demoCard("FT-3", "x", true), "FT-3")).toContain("/demo?");
-    expect(nextHref(P, demoCard("FT-3", "x", false), "FT-3")).toContain("/task?");
-    expect(nextHref(P, null, "FT-3")).toContain("/task?");
+    expect(nextHref(P, demoCard("FT-3", "x", true), "FT-3")).toBe("/widgets/tasks/FT-3/demo");
+    expect(nextHref(P, demoCard("FT-3", "x", false), "FT-3")).toBe("/widgets/tasks/FT-3");
+    expect(nextHref(P, null, "FT-3")).toBe("/widgets/tasks/FT-3");
   });
 
   it("shows the report in a sandboxed frame, with the way back and on", async () => {
@@ -801,10 +802,10 @@ describe("the demo page", () => {
     expect(frame.getAttribute("srcdoc")).not.toContain("<script");
 
     const back = root.querySelector("header a")!;
-    expect(back.getAttribute("href")).toContain("/task?");
+    expect(back.getAttribute("href")).toBe("/widgets/tasks/FT-2");
     expect(back.textContent).toBe("FT-2 Three quick repairs");
     const on = root.querySelector("nav a")!;
-    expect(on.getAttribute("href")).toContain("/demo?");
+    expect(on.getAttribute("href")).toBe("/widgets/tasks/FT-3/demo");
     expect(on.textContent).toBe("Next: FT-3 A home page per project");
   });
 
@@ -878,10 +879,10 @@ describe("a file's page", () => {
 
 describe("signing in from f10 web", () => {
   it("takes the code out of the address", () => {
-    history.replaceState(null, "", "/project?p=x#code=abc123");
+    history.replaceState(null, "", "/widgets/candidates?q=x#code=abc123");
     expect(takeCode()).toBe("abc123");
     expect(location.hash).toBe("");
-    expect(location.pathname + location.search).toBe("/project?p=x");
+    expect(location.pathname + location.search).toBe("/widgets/candidates?q=x");
     expect(takeCode()).toBe("");
   });
 
@@ -903,26 +904,8 @@ describe("pages that write a task themselves", () => {
 describe("where an address leads", () => {
   it("opens Now at the root, else the first page the token can use", () => {
     caller.value = create(CallerSchema, { local: true });
-    expect(landing()).toBe("/now");
+    expect(landing()).toEqual({ page: "now" });
     caller.value = create(CallerSchema, { procedures: [P_LIST_ASKS] });
-    expect(landing()).toBe("/inbox");
-  });
-
-  it("keeps every old address", () => {
-    caller.value = create(CallerSchema, { local: true });
-    for (const path of ["/", "/runs", "/me", "/nowhere"]) expect(placeOf(path)).toBe("/now");
-    expect(placeOf("/project")).toBe("/candidates");
-    for (const path of ["/candidates", "/now", "/inbox", "/task", "/pick"]) expect(placeOf(path)).toBe(path);
-    // they open a panel over it
-    for (const path of ["/start", "/capture"]) expect(placeOf(path)).toBe("/now");
-    // a task has no tab of its own
-    expect(["/task", "/demo", "/artifact", "/finished", "/project"].map(tabOf)).toEqual(["/now", "/now", "/now", "/now", "/candidates"]);
-  });
-
-  it("keeps the page over a switch, and goes to Now from a task, a file or what was finished", () => {
-    caller.value = create(CallerSchema, { local: true });
-    for (const path of ["/now", "/inbox", "/agents", "/candidates", "/board", "/servers", "/start", "/capture"])
-      expect(switchHref("b", path)).toBe(`${path}?p=b`);
-    for (const path of ["/task", "/demo", "/artifact", "/pick", "/finished", "/"]) expect(switchHref("b", path)).toBe("/now?p=b");
+    expect(landing()).toEqual({ page: "inbox" });
   });
 });

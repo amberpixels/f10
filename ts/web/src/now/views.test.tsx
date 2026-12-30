@@ -10,12 +10,15 @@ import { keysNow, onKey } from "../shell/keys";
 import { DayBlocks } from "./DayBlocks";
 import { MergeRail } from "./MergeRail";
 import { nowOf } from "../nowOf";
+import { known, knowing } from "../testing";
 import { listingOf } from "./read";
 import { type Item, itemsOf, type Size } from "./order";
 import { listView, timelineView } from "./view";
 import { ViewOptions } from "./ViewOptions";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 afterEach(() => {
   unmountAll();
   timelineView.set("line");
@@ -57,7 +60,7 @@ describe.each([
       "3. FT-4 Tidy the picker. Size not known. Mara: approve it",
       "4. FT-5. Size not known. No move known",
     ]);
-    expect(links(root)[0].getAttribute("href")).toBe(`/task?p=${encodeURIComponent(P)}&t=FT-2`);
+    expect(links(root)[0].getAttribute("href")).toBe(`/widgets/tasks/FT-2`);
   });
 
   it("gives each of the four sides a look, and the next task a ring", () => {

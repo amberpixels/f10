@@ -6,10 +6,9 @@ import { ago } from "../format";
 import { Button } from "../kit/Button";
 import { Notice } from "../kit/Notice";
 import "../kit/tone.css";
-import { href } from "../router";
 import { caller, can } from "../session";
 import { AUDIT, isOver, skillLine, skillState, skillTitle } from "../skills";
-import { agents, api, refreshAgents, refreshSkills, skillsOf } from "../store";
+import { agents, api, hrefTo, refreshAgents, refreshSkills, skillsOf } from "../store";
 import "../task/rows.css";
 
 // a run raises no event as it goes on, so the page reads until its report is in. A stopped one can go on in its terminal
@@ -73,9 +72,9 @@ export function AuditRuns({ project, onReport }: { project: string; onReport: ()
                 <b>{skillTitle(r)}</b>
                 <p class="f-muted">{skillLine(r)}</p>
                 <p>
-                  {r.state === SkillRunState.ASKING && <a href={href("/inbox", { p: project })}>Answer it in the Inbox</a>}
-                  {r.report && <a href={href("/audit", { p: project, n: r.report })}>Read its report</a>}{" "}
-                  {pane && r.state !== SkillRunState.ASKING && <a href={href("/agents", { p: project, a: pane })}>See its agent</a>}
+                  {r.state === SkillRunState.ASKING && <a href={hrefTo(project, { page: "inbox" })}>Answer it in the Inbox</a>}
+                  {r.report && <a href={hrefTo(project, { page: "audit", name: r.report })}>Read its report</a>}{" "}
+                  {pane && r.state !== SkillRunState.ASKING && <a href={hrefTo(project, { page: "agents" }, { a: pane })}>See its agent</a>}
                 </p>
               </div>
               <span class="f-small f-muted">Started {ago(r.started)}</span>

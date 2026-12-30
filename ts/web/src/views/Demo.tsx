@@ -4,10 +4,8 @@ import { ArtifactKind, type TaskCard } from "../../../gen/f10/v1/artifacts_pb";
 import { BoardFreshness, BoardView } from "../../../gen/f10/v1/board_pb";
 import { message, P } from "../api";
 import { reportHTML } from "../demo";
-import { projectLabel } from "../format";
-import { href } from "../router";
 import { caller, can } from "../session";
-import { api, homeOrder, nextTask, rememberTitles, taskTitle } from "../store";
+import { api, homeOrder, hrefTo, nextTask, rememberTitles, sameProject, taskTitle } from "../store";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
@@ -20,8 +18,8 @@ import { orderOf, remember } from "./Home";
 const REPORT = "report.html";
 
 /** nextHref is where the next link leads: the next task's demo when it has one, else its card. */
-export function nextHref(project: string, next: TaskCard | null, id: string): string {
-  return next?.demo ? href("/demo", { p: project, t: id }) : href("/task", { p: project, t: id });
+export function nextHref(project: string, next: TaskCard | null, id: string): string | undefined {
+  return next?.demo ? hrefTo(project, { page: "demo", task: id }) : hrefTo(project, { page: "task", task: id });
 }
 
 /** DemoView is a task's demo report inside the client, between its task and the next one. Another task's starts it afresh. */
@@ -40,7 +38,7 @@ function DemoPage({ root, task }: { root: string; task: string }) {
 
   // a reload or a direct open has no home behind it: the saved board gives the order
   useEffect(() => {
-    if (projectLabel(homeOrder.value.project) === projectLabel(root) && homeOrder.value.ids.length > 0) return;
+    if (sameProject(homeOrder.value.project, root) && homeOrder.value.ids.length > 0) return;
     if (!root || !can(c, P.board)) return;
     let gone = false;
     api.board

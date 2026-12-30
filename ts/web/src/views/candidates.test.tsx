@@ -1,7 +1,7 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate, timestampNow } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PrRefSchema, ProgressSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
@@ -12,10 +12,13 @@ import { caller } from "../session";
 import { api, dayChanged, onEvent } from "../store";
 import { P as procs } from "../api";
 import { q, settled } from "../kit/testing";
+import { known, knowing } from "../testing";
 import { CandidateGroups, CandidatesView, type CandidateActions } from "./Candidates";
 import { filtered, groupsOf, outside, POOL_STALE_MS, relationOf, stale } from "./pool";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 
 const roots: Element[] = [];
 

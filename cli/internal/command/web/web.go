@@ -19,6 +19,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/webui"
 )
 
+// nameOf asks the daemon for a project's name. A test swaps it.
+var nameOf = daemon.NameOf
+
 func Command() *cli.Command {
 	return &cli.Command{
 		Name:  "web",
@@ -60,9 +63,12 @@ func run(ctx context.Context, cmd *cli.Command) error {
 			cmp.Or(d.Reason, "no reason given"), edition.CLI())
 	}
 
-	link := Link(d.Addr, main, d.Code, cmd.Bool("now"))
+	to, err := link(ctx, dir, d, main, cmd.Bool("now"))
+	if err != nil {
+		return err
+	}
 
-	if _, err := fmt.Fprintln(cmd.Writer, link); err != nil {
+	if _, err := fmt.Fprintln(cmd.Writer, to); err != nil {
 		return err
 	}
 
@@ -71,7 +77,7 @@ func run(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	// the link is printed, so a missing opener leaves the user a way in
-	if err := ui.Open(ctx, "", link); err != nil {
+	if err := ui.Open(ctx, "", to); err != nil {
 		return errors.Join(errors.New("web: the browser did not open"), err)
 	}
 
@@ -90,18 +96,25 @@ func home(ctx context.Context, cmd *cli.Command) (string, error) {
 	return cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot), nil
 }
 
-// Link is the page's address for a project's main checkout: its home, or
-// its page of Now with now. The code is in the fragment, which reaches no
-// server and no Referer.
-func Link(addr, main, code string, now bool) string {
-	if main == "" {
-		return webui.Link(addr, "/", nil, code)
-	}
-
-	path := webui.ProjectPath
+// link is the page's address for a project's main checkout: its Candidates
+// page, or Now with now. With no project it is the page's own landing.
+func link(ctx context.Context, runDir string, d daemon.Dashboard, main string, now bool) (string, error) {
+	page := webui.CandidatesPage
 	if now {
-		path = webui.NowPath
+		page = webui.NowPage
 	}
 
-	return webui.Link(addr, path, url.Values{"p": {main}}, code)
+	switch {
+	case main == "":
+		return webui.Link(d.Addr, d.Code), nil
+	case !d.NamesProjects:
+		return webui.OldLink(d.Addr, d.Code, "/"+page, url.Values{"p": {main}}), nil
+	}
+
+	name, err := nameOf(ctx, runDir, main)
+	if err != nil || name == "" {
+		return webui.Link(d.Addr, d.Code), err
+	}
+
+	return webui.Link(d.Addr, d.Code, name, page), nil
 }

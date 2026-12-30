@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { render } from "preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   ArtifactSchema,
@@ -25,8 +25,11 @@ import { doesLine, whyNot } from "../task/FinishPanel";
 import { isReview, keysOf, splitMove } from "../task/move";
 import { type MoveCalls, MovePanel } from "../task/MovePanel";
 import { Verdicts } from "../task/Verdict";
+import { known, knowing } from "../testing";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 const roots: Element[] = [];
 
 function mount(node: preact.ComponentChild) {
