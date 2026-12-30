@@ -2,9 +2,15 @@ package bundle
 
 import (
 	"slices"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/forge"
 )
+
+// landingSlack is how much earlier than p a merge of its base may be stamped
+// and still have taken p along: a host that sees p's commits arrive with the
+// base marks p merged a moment after it.
+const landingSlack = time.Minute
 
 // A Standing is where a merged request's work is. HeldBy is the task, else
 // the branch, whose own request has to land first. LandedOn is the branch
@@ -48,7 +54,7 @@ func (r Requests) standing(p forge.PR, seen map[int]bool) (Standing, bool) {
 
 	for _, next := range r.All {
 		// a branch can merge more than once, and only a later merge took p along
-		if next.Head != p.Base || next.Status != forge.Merged || next.MergedAt.Before(p.MergedAt) {
+		if next.Head != p.Base || next.Status != forge.Merged || next.MergedAt.Before(p.MergedAt.Add(-landingSlack)) {
 			continue
 		}
 

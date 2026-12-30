@@ -294,7 +294,7 @@ With no default branch known, nothing is absorbed.
 
 **Where a merged request stands** is said on the request itself, wherever it shows:
 
-- `landed_on` is the branch it was delivered to: the default branch, reached directly or through a later merge of its base.
+- `landed_on` is the branch it was delivered to: the default branch, reached directly or through a later merge of its base. A base merged up to a minute before it counts too, because a host stamps the two apart.
 - `held_by` is the task whose branch it merged into, until that branch lands. A base closed without a merge still holds it.
 - A base no task owns, such as a release branch, holds it under the branch's own name while it has an open request, and otherwise counts as delivery.
 - Neither is set where the default branch is not known, or where the feed could not read the base's requests.

@@ -34,6 +34,13 @@ func TestStanding(t *testing.T) {
 		{"a base that landed", p, []forge.PR{merged(1, "AB-1/lead", "main", 11)}, "", Standing{LandedOn: "main"}},
 		{"a base that landed at the same second", p, []forge.PR{merged(1, "AB-1/lead", "main", 10)}, "", Standing{LandedOn: "main"}},
 		{
+			"a base stamped a second before what it took along",
+			forge.PR{Number: 9, Status: forge.Merged, Head: "AB-9/part", Base: "AB-1/lead", MergedAt: at(11).Add(time.Second)},
+			[]forge.PR{merged(1, "AB-1/lead", "main", 11)},
+			"",
+			Standing{LandedOn: "main"},
+		},
+		{
 			"a base that landed, then opened a second request", p,
 			[]forge.PR{merged(1, "AB-1/lead", "main", 11), in(2, "AB-1/lead", "main", forge.Open)},
 			"",
