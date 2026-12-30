@@ -8,10 +8,9 @@ import { Field } from "../kit/Field";
 import { Notice } from "../kit/Notice";
 import { OptionGroup } from "../kit/OptionGroup";
 import { Panel } from "../kit/Panel";
-import { href } from "../router";
 import { caller, can } from "../session";
 import { AUDIT } from "../skills";
-import { askProject } from "../store";
+import { askProject, hrefTo } from "../store";
 import { LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
 import { cap } from "../task/progress";
@@ -30,7 +29,7 @@ export function AskTask({ ask, children }: { ask: Ask; children?: preact.Compone
   const run = ask.labels.run;
   return (
     <span class="f-task">
-      <b class="alone">{run === AUDIT ? <a href={href("/audits", { p: askProject(ask) })}>Audit</a> : run ? cap(run) : ask.agent}</b>
+      <b class="alone">{run === AUDIT ? <a href={hrefTo(askProject(ask), { page: "audits" })}>Audit</a> : run ? cap(run) : ask.agent}</b>
       {children && <span class="m">{children}</span>}
     </span>
   );

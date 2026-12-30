@@ -1,15 +1,18 @@
 import { create } from "@bufbuild/protobuf";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { BoardTaskSchema, BundleMemberSchema, PrRefSchema, ProgressSchema, RowSchema, WhereSchema } from "../../../gen/f10/v1/board_pb";
 import { DayTaskSchema } from "../../../gen/f10/v1/day_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { mount, unmountAll } from "../kit/testing";
+import { known, knowing } from "../testing";
 import { Bundle } from "./Bundle";
 import { TaskList } from "./TaskList";
 import { rowTask, type TaskItem, TaskRow } from "./TaskRow";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 const item = (id: string, o?: Parameters<typeof create<typeof ProgressSchema>>[1], mine = false): TaskItem => ({
   task: { id, title: `Title of ${id}` },
   progress: o && create(ProgressSchema, { step: "built", ...o }),

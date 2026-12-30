@@ -8,7 +8,7 @@ import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { GateSchema, PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
 import { P as procs } from "../api";
 import { mount, q, settled, type, unmountAll } from "../kit/testing";
-import { href, navigate, rename, route } from "../router";
+import { navigate, rename, route } from "../router";
 import { caller } from "../session";
 import { full } from "../shell/full";
 import { agents, answeredAsks, api, asksError, openAsks, projectsRead, refreshAgents, refreshAsks, runs, setProject, workspaces } from "../store";
@@ -341,12 +341,6 @@ describe("the agents", () => {
     expect(shown()).toBe("FT-8");
   });
 
-  it("keeps an address that names the project in its other form", async () => {
-    await page(href("/agents", { p: "github.com/acme/f10" }));
-    await pick("main");
-    expect(route.value.q.get("p")).toBe("github.com/acme/f10");
-  });
-
   it("reads no flow for the main session", async () => {
     await page("/agents?a=main");
     expect(shown()).toBe("Main session of f10");
@@ -492,7 +486,7 @@ describe("the agents", () => {
 
   it("gives the panel the whole screen of a phone, and the list back", async () => {
     phone();
-    await page(href("/agents", { p: MAIN }));
+    await page("/agents");
     const root = q(".f-agentpage");
     expect(root.classList.contains("one")).toBe(false);
     expect(full.value).toBe(false);
@@ -506,7 +500,7 @@ describe("the agents", () => {
     await type(box(), "hello");
 
     // the browser's Back stays on the page, so it asks nothing about the text
-    history.replaceState(null, "", href("/agents", { p: MAIN }));
+    history.replaceState(null, "", "/agents");
     dispatchEvent(new PopStateEvent("popstate"));
     await settled();
     expect(leaving.value).toBe("");

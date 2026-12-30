@@ -151,7 +151,11 @@ func pickOpen(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	opened := res.Msg.GetPick().GetId()
-	link := webui.Link(page.Addr, webui.PickPath, url.Values{"id": {opened}}, page.Code)
+	link := webui.PickLink(page.Addr, page.Code, opened)
+
+	if !page.NamesProjects {
+		link = webui.OldLink(page.Addr, page.Code, "/pick", url.Values{"id": {opened}})
+	}
 
 	if !cmd.Bool("link") {
 		if err := pickBrowser(ctx, link); err != nil {

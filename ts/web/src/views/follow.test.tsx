@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BoardFreshness, BoardSchema, BoardTaskSchema, PrRefSchema, RowSchema, WhereSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
@@ -12,11 +12,14 @@ import { clockTime } from "../format";
 import { nowOf } from "../nowOf";
 import { caller, forgetToken } from "../session";
 import { api, boardChanged, follow, FOLLOW_MS, onEvent, setProject, sources, start } from "../store";
+import { known, knowing } from "../testing";
 import { SourceNotice, sourceLine } from "./common";
 import { NowView } from "./Now";
 import { Home } from "./Home";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 
 const roots: Element[] = [];
 

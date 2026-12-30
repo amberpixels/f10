@@ -6,8 +6,7 @@ import { IconButton } from "../kit/Button";
 import { Fold } from "../kit/Fold";
 import "../kit/panel.css";
 import "../kit/tone.css";
-import { href } from "../router";
-import { taskTitle } from "../store";
+import { hrefTo, taskTitle } from "../store";
 import { PrLink, TrackerLink } from "../task/links";
 import { GuessNote, MoveLine } from "../task/Mover";
 import { cap, STEPS } from "../task/progress";
@@ -57,7 +56,7 @@ export function NextTask(props: {
       </span>
       <div class="f-panel">
         <div class="what">
-          <a data-ref="task" href={href("/task", { p: project, t: id })}>
+          <a data-ref="task" href={hrefTo(project, { page: "task", task: id })}>
             <span class="f-id">{id}</span>
             {title && <h2 class="t">{title}</h2>}
           </a>

@@ -47,14 +47,11 @@ self.addEventListener("fetch", (e) => {
   }
 });
 
-// labelOf is a project's directory name, which its id and its checkout's path share.
-function labelOf(project) {
-  return (project.split("/").filter(Boolean).pop() || "").split(".")[0];
-}
-
-function sameProject(a, b) {
-  if (!a || !b) return false;
-  return a.startsWith("/") === b.startsWith("/") ? a === b : labelOf(a) === labelOf(b);
+// placeOf is the project an address names and the page under it. Every tab
+// keeps its address on the project's present name, and so does the notification.
+function placeOf(url) {
+  const [project = "", page = ""] = new URL(url, self.location.origin).pathname.split("/").filter(Boolean);
+  return { project, page };
 }
 
 // A window on the ask's project comes forward, and no other is taken over. It
@@ -62,11 +59,11 @@ function sameProject(a, b) {
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const target = (e.notification.data && e.notification.data.url) || "/";
-  const project = new URL(target, self.location.origin).searchParams.get("p");
+  const { project } = placeOf(target);
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
-      const on = wins.filter((w) => "focus" in w && sameProject(new URL(w.url).searchParams.get("p"), project));
-      const inbox = on.find((w) => new URL(w.url).pathname === "/inbox");
+      const on = wins.filter((w) => "focus" in w && project && placeOf(w.url).project === project);
+      const inbox = on.find((w) => placeOf(w.url).page === "inbox");
       if (inbox) return inbox.focus();
       if (on.length === 0) return self.clients.openWindow(target);
       on[0].postMessage({ open: target });

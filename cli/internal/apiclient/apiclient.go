@@ -301,6 +301,8 @@ func (InProcess) SessionEnv() []string { return nil }
 
 func (InProcess) Remember([]string) {}
 
+func (InProcess) StateDir() string { return "" }
+
 var errNoDaemon = errors.New("no f10 daemon runs batches in this process: f10 start runs them")
 
 // inBatch reports a process whose checkout is on the branch of a task a

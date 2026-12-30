@@ -1,7 +1,6 @@
 import { iconHTML } from "../kit/Icon";
 import type { LinkLook, LookOf } from "../markdown";
-import { href as pageHref } from "../router";
-import { requestAt, taskAt, taskTitle } from "../store";
+import { hrefTo, requestAt, taskAt, taskTitle } from "../store";
 import { requestNumber, shortName, trackerOf, webAddress } from "./address";
 import { faceOf } from "./links";
 
@@ -18,10 +17,12 @@ export function lookIn(project: string): LookOf {
     if (!webAddress(href)) return undefined;
 
     const task = taskAt(project, href, words);
-    if (task) {
+    // a project with no name here has no page to lead to, so the link stays the tracker's
+    const to = task && hrefTo(project, { page: "task", task });
+    if (to) {
       const title = taskTitle(project, task);
       const name = `<span class="f-id">${escape(task)}</span>${title && ` ${escape(title)}`}`;
-      return { href: pageHref("/task", { p: project, t: task }), out: false, name: words ? undefined : name };
+      return { href: to, out: false, name: words ? undefined : name };
     }
 
     const request = requestNumber(href) > 0;

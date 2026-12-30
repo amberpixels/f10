@@ -2,9 +2,8 @@ import { signal } from "@preact/signals";
 
 import type { Dashboard } from "../../../gen/f10/v1/projects_pb";
 import { P } from "../api";
-import { sameProject } from "../format";
 import { caller, can } from "../session";
-import { api } from "../store";
+import { api, sameProject } from "../store";
 
 /** How a project wants f10 web drawn, as last read, with the project it is of. */
 export const dashboard = signal<{ project: string; value: Dashboard } | null>(null);

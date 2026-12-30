@@ -32,6 +32,10 @@ func TestServeFallsBackToTheShell(t *testing.T) {
 		{"/task/FT-1", "shell", "no-cache", http.StatusOK},
 		{"/assets/app-1.js", "js", "immutable", http.StatusOK},
 		{"/sw.js", "worker", "no-cache", http.StatusOK},
+		{"/widgets/tasks/ABC-12/files/plan/ABC-12.md", "shell", "no-cache", http.StatusOK},
+		{"/widgets/tasks/ABC-12/files/demo/shots/1.png", "shell", "no-cache", http.StatusOK},
+		{"/widgets/records/explains/archive%2Fv1.2", "shell", "no-cache", http.StatusOK},
+		{"/gone.js", "", "", http.StatusNotFound},
 		{"/assets/gone.js", "", "", http.StatusNotFound},
 		{"/../../etc/passwd", "shell", "no-cache", http.StatusOK}, // cleaned to an app route, never outside dist
 	} {

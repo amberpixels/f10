@@ -26,12 +26,12 @@ import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
 import { ExplainLinks } from "../records/ExplainLinks";
 import { ExplainKey, ExplainTask, mayExplain } from "../records/start";
-import { href } from "../router";
+import { cameFrom } from "../router";
 import { addressOf, up } from "../servers";
 import { caller, can } from "../session";
-import { landing, tabs } from "../shell/pages";
+import { wayBack } from "../shell/pages";
 import { startReply } from "../shell/start";
-import { api, askProject, dayChanged, openAsks, ours, refreshAsks, rememberRequests, rememberTitles, runs } from "../store";
+import { api, askProject, dayChanged, hrefTo, openAsks, ours, refreshAsks, rememberRequests, rememberTitles, runs } from "../store";
 import { Bundle } from "../task/Bundle";
 import { Document, LinkedText } from "../task/Document";
 import { FileList } from "../task/FileList";
@@ -59,9 +59,9 @@ export function kindWord(k: ArtifactKind): string {
 }
 
 /** fileHref opens one of a task's files in the client: a demo report on its own page. */
-export function fileHref(project: string, task: string, a: Artifact): string {
-  if (a.kind === ArtifactKind.DEMO) return href("/demo", { p: project, t: task });
-  return href("/artifact", { p: project, t: task, k: kindWord(a.kind), n: a.name });
+export function fileHref(project: string, task: string, a: Artifact): string | undefined {
+  if (a.kind === ArtifactKind.DEMO) return hrefTo(project, { page: "demo", task });
+  return hrefTo(project, { page: "file", task, kind: kindWord(a.kind), name: a.name });
 }
 
 /** asksOf picks the asks about task among those this tab's inbox lists. Two projects may each have a task of that id. */
@@ -429,7 +429,6 @@ function TaskPage({ root, task }: { root: string; task: string }) {
   const actions = bundleActions(root, card?.bundle ? task : "", changed);
   const waits = waitsOf(card);
   const rounds = card?.rounds ?? [];
-  const home = landing();
   const servers = [
     ...(card?.services ?? []).filter((s) => s.task && up(s)).map((s) => s.url),
     ...(card?.outside ?? []).map((s) => s.url),
@@ -442,7 +441,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
     <article class="f-taskpage">
       <TaskHeader
         task={ref}
-        back={{ href: href(home, { p: root }), label: `Back to ${tabs().find((t) => t.path === home)?.label ?? "Inbox"}` }}
+        back={wayBack(cameFrom.value)}
         pr={request}
         servers={[...new Set(servers.map((u) => addressOf(u)).filter(Boolean))]}
         progress={card?.progress}
@@ -468,7 +467,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
           run={run}
           here={here}
           asking={asking}
-          inbox={href("/inbox", { p: root })}
+          inbox={hrefTo(root, { page: "inbox" })}
           waits={waits}
           handoff={card?.handoff && file(card.handoff)}
           changed={changed}

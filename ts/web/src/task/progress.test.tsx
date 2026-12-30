@@ -1,15 +1,18 @@
 import { create } from "@bufbuild/protobuf";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { ProgressSchema } from "../../../gen/f10/v1/board_pb";
 import { mount, unmountAll } from "../kit/testing";
 import { rememberTitles } from "../store";
+import { known, knowing } from "../testing";
 import { ExternalLink, PrLink, prNumber, TaskLink, TrackerLink } from "./links";
 import { GuessNote, Mover } from "./Mover";
 import { moverWord, sideOf, stepLabel, stepText } from "./progress";
 import { Steps } from "./Steps";
 
-const P = "github.com/acme/widgets";
+const P = "/code/widgets";
+
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
 const progress = (o: Parameters<typeof create<typeof ProgressSchema>>[1]) => create(ProgressSchema, o);
 const name = (root: Element) => root.querySelector("a")!.getAttribute("aria-label");
 
@@ -96,7 +99,7 @@ describe("Mover", () => {
     const root = mount(<Mover progress={progress({ step: "built", move: "ships with FT-7" })} project={P} />);
     expect(root.textContent).toBe("Ships with FT-7 The lead");
     expect(root.querySelector(".f-mark")).toBeNull();
-    expect(root.querySelector("a")!.getAttribute("href")).toContain("t=FT-7");
+    expect(root.querySelector("a")!.getAttribute("href")).toBe("/widgets/tasks/FT-7");
     expect(mount(<Mover progress={progress({ step: "done" })} project={P} />).innerHTML).toBe("");
   });
 });
@@ -121,7 +124,7 @@ describe("TaskLink", () => {
     );
     const link = root.querySelector("a")!;
     expect(link.textContent).toBe("FT-12 Three quick repairs");
-    expect(link.getAttribute("href")).toBe(`/task?p=${encodeURIComponent(P)}&t=FT-12`);
+    expect(link.getAttribute("href")).toBe(`/widgets/tasks/FT-12`);
     expect(link.target).toBe("");
     expect(root.querySelectorAll("a")).toHaveLength(2);
     expect(root.querySelector("a a")).toBeNull();
@@ -132,9 +135,9 @@ describe("TaskLink", () => {
     expect(mount(<TaskLink task={{ id: "FT-70" }} project={P} />).textContent).toBe("FT-70 Known from the board");
     expect(mount(<TaskLink task={{ id: "FT-71" }} project={P} />).textContent).toBe("FT-71");
     // a run names a worktree's path, and an ask may write the id its own way
-    expect(mount(<TaskLink task={{ id: "ft-70" }} project="/c/widgets.FT-70-x" />).textContent).toBe("ft-70 Known from the board");
+    expect(mount(<TaskLink task={{ id: "ft-70" }} project="/code/widgets.FT-70-x" />).textContent).toBe("ft-70 Known from the board");
     // another project's title is not borrowed
-    expect(mount(<TaskLink task={{ id: "FT-70" }} project="/c/gadgets" />).textContent).toBe("FT-70");
+    expect(mount(<TaskLink task={{ id: "FT-70" }} project="/code/gadgets" />).textContent).toBe("FT-70");
   });
 });
 

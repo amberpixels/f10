@@ -11,16 +11,14 @@ import { blocksOf, dashboardOf, fileReader, templateOf } from "../custom/look";
 import type { TemplateCall } from "../custom/actions";
 import { NowTemplate, type Link } from "../custom/host";
 import { anchor, backWord, finished, longDate, moved, planned, shortDate, taskId as id, windowLine } from "../day";
-import { sameProject } from "../format";
 import { Button, KeyLink } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
-import { href } from "../router";
 import { caller, can } from "../session";
 import { useFind, useKeys } from "../shell/keys";
-import { api, askProject, boardChanged, dayChanged, failing, openAsks, rememberRequests, rememberTitles, runs, sourceOf } from "../store";
+import { api, askProject, boardChanged, dayChanged, failing, hrefTo, openAsks, rememberRequests, rememberTitles, runs, sameProject, sourceOf } from "../store";
 import { Bundle, type BundleActions } from "../task/Bundle";
 import { TaskLink } from "../task/links";
 import { asksYou } from "../task/move";
@@ -306,7 +304,7 @@ export function ListingBody(props: {
     switch (a?.kind) {
       case "answer":
         return (
-          <KeyLink {...look} href={href("/task", { p: project, t: task })} data-key="act" aria-label={`Answer the question about ${task}`}>
+          <KeyLink {...look} href={hrefTo(project, { page: "task", task })} data-key="act" aria-label={`Answer the question about ${task}`}>
             {a.label}
           </KeyLink>
         );
@@ -543,7 +541,7 @@ export function ListingBody(props: {
             </ul>
             {!saved && can(caller.value, P.finished) && (
               <p class="line">
-                <a href={href("/finished", { p: project })}>Everything finished, by date</a>
+                <a href={hrefTo(project, { page: "finished" })}>Everything finished, by date</a>
               </p>
             )}
           </Fold>
@@ -564,7 +562,7 @@ export function ListingBody(props: {
                   <TaskLink task={m.task} project={project}>
                     <span class="f-muted">
                       To{" "}
-                      <a class="f-ref" href={href("/finished", { p: project, d: m.to })}>
+                      <a class="f-ref" href={hrefTo(project, { page: "finished", date: m.to })}>
                         {shortDate(m.to)}
                       </a>
                       {m.reason && `: ${m.reason}`}
@@ -671,7 +669,7 @@ function Pool({ listing, project }: { listing: Listing; project: string }) {
   if (n === 0) return null;
   return (
     <p class="line" data-block="candidates">
-      <a href={href("/candidates", { p: project })}>{n === 1 ? "1 candidate" : `${n} candidates`}</a> could join Now
+      <a href={hrefTo(project, { page: "candidates" })}>{n === 1 ? "1 candidate" : `${n} candidates`}</a> could join Now
       {listing.candidates.some((c) => c.putOff) && (n === 1 ? ", which you put off" : ", what you put off first")}.
     </p>
   );
@@ -874,17 +872,17 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
   );
   const nav = [
     can(c, P.finished) && (
-      <a key="finished" href={href("/finished", { p: project })}>
+      <a key="finished" href={hrefTo(project, { page: "finished" })}>
         What was finished
       </a>
     ),
     template && (
-      <a key="page" href={href("/now", { p: project, builtin: "1" })}>
+      <a key="page" href={hrefTo(project, { page: "now" }, { builtin: "1" })}>
         Built-in page
       </a>
     ),
     props.builtin && templateOf(project, "now") && (
-      <a key="page" href={href("/now", { p: project })}>
+      <a key="page" href={hrefTo(project, { page: "now" })}>
         Project's page
       </a>
     ),
@@ -932,7 +930,7 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
               {builtin}
             </div>
           }
-          builtinHref={href("/now", { p: project, builtin: "1" })}
+          builtinHref={hrefTo(project, { page: "now" }, { builtin: "1" })}
           link={props.link}
         />
       ) : (

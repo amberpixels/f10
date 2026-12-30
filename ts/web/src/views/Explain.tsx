@@ -13,7 +13,7 @@ import { RunPage } from "../records/RunPage";
 import { doneCount, useExplainRuns } from "../records/runs";
 import { useRecord } from "../records/useRecord";
 import { movedWords, versionWords } from "../records/words";
-import { href } from "../router";
+import { hrefTo } from "../store";
 import { useKeys } from "../shell/keys";
 import { Document, LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
@@ -42,7 +42,7 @@ function ExplainPage({ project, name }: { project: string; name: string }) {
   return (
     <RecordPage
       read={read}
-      back={{ path: "/explains", label: "Explains" }}
+      back={{ page: "explains", label: "Explains" }}
       project={project}
       title={title}
       facts={[
@@ -63,7 +63,7 @@ function ExplainPage({ project, name }: { project: string; name: string }) {
 function Versions({ versions, open, project }: { versions: Saved[]; open: string; project: string }) {
   const [newest, ...before] = versions;
   if (!newest || before.length === 0) return null;
-  const to = (r: Saved) => href("/explain", { p: project, n: r.name });
+  const to = (r: Saved) => hrefTo(project, { page: "explain", name: r.name });
   return (
     <>
       {newest.name !== open && (

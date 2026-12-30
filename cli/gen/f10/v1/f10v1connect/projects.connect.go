@@ -36,6 +36,9 @@ const (
 	// ProjectServiceListProjectsProcedure is the fully-qualified name of the ProjectService's
 	// ListProjects RPC.
 	ProjectServiceListProjectsProcedure = "/f10.v1.ProjectService/ListProjects"
+	// ProjectServiceResolveProjectProcedure is the fully-qualified name of the ProjectService's
+	// ResolveProject RPC.
+	ProjectServiceResolveProjectProcedure = "/f10.v1.ProjectService/ResolveProject"
 	// ProjectServiceGetDashboardProcedure is the fully-qualified name of the ProjectService's
 	// GetDashboard RPC.
 	ProjectServiceGetDashboardProcedure = "/f10.v1.ProjectService/GetDashboard"
@@ -52,6 +55,9 @@ type ProjectServiceClient interface {
 	// ListProjects lists the projects the daemon watches or runs a batch in,
 	// with the id every other request's project field takes.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
+	// ResolveProject finds the project a name, an id or a path means, one the
+	// daemon does not watch included, and keeps its name for later addresses.
+	ResolveProject(context.Context, *connect.Request[v1.ResolveProjectRequest]) (*connect.Response[v1.ResolveProjectResponse], error)
 	// GetDashboard reads how a project wants f10 web drawn: its theme,
 	// the blocks of each page, and a page's own template. A project that
 	// declares nothing gets the built-in look.
@@ -84,6 +90,12 @@ func NewProjectServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(projectServiceMethods.ByName("ListProjects")),
 			connect.WithClientOptions(opts...),
 		),
+		resolveProject: connect.NewClient[v1.ResolveProjectRequest, v1.ResolveProjectResponse](
+			httpClient,
+			baseURL+ProjectServiceResolveProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ResolveProject")),
+			connect.WithClientOptions(opts...),
+		),
 		getDashboard: connect.NewClient[v1.GetDashboardRequest, v1.GetDashboardResponse](
 			httpClient,
 			baseURL+ProjectServiceGetDashboardProcedure,
@@ -108,6 +120,7 @@ func NewProjectServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 // projectServiceClient implements ProjectServiceClient.
 type projectServiceClient struct {
 	listProjects     *connect.Client[v1.ListProjectsRequest, v1.ListProjectsResponse]
+	resolveProject   *connect.Client[v1.ResolveProjectRequest, v1.ResolveProjectResponse]
 	getDashboard     *connect.Client[v1.GetDashboardRequest, v1.GetDashboardResponse]
 	getDashboardFile *connect.Client[v1.GetDashboardFileRequest, v1.GetDashboardFileResponse]
 	getSettings      *connect.Client[v1.GetSettingsRequest, v1.GetSettingsResponse]
@@ -116,6 +129,11 @@ type projectServiceClient struct {
 // ListProjects calls f10.v1.ProjectService.ListProjects.
 func (c *projectServiceClient) ListProjects(ctx context.Context, req *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error) {
 	return c.listProjects.CallUnary(ctx, req)
+}
+
+// ResolveProject calls f10.v1.ProjectService.ResolveProject.
+func (c *projectServiceClient) ResolveProject(ctx context.Context, req *connect.Request[v1.ResolveProjectRequest]) (*connect.Response[v1.ResolveProjectResponse], error) {
+	return c.resolveProject.CallUnary(ctx, req)
 }
 
 // GetDashboard calls f10.v1.ProjectService.GetDashboard.
@@ -138,6 +156,9 @@ type ProjectServiceHandler interface {
 	// ListProjects lists the projects the daemon watches or runs a batch in,
 	// with the id every other request's project field takes.
 	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
+	// ResolveProject finds the project a name, an id or a path means, one the
+	// daemon does not watch included, and keeps its name for later addresses.
+	ResolveProject(context.Context, *connect.Request[v1.ResolveProjectRequest]) (*connect.Response[v1.ResolveProjectResponse], error)
 	// GetDashboard reads how a project wants f10 web drawn: its theme,
 	// the blocks of each page, and a page's own template. A project that
 	// declares nothing gets the built-in look.
@@ -166,6 +187,12 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 		connect.WithSchema(projectServiceMethods.ByName("ListProjects")),
 		connect.WithHandlerOptions(opts...),
 	)
+	projectServiceResolveProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceResolveProjectProcedure,
+		svc.ResolveProject,
+		connect.WithSchema(projectServiceMethods.ByName("ResolveProject")),
+		connect.WithHandlerOptions(opts...),
+	)
 	projectServiceGetDashboardHandler := connect.NewUnaryHandler(
 		ProjectServiceGetDashboardProcedure,
 		svc.GetDashboard,
@@ -188,6 +215,8 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 		switch r.URL.Path {
 		case ProjectServiceListProjectsProcedure:
 			projectServiceListProjectsHandler.ServeHTTP(w, r)
+		case ProjectServiceResolveProjectProcedure:
+			projectServiceResolveProjectHandler.ServeHTTP(w, r)
 		case ProjectServiceGetDashboardProcedure:
 			projectServiceGetDashboardHandler.ServeHTTP(w, r)
 		case ProjectServiceGetDashboardFileProcedure:
@@ -205,6 +234,10 @@ type UnimplementedProjectServiceHandler struct{}
 
 func (UnimplementedProjectServiceHandler) ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ProjectService.ListProjects is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ResolveProject(context.Context, *connect.Request[v1.ResolveProjectRequest]) (*connect.Response[v1.ResolveProjectResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ProjectService.ResolveProject is not implemented"))
 }
 
 func (UnimplementedProjectServiceHandler) GetDashboard(context.Context, *connect.Request[v1.GetDashboardRequest]) (*connect.Response[v1.GetDashboardResponse], error) {

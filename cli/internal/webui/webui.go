@@ -82,9 +82,22 @@ func shellOf(fsys fs.FS, name string) string {
 	return "index.html"
 }
 
+// isAsset says a path asks for a file of the build: one with an extension at
+// the top or beside the build's own files. Any deeper one is a page, whose
+// last part may be a file's name, as /widgets/tasks/ABC-1/files/plan/x.md.
+func isAsset(name string) bool {
+	if path.Ext(name) == "" {
+		return false
+	}
+
+	top, _, deep := strings.Cut(name, "/")
+
+	return !deep || top == "assets" || "/"+top == DesignPath
+}
+
 // Serve serves fsys as a single-page app: a file by its path, and
-// index.html for any extensionless path, which is one of the app's routes.
-// The stylebook's paths get a document of their own.
+// index.html for any other path but a missing asset's, which is one of the
+// app's routes. The stylebook's paths get a document of their own.
 func Serve(fsys fs.FS) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
@@ -93,7 +106,7 @@ func Serve(fsys fs.FS) http.Handler {
 		}
 
 		if fi, err := fs.Stat(fsys, name); err != nil || fi.IsDir() {
-			if path.Ext(name) != "" {
+			if isAsset(name) {
 				http.NotFound(w, r)
 
 				return

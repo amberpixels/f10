@@ -9,9 +9,9 @@ import { ago } from "../format";
 import { Button, KeyLink } from "../kit/Button";
 import { Field } from "../kit/Field";
 import { Notice } from "../kit/Notice";
-import { href, navigate } from "../router";
+import { navigate } from "../router";
 import { caller, can } from "../session";
-import { api } from "../store";
+import { api, hrefTo } from "../store";
 import { useUnsent } from "../unsent";
 
 export type ExplainSubject = NonNullable<MessageInitShape<typeof StartExplainRequestSchema>["subject"]>;
@@ -19,7 +19,7 @@ export type ExplainSubject = NonNullable<MessageInitShape<typeof StartExplainReq
 /** mayExplain says the token may start an explain and see how it goes. */
 export const mayExplain = () => [P.explain, P.explainRuns, P.getRecord].every((p) => can(caller.value, p));
 
-export const runHref = (project: string, run: string) => href("/explain", { p: project, run });
+export const runHref = (project: string, run: string) => hrefTo(project, { page: "run", run });
 
 export type Starting = {
   busy: boolean;
@@ -48,7 +48,7 @@ export function useExplain(project: string, taken?: () => void): Starting {
       if (res.current) setCurrent(res.current);
       else if (res.run) {
         taken?.();
-        navigate(runHref(project, res.run.id));
+        navigate(runHref(project, res.run.id) ?? "/");
       }
       return "";
     });
@@ -69,7 +69,7 @@ export function Started({ of, project }: { of: Starting; project: string }) {
     <Notice
       action={
         <span class="f-paces">
-          <KeyLink href={href("/explain", { p: project, n: of.current.name })}>Open it</KeyLink>
+          <KeyLink href={hrefTo(project, { page: "explain", name: of.current.name })}>Open it</KeyLink>
           <Button kind="quiet" onClick={of.again}>
             Explain it again
           </Button>

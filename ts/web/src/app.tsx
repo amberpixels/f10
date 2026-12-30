@@ -4,15 +4,18 @@ import { RecordKind } from "../../gen/f10/v1/records_pb";
 import { message, refusedForGood, unauthenticated } from "./api";
 import { Theme } from "./custom/theme";
 import { EmptyState } from "./kit/EmptyState";
+import { Button } from "./kit/Button";
+import { Notice } from "./kit/Notice";
 import { Skeleton } from "./kit/Skeleton";
-import { onLink, projectIn, rename, route } from "./router";
+import { readAddress, writeAddress } from "./places";
+import { fragment, onLink, rename, route } from "./router";
 import { caller, keepToken, takeCode, token } from "./session";
 import { useCounts } from "./shell/counts";
 import { full } from "./shell/full";
 import { AllKeys, KeyBar } from "./shell/KeyBar";
 import { useShortcuts } from "./shell/keys";
 import { Leaving } from "./shell/Leaving";
-import { isOfOne, landing, pageHref, PANEL_AT, placeOf } from "./shell/pages";
+import { landing, pageHref, placeNow } from "./shell/pages";
 import { PageTabs } from "./shell/PageTabs";
 import { PanelHost } from "./shell/PanelHost";
 import { usePanelAddress } from "./shell/panels";
@@ -20,7 +23,7 @@ import "./shell/shell.css";
 import { SignIn } from "./shell/SignIn";
 import { TabBar } from "./shell/TabBar";
 import { TypedProject } from "./shell/TypedProject";
-import { api, bind, hasServers, project, projectsRead, serversOf, start } from "./store";
+import { address, api, bind, hasServers, hrefTo, opening, project, projectAt, projects, projectsRead, serversOf, settle, start } from "./store";
 import { Agents } from "./views/Agents";
 import { ArtifactView } from "./views/Artifact";
 import { AuditView } from "./views/Audit";
@@ -38,47 +41,85 @@ import { SettingsView } from "./views/Settings";
 import { TaskView } from "./views/Task";
 
 function Page() {
-  const { path, q } = route.value;
+  const { place, name, ref, q } = address.value;
+  const now = placeNow();
   const get = (k: string) => q.get(k) ?? "";
   const proj = project.value;
-  const place = placeOf(path);
-  // a pick names its own projects, and the asks and agents of no listed one show in every tab
-  if (!proj && !["/pick", "/inbox", "/agents"].includes(place)) return <NoProject />;
-  // a run is found by the project the address names, which may be a checkout's path
-  const root = projectIn(q) || proj;
-  switch (place) {
-    case "/candidates":
+  // a pick names its own projects
+  if (now.page === "pick") return <PickView id={now.id} />;
+  if ((name || ref || !proj) && opening.value.is !== "open") return <Opening />;
+  // the asks and agents of no listed project show in every tab
+  if (!proj && now.page !== "inbox" && now.page !== "agents") return <NoProject />;
+  // an address that names no page is on its way to the landing page's own
+  if (place.page === "panel") return <NowView project={proj} />;
+  switch (now.page) {
+    case "candidates":
       return <CandidatesView project={proj} />;
-    case "/now":
+    case "now":
       return <NowView project={proj} builtin={get("builtin") === "1"} />;
-    case "/finished":
-      return <FinishedView key={`${get("d")} ${get("until")}`} project={proj} date={get("d")} until={get("until")} builtin={get("builtin") === "1"} />;
-    case "/pick":
-      return <PickView id={get("id")} />;
-    case "/agents":
+    case "finished":
+      return <FinishedView key={`${now.date} ${get("until")}`} project={proj} date={now.date ?? ""} until={get("until")} builtin={get("builtin") === "1"} />;
+    case "agents":
       return <Agents />;
-    case "/servers":
+    case "servers":
       return <ServersView project={proj} />;
-    case "/settings":
+    case "settings":
       return <SettingsView project={proj} />;
-    case "/board":
+    case "changes":
       return <Board project={proj} />;
-    case "/explains":
+    case "explains":
       return <RecordsView project={proj} kind={RecordKind.EXPLAIN} query={get("q")} />;
-    case "/audits":
+    case "audits":
       return <RecordsView project={proj} kind={RecordKind.AUDIT} query={get("q")} />;
-    case "/explain":
-      return <ExplainView project={proj} name={get("n")} run={get("run")} />;
-    case "/audit":
-      return <AuditView project={proj} name={get("n")} />;
-    case "/task":
-      return <TaskView root={root} task={get("t")} />;
-    case "/demo":
-      return <DemoView root={root} task={get("t")} />;
-    case "/artifact":
-      return <ArtifactView root={root} task={get("t")} kind={get("k")} name={get("n")} />;
+    case "explain":
+      return <ExplainView project={proj} name={now.name} />;
+    case "run":
+      return <ExplainView project={proj} name="" run={now.run} />;
+    case "audit":
+      return <AuditView project={proj} name={now.name} />;
+    case "task":
+      return <TaskView root={proj} task={now.task} />;
+    case "demo":
+      return <DemoView root={proj} task={now.task} />;
+    case "file":
+      return <ArtifactView root={proj} task={now.task} kind={now.kind} name={now.name} />;
     default:
       return <Inbox />;
+  }
+}
+
+/** Opening stands in for the page while its project is not known: what is being asked, or what the person has to say. */
+function Opening() {
+  const at = opening.value;
+  const { place, q } = address.value;
+  switch (at.is) {
+    case "which":
+      return (
+        <EmptyState title={`Which ${at.name}?`}>
+          <p>Several projects go by this name.</p>
+          <ul>
+            {at.choices.map((p) => (
+              <li key={p.checkout}>
+                <a href={writeAddress(p.slug, place, q)}>{p.slug}</a> <small>{p.checkout}</small>
+              </li>
+            ))}
+          </ul>
+        </EmptyState>
+      );
+    case "unknown":
+      return (
+        <EmptyState title={`No project is called ${at.name}`} action={projects.value.length === 0 && <TypedProject />}>
+          <p>{projects.value.length > 0 ? "Pick one at the top, or run f10 web in the project." : "Run f10 web in the project, or open one here."}</p>
+        </EmptyState>
+      );
+    case "failed":
+      return (
+        <Notice tone="bad" action={<Button onClick={() => void settle()}>Try again</Button>}>
+          The project was not opened: {at.error}
+        </Notice>
+      );
+    default:
+      return <Skeleton of="rows" />;
   }
 }
 
@@ -91,18 +132,25 @@ function NoProject() {
   );
 }
 
-/** useAddress writes the project into an address that names none, so Back, a bookmark and a notification find it. */
+/**
+ * useAddress puts the address the page has now in place of an old one, one
+ * that names no page, and one with a name the project no longer has. So Back,
+ * a bookmark and a notification find the page by one address.
+ */
 function useAddress() {
-  const { path, q } = route.value;
+  const { place, name, q } = address.value;
+  const at = placeNow();
   const proj = project.value;
+  const { is } = opening.value;
+  const pick = place.page === "pick";
+  // a token that gets no names keeps the one it typed
+  const to = name && !projectAt(proj)?.slug ? undefined : hrefTo(proj, at, q);
   useEffect(() => {
+    if (!to || place.page === "panel" || (!pick && (!proj || is !== "open"))) return;
     // the address as it is now: a page opened since this was drawn must not be taken back
     const now = route.peek();
-    if (!proj || projectIn(now.q) || isOfOne(now.path) || PANEL_AT[now.path]) return;
-    const named = new URLSearchParams(now.q);
-    named.set("p", proj);
-    rename(`${now.path}?${named}`);
-  }, [path, q, proj]);
+    if (address.peek().place === place && to !== (now.q.size ? `${now.path}?${now.q}` : now.path)) rename(to + fragment());
+  }, [place, to, is]);
 }
 
 /**
@@ -112,20 +160,20 @@ function useAddress() {
  */
 function useServersLeft() {
   const proj = project.value;
-  const place = placeOf(route.value.path);
+  const place = placeNow().page;
   const before = useRef(proj);
   const [switched, setSwitched] = useState("");
   useEffect(() => {
-    if (before.current && before.current !== proj) setSwitched(place === "/servers" ? proj : "");
+    if (before.current && before.current !== proj) setSwitched(place === "servers" ? proj : "");
     before.current = proj;
   }, [proj]);
-  const none = switched === proj && place === "/servers" && !!serversOf() && !hasServers();
+  const none = switched === proj && place === "servers" && !!serversOf() && !hasServers();
   useEffect(() => {
-    if (none) rename(pageHref(landing()));
+    if (none) rename(pageHref(landing().page));
   }, [none]);
   // the page opened again by hand is no switch
   useEffect(() => {
-    if (place !== "/servers") setSwitched("");
+    if (place !== "servers") setSwitched("");
   }, [place]);
 }
 
@@ -182,7 +230,8 @@ export function App() {
   // a link that signs in and names a project is the f10 web command's, and the tab is notified of that project alone
   const [link, setLink] = useState(() => {
     const code = takeCode();
-    if (code && projectIn(new URLSearchParams(location.search))) bind();
+    const { name, ref } = readAddress(location.pathname, new URLSearchParams(location.search));
+    if (code && (name || ref)) bind();
     return code ? { signIn: linkSignIn(code) } : null;
   });
   const [note, setNote] = useState("");

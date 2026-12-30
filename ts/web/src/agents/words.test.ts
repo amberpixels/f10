@@ -53,7 +53,7 @@ describe("agentRows", () => {
       ],
       [],
     );
-    expect(out.map((g) => [g.project, g.rows.map((r) => [r.name, r.main, r.task, r.status])])).toEqual([
+    expect(out.map((g) => [g.name, g.rows.map((r) => [r.name, r.main, r.task, r.status])])).toEqual([
       [
         "f10",
         [
@@ -114,7 +114,7 @@ describe("agentRows", () => {
       [],
       [ask({ agent: "asks" })],
     );
-    expect(groupsOf(all, "github.com/acme/f10").map((g) => [g.title, g.rows.map((r) => r.name)])).toEqual([
+    expect(groupsOf(all, "/c/f10").map((g) => [g.title, g.rows.map((r) => r.name)])).toEqual([
       ["Needs you", ["asks"]],
       ["Working", ["work"]],
       ["Done", ["done"]],

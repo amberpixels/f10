@@ -4,7 +4,8 @@ import { EmptyState } from "../kit/EmptyState";
 import { Facts } from "../kit/Facts";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
-import { href } from "../router";
+import type { List } from "../places";
+import { hrefTo } from "../store";
 import "../task/document.css";
 import "../task/taskheader.css";
 import "./records.css";
@@ -13,7 +14,7 @@ import type { RecordRead } from "./useRecord";
 /** RecordPage is what an explain and an audit share: a head with the way back to their list, then the facts and the text. */
 export function RecordPage(props: {
   read: RecordRead;
-  back: { path: string; label: string };
+  back: { page: List; label: string };
   project: string;
   title: string;
   facts: [name: string, value: ComponentChildren][];
@@ -23,7 +24,7 @@ export function RecordPage(props: {
   return (
     <article class="f-doc-page f-record">
       <header class="f-doc-head">
-        <a class="f-back" href={href(back.path, { p: project })}>
+        <a class="f-back" href={hrefTo(project, { page: back.page })}>
           Back to {back.label}
         </a>
         <h1 tabIndex={-1}>{title}</h1>

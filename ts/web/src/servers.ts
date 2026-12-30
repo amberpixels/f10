@@ -5,8 +5,8 @@ import type { TaskRef } from "../../gen/f10/v1/tasks_pb";
 import { ago } from "./format";
 import type { IconName } from "./kit/Icon";
 import type { Tone } from "./kit/Tag";
-import { href } from "./router";
 import { cap } from "./task/progress";
+import { hrefTo } from "./store";
 
 /** A Group is one task's services, in the order the daemon lists them. */
 export type Group = { task: TaskRef | undefined; rows: ServiceRun[] };
@@ -89,7 +89,7 @@ export function pickedIn(q: URLSearchParams): Picked | null {
 
 /** logHref is the Servers page with a server's log open, or with none. */
 export function logHref(project: string, p: Picked | null): string {
-  return href("/servers", { p: project, s: p?.service, t: p?.task });
+  return hrefTo(project, { page: "servers" }, { s: p?.service, t: p?.task }) ?? "/";
 }
 
 const at = (r: ServiceRun) => (r.stateAt ? timestampMs(r.stateAt) : 0);

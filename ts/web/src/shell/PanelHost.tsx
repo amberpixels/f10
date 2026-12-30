@@ -1,9 +1,8 @@
 import { useRef } from "preact/hooks";
 
-import { projectLabel } from "../format";
 import { SidePanel } from "../kit/SidePanel";
 import { onLink } from "../router";
-import { listedAs, project } from "../store";
+import { nameOf, project } from "../store";
 import { PanelQuestion } from "./Leaving";
 import { NewTask } from "./NewTask";
 import { askClose, panel } from "./panels";
@@ -25,7 +24,7 @@ export function PanelHost() {
   const head = HEADS[last.current];
   const proj = project.value;
   return (
-    <SidePanel title={head.title} lead={`In ${listedAs(proj)?.name ?? projectLabel(proj)}. ${head.lead}`} open={!!open} onClose={askClose}>
+    <SidePanel title={head.title} lead={`In ${nameOf(proj)}. ${head.lead}`} open={!!open} onClose={askClose}>
       {/* the panel is drawn outside the frame, whose own handler keeps links in the app */}
       <div class="f-panel-body" onClick={onLink}>
         <PanelQuestion />

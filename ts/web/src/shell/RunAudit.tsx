@@ -8,10 +8,9 @@ import { Field } from "../kit/Field";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
 import { OptionGroup } from "../kit/OptionGroup";
-import { href } from "../router";
 import { caller, can } from "../session";
 import { AUDIT, windowWords } from "../skills";
-import { api, refreshSkills, skillsOf } from "../store";
+import { api, hrefTo, refreshSkills, skillsOf } from "../store";
 import { TaskLink } from "../task/links";
 import { Answer, Notes, Refused } from "./Answer";
 import { usePanelHeld } from "./panels";
@@ -184,7 +183,7 @@ export function RunAudit({ project }: { project: string }) {
       {started && (
         <Answer>
           <Notice tone="ok">
-            The audit has started: {windowWords(started.window)}. What it asks comes to the <a href={href("/inbox", { p: project })}>Inbox</a>.
+            The audit has started: {windowWords(started.window)}. What it asks comes to the <a href={hrefTo(project, { page: "inbox" })}>Inbox</a>.
           </Notice>
           <Notes list={started.notes} project={project} />
         </Answer>

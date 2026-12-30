@@ -7,6 +7,7 @@ import { ourAgents } from "../agents/rows";
 import { P } from "../api";
 import { up } from "../servers";
 import { caller, can } from "../session";
+import type { Tab } from "./pages";
 import { api, boardChanged, dayChanged, keepProject, openAsks, ourAsks, project, serversOf } from "../store";
 
 /** A number and the project it was read for, so none is shown for another. */
@@ -63,17 +64,17 @@ export function useCounts() {
 const of = (r: Read) => (r?.project === project.value ? r.n : 0);
 
 /** countOf is the number a tab carries, with what it counts, and undefined for a tab with none. */
-export function countOf(path: string): { n: number; label: string; you?: boolean } | undefined {
-  switch (path) {
-    case "/now":
+export function countOf(page: Tab["page"]): { n: number; label: string; you?: boolean } | undefined {
+  switch (page) {
+    case "now":
       return { n: of(open.value), label: "open tasks" };
-    case "/inbox":
+    case "inbox":
       return { n: ourAsks(openAsks.value)?.length ?? 0, label: "waiting for your answer", you: true };
-    case "/agents":
+    case "agents":
       return { n: ourAgents()?.reduce((n, g) => n + g.rows.length, 0) ?? 0, label: "agents" };
-    case "/candidates":
+    case "candidates":
       return { n: of(candidates.value), label: "candidates" };
-    case "/servers": {
+    case "servers": {
       const res = serversOf();
       return { n: res ? [...res.runs, ...res.shared].filter(up).length : 0, label: "up" };
     }

@@ -1,21 +1,34 @@
 package webui
 
-import "net/url"
-
-// The app's routes a command links to.
-const (
-	ProjectPath = "/project"
-	NowPath     = "/now"
-	PickPath    = "/pick"
+import (
+	"net/url"
+	"strings"
 )
 
-// Link is the address of one of the app's pages on addr, with the sign-in
-// code in its fragment: a fragment reaches no server and no Referer.
-func Link(addr, path string, q url.Values, code string) string {
-	u := url.URL{Scheme: "http", Host: addr, Path: path, Fragment: "code=" + code}
-	if len(q) > 0 {
-		u.RawQuery = q.Encode()
+// The app's pages a command links to.
+const (
+	CandidatesPage = "candidates"
+	NowPage        = "now"
+)
+
+// Link is the address on addr of the page at parts, each one part of the
+// path, with the sign-in code in its fragment: a fragment reaches no server
+// and no Referer.
+func Link(addr, code string, parts ...string) string {
+	esc := make([]string, len(parts))
+	for i, p := range parts {
+		esc[i] = url.PathEscape(p)
 	}
 
-	return u.String()
+	return "http://" + addr + "/" + strings.Join(esc, "/") + "#code=" + url.QueryEscape(code)
+}
+
+// PickLink is the page of the standup's pick id.
+func PickLink(addr, code, id string) string { return Link(addr, code, "pick", id) }
+
+// OldLink is Link for a daemon whose page has no names in its addresses and
+// takes what it shows in the query. Such a daemon runs on for a while after
+// an update.
+func OldLink(addr, code, path string, q url.Values) string {
+	return (&url.URL{Scheme: "http", Host: addr, Path: path, RawQuery: q.Encode(), Fragment: "code=" + code}).String()
 }

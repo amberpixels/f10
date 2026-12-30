@@ -1249,7 +1249,10 @@ type OpenDashboardResponse struct {
 	// code is what the browser exchanges for the session token.
 	Code string `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
 	// reason says why no listener is bound.
-	Reason        string `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	Reason string `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	// names_projects is true on a daemon whose page has addresses such as
+	// /widgets/now. An older one's page takes the project's path in p.
+	NamesProjects bool `protobuf:"varint,4,opt,name=names_projects,json=namesProjects,proto3" json:"names_projects,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1303,6 +1306,13 @@ func (x *OpenDashboardResponse) GetReason() string {
 		return x.Reason
 	}
 	return ""
+}
+
+func (x *OpenDashboardResponse) GetNamesProjects() bool {
+	if x != nil {
+		return x.NamesProjects
+	}
+	return false
 }
 
 type ExchangeDashboardCodeRequest struct {
@@ -1487,11 +1497,12 @@ const file_f10_v1_daemon_proto_rawDesc = "" +
 	"\x17RetryCertificateRequest\"J\n" +
 	"\x18RetryCertificateResponse\x12.\n" +
 	"\x06remote\x18\x01 \x01(\v2\x16.f10.v1.RemoteListenerR\x06remote\"\x16\n" +
-	"\x14OpenDashboardRequest\"W\n" +
+	"\x14OpenDashboardRequest\"~\n" +
 	"\x15OpenDashboardResponse\x12\x12\n" +
 	"\x04addr\x18\x01 \x01(\tR\x04addr\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason\"2\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\x12%\n" +
+	"\x0enames_projects\x18\x04 \x01(\bR\rnamesProjects\"2\n" +
 	"\x1cExchangeDashboardCodeRequest\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\"5\n" +
 	"\x1dExchangeDashboardCodeResponse\x12\x14\n" +

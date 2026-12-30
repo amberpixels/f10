@@ -2,7 +2,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { render } from "preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PrRefSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
@@ -23,6 +23,7 @@ import { caller } from "../session";
 import { api } from "../store";
 import { StandupPick } from "../task/StandupPick";
 import { leave, leaving } from "../unsent";
+import { known, knowing } from "../testing";
 import { PickLine, PickView } from "./Pick";
 
 const roots: Element[] = [];
@@ -120,6 +121,8 @@ afterEach(async () => {
   caller.value = null;
 });
 
+beforeEach(() => knowing(known("widgets"), known("gadgets")));
+
 describe("the pick's helpers", () => {
   it("start from the fixed ticks and the ones Now holds", () => {
     const p = pick({ projects: [create(PickProjectSchema, { ...widgets, tasks: [...widgets.tasks, offered("FT-5", "In the Day", { ticked: true })] })] });
@@ -171,7 +174,7 @@ describe("the pick's first step", () => {
     expect(root.textContent).toContain("why Three quick repairs is offered");
     // a task opens its card in its own repo, and its request is named beside it
     const first = root.querySelectorAll(".f-offer")[1];
-    expect(first.querySelector("a")!.getAttribute("href")).toBe(`/task?p=${encodeURIComponent("/code/widgets")}&t=FT-1`);
+    expect(first.querySelector("a")!.getAttribute("href")).toBe("/widgets/tasks/FT-1");
     expect(first.querySelector("[data-ref=pr]")!.textContent).toBe("PR #31");
   });
 
@@ -307,7 +310,7 @@ describe("a pick that is no longer open", () => {
     expect(root.textContent).toContain("The standup has the answer");
     expect(root.querySelector(".f-notice .f-warn")).toBeNull();
     const day = root.querySelector(".days a")!;
-    expect(day.getAttribute("href")).toBe(`/now?p=${encodeURIComponent("/code/widgets")}`);
+    expect(day.getAttribute("href")).toBe("/widgets/now");
     expect(day.textContent).toBe("Now in widgets");
   });
 
@@ -481,17 +484,17 @@ describe("following one pick", () => {
     await wait();
     newest = pick({ id: "p2", report: "another" });
     await wait(5000);
-    expect(root.querySelector('a[href="/pick?id=p2"]')).toBeNull();
+    expect(root.querySelector('a[href="/pick/p2"]')).toBeNull();
     expect(root.textContent).toContain("Three quick repairs");
 
     first = answered(PickWay.CHAT);
     await wait(5000);
     expect(root.textContent).toContain("Answered in the chat");
-    expect(root.querySelector('a[href="/pick?id=p2"]')).not.toBeNull();
+    expect(root.querySelector('a[href="/pick/p2"]')).not.toBeNull();
 
     newest = undefined;
     await wait(5000);
-    expect(root.querySelector('a[href="/pick?id=p2"]')).toBeNull();
+    expect(root.querySelector('a[href="/pick/p2"]')).toBeNull();
     expect(root.textContent).not.toContain("No standup is asking");
   });
 
@@ -565,7 +568,7 @@ describe("the Day page's line", () => {
     const get = vi.spyOn(api.day, "getPick").mockResolvedValue(create(GetPickResponseSchema, { pick: pick() }));
     const root = mount(<PickLine />);
     await settle();
-    expect(root.querySelector("a")!.getAttribute("href")).toBe("/pick?id=p1");
+    expect(root.querySelector("a")!.getAttribute("href")).toBe("/pick/p1");
 
     get.mockResolvedValue(create(GetPickResponseSchema, {}));
     const none = mount(<PickLine />);

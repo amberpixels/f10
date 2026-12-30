@@ -29,7 +29,14 @@ type KnownProject struct {
 	Id   string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// watched is true when the daemon runs watch passes for it.
-	Watched       bool `protobuf:"varint,3,opt,name=watched,proto3" json:"watched,omitempty"`
+	Watched bool `protobuf:"varint,3,opt,name=watched,proto3" json:"watched,omitempty"`
+	// slug is the project's short name in f10 web's addresses, such as widgets
+	// in /widgets/now. It is unique among the projects on this machine, and
+	// changes once another project of that name is known.
+	Slug string `protobuf:"bytes,4,opt,name=slug,proto3" json:"slug,omitempty"`
+	// checkout is the main checkout's path, which every request's project field
+	// takes too. Two clones of one repository share an id and differ in this.
+	Checkout      string `protobuf:"bytes,5,opt,name=checkout,proto3" json:"checkout,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -83,6 +90,20 @@ func (x *KnownProject) GetWatched() bool {
 		return x.Watched
 	}
 	return false
+}
+
+func (x *KnownProject) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+func (x *KnownProject) GetCheckout() string {
+	if x != nil {
+		return x.Checkout
+	}
+	return ""
 }
 
 type ListProjectsRequest struct {
@@ -165,6 +186,106 @@ func (x *ListProjectsResponse) GetProjects() []*KnownProject {
 	return nil
 }
 
+type ResolveProjectRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// project is a slug, a project id, or a path in any of its checkouts. The
+	// path of a task's worktree that is gone still finds its main checkout.
+	Project       string `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveProjectRequest) Reset() {
+	*x = ResolveProjectRequest{}
+	mi := &file_f10_v1_projects_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveProjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveProjectRequest) ProtoMessage() {}
+
+func (x *ResolveProjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveProjectRequest.ProtoReflect.Descriptor instead.
+func (*ResolveProjectRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ResolveProjectRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+type ResolveProjectResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// project is unset when several fit.
+	Project *KnownProject `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	// choices are the projects that all fit a slug or an id.
+	Choices       []*KnownProject `protobuf:"bytes,2,rep,name=choices,proto3" json:"choices,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveProjectResponse) Reset() {
+	*x = ResolveProjectResponse{}
+	mi := &file_f10_v1_projects_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveProjectResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveProjectResponse) ProtoMessage() {}
+
+func (x *ResolveProjectResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveProjectResponse.ProtoReflect.Descriptor instead.
+func (*ResolveProjectResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ResolveProjectResponse) GetProject() *KnownProject {
+	if x != nil {
+		return x.Project
+	}
+	return nil
+}
+
+func (x *ResolveProjectResponse) GetChoices() []*KnownProject {
+	if x != nil {
+		return x.Choices
+	}
+	return nil
+}
+
 // A Dashboard is how f10 web is drawn for a project. A declared value that
 // is wrong is left out for the built-in one and named in problems.
 type Dashboard struct {
@@ -181,7 +302,7 @@ type Dashboard struct {
 
 func (x *Dashboard) Reset() {
 	*x = Dashboard{}
-	mi := &file_f10_v1_projects_proto_msgTypes[3]
+	mi := &file_f10_v1_projects_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -193,7 +314,7 @@ func (x *Dashboard) String() string {
 func (*Dashboard) ProtoMessage() {}
 
 func (x *Dashboard) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[3]
+	mi := &file_f10_v1_projects_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -206,7 +327,7 @@ func (x *Dashboard) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Dashboard.ProtoReflect.Descriptor instead.
 func (*Dashboard) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{3}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Dashboard) GetTheme() *DashboardTheme {
@@ -246,7 +367,7 @@ type DashboardTheme struct {
 
 func (x *DashboardTheme) Reset() {
 	*x = DashboardTheme{}
-	mi := &file_f10_v1_projects_proto_msgTypes[4]
+	mi := &file_f10_v1_projects_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -258,7 +379,7 @@ func (x *DashboardTheme) String() string {
 func (*DashboardTheme) ProtoMessage() {}
 
 func (x *DashboardTheme) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[4]
+	mi := &file_f10_v1_projects_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -271,7 +392,7 @@ func (x *DashboardTheme) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DashboardTheme.ProtoReflect.Descriptor instead.
 func (*DashboardTheme) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{4}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DashboardTheme) GetColors() map[string]string {
@@ -319,7 +440,7 @@ type DashboardPage struct {
 
 func (x *DashboardPage) Reset() {
 	*x = DashboardPage{}
-	mi := &file_f10_v1_projects_proto_msgTypes[5]
+	mi := &file_f10_v1_projects_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -331,7 +452,7 @@ func (x *DashboardPage) String() string {
 func (*DashboardPage) ProtoMessage() {}
 
 func (x *DashboardPage) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[5]
+	mi := &file_f10_v1_projects_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -344,7 +465,7 @@ func (x *DashboardPage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DashboardPage.ProtoReflect.Descriptor instead.
 func (*DashboardPage) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{5}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *DashboardPage) GetName() string {
@@ -385,7 +506,7 @@ type GetDashboardRequest struct {
 
 func (x *GetDashboardRequest) Reset() {
 	*x = GetDashboardRequest{}
-	mi := &file_f10_v1_projects_proto_msgTypes[6]
+	mi := &file_f10_v1_projects_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -397,7 +518,7 @@ func (x *GetDashboardRequest) String() string {
 func (*GetDashboardRequest) ProtoMessage() {}
 
 func (x *GetDashboardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[6]
+	mi := &file_f10_v1_projects_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -410,7 +531,7 @@ func (x *GetDashboardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDashboardRequest.ProtoReflect.Descriptor instead.
 func (*GetDashboardRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{6}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetDashboardRequest) GetProject() string {
@@ -429,7 +550,7 @@ type GetDashboardResponse struct {
 
 func (x *GetDashboardResponse) Reset() {
 	*x = GetDashboardResponse{}
-	mi := &file_f10_v1_projects_proto_msgTypes[7]
+	mi := &file_f10_v1_projects_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -441,7 +562,7 @@ func (x *GetDashboardResponse) String() string {
 func (*GetDashboardResponse) ProtoMessage() {}
 
 func (x *GetDashboardResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[7]
+	mi := &file_f10_v1_projects_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -454,7 +575,7 @@ func (x *GetDashboardResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDashboardResponse.ProtoReflect.Descriptor instead.
 func (*GetDashboardResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{7}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetDashboardResponse) GetDashboard() *Dashboard {
@@ -476,7 +597,7 @@ type GetDashboardFileRequest struct {
 
 func (x *GetDashboardFileRequest) Reset() {
 	*x = GetDashboardFileRequest{}
-	mi := &file_f10_v1_projects_proto_msgTypes[8]
+	mi := &file_f10_v1_projects_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -488,7 +609,7 @@ func (x *GetDashboardFileRequest) String() string {
 func (*GetDashboardFileRequest) ProtoMessage() {}
 
 func (x *GetDashboardFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[8]
+	mi := &file_f10_v1_projects_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -501,7 +622,7 @@ func (x *GetDashboardFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDashboardFileRequest.ProtoReflect.Descriptor instead.
 func (*GetDashboardFileRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{8}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetDashboardFileRequest) GetProject() string {
@@ -529,7 +650,7 @@ type GetDashboardFileResponse struct {
 
 func (x *GetDashboardFileResponse) Reset() {
 	*x = GetDashboardFileResponse{}
-	mi := &file_f10_v1_projects_proto_msgTypes[9]
+	mi := &file_f10_v1_projects_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -541,7 +662,7 @@ func (x *GetDashboardFileResponse) String() string {
 func (*GetDashboardFileResponse) ProtoMessage() {}
 
 func (x *GetDashboardFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[9]
+	mi := &file_f10_v1_projects_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -554,7 +675,7 @@ func (x *GetDashboardFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDashboardFileResponse.ProtoReflect.Descriptor instead.
 func (*GetDashboardFileResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{9}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetDashboardFileResponse) GetName() string {
@@ -588,7 +709,7 @@ type GetSettingsRequest struct {
 
 func (x *GetSettingsRequest) Reset() {
 	*x = GetSettingsRequest{}
-	mi := &file_f10_v1_projects_proto_msgTypes[10]
+	mi := &file_f10_v1_projects_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -600,7 +721,7 @@ func (x *GetSettingsRequest) String() string {
 func (*GetSettingsRequest) ProtoMessage() {}
 
 func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[10]
+	mi := &file_f10_v1_projects_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -613,7 +734,7 @@ func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{10}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetSettingsRequest) GetProject() string {
@@ -635,7 +756,7 @@ type GetSettingsResponse struct {
 
 func (x *GetSettingsResponse) Reset() {
 	*x = GetSettingsResponse{}
-	mi := &file_f10_v1_projects_proto_msgTypes[11]
+	mi := &file_f10_v1_projects_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -647,7 +768,7 @@ func (x *GetSettingsResponse) String() string {
 func (*GetSettingsResponse) ProtoMessage() {}
 
 func (x *GetSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[11]
+	mi := &file_f10_v1_projects_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -660,7 +781,7 @@ func (x *GetSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{11}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetSettingsResponse) GetSettings() *Settings {
@@ -701,7 +822,7 @@ type Settings struct {
 
 func (x *Settings) Reset() {
 	*x = Settings{}
-	mi := &file_f10_v1_projects_proto_msgTypes[12]
+	mi := &file_f10_v1_projects_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -713,7 +834,7 @@ func (x *Settings) String() string {
 func (*Settings) ProtoMessage() {}
 
 func (x *Settings) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[12]
+	mi := &file_f10_v1_projects_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -726,7 +847,7 @@ func (x *Settings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Settings.ProtoReflect.Descriptor instead.
 func (*Settings) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{12}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Settings) GetWhole() bool {
@@ -808,7 +929,7 @@ type Setting struct {
 
 func (x *Setting) Reset() {
 	*x = Setting{}
-	mi := &file_f10_v1_projects_proto_msgTypes[13]
+	mi := &file_f10_v1_projects_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -820,7 +941,7 @@ func (x *Setting) String() string {
 func (*Setting) ProtoMessage() {}
 
 func (x *Setting) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[13]
+	mi := &file_f10_v1_projects_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -833,7 +954,7 @@ func (x *Setting) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Setting.ProtoReflect.Descriptor instead.
 func (*Setting) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{13}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Setting) GetKey() string {
@@ -909,7 +1030,7 @@ type SettingOrigin struct {
 
 func (x *SettingOrigin) Reset() {
 	*x = SettingOrigin{}
-	mi := &file_f10_v1_projects_proto_msgTypes[14]
+	mi := &file_f10_v1_projects_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -921,7 +1042,7 @@ func (x *SettingOrigin) String() string {
 func (*SettingOrigin) ProtoMessage() {}
 
 func (x *SettingOrigin) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[14]
+	mi := &file_f10_v1_projects_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -934,7 +1055,7 @@ func (x *SettingOrigin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingOrigin.ProtoReflect.Descriptor instead.
 func (*SettingOrigin) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{14}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SettingOrigin) GetText() string {
@@ -976,7 +1097,7 @@ type SettingsFlow struct {
 
 func (x *SettingsFlow) Reset() {
 	*x = SettingsFlow{}
-	mi := &file_f10_v1_projects_proto_msgTypes[15]
+	mi := &file_f10_v1_projects_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -988,7 +1109,7 @@ func (x *SettingsFlow) String() string {
 func (*SettingsFlow) ProtoMessage() {}
 
 func (x *SettingsFlow) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[15]
+	mi := &file_f10_v1_projects_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1001,7 +1122,7 @@ func (x *SettingsFlow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsFlow.ProtoReflect.Descriptor instead.
 func (*SettingsFlow) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{15}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SettingsFlow) GetName() string {
@@ -1035,7 +1156,7 @@ type SettingsPace struct {
 
 func (x *SettingsPace) Reset() {
 	*x = SettingsPace{}
-	mi := &file_f10_v1_projects_proto_msgTypes[16]
+	mi := &file_f10_v1_projects_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1047,7 +1168,7 @@ func (x *SettingsPace) String() string {
 func (*SettingsPace) ProtoMessage() {}
 
 func (x *SettingsPace) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[16]
+	mi := &file_f10_v1_projects_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1060,7 +1181,7 @@ func (x *SettingsPace) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsPace.ProtoReflect.Descriptor instead.
 func (*SettingsPace) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{16}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SettingsPace) GetName() string {
@@ -1102,7 +1223,7 @@ type SettingsLayer struct {
 
 func (x *SettingsLayer) Reset() {
 	*x = SettingsLayer{}
-	mi := &file_f10_v1_projects_proto_msgTypes[17]
+	mi := &file_f10_v1_projects_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1114,7 +1235,7 @@ func (x *SettingsLayer) String() string {
 func (*SettingsLayer) ProtoMessage() {}
 
 func (x *SettingsLayer) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[17]
+	mi := &file_f10_v1_projects_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1127,7 +1248,7 @@ func (x *SettingsLayer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsLayer.ProtoReflect.Descriptor instead.
 func (*SettingsLayer) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{17}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SettingsLayer) GetLabel() string {
@@ -1161,7 +1282,7 @@ type SettingsFile struct {
 
 func (x *SettingsFile) Reset() {
 	*x = SettingsFile{}
-	mi := &file_f10_v1_projects_proto_msgTypes[18]
+	mi := &file_f10_v1_projects_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1173,7 +1294,7 @@ func (x *SettingsFile) String() string {
 func (*SettingsFile) ProtoMessage() {}
 
 func (x *SettingsFile) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[18]
+	mi := &file_f10_v1_projects_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1186,7 +1307,7 @@ func (x *SettingsFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsFile.ProtoReflect.Descriptor instead.
 func (*SettingsFile) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{18}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SettingsFile) GetName() string {
@@ -1244,7 +1365,7 @@ type SettingsProblem struct {
 
 func (x *SettingsProblem) Reset() {
 	*x = SettingsProblem{}
-	mi := &file_f10_v1_projects_proto_msgTypes[19]
+	mi := &file_f10_v1_projects_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1256,7 +1377,7 @@ func (x *SettingsProblem) String() string {
 func (*SettingsProblem) ProtoMessage() {}
 
 func (x *SettingsProblem) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[19]
+	mi := &file_f10_v1_projects_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1269,7 +1390,7 @@ func (x *SettingsProblem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsProblem.ProtoReflect.Descriptor instead.
 func (*SettingsProblem) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{19}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SettingsProblem) GetMessage() string {
@@ -1297,14 +1418,21 @@ var File_f10_v1_projects_proto protoreflect.FileDescriptor
 
 const file_f10_v1_projects_proto_rawDesc = "" +
 	"\n" +
-	"\x15f10/v1/projects.proto\x12\x06f10.v1\"L\n" +
+	"\x15f10/v1/projects.proto\x12\x06f10.v1\"|\n" +
 	"\fKnownProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
-	"\awatched\x18\x03 \x01(\bR\awatched\"\x15\n" +
+	"\awatched\x18\x03 \x01(\bR\awatched\x12\x12\n" +
+	"\x04slug\x18\x04 \x01(\tR\x04slug\x12\x1a\n" +
+	"\bcheckout\x18\x05 \x01(\tR\bcheckout\"\x15\n" +
 	"\x13ListProjectsRequest\"H\n" +
 	"\x14ListProjectsResponse\x120\n" +
-	"\bprojects\x18\x01 \x03(\v2\x14.f10.v1.KnownProjectR\bprojects\"\x82\x01\n" +
+	"\bprojects\x18\x01 \x03(\v2\x14.f10.v1.KnownProjectR\bprojects\"1\n" +
+	"\x15ResolveProjectRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\"x\n" +
+	"\x16ResolveProjectResponse\x12.\n" +
+	"\aproject\x18\x01 \x01(\v2\x14.f10.v1.KnownProjectR\aproject\x12.\n" +
+	"\achoices\x18\x02 \x03(\v2\x14.f10.v1.KnownProjectR\achoices\"\x82\x01\n" +
 	"\tDashboard\x12,\n" +
 	"\x05theme\x18\x01 \x01(\v2\x16.f10.v1.DashboardThemeR\x05theme\x12+\n" +
 	"\x05pages\x18\x02 \x03(\v2\x15.f10.v1.DashboardPageR\x05pages\x12\x1a\n" +
@@ -1391,9 +1519,10 @@ const file_f10_v1_projects_proto_rawDesc = "" +
 	"\x0fSettingsProblem\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\bR\x05error\x12\x12\n" +
-	"\x04file\x18\x03 \x01(\tR\x04file2\xc5\x02\n" +
+	"\x04file\x18\x03 \x01(\tR\x04file2\x96\x03\n" +
 	"\x0eProjectService\x12I\n" +
-	"\fListProjects\x12\x1b.f10.v1.ListProjectsRequest\x1a\x1c.f10.v1.ListProjectsResponse\x12I\n" +
+	"\fListProjects\x12\x1b.f10.v1.ListProjectsRequest\x1a\x1c.f10.v1.ListProjectsResponse\x12O\n" +
+	"\x0eResolveProject\x12\x1d.f10.v1.ResolveProjectRequest\x1a\x1e.f10.v1.ResolveProjectResponse\x12I\n" +
 	"\fGetDashboard\x12\x1b.f10.v1.GetDashboardRequest\x1a\x1c.f10.v1.GetDashboardResponse\x12U\n" +
 	"\x10GetDashboardFile\x12\x1f.f10.v1.GetDashboardFileRequest\x1a .f10.v1.GetDashboardFileResponse\x12F\n" +
 	"\vGetSettings\x12\x1a.f10.v1.GetSettingsRequest\x1a\x1b.f10.v1.GetSettingsResponseB\x85\x01\n" +
@@ -1412,66 +1541,72 @@ func file_f10_v1_projects_proto_rawDescGZIP() []byte {
 	return file_f10_v1_projects_proto_rawDescData
 }
 
-var file_f10_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_f10_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_f10_v1_projects_proto_goTypes = []any{
 	(*KnownProject)(nil),             // 0: f10.v1.KnownProject
 	(*ListProjectsRequest)(nil),      // 1: f10.v1.ListProjectsRequest
 	(*ListProjectsResponse)(nil),     // 2: f10.v1.ListProjectsResponse
-	(*Dashboard)(nil),                // 3: f10.v1.Dashboard
-	(*DashboardTheme)(nil),           // 4: f10.v1.DashboardTheme
-	(*DashboardPage)(nil),            // 5: f10.v1.DashboardPage
-	(*GetDashboardRequest)(nil),      // 6: f10.v1.GetDashboardRequest
-	(*GetDashboardResponse)(nil),     // 7: f10.v1.GetDashboardResponse
-	(*GetDashboardFileRequest)(nil),  // 8: f10.v1.GetDashboardFileRequest
-	(*GetDashboardFileResponse)(nil), // 9: f10.v1.GetDashboardFileResponse
-	(*GetSettingsRequest)(nil),       // 10: f10.v1.GetSettingsRequest
-	(*GetSettingsResponse)(nil),      // 11: f10.v1.GetSettingsResponse
-	(*Settings)(nil),                 // 12: f10.v1.Settings
-	(*Setting)(nil),                  // 13: f10.v1.Setting
-	(*SettingOrigin)(nil),            // 14: f10.v1.SettingOrigin
-	(*SettingsFlow)(nil),             // 15: f10.v1.SettingsFlow
-	(*SettingsPace)(nil),             // 16: f10.v1.SettingsPace
-	(*SettingsLayer)(nil),            // 17: f10.v1.SettingsLayer
-	(*SettingsFile)(nil),             // 18: f10.v1.SettingsFile
-	(*SettingsProblem)(nil),          // 19: f10.v1.SettingsProblem
-	nil,                              // 20: f10.v1.DashboardTheme.ColorsEntry
-	nil,                              // 21: f10.v1.DashboardTheme.DarkEntry
-	nil,                              // 22: f10.v1.DashboardTheme.FontsEntry
+	(*ResolveProjectRequest)(nil),    // 3: f10.v1.ResolveProjectRequest
+	(*ResolveProjectResponse)(nil),   // 4: f10.v1.ResolveProjectResponse
+	(*Dashboard)(nil),                // 5: f10.v1.Dashboard
+	(*DashboardTheme)(nil),           // 6: f10.v1.DashboardTheme
+	(*DashboardPage)(nil),            // 7: f10.v1.DashboardPage
+	(*GetDashboardRequest)(nil),      // 8: f10.v1.GetDashboardRequest
+	(*GetDashboardResponse)(nil),     // 9: f10.v1.GetDashboardResponse
+	(*GetDashboardFileRequest)(nil),  // 10: f10.v1.GetDashboardFileRequest
+	(*GetDashboardFileResponse)(nil), // 11: f10.v1.GetDashboardFileResponse
+	(*GetSettingsRequest)(nil),       // 12: f10.v1.GetSettingsRequest
+	(*GetSettingsResponse)(nil),      // 13: f10.v1.GetSettingsResponse
+	(*Settings)(nil),                 // 14: f10.v1.Settings
+	(*Setting)(nil),                  // 15: f10.v1.Setting
+	(*SettingOrigin)(nil),            // 16: f10.v1.SettingOrigin
+	(*SettingsFlow)(nil),             // 17: f10.v1.SettingsFlow
+	(*SettingsPace)(nil),             // 18: f10.v1.SettingsPace
+	(*SettingsLayer)(nil),            // 19: f10.v1.SettingsLayer
+	(*SettingsFile)(nil),             // 20: f10.v1.SettingsFile
+	(*SettingsProblem)(nil),          // 21: f10.v1.SettingsProblem
+	nil,                              // 22: f10.v1.DashboardTheme.ColorsEntry
+	nil,                              // 23: f10.v1.DashboardTheme.DarkEntry
+	nil,                              // 24: f10.v1.DashboardTheme.FontsEntry
 }
 var file_f10_v1_projects_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.ListProjectsResponse.projects:type_name -> f10.v1.KnownProject
-	4,  // 1: f10.v1.Dashboard.theme:type_name -> f10.v1.DashboardTheme
-	5,  // 2: f10.v1.Dashboard.pages:type_name -> f10.v1.DashboardPage
-	20, // 3: f10.v1.DashboardTheme.colors:type_name -> f10.v1.DashboardTheme.ColorsEntry
-	21, // 4: f10.v1.DashboardTheme.dark:type_name -> f10.v1.DashboardTheme.DarkEntry
-	22, // 5: f10.v1.DashboardTheme.fonts:type_name -> f10.v1.DashboardTheme.FontsEntry
-	3,  // 6: f10.v1.GetDashboardResponse.dashboard:type_name -> f10.v1.Dashboard
-	12, // 7: f10.v1.GetSettingsResponse.settings:type_name -> f10.v1.Settings
-	13, // 8: f10.v1.Settings.project:type_name -> f10.v1.Setting
-	13, // 9: f10.v1.Settings.sections:type_name -> f10.v1.Setting
-	15, // 10: f10.v1.Settings.flows:type_name -> f10.v1.SettingsFlow
-	16, // 11: f10.v1.Settings.paces:type_name -> f10.v1.SettingsPace
-	17, // 12: f10.v1.Settings.layers:type_name -> f10.v1.SettingsLayer
-	18, // 13: f10.v1.Settings.machine:type_name -> f10.v1.SettingsFile
-	19, // 14: f10.v1.Settings.problems:type_name -> f10.v1.SettingsProblem
-	14, // 15: f10.v1.Setting.origin:type_name -> f10.v1.SettingOrigin
-	13, // 16: f10.v1.SettingsPace.changes:type_name -> f10.v1.Setting
-	14, // 17: f10.v1.SettingsPace.origin:type_name -> f10.v1.SettingOrigin
-	13, // 18: f10.v1.SettingsFile.settings:type_name -> f10.v1.Setting
-	19, // 19: f10.v1.SettingsFile.problems:type_name -> f10.v1.SettingsProblem
-	1,  // 20: f10.v1.ProjectService.ListProjects:input_type -> f10.v1.ListProjectsRequest
-	6,  // 21: f10.v1.ProjectService.GetDashboard:input_type -> f10.v1.GetDashboardRequest
-	8,  // 22: f10.v1.ProjectService.GetDashboardFile:input_type -> f10.v1.GetDashboardFileRequest
-	10, // 23: f10.v1.ProjectService.GetSettings:input_type -> f10.v1.GetSettingsRequest
-	2,  // 24: f10.v1.ProjectService.ListProjects:output_type -> f10.v1.ListProjectsResponse
-	7,  // 25: f10.v1.ProjectService.GetDashboard:output_type -> f10.v1.GetDashboardResponse
-	9,  // 26: f10.v1.ProjectService.GetDashboardFile:output_type -> f10.v1.GetDashboardFileResponse
-	11, // 27: f10.v1.ProjectService.GetSettings:output_type -> f10.v1.GetSettingsResponse
-	24, // [24:28] is the sub-list for method output_type
-	20, // [20:24] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	0,  // 1: f10.v1.ResolveProjectResponse.project:type_name -> f10.v1.KnownProject
+	0,  // 2: f10.v1.ResolveProjectResponse.choices:type_name -> f10.v1.KnownProject
+	6,  // 3: f10.v1.Dashboard.theme:type_name -> f10.v1.DashboardTheme
+	7,  // 4: f10.v1.Dashboard.pages:type_name -> f10.v1.DashboardPage
+	22, // 5: f10.v1.DashboardTheme.colors:type_name -> f10.v1.DashboardTheme.ColorsEntry
+	23, // 6: f10.v1.DashboardTheme.dark:type_name -> f10.v1.DashboardTheme.DarkEntry
+	24, // 7: f10.v1.DashboardTheme.fonts:type_name -> f10.v1.DashboardTheme.FontsEntry
+	5,  // 8: f10.v1.GetDashboardResponse.dashboard:type_name -> f10.v1.Dashboard
+	14, // 9: f10.v1.GetSettingsResponse.settings:type_name -> f10.v1.Settings
+	15, // 10: f10.v1.Settings.project:type_name -> f10.v1.Setting
+	15, // 11: f10.v1.Settings.sections:type_name -> f10.v1.Setting
+	17, // 12: f10.v1.Settings.flows:type_name -> f10.v1.SettingsFlow
+	18, // 13: f10.v1.Settings.paces:type_name -> f10.v1.SettingsPace
+	19, // 14: f10.v1.Settings.layers:type_name -> f10.v1.SettingsLayer
+	20, // 15: f10.v1.Settings.machine:type_name -> f10.v1.SettingsFile
+	21, // 16: f10.v1.Settings.problems:type_name -> f10.v1.SettingsProblem
+	16, // 17: f10.v1.Setting.origin:type_name -> f10.v1.SettingOrigin
+	15, // 18: f10.v1.SettingsPace.changes:type_name -> f10.v1.Setting
+	16, // 19: f10.v1.SettingsPace.origin:type_name -> f10.v1.SettingOrigin
+	15, // 20: f10.v1.SettingsFile.settings:type_name -> f10.v1.Setting
+	21, // 21: f10.v1.SettingsFile.problems:type_name -> f10.v1.SettingsProblem
+	1,  // 22: f10.v1.ProjectService.ListProjects:input_type -> f10.v1.ListProjectsRequest
+	3,  // 23: f10.v1.ProjectService.ResolveProject:input_type -> f10.v1.ResolveProjectRequest
+	8,  // 24: f10.v1.ProjectService.GetDashboard:input_type -> f10.v1.GetDashboardRequest
+	10, // 25: f10.v1.ProjectService.GetDashboardFile:input_type -> f10.v1.GetDashboardFileRequest
+	12, // 26: f10.v1.ProjectService.GetSettings:input_type -> f10.v1.GetSettingsRequest
+	2,  // 27: f10.v1.ProjectService.ListProjects:output_type -> f10.v1.ListProjectsResponse
+	4,  // 28: f10.v1.ProjectService.ResolveProject:output_type -> f10.v1.ResolveProjectResponse
+	9,  // 29: f10.v1.ProjectService.GetDashboard:output_type -> f10.v1.GetDashboardResponse
+	11, // 30: f10.v1.ProjectService.GetDashboardFile:output_type -> f10.v1.GetDashboardFileResponse
+	13, // 31: f10.v1.ProjectService.GetSettings:output_type -> f10.v1.GetSettingsResponse
+	27, // [27:32] is the sub-list for method output_type
+	22, // [22:27] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_projects_proto_init() }
@@ -1485,7 +1620,7 @@ func file_f10_v1_projects_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_projects_proto_rawDesc), len(file_f10_v1_projects_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
