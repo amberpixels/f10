@@ -11,6 +11,7 @@ import { Panel } from "../kit/Panel";
 import { caller, can } from "../session";
 import { AUDIT } from "../skills";
 import { askProject, hrefTo } from "../store";
+import { LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
 import { cap } from "../task/progress";
 import "./askcard.css";
@@ -71,14 +72,18 @@ export function AskCard({ ask }: { ask: Ask }) {
             {["Asked " + ago(ask.askedAt), batch && `batch ${batch}`].filter(Boolean).join(", ")}
           </span>
         </div>
-        {ask.questions.length === 0 && <p>{ask.text}</p>}
+        {ask.questions.length === 0 && (
+          <p>
+            <LinkedText text={ask.text} />
+          </p>
+        )}
         {ask.questions.map((q) => {
           const text = many ? `${q.n}. ${q.text}` : q.text;
           const off = !canAnswer || busy;
           return q.options.length > 0 ? (
             <OptionGroup
               key={q.n}
-              legend={text}
+              legend={<LinkedText text={text} />}
               options={optionsOf(q.options)}
               value={values[q.n]}
               disabled={off}
@@ -88,6 +93,7 @@ export function AskCard({ ask }: { ask: Ask }) {
             <Field
               key={q.n}
               label={text}
+              drawn={<LinkedText text={text} />}
               multiline
               value={values[q.n]}
               disabled={off}

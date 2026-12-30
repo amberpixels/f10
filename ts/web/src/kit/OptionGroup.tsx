@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useId } from "preact/hooks";
 
 import "./checkbox.css";
@@ -6,7 +7,7 @@ import "./optiongroup.css";
 
 /** OptionGroup is one choice out of a few that need a line each. */
 export function OptionGroup(props: {
-  legend: string;
+  legend: ComponentChildren;
   options: Choice[];
   value: string;
   disabled?: boolean;

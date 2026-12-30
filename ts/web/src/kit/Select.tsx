@@ -26,7 +26,7 @@ function runs(options: Filled[]): Filled[][] {
   return out;
 }
 
-/** Select is one value out of a known set, in a list of our own. */
+/** Select is one value out of a known set, in a list of our own. It is as wide as its longest value, up to a limit. */
 export function Select(props: {
   label: string;
   options: Choice[];
@@ -78,6 +78,7 @@ export function Select(props: {
   // Zag gives the inner listbox no id, and Find has to name it
   const list = long ? { ...api.getListProps(), id: `${id}-list` } : {};
   const active = (list as Record<string, string | undefined>)["aria-activedescendant"];
+  const widest = all.reduce((longest, o) => (o.label.length > longest.length ? o.label : longest), "");
   const current = all.find((o) => o.value === props.value);
   const row = (o: Filled) => (
     <div key={o.value} {...api.getItemProps({ item: o })} class="opt">
@@ -95,7 +96,9 @@ export function Select(props: {
       </label>
       <div {...api.getControlProps()} class="f-select">
         <button {...trigger} class="box" aria-describedby={props.hint ? `${id}-note` : undefined}>
-          <span class="v">{current?.label ?? props.value}</span>
+          <span class="v" data-widest={widest}>
+            {current?.label ?? props.value}
+          </span>
           <Icon name="down" size={16} />
         </button>
         <div {...api.getPositionerProps()} class="f-list-at">

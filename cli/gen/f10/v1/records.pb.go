@@ -517,8 +517,11 @@ type ListRecordsRequest struct {
 	// any case.
 	Subject string `protobuf:"bytes,4,opt,name=subject,proto3" json:"subject,omitempty"`
 	// limit is the most records to return, 50 when 0.
-	Limit         int32          `protobuf:"varint,5,opt,name=limit,proto3" json:"limit,omitempty"`
-	Caller        *CallerContext `protobuf:"bytes,6,opt,name=caller,proto3" json:"caller,omitempty"`
+	Limit  int32          `protobuf:"varint,5,opt,name=limit,proto3" json:"limit,omitempty"`
+	Caller *CallerContext `protobuf:"bytes,6,opt,name=caller,proto3" json:"caller,omitempty"`
+	// latest keeps the newest version of each explain. The others are in
+	// GetRecordResponse.versions.
+	Latest        bool `protobuf:"varint,7,opt,name=latest,proto3" json:"latest,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -593,6 +596,13 @@ func (x *ListRecordsRequest) GetCaller() *CallerContext {
 		return x.Caller
 	}
 	return nil
+}
+
+func (x *ListRecordsRequest) GetLatest() bool {
+	if x != nil {
+		return x.Latest
+	}
+	return false
 }
 
 type ListRecordsResponse struct {
@@ -732,7 +742,11 @@ type GetRecordResponse struct {
 	Settled string `protobuf:"bytes,5,opt,name=settled,proto3" json:"settled,omitempty"`
 	// sections are an audit's parts in the report's order. Joined, they hold
 	// everything text does but the section headings.
-	Sections      []*AuditSection `protobuf:"bytes,6,rep,name=sections,proto3" json:"sections,omitempty"`
+	Sections []*AuditSection `protobuf:"bytes,6,rep,name=sections,proto3" json:"sections,omitempty"`
+	// versions are the times this explain was written, newest first, the one
+	// that is open included. Empty when it was written once. Their moved is
+	// not set.
+	Versions      []*Record `protobuf:"bytes,7,rep,name=versions,proto3" json:"versions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -805,6 +819,13 @@ func (x *GetRecordResponse) GetSettled() string {
 func (x *GetRecordResponse) GetSections() []*AuditSection {
 	if x != nil {
 		return x.Sections
+	}
+	return nil
+}
+
+func (x *GetRecordResponse) GetVersions() []*Record {
+	if x != nil {
+		return x.Versions
 	}
 	return nil
 }
@@ -1444,14 +1465,15 @@ const file_f10_v1_records_proto_rawDesc = "" +
 	"\x04bugs\x18\x15 \x01(\x05H\x00R\x04bugs\x88\x01\x01\x12\x1f\n" +
 	"\bfindings\x18\x16 \x01(\x05H\x01R\bfindings\x88\x01\x01B\a\n" +
 	"\x05_bugsB\v\n" +
-	"\t_findings\"\xc9\x01\n" +
+	"\t_findings\"\xe1\x01\n" +
 	"\x12ListRecordsRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12&\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x12.f10.v1.RecordKindR\x04kind\x12\x12\n" +
 	"\x04task\x18\x03 \x01(\tR\x04task\x12\x18\n" +
 	"\asubject\x18\x04 \x01(\tR\asubject\x12\x14\n" +
 	"\x05limit\x18\x05 \x01(\x05R\x05limit\x12-\n" +
-	"\x06caller\x18\x06 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"U\n" +
+	"\x06caller\x18\x06 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\x12\x16\n" +
+	"\x06latest\x18\a \x01(\bR\x06latest\"U\n" +
 	"\x13ListRecordsResponse\x12(\n" +
 	"\arecords\x18\x01 \x03(\v2\x0e.f10.v1.RecordR\arecords\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x05R\x05total\"\x97\x01\n" +
@@ -1459,14 +1481,15 @@ const file_f10_v1_records_proto_rawDesc = "" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12&\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x12.f10.v1.RecordKindR\x04kind\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12-\n" +
-	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\xd5\x01\n" +
+	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\x81\x02\n" +
 	"\x11GetRecordResponse\x12&\n" +
 	"\x06record\x18\x01 \x01(\v2\x0e.f10.v1.RecordR\x06record\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x14\n" +
 	"\x05intro\x18\x03 \x01(\tR\x05intro\x12\"\n" +
 	"\x05beats\x18\x04 \x03(\v2\f.f10.v1.BeatR\x05beats\x12\x18\n" +
 	"\asettled\x18\x05 \x01(\tR\asettled\x120\n" +
-	"\bsections\x18\x06 \x03(\v2\x14.f10.v1.AuditSectionR\bsections\"P\n" +
+	"\bsections\x18\x06 \x03(\v2\x14.f10.v1.AuditSectionR\bsections\x12*\n" +
+	"\bversions\x18\a \x03(\v2\x0e.f10.v1.RecordR\bversions\"P\n" +
 	"\fAuditSection\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12*\n" +
 	"\x06blocks\x18\x02 \x03(\v2\x12.f10.v1.AuditBlockR\x06blocks\"P\n" +
@@ -1589,24 +1612,25 @@ var file_f10_v1_records_proto_depIdxs = []int32{
 	4,  // 9: f10.v1.GetRecordResponse.record:type_name -> f10.v1.Record
 	12, // 10: f10.v1.GetRecordResponse.beats:type_name -> f10.v1.Beat
 	9,  // 11: f10.v1.GetRecordResponse.sections:type_name -> f10.v1.AuditSection
-	10, // 12: f10.v1.AuditSection.blocks:type_name -> f10.v1.AuditBlock
-	11, // 13: f10.v1.AuditBlock.finding:type_name -> f10.v1.AuditFinding
-	13, // 14: f10.v1.Beat.questions:type_name -> f10.v1.BeatQuestion
-	18, // 15: f10.v1.GetAuditWindowRequest.caller:type_name -> f10.v1.CallerContext
-	2,  // 16: f10.v1.GetAuditWindowResponse.from:type_name -> f10.v1.AuditFrom
-	19, // 17: f10.v1.GetAuditWindowResponse.tasks:type_name -> f10.v1.TaskRef
-	16, // 18: f10.v1.GetAuditWindowResponse.areas:type_name -> f10.v1.AuditArea
-	5,  // 19: f10.v1.RecordService.ListRecords:input_type -> f10.v1.ListRecordsRequest
-	7,  // 20: f10.v1.RecordService.GetRecord:input_type -> f10.v1.GetRecordRequest
-	14, // 21: f10.v1.RecordService.GetAuditWindow:input_type -> f10.v1.GetAuditWindowRequest
-	6,  // 22: f10.v1.RecordService.ListRecords:output_type -> f10.v1.ListRecordsResponse
-	8,  // 23: f10.v1.RecordService.GetRecord:output_type -> f10.v1.GetRecordResponse
-	15, // 24: f10.v1.RecordService.GetAuditWindow:output_type -> f10.v1.GetAuditWindowResponse
-	22, // [22:25] is the sub-list for method output_type
-	19, // [19:22] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	4,  // 12: f10.v1.GetRecordResponse.versions:type_name -> f10.v1.Record
+	10, // 13: f10.v1.AuditSection.blocks:type_name -> f10.v1.AuditBlock
+	11, // 14: f10.v1.AuditBlock.finding:type_name -> f10.v1.AuditFinding
+	13, // 15: f10.v1.Beat.questions:type_name -> f10.v1.BeatQuestion
+	18, // 16: f10.v1.GetAuditWindowRequest.caller:type_name -> f10.v1.CallerContext
+	2,  // 17: f10.v1.GetAuditWindowResponse.from:type_name -> f10.v1.AuditFrom
+	19, // 18: f10.v1.GetAuditWindowResponse.tasks:type_name -> f10.v1.TaskRef
+	16, // 19: f10.v1.GetAuditWindowResponse.areas:type_name -> f10.v1.AuditArea
+	5,  // 20: f10.v1.RecordService.ListRecords:input_type -> f10.v1.ListRecordsRequest
+	7,  // 21: f10.v1.RecordService.GetRecord:input_type -> f10.v1.GetRecordRequest
+	14, // 22: f10.v1.RecordService.GetAuditWindow:input_type -> f10.v1.GetAuditWindowRequest
+	6,  // 23: f10.v1.RecordService.ListRecords:output_type -> f10.v1.ListRecordsResponse
+	8,  // 24: f10.v1.RecordService.GetRecord:output_type -> f10.v1.GetRecordResponse
+	15, // 25: f10.v1.RecordService.GetAuditWindow:output_type -> f10.v1.GetAuditWindowResponse
+	23, // [23:26] is the sub-list for method output_type
+	20, // [20:23] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_records_proto_init() }

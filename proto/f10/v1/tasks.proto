@@ -39,6 +39,17 @@ message Task {
   // after is the task this one builds on, empty for none.
   string after = 5;
   repeated string labels = 6;
+  // properties are the tracker's other named fields, in its order. The
+  // status is state, and the labels are labels.
+  repeated TaskProperty properties = 7;
+  // text is markdown without its title and what the other fields say.
+  string text = 8;
+}
+
+// A TaskProperty is one named value a tracker keeps on a task.
+message TaskProperty {
+  string name = 1;
+  string value = 2;
 }
 
 message CreateTaskRequest {

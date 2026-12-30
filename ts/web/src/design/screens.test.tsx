@@ -72,7 +72,7 @@ describe("a screen", () => {
     await open(slug, "Read-only");
     expect(text()).not.toContain("Loading");
     const names = [...document.querySelectorAll(".f-main button")].map((b) => b.getAttribute("aria-label") ?? b.textContent!);
-    expect(names.filter((n) => /^(add|merge|start|stop|restart|review|send|edit|more for|move|must|earlier|later|answer|write)\b/i.test(n))).toEqual([]);
+    expect(names.filter((n) => /^(add|merge|start|stop|restart|review|send|edit|more for|move|must|answer|write)\b/i.test(n))).toEqual([]);
     expect(document.querySelectorAll(".f-main textarea:not(:disabled)").length).toBe(0);
   });
 

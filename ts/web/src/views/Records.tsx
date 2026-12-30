@@ -12,15 +12,15 @@ import "../kit/tone.css";
 import { AuditRuns } from "../records/AuditRuns";
 import { RunRows } from "../records/RunRows";
 import { doneCount, shownRuns, useExplainRuns } from "../records/runs";
-import { ExplainForm, mayExplain } from "../records/start";
 import "../records/records.css";
-import { countWords, whenWords } from "../records/words";
+import { changedWords, countWords, datesOf, titleOf } from "../records/words";
 import type { List } from "../places";
 import { navigate, rename } from "../router";
 import { useFind } from "../shell/keys";
 import { PageFrame } from "../shell/PageFrame";
 import { canOpen, openPanel } from "../shell/panels";
 import { api, hrefTo } from "../store";
+import { LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
 import "../task/rows.css";
 
@@ -38,7 +38,7 @@ const PAGE = {
     lead: "What was explained, to read again.",
     search: "Search by subject",
     empty: "No explain is saved yet",
-    fill: "Explain something above, or with /f10:explain in an agent.",
+    fill: "Open a task's page and press Explain this, or use /f10:explain in an agent.",
     failed: "The explains were not read",
   },
   [RecordKind.AUDIT]: {
@@ -76,7 +76,7 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
   const read = async () => {
     const mine = ++reads.current;
     try {
-      const res = await api.records.listRecords({ project, kind, subject, limit });
+      const res = await api.records.listRecords({ project, kind, subject, limit, latest: true });
       if (mine !== reads.current) return;
       setGot({ records: res.records, total: res.total, for: subject });
       setError("");
@@ -117,6 +117,7 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
   useEffect(() => {
     if (done) void again.current();
   }, [done]);
+  const dates = datesOf(got?.records ?? []);
   const more = got ? got.total - got.records.length : 0;
 
   return (
@@ -130,7 +131,6 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
         </>
       }
     >
-      {explains && mayExplain() && <ExplainForm project={project} />}
       {explains && <RunRows runs={shownRuns(runs)} project={project} />}
       {kind === RecordKind.AUDIT && <AuditRuns project={project} onReport={() => void again.current()} />}
       <SearchField label={page.search} value={text} onInput={look} inputRef={search} />
@@ -147,17 +147,23 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
             <li key={r.name} data-record={r.name}>
               <div class="grow">
                 <a href={hrefTo(project, { page: page.one, name: r.name })}>
-                  <b>{r.subject}</b>
+                  <b>{titleOf(r)}</b>
                 </a>
                 {kind === RecordKind.AUDIT && <p class="f-muted">{countWords(r)}</p>}
-                {r.asked && <p class="f-muted">Asked: {r.asked}</p>}
-                {r.task && (
+                {r.asked && (
                   <p class="f-muted">
-                    <TaskLink task={{ id: r.task }} project={project} inline />
+                    Asked: <LinkedText text={r.asked} />
+                  </p>
+                )}
+                {(r.task || changedWords(r)) && (
+                  <p class="f-muted">
+                    {r.task && <TaskLink task={{ id: r.task }} project={project} inline idOnly />}
+                    {r.task && changedWords(r) && ". "}
+                    {changedWords(r)}
                   </p>
                 )}
               </div>
-              <span class="f-small f-muted">{whenWords(r)}</span>
+              <span class="f-small f-muted">{dates.get(r.name)}</span>
             </li>
           ))}
         </ul>

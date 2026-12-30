@@ -81,17 +81,20 @@ afterEach(() => {
 });
 
 describe("starting an explain", () => {
-  it("takes anything on the Explains page, with what the person wants to know, and opens the run", async () => {
-    navigate(`/widgets/records/explains`);
-    mount(<RecordsView project={P} kind={RecordKind.EXPLAIN} query="" />);
+  const taskPage = async () => {
+    vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({ card: create(TaskCardSchema, { task: { id: "FT-1" } }) } as never);
+    mount(<TaskView root={P} task="FT-1" />);
     await settled();
-    const [what, asked] = document.querySelectorAll<HTMLInputElement>(".f-explain-form input");
-    await type(what, " grace period ");
-    await type(asked, "is it a delay?");
-    await click("Explain");
+    return q<HTMLInputElement>(".f-explain-form input");
+  };
+
+  it("explains a task with what the person wants to know, and opens the run", async () => {
+    const asked = await taskPage();
+    await type(asked, " is it a delay? ");
+    await click("Explain this");
     expect(api.explains.startExplain).toHaveBeenCalledWith({
       project: P,
-      subject: { case: "text", value: "grace period" },
+      subject: { case: "task", value: "FT-1" },
       asked: "is it a delay?",
       again: false,
     });
@@ -100,26 +103,22 @@ describe("starting an explain", () => {
 
   it("keeps what was typed when the start is refused", async () => {
     vi.spyOn(api.explains, "startExplain").mockRejectedValue(new ConnectError("2 explains run at once on this machine"));
-    mount(<RecordsView project={P} kind={RecordKind.EXPLAIN} query="" />);
-    await settled();
-    await type(q<HTMLInputElement>(".f-explain-form input"), "stack");
-    await click("Explain");
-    expect(q("[role=alert]").textContent).toContain("2 explains run at once");
-    expect(q<HTMLInputElement>(".f-explain-form input").value).toBe("stack");
+    await type(await taskPage(), "why?");
+    await click("Explain this");
+    expect(q(".f-explain-form [role=alert]").textContent).toContain("2 explains run at once");
+    expect(q<HTMLInputElement>(".f-explain-form input").value).toBe("why?");
   });
 
   it("offers a saved explain that still holds first, and explains again when asked", async () => {
     const start = vi.spyOn(api.explains, "startExplain").mockResolvedValueOnce({
       current: create(RecordSchema, { name: "old", written: timestampFromDate(new Date()) }),
     } as never);
-    mount(<RecordsView project={P} kind={RecordKind.EXPLAIN} query="" />);
-    await settled();
-    await type(q<HTMLInputElement>(".f-explain-form input"), "stack");
-    await click("Explain");
+    await type(await taskPage(), "why?");
+    await click("Explain this");
     expect(page()).toContain("It was explained just now, and nothing has changed since.");
     expect(q(".f-notice a").getAttribute("href")).toBe("/widgets/records/explains/old");
     await click("Explain it again");
-    expect(start).toHaveBeenLastCalledWith(expect.objectContaining({ again: true, subject: { case: "text", value: "stack" } }));
+    expect(start).toHaveBeenLastCalledWith(expect.objectContaining({ again: true, asked: "why?", subject: { case: "task", value: "FT-1" } }));
   });
 
   it("starts from a task's file and from a request no task holds", async () => {
@@ -161,7 +160,7 @@ describe("starting an explain", () => {
     await settled();
     expect([...document.querySelectorAll("[aria-label^='Explain PR']")].map((b) => b.getAttribute("aria-label"))).toEqual(["Explain PR #7"]);
     await click("Explain this");
-    expect(api.explains.startExplain).toHaveBeenLastCalledWith(expect.objectContaining({ subject: { case: "task", value: "FT-1" } }));
+    expect(api.explains.startExplain).toHaveBeenLastCalledWith(expect.objectContaining({ asked: "", subject: { case: "task", value: "FT-1" } }));
   });
 
   it("shows no key to a token that may only read", async () => {

@@ -4,3 +4,4 @@ A text input, or a text area with `multiline`. The label stays above; a placehol
 
 - `error` replaces `hint` and says how to fix the value.
 - `mono` for ids, commands and paths.
+- `grow` makes a text area as tall as its text, up to about 12 lines. Then it scrolls.

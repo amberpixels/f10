@@ -18,7 +18,7 @@ import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
 import { caller, can } from "../session";
 import { useFind, useKeys } from "../shell/keys";
-import { api, askProject, boardChanged, dayChanged, failing, hrefTo, openAsks, rememberTitles, runs, sameProject, sourceOf } from "../store";
+import { api, askProject, boardChanged, dayChanged, failing, hrefTo, openAsks, rememberRequests, rememberTitles, runs, sameProject, sourceOf } from "../store";
 import { Bundle, type BundleActions } from "../task/Bundle";
 import { TaskLink } from "../task/links";
 import { asksYou } from "../task/move";
@@ -129,6 +129,8 @@ export function ListingBody(props: {
 
   const [edit, setEdit] = useState<Pin | null>(null);
   const [draft, setDraft] = useState<Draft>({});
+  // the field of the open edit that was saved last, until it changes again
+  const [kept, setKept] = useState<"group" | "note">();
   const [finishPin, setFinishPin] = useState<Pin | null>(null);
   const [refused, setRefused] = useState<{ task: string; at: "act" | "edit"; error: Refusal } | null>(null);
   const [said, setSaid] = useState<{ text: ComponentChildren } | null>(null);
@@ -255,6 +257,7 @@ export function ListingBody(props: {
     setSaid(null);
     setRefused(null);
     setDraft({});
+    setKept(undefined);
     setEdit({ task: t, place: place(t) });
     focusOn(() => document.getElementById(anchor(id(t)))?.querySelector<HTMLElement>(".f-edit button:not(:disabled), .f-edit input"));
   };
@@ -383,7 +386,10 @@ export function ListingBody(props: {
     const key = `${what} ${task}`;
     if (calls.current.has(key)) return void later.current.set(key, text);
     const taken = await call(task, what, "edit", () => actions![what](task, text));
-    if (taken && editing.current === task) setDraft((d) => (d[what]?.trim() === text ? { ...d, [what]: undefined } : d));
+    if (taken && editing.current === task) {
+      setDraft((d) => (d[what]?.trim() === text ? { ...d, [what]: undefined } : d));
+      if (!later.current.has(key)) setKept(what);
+    }
     const newer = later.current.get(key);
     later.current.delete(key);
     if (newer !== undefined && newer !== text) await saveText(task, what, newer);
@@ -395,18 +401,22 @@ export function ListingBody(props: {
     return (
       <TaskEdit
         task={t}
-        place={order.indexOf(task) + 1}
-        of={order.length}
+        order={order}
         groups={groups}
         calendar={calendar}
         draft={draft}
-        patch={(o) => editing.current === task && setDraft((d) => ({ ...d, ...o }))}
+        patch={(o) => {
+          if (editing.current !== task) return;
+          if (kept && kept in o) setKept(undefined);
+          setDraft((d) => ({ ...d, ...o }));
+        }}
+        saved={kept}
         busy={(what) => busy(what, what === "order" ? "" : task)}
         refused={refusedOf(task, "edit") ?? refusedOf("", "edit")}
         onClose={() => closeEdit(task)}
         edits={{
-          earlier: () => step(task, -1),
-          later: () => step(task, 1),
+          up: () => step(task, -1),
+          down: () => step(task, 1),
           group: (name) => void saveText(task, "group", name),
           note: (text) => void saveText(task, "note", text),
           putOff: actions.putOff && ((off) => putOffNow(task, "edit", off)),
@@ -667,6 +677,7 @@ function Pool({ listing, project }: { listing: Listing; project: string }) {
 
 /** remember keeps a listing's titles for the pages that hold an id alone. */
 export function remember(proj: string, d: Listing) {
+  rememberRequests(d.tasks.flatMap((t) => [t.pr, ...t.members.map((m) => m.pr)]));
   rememberTitles(
     proj,
     [...d.tasks.flatMap((t) => (t.task ? [t.task, ...t.after] : t.after)), ...d.teammates.flatMap((t) => (t.task ? [t.task] : [])), ...d.candidates.flatMap((c) => (c.task ? [c.task] : []))],

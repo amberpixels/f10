@@ -8,7 +8,6 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -122,7 +121,7 @@ func (s *taskService) GetTask(
 			return nil, err
 		}
 
-		return connect.NewResponse(&f10v1.GetTaskResponse{Task: taskOf(r, doc), Document: doc}), nil
+		return connect.NewResponse(&f10v1.GetTaskResponse{Task: taskOf(t, r, doc), Document: doc}), nil
 	}
 
 	r, err := t.Reference(ctx, m.GetId())
@@ -135,7 +134,7 @@ func (s *taskService) GetTask(
 		return nil, err
 	}
 
-	return connect.NewResponse(&f10v1.GetTaskResponse{Task: taskOf(r, doc), Document: doc}), nil
+	return connect.NewResponse(&f10v1.GetTaskResponse{Task: taskOf(t, r, doc), Document: doc}), nil
 }
 
 // The most FindTasks returns, and what it returns when the request names no limit.
@@ -293,36 +292,31 @@ func sameAddress(a, b string) bool {
 	return strings.EqualFold(bare(a), bare(b))
 }
 
-// taskOf is the task as read: its ref, and the meta lines task read prints
-// under the title (`OPEN · created 2026-11-15 · <url>`), parsed back.
-func taskOf(r ref.Ref, doc string) *f10v1.Task {
-	task := &f10v1.Task{Ref: &f10v1.TaskRef{Id: r.ID, Title: taskwrite.DocTitle(r.ID, doc)}, Markdown: doc}
+// taskOf is the task as read: its ref, then what its doc says above its text.
+func taskOf(t *target.Target, r ref.Ref, doc string) *f10v1.Task {
+	h := hostops.ReadHeader(doc, !t.Files() && !taskid.IsTransient(r.ID) && t.Driver() != nil)
 
-	for line := range strings.SplitSeq(doc, "\n") {
-		parts := strings.Split(line, " · ")
-		if len(parts) < 2 {
-			continue
-		}
-
-		task.State = strings.TrimSpace(parts[0])
-
-		for _, p := range parts[1:] {
-			p = strings.TrimSpace(p)
-
-			switch {
-			case strings.HasPrefix(p, "created "):
-				if at, err := time.Parse(time.DateOnly, strings.TrimPrefix(p, "created ")); err == nil {
-					task.Created = timestamppb.New(at)
-				}
-			case strings.HasPrefix(p, "http"):
-				task.Ref.Url = p
-			}
-		}
-
-		break
+	task := &f10v1.Task{
+		Ref:      &f10v1.TaskRef{Id: r.ID, Title: taskwrite.DocTitle(r.ID, doc)},
+		State:    h.State,
+		Markdown: doc,
+		After:    hostops.AfterIn(doc),
+		Labels:   h.Labels,
+		Text:     h.Text,
 	}
 
-	task.After = hostops.AfterIn(doc)
+	// a task kept in a file has a path, which no browser opens
+	if strings.HasPrefix(h.URL, "http") {
+		task.Ref.Url = h.URL
+	}
+
+	if !h.Created.IsZero() {
+		task.Created = timestamppb.New(h.Created)
+	}
+
+	for _, p := range h.Properties {
+		task.Properties = append(task.Properties, &f10v1.TaskProperty{Name: p.Name, Value: p.Value})
+	}
 
 	return task
 }

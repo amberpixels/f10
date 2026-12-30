@@ -104,8 +104,13 @@ type Task struct {
 	// markdown is the task's text, comments included, as f10 renders it.
 	Markdown string `protobuf:"bytes,4,opt,name=markdown,proto3" json:"markdown,omitempty"`
 	// after is the task this one builds on, empty for none.
-	After         string   `protobuf:"bytes,5,opt,name=after,proto3" json:"after,omitempty"`
-	Labels        []string `protobuf:"bytes,6,rep,name=labels,proto3" json:"labels,omitempty"`
+	After  string   `protobuf:"bytes,5,opt,name=after,proto3" json:"after,omitempty"`
+	Labels []string `protobuf:"bytes,6,rep,name=labels,proto3" json:"labels,omitempty"`
+	// properties are the tracker's other named fields, in its order. The
+	// status is state, and the labels are labels.
+	Properties []*TaskProperty `protobuf:"bytes,7,rep,name=properties,proto3" json:"properties,omitempty"`
+	// text is markdown without its title and what the other fields say.
+	Text          string `protobuf:"bytes,8,opt,name=text,proto3" json:"text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -182,6 +187,73 @@ func (x *Task) GetLabels() []string {
 	return nil
 }
 
+func (x *Task) GetProperties() []*TaskProperty {
+	if x != nil {
+		return x.Properties
+	}
+	return nil
+}
+
+func (x *Task) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+// A TaskProperty is one named value a tracker keeps on a task.
+type TaskProperty struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Value         string                 `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskProperty) Reset() {
+	*x = TaskProperty{}
+	mi := &file_f10_v1_tasks_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskProperty) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskProperty) ProtoMessage() {}
+
+func (x *TaskProperty) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_tasks_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskProperty.ProtoReflect.Descriptor instead.
+func (*TaskProperty) Descriptor() ([]byte, []int) {
+	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *TaskProperty) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *TaskProperty) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
 type CreateTaskRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// project is a project id, such as github.com/acme/widgets, or the path of
@@ -221,7 +293,7 @@ type CreateTaskRequest struct {
 
 func (x *CreateTaskRequest) Reset() {
 	*x = CreateTaskRequest{}
-	mi := &file_f10_v1_tasks_proto_msgTypes[2]
+	mi := &file_f10_v1_tasks_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -233,7 +305,7 @@ func (x *CreateTaskRequest) String() string {
 func (*CreateTaskRequest) ProtoMessage() {}
 
 func (x *CreateTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_tasks_proto_msgTypes[2]
+	mi := &file_f10_v1_tasks_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -246,7 +318,7 @@ func (x *CreateTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTaskRequest.ProtoReflect.Descriptor instead.
 func (*CreateTaskRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{2}
+	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CreateTaskRequest) GetProject() string {
@@ -365,7 +437,7 @@ type CreateTaskResponse struct {
 
 func (x *CreateTaskResponse) Reset() {
 	*x = CreateTaskResponse{}
-	mi := &file_f10_v1_tasks_proto_msgTypes[3]
+	mi := &file_f10_v1_tasks_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -377,7 +449,7 @@ func (x *CreateTaskResponse) String() string {
 func (*CreateTaskResponse) ProtoMessage() {}
 
 func (x *CreateTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_tasks_proto_msgTypes[3]
+	mi := &file_f10_v1_tasks_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -390,7 +462,7 @@ func (x *CreateTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTaskResponse.ProtoReflect.Descriptor instead.
 func (*CreateTaskResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{3}
+	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateTaskResponse) GetTask() *TaskRef {
@@ -422,7 +494,7 @@ type GetTaskRequest struct {
 
 func (x *GetTaskRequest) Reset() {
 	*x = GetTaskRequest{}
-	mi := &file_f10_v1_tasks_proto_msgTypes[4]
+	mi := &file_f10_v1_tasks_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -434,7 +506,7 @@ func (x *GetTaskRequest) String() string {
 func (*GetTaskRequest) ProtoMessage() {}
 
 func (x *GetTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_tasks_proto_msgTypes[4]
+	mi := &file_f10_v1_tasks_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -447,7 +519,7 @@ func (x *GetTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskRequest.ProtoReflect.Descriptor instead.
 func (*GetTaskRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{4}
+	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetTaskRequest) GetProject() string {
@@ -491,7 +563,7 @@ type GetTaskResponse struct {
 
 func (x *GetTaskResponse) Reset() {
 	*x = GetTaskResponse{}
-	mi := &file_f10_v1_tasks_proto_msgTypes[5]
+	mi := &file_f10_v1_tasks_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -503,7 +575,7 @@ func (x *GetTaskResponse) String() string {
 func (*GetTaskResponse) ProtoMessage() {}
 
 func (x *GetTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_tasks_proto_msgTypes[5]
+	mi := &file_f10_v1_tasks_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -516,7 +588,7 @@ func (x *GetTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskResponse.ProtoReflect.Descriptor instead.
 func (*GetTaskResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{5}
+	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetTaskResponse) GetTask() *Task {
@@ -552,7 +624,7 @@ type FindTasksRequest struct {
 
 func (x *FindTasksRequest) Reset() {
 	*x = FindTasksRequest{}
-	mi := &file_f10_v1_tasks_proto_msgTypes[6]
+	mi := &file_f10_v1_tasks_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -564,7 +636,7 @@ func (x *FindTasksRequest) String() string {
 func (*FindTasksRequest) ProtoMessage() {}
 
 func (x *FindTasksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_tasks_proto_msgTypes[6]
+	mi := &file_f10_v1_tasks_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -577,7 +649,7 @@ func (x *FindTasksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindTasksRequest.ProtoReflect.Descriptor instead.
 func (*FindTasksRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{6}
+	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *FindTasksRequest) GetProject() string {
@@ -625,7 +697,7 @@ type FindTasksResponse struct {
 
 func (x *FindTasksResponse) Reset() {
 	*x = FindTasksResponse{}
-	mi := &file_f10_v1_tasks_proto_msgTypes[7]
+	mi := &file_f10_v1_tasks_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -637,7 +709,7 @@ func (x *FindTasksResponse) String() string {
 func (*FindTasksResponse) ProtoMessage() {}
 
 func (x *FindTasksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_tasks_proto_msgTypes[7]
+	mi := &file_f10_v1_tasks_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -650,7 +722,7 @@ func (x *FindTasksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindTasksResponse.ProtoReflect.Descriptor instead.
 func (*FindTasksResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{7}
+	return file_f10_v1_tasks_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *FindTasksResponse) GetTasks() []*TaskRef {
@@ -683,14 +755,21 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x10\n" +
 	"\x03url\x18\x03 \x01(\tR\x03url\x12\x17\n" +
-	"\aapi_url\x18\x04 \x01(\tR\x06apiUrl\"\xbf\x01\n" +
+	"\aapi_url\x18\x04 \x01(\tR\x06apiUrl\"\x89\x02\n" +
 	"\x04Task\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x03ref\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x124\n" +
 	"\acreated\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\acreated\x12\x1a\n" +
 	"\bmarkdown\x18\x04 \x01(\tR\bmarkdown\x12\x14\n" +
 	"\x05after\x18\x05 \x01(\tR\x05after\x12\x16\n" +
-	"\x06labels\x18\x06 \x03(\tR\x06labels\"\x8a\x04\n" +
+	"\x06labels\x18\x06 \x03(\tR\x06labels\x124\n" +
+	"\n" +
+	"properties\x18\a \x03(\v2\x14.f10.v1.TaskPropertyR\n" +
+	"properties\x12\x12\n" +
+	"\x04text\x18\b \x01(\tR\x04text\"8\n" +
+	"\fTaskProperty\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\"\x8a\x04\n" +
 	"\x11CreateTaskRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
@@ -755,42 +834,44 @@ func file_f10_v1_tasks_proto_rawDescGZIP() []byte {
 	return file_f10_v1_tasks_proto_rawDescData
 }
 
-var file_f10_v1_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_f10_v1_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_f10_v1_tasks_proto_goTypes = []any{
 	(*TaskRef)(nil),               // 0: f10.v1.TaskRef
 	(*Task)(nil),                  // 1: f10.v1.Task
-	(*CreateTaskRequest)(nil),     // 2: f10.v1.CreateTaskRequest
-	(*CreateTaskResponse)(nil),    // 3: f10.v1.CreateTaskResponse
-	(*GetTaskRequest)(nil),        // 4: f10.v1.GetTaskRequest
-	(*GetTaskResponse)(nil),       // 5: f10.v1.GetTaskResponse
-	(*FindTasksRequest)(nil),      // 6: f10.v1.FindTasksRequest
-	(*FindTasksResponse)(nil),     // 7: f10.v1.FindTasksResponse
-	nil,                           // 8: f10.v1.CreateTaskRequest.PropertiesEntry
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
-	(*CallerContext)(nil),         // 10: f10.v1.CallerContext
-	(*Printed)(nil),               // 11: f10.v1.Printed
+	(*TaskProperty)(nil),          // 2: f10.v1.TaskProperty
+	(*CreateTaskRequest)(nil),     // 3: f10.v1.CreateTaskRequest
+	(*CreateTaskResponse)(nil),    // 4: f10.v1.CreateTaskResponse
+	(*GetTaskRequest)(nil),        // 5: f10.v1.GetTaskRequest
+	(*GetTaskResponse)(nil),       // 6: f10.v1.GetTaskResponse
+	(*FindTasksRequest)(nil),      // 7: f10.v1.FindTasksRequest
+	(*FindTasksResponse)(nil),     // 8: f10.v1.FindTasksResponse
+	nil,                           // 9: f10.v1.CreateTaskRequest.PropertiesEntry
+	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
+	(*CallerContext)(nil),         // 11: f10.v1.CallerContext
+	(*Printed)(nil),               // 12: f10.v1.Printed
 }
 var file_f10_v1_tasks_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.Task.ref:type_name -> f10.v1.TaskRef
-	9,  // 1: f10.v1.Task.created:type_name -> google.protobuf.Timestamp
-	8,  // 2: f10.v1.CreateTaskRequest.properties:type_name -> f10.v1.CreateTaskRequest.PropertiesEntry
-	10, // 3: f10.v1.CreateTaskRequest.caller:type_name -> f10.v1.CallerContext
-	0,  // 4: f10.v1.CreateTaskResponse.task:type_name -> f10.v1.TaskRef
-	11, // 5: f10.v1.CreateTaskResponse.printed:type_name -> f10.v1.Printed
-	10, // 6: f10.v1.GetTaskRequest.caller:type_name -> f10.v1.CallerContext
-	1,  // 7: f10.v1.GetTaskResponse.task:type_name -> f10.v1.Task
-	0,  // 8: f10.v1.FindTasksResponse.tasks:type_name -> f10.v1.TaskRef
-	2,  // 9: f10.v1.TaskService.CreateTask:input_type -> f10.v1.CreateTaskRequest
-	4,  // 10: f10.v1.TaskService.GetTask:input_type -> f10.v1.GetTaskRequest
-	6,  // 11: f10.v1.TaskService.FindTasks:input_type -> f10.v1.FindTasksRequest
-	3,  // 12: f10.v1.TaskService.CreateTask:output_type -> f10.v1.CreateTaskResponse
-	5,  // 13: f10.v1.TaskService.GetTask:output_type -> f10.v1.GetTaskResponse
-	7,  // 14: f10.v1.TaskService.FindTasks:output_type -> f10.v1.FindTasksResponse
-	12, // [12:15] is the sub-list for method output_type
-	9,  // [9:12] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	10, // 1: f10.v1.Task.created:type_name -> google.protobuf.Timestamp
+	2,  // 2: f10.v1.Task.properties:type_name -> f10.v1.TaskProperty
+	9,  // 3: f10.v1.CreateTaskRequest.properties:type_name -> f10.v1.CreateTaskRequest.PropertiesEntry
+	11, // 4: f10.v1.CreateTaskRequest.caller:type_name -> f10.v1.CallerContext
+	0,  // 5: f10.v1.CreateTaskResponse.task:type_name -> f10.v1.TaskRef
+	12, // 6: f10.v1.CreateTaskResponse.printed:type_name -> f10.v1.Printed
+	11, // 7: f10.v1.GetTaskRequest.caller:type_name -> f10.v1.CallerContext
+	1,  // 8: f10.v1.GetTaskResponse.task:type_name -> f10.v1.Task
+	0,  // 9: f10.v1.FindTasksResponse.tasks:type_name -> f10.v1.TaskRef
+	3,  // 10: f10.v1.TaskService.CreateTask:input_type -> f10.v1.CreateTaskRequest
+	5,  // 11: f10.v1.TaskService.GetTask:input_type -> f10.v1.GetTaskRequest
+	7,  // 12: f10.v1.TaskService.FindTasks:input_type -> f10.v1.FindTasksRequest
+	4,  // 13: f10.v1.TaskService.CreateTask:output_type -> f10.v1.CreateTaskResponse
+	6,  // 14: f10.v1.TaskService.GetTask:output_type -> f10.v1.GetTaskResponse
+	8,  // 15: f10.v1.TaskService.FindTasks:output_type -> f10.v1.FindTasksResponse
+	13, // [13:16] is the sub-list for method output_type
+	10, // [10:13] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_tasks_proto_init() }
@@ -805,7 +886,7 @@ func file_f10_v1_tasks_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_tasks_proto_rawDesc), len(file_f10_v1_tasks_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

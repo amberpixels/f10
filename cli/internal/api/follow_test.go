@@ -69,7 +69,9 @@ func followedWith(t *testing.T, remote string) *followedProject {
 		now:    time.Now(),
 		states: map[int]forge.PullState{11: {Status: forge.Open, HeadSHA: "a1", Checks: forge.Green}},
 	}
-	f.days = &dayService{sup: f.sup, poller: &follow.Poller{Now: func() time.Time { return f.now }}}
+	// the loop never ticks: on a busy machine it would take a due read just
+	// before a test's own call, which then skips it
+	f.days = &dayService{sup: f.sup, poller: &follow.Poller{Now: func() time.Time { return f.now }, Tick: time.Hour}}
 	f.events = &eventService{days: f.days}
 
 	read := f.now.Add(-time.Hour)

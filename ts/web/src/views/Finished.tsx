@@ -16,7 +16,7 @@ import { listingOfDay, type Listing } from "../now/read";
 import { caller, can } from "../session";
 import type { How } from "../places";
 import { PageFrame } from "../shell/PageFrame";
-import { api, dayChanged, hrefTo, rememberTitles } from "../store";
+import { api, dayChanged, hrefTo, rememberRequests, rememberTitles } from "../store";
 import { landedWord, RowLinks, TaskLink } from "../task/links";
 import { ListingBody, NOW_BLOCKS, NOW_KNOWN, remember } from "./Now";
 
@@ -88,6 +88,7 @@ export function FinishedView(props: { project: string; date: string; until: stri
       try {
         const res = await api.now.getFinished({ project, from, to, zone });
         if (gone || mine !== asked) return;
+        rememberRequests(res.tasks.map((t) => t.pr));
         rememberTitles(
           project,
           res.tasks.flatMap((t) => (t.task ? [t.task] : [])),

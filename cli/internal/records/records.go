@@ -79,6 +79,8 @@ type Filter struct {
 	Kind    Kind
 	Task    string
 	Subject string // part of the subject, in any case
+	// Latest keeps the newest version of each explain
+	Latest bool
 }
 
 func (f Filter) keeps(r Record) bool {
@@ -94,6 +96,8 @@ func List(root storage.Root, filter Filter) ([]Record, error) {
 		errs []error
 	)
 
+	// an older version may have another task or subject than its newest, so
+	// the versions are known before anything is left out
 	for _, kind := range Kinds {
 		if filter.Kind != "" && filter.Kind != kind {
 			continue
@@ -107,13 +111,19 @@ func List(root storage.Root, filter Filter) ([]Record, error) {
 		for _, dir := range dirsOf(kind) {
 			recs, err := listDir(root, kind, dir)
 			errs = append(errs, err)
-			out = append(out, slices.DeleteFunc(recs, func(r Record) bool { return !filter.keeps(r) })...)
+			out = append(out, recs...)
 		}
 	}
 
 	slices.SortStableFunc(out, func(a, b Record) int {
 		return cmp.Or(b.Written.Compare(a.Written), cmp.Compare(b.Name, a.Name))
 	})
+
+	if filter.Latest {
+		out = latest(out)
+	}
+
+	out = slices.DeleteFunc(out, func(r Record) bool { return !filter.keeps(r) })
 
 	return out, errors.Join(errs...)
 }

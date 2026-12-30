@@ -113,7 +113,7 @@ function transport(mood: Mood) {
         const all = [s.explain, s.oldExplain, s.audit].flatMap((x) => (x.record?.kind === r.kind && x.record.subject.toLowerCase().includes(r.subject.toLowerCase()) ? [x.record] : []));
         return read({ records: has ? all : [], total: has ? all.length : 0 });
       },
-      getRecord: (r) => read(r.kind === RecordKind.AUDIT ? s.audit : r.name === s.oldExplain.record?.name ? s.oldExplain : s.explain),
+      getRecord: (r) => read(r.kind === RecordKind.AUDIT ? s.audit : ([s.oldExplain, s.firstExplain].find((x) => x.record?.name === r.name) ?? s.explain)),
     });
     serve(TaskService, {
       getTask: () => read({ task: s.task }),

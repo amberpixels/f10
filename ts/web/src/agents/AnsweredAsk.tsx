@@ -5,6 +5,7 @@ import "../kit/checkbox.css";
 import { Notice } from "../kit/Notice";
 import "../kit/optiongroup.css";
 import { Tag } from "../kit/Tag";
+import { LinkedText } from "../task/Document";
 import "./answered.css";
 import { AskTask, optionsOf } from "./AskCard";
 import { answeredWhere, chosen } from "./words";
@@ -14,7 +15,9 @@ function Said({ text }: { text: string }) {
   return (
     <blockquote class="said">
       <span class="f-small f-muted">You wrote</span>
-      <p>{text}</p>
+      <p>
+        <LinkedText text={text} />
+      </p>
     </blockquote>
   );
 }
@@ -23,7 +26,9 @@ function Asked({ q, many }: { q: Question; many: boolean }) {
   const picked = chosen(q);
   return (
     <section class="f-opts">
-      <h3>{many ? `${q.n}. ${q.text}` : q.text}</h3>
+      <h3>
+        <LinkedText text={many ? `${q.n}. ${q.text}` : q.text} />
+      </h3>
       {q.options.length > 0 && (
         <ul>
           {optionsOf(q.options).map((o) => (
@@ -55,7 +60,11 @@ export function AnsweredAsk({ ask }: { ask: Ask }) {
     <div class="f-answeredask">
       <AskTask ask={ask} />
       {stopped && <Notice tone="warn">Nobody answered this. It closed when its batch was stopped.</Notice>}
-      {ask.questions.length === 0 && <p>{ask.text}</p>}
+      {ask.questions.length === 0 && (
+        <p>
+          <LinkedText text={ask.text} />
+        </p>
+      )}
       {ask.questions.map((q) => (
         <Asked key={q.n} q={q} many={ask.questions.length > 1} />
       ))}

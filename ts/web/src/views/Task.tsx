@@ -25,20 +25,21 @@ import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
 import { ExplainLinks } from "../records/ExplainLinks";
-import { ExplainKey, mayExplain } from "../records/start";
+import { ExplainKey, ExplainTask, mayExplain } from "../records/start";
 import { noteOpened } from "../opened";
 import { cameFrom } from "../router";
 import { addressOf, up } from "../servers";
 import { caller, can } from "../session";
 import { wayBack } from "../shell/pages";
 import { startReply } from "../shell/start";
-import { api, askProject, dayChanged, hrefTo, openAsks, ours, refreshAsks, rememberTitles, runs } from "../store";
+import { api, askProject, dayChanged, hrefTo, openAsks, ours, refreshAsks, rememberRequests, rememberTitles, runs } from "../store";
 import { Bundle } from "../task/Bundle";
-import { bodyOf, Document } from "../task/Document";
+import { Document, LinkedText } from "../task/Document";
 import { FileList } from "../task/FileList";
 import { Findings } from "../task/Findings";
 import { CheckList } from "../task/FinishPanel";
-import { PrLink, type PrLike, prNumber, TaskLink, trackerOf } from "../task/links";
+import { plainAddress, requestNumber, trackerOf, webAddress } from "../task/address";
+import { PrLink, type PrLike, prNumber, TaskLink } from "../task/links";
 import { MessageBox } from "../task/MessageBox";
 import { asksYou } from "../task/move";
 import { type MoveCalls, MovePanel } from "../task/MovePanel";
@@ -202,11 +203,9 @@ function placeIn(tasks: DayTask[], id: string): Place | null {
   return task ? { task, at: open.indexOf(task) + 1, of: open.length } : null;
 }
 
-function Details(props: { card: TaskCard | null; status: RunStatus | null; tracked: TrackerTask | null; place: Place | null; project: string }) {
-  const { card, status, tracked, place, project } = props;
+function Details(props: { card: TaskCard | null; status: RunStatus | null; place: Place | null; project: string }) {
+  const { card, status, place, project } = props;
   const p = card?.progress;
-  const url = card?.task?.url || tracked?.ref?.url || "";
-  const site = /^https?:/i.test(url) && URL.canParse(url) ? trackerOf(url).site : "";
   const day = place?.task;
   const failed = status?.shipment?.checks?.failed ?? [];
   // the open request has no key of its own: the task's explain reads the same change
@@ -222,17 +221,16 @@ function Details(props: { card: TaskCard | null; status: RunStatus | null; track
   return (
     <Facts
       rows={[
-        ["Status", tracked && [cap(tracked.state.toLowerCase()), site && `in ${site}`].filter(Boolean).join(", ")],
         ["Stage", !p && card?.stage && cap(card.stage)],
         ["Request", card && requestFacts(card)],
         ["Failed checks", failed.length > 0 && <CheckList checks={failed} failed />],
         ["Merged before", !!p?.parts.length && links(p.parts)],
-        ["Left after", p?.left],
+        ["Left after", p?.left && <LinkedText text={p.left} />],
         ["Earlier", !!card?.earlierPrs.length && links(card.earlierPrs)],
         ["Ships with", card?.inBundle && <TaskLink task={card.inBundle} project={project} inline />],
         ["Now", place && place.at > 0 && `${place.at} of ${place.of}`],
         ["Size", day && sizeText(day.additions, day.deletions) && `${sizeText(day.additions, day.deletions)} lines`],
-        ["Note", day && !day.noteOutdated && day.note],
+        ["Note", day && !day.noteOutdated && day.note && <LinkedText text={day.note} />],
         ["Run", status?.run && runLine(status.run)],
         ["Read", card?.boardAt && ago(card.boardAt)],
       ]}
@@ -249,7 +247,7 @@ function TaskText({ read, open, again }: { read: TrackerRead; open: boolean; aga
         The task's text was not read: {read.error}
       </Notice>
     );
-  const text = bodyOf(read.task?.markdown ?? "");
+  const text = read.task?.text ?? "";
   if (!text.trim()) return null;
   return (
     <Fold summary="The task's text" open={start}>
@@ -260,10 +258,35 @@ function TaskText({ read, open, again }: { read: TrackerRead; open: boolean; aga
 
 type TrackerRead = { task: TrackerTask | null; error: string };
 
-/** stated keeps a task's state only where its text opened with the line that gives it, and not with a sentence. */
-function stated(t: TrackerTask | null): TrackerTask | null {
-  return t && t.state && (t.created || t.ref?.url) ? t : null;
+/** A state in capitals is a host's own word for it, and reads as one of the page's. */
+const stateWord = (state: string) => (state === state.toUpperCase() ? cap(state.toLowerCase()) : state);
+
+/**
+ * TrackerFacts is what the tracker holds on the task beside its text. It
+ * stands under the tracker's name, because its status can differ from f10's
+ * step and a field can be named as one of f10's facts. shown is the addresses
+ * in the page's header.
+ */
+function TrackerFacts({ task, url, shown }: { task: TrackerTask; url: string; shown: string[] }) {
+  const said = new Set(shown.filter(Boolean).map(sameAs));
+  const rows: [string, ComponentChildren][] = [
+    ["Status", stateWord(task.state)],
+    ["Labels", task.labels.join(", ")],
+    ...task.properties.filter((p) => !said.has(sameAs(p.value.trim()))).map((p): [string, ComponentChildren] => [p.name, p.value && <LinkedText text={p.value} />]),
+  ];
+  if (!rows.some(([, v]) => v)) return null;
+  return (
+    <Part title={`In ${webAddress(url) ? trackerOf(url).site : "the tracker"}`}>
+      <Facts rows={rows} />
+    </Part>
+  );
 }
+
+/** sameAs is an address to compare: a request's pages, such as its files, are all the request. */
+const sameAs = (url: string) => {
+  const n = requestNumber(url);
+  return n ? plainAddress(url).replace(new RegExp(`(/(?:pull|merge_requests)/${n}).*`), "$1") : plainAddress(url);
+};
 
 /** TaskView is a task's page. Another task starts it afresh, so nothing read for one is shown for the next. */
 export function TaskView(props: { root: string; task: string }) {
@@ -303,6 +326,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
           noted.current = true;
         }
         if (card) {
+          rememberRequests([card.pr, ...card.earlierPrs, ...(card.progress?.parts ?? []), ...(card.bundle?.members ?? []).map((m) => m.pr)]);
           rememberTitles(
             root,
             [card.task, card.after, card.inBundle, ...card.blockedBy, ...(card.bundle?.members ?? []).map((m) => m.task)].flatMap(
@@ -381,6 +405,10 @@ function TaskPage({ root, task }: { root: string; task: string }) {
     url: known?.url || tracked?.ref?.url || status?.shipment?.url,
   };
 
+  const request = requestOf(card, status);
+  // the header's own word for it, so that a text never says another
+  useEffect(() => rememberRequests([request]), [request?.url, request?.state, request?.checks, request?.draft, request?.heldBy, request?.landedOn]);
+
   const asking = listAsks && !!openAsks.value?.some(asksOf(task));
   const question = asking || asksYou(card?.progress);
   const file = (a: Artifact) => fileHref(root, task, a);
@@ -422,7 +450,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
       <TaskHeader
         task={ref}
         back={wayBack(cameFrom.value)}
-        pr={requestOf(card, status)}
+        pr={request}
         servers={[...new Set(servers.map((u) => addressOf(u)).filter(Boolean))]}
         progress={card?.progress}
         created={tracked?.created}
@@ -499,12 +527,13 @@ function TaskPage({ root, task }: { root: string; task: string }) {
         </div>
         <div class="aside">
           <Part title="Details">
-            <Details card={card} status={status} tracked={stated(tracked ?? null)} place={place} project={root} />
+            <Details card={card} status={status} place={place} project={root} />
             {/* a lead's own sign-off is in its bundle's list */}
             {card && !card.bundle && <SignOff task={task} signOff={card.signOff} actions={actions} />}
             {card?.partOpen && can(c, P.declarePart) && <PartTick card={card} project={root} task={task} done={changed} />}
             {can(c, P.status) && !read && <p class="f-small f-muted">Reading its run</p>}
           </Part>
+          {tracked && <TrackerFacts task={tracked} url={ref.url ?? ""} shown={[ref.url ?? "", tracked.ref?.url ?? "", tracked.ref?.apiUrl ?? "", request?.url ?? ""]} />}
           {hasFiles && (
             <Part title="Files">
               <FileList card={card} href={file} />
@@ -513,9 +542,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
           {((!!card?.explains.length && can(c, P.getRecord)) || mayExplain()) && (
             <Part title="Explains">
               {!!card?.explains.length && <ExplainLinks records={card.explains} project={root} />}
-              <div class="f-explain-key">
-                <ExplainKey project={root} subject={{ case: "task", value: task }} />
-              </div>
+              <ExplainTask project={root} task={task} />
             </Part>
           )}
         </div>

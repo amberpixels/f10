@@ -102,34 +102,24 @@ export function ExplainKey(props: { project: string; subject: ExplainSubject; la
   );
 }
 
-/** ExplainForm takes anything that has no page of its own: a concept, a path, a symbol. */
-export function ExplainForm({ project }: { project: string }) {
-  const [what, setWhat] = useState("");
+/** ExplainTask explains a task: the whole of it, or what the person wants to know. */
+export function ExplainTask({ project, task }: { project: string; task: string }) {
   const [asked, setAsked] = useState("");
-  const starting = useExplain(project, () => {
-    setWhat("");
-    setAsked("");
-  });
-  useUnsent(!!(what.trim() || asked.trim()));
+  const starting = useExplain(project, () => setAsked(""));
+  useUnsent(!!asked.trim());
+  if (!mayExplain()) return null;
   return (
     <form
       class="f-explain-form"
-      aria-label="Explain something"
+      aria-label={`Explain ${task}`}
       onSubmit={(e) => {
         e.preventDefault();
-        if (what.trim()) starting.start({ case: "text", value: what.trim() }, asked.trim());
+        starting.start({ case: "task", value: task }, asked.trim());
       }}
     >
-      <Field
-        label="What to explain"
-        hint="A concept, a path, a symbol, a task or a PR such as #12."
-        value={what}
-        disabled={starting.busy}
-        onInput={setWhat}
-      />
-      <Field label="What you want to know (optional)" value={asked} disabled={starting.busy} onInput={setAsked} />
-      <Button type="submit" size="large" busy={starting.busy} busyLabel="Starting" disabled={!starting.busy && !what.trim()}>
-        Explain
+      <Field label="What you want to know (optional)" hint="Left empty, it explains the whole task." value={asked} disabled={starting.busy} onInput={setAsked} />
+      <Button type="submit" busy={starting.busy} busyLabel="Starting">
+        Explain this
       </Button>
       <Started of={starting} project={project} />
     </form>

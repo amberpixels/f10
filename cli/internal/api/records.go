@@ -63,7 +63,10 @@ func (s *recordService) ListRecords(
 		task = t.IDOf(ctx)(task)
 	}
 
-	recs, err := records.List(t.Layout.StorageRoot, records.Filter{Kind: kind, Task: task, Subject: m.GetSubject()})
+	recs, err := records.List(
+		t.Layout.StorageRoot,
+		records.Filter{Kind: kind, Task: task, Subject: m.GetSubject(), Latest: m.GetLatest()},
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -125,6 +128,14 @@ func (s *recordService) GetRecord(
 			}
 
 			out.Beats = append(out.Beats, beat)
+		}
+	}
+
+	if kind == records.Explain {
+		// without its versions the record itself still opens
+		versions, _ := records.Versions(t.Layout.StorageRoot, rec)
+		for _, v := range versions {
+			out.Versions = append(out.Versions, recordOf(v))
 		}
 	}
 

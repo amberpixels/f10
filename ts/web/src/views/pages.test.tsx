@@ -390,21 +390,33 @@ describe("the task card", () => {
         ref: ref("FT-5", "Sort the list"),
         state: "OPEN",
         created: timestampFromDate(new Date("2025-12-18T00:00:00Z")),
-        markdown: "# FT-5: Sort the list\n\nOPEN · created 2025-12-18 · https://example.com/FT-5\n\nWhat it asks for.",
+        labels: ["ui"],
+        properties: [
+          { name: "Size", value: "Large" },
+          { name: "PR", value: "https://github.com/acme/widgets/pull/12/files" },
+          { name: "Page", value: "https://example.com/FT-5" },
+          { name: "Spec", value: "see https://github.com/acme/widgets/issues/9" },
+          { name: "Sprint", value: "" },
+        ],
+        text: "What it asks for.",
       },
     } as never);
     const run = (state: ServiceState, port: number, task = true) =>
       create(ServiceRunSchema, { service: `s${port}`, state, port, url: `http://localhost:${port}`, task: task ? ref("FT-5") : undefined, declared: true });
     const root = await page(
       create(TaskCardSchema, {
-        task: ref("FT-5", "Sort the list"),
+        task: { ...ref("FT-5", "Sort the list"), url: "https://example.com/FT-5" },
+        pr: { number: 12, url: "https://github.com/acme/widgets/pull/12", state: "open" },
         progress: create(ProgressSchema, { step: "built", mover: "agent", move: "at implement" }),
         services: [run(ServiceState.READY, 3221), run(ServiceState.EXITED, 3222), run(ServiceState.READY, 3223, false)],
       }),
     );
     expect(texts(root, ".places a[href^='http://localhost']")).toEqual(["localhost:3221"]);
     expect(texts(root, ".f-road li small")).toEqual(["18 Dec 2025", "Now"]);
-    expect(root.querySelector(".f-facts")!.textContent).toContain("Open, in example.com");
+    // the tracker's fields stand under its name, without what the header says
+    const part = [...root.querySelectorAll(".part")].find((p) => p.querySelector("h2")!.textContent === "In example.com")!;
+    expect(texts(part, "dt")).toEqual(["Status", "Labels", "Size", "Spec"]);
+    expect(texts(part, "dd").map((t) => t!.replaceAll("\u2060", ""))).toEqual(["Open", "ui", "Large", "see Issue #9, opens in a new tab"]);
     // the text starts open while there is no plan, without the lines the header says
     expect((root.querySelector(".f-fold:has(.f-doc)") as HTMLDetailsElement).open).toBe(true);
     expect(root.querySelector(".f-doc")!.textContent!.trim()).toBe("What it asks for.");
