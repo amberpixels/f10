@@ -30,6 +30,10 @@ const (
 const (
 	Merged       = "merged"
 	ClosedLanded = "closed"
+	// FinishedLanded and DroppedLanded are a member of a bundle that ended
+	// with no request, the second closed as won't do
+	FinishedLanded = "finished"
+	DroppedLanded  = "dropped"
 )
 
 // What a person can set on a task, as Task.Yours names it.

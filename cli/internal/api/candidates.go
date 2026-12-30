@@ -139,9 +139,12 @@ func (src daySources) poolOf(n onTable, rows map[string]lookaround.Row, facts ma
 		}
 	}
 
-	// the saved board can be older than what ended a task
+	// the saved board can be older than what ended a task. One read since
+	// that shows it open again is believed
 	for _, t := range n.ended {
-		in.Out = append(in.Out, t.ID)
+		if !n.again[strings.ToUpper(t.ID)] {
+			in.Out = append(in.Out, t.ID)
+		}
 	}
 
 	for _, p := range n.putOff {

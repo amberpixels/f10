@@ -2396,6 +2396,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
 
   A request closed unmerged keeps its task in Now, shown as closed, because it can be reopened.
   A task with a later part still to do stays, even before that part has a request.
+  A task that is opened again after it ended is a candidate once the board was read since, and a proposal can place it.
 - **A proposal takes nothing off.** It adds tasks and refreshes the note, the group and the rest of the ones it names. A task it leaves out stays as it was.
   It cannot bring back a task the person put off or sent back: naming one is refused, and only the person's own add does.
 - **What stands still.** Now says when nothing has happened to a task for a week, and when more than ten tasks are open. Something happened when the board saw activity on the task or f10 recorded something about it. It only says so, and takes nothing off.
@@ -2478,7 +2479,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
   Each entry of `tasks` has a `task` and a `label`, the short name the page's timeline prints where the title does not fit.
   Where they apply, an entry also has a `group`, a `note` with its `note_while`, `after` and `alone`.
   The daemon adds each task's request and the size of its change.
-  It refuses a key it does not know, a task the project does not know, a teammate's task the person did not add, a task marked as not a candidate, a task put off or sent back, a `note_while` word that is no hold, and a task named twice.
+  It refuses a key it does not know, a task the project does not know, a teammate's task the person did not add, a task marked as not a candidate, a task put off or sent back, one that is finished or closed, a `note_while` word that is no hold, and a task named twice.
   It also refuses a `window` and `must`, because both need a date.
   A label is refused when it is longer than 40 characters, holds a line break or is the label of another task in the proposal.
   Each refusal names the entry.

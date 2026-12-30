@@ -3,6 +3,7 @@ package api
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/board"
 	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -151,6 +153,26 @@ type onTable struct {
 	putOff   []day.PutOff
 	sentBack []day.SentBack
 	landed   []day.Landing
+	// again are the ended tasks the board, read since, shows open once more
+	again map[string]bool
+	// bundled are the tasks that ended with their bundle's finish, which no
+	// row of their own says yet
+	bundled []bundledEnd
+}
+
+// A bundledEnd is a member of a bundle that a finish of its lead ended.
+type bundledEnd struct {
+	task   string
+	lead   lookaround.Row
+	finish day.Finish
+}
+
+// recordable reports an end no merge will record: the bundle had no request
+// left to merge.
+func (b bundledEnd) recordable() bool {
+	pr := b.lead.Where.PR
+
+	return b.finish.WontDo || pr == nil || pr.State == forge.Closed
 }
 
 // leadOf is the id a task goes by: its bundle's lead for a member.
@@ -209,10 +231,48 @@ func (n onTable) stillOpen(s day.Settled, rows map[string]lookaround.Row) bool {
 	return p.Part > 1
 }
 
-// known reports a merge of task's request pr that is recorded already.
-func (n onTable) known(task string, pr int) bool {
-	return slices.ContainsFunc(n.fold.Landed, func(l day.Landing) bool {
-		return l.PR == pr && strings.EqualFold(l.Task, task)
+// endedInBundle notes a task that its bundle's finish ended after since, and
+// reports whether it did. A merge is recorded by the check, with the host's
+// time, so only a finish row counts here.
+func endedInBundle(n *onTable, rows map[string]lookaround.Row, id string, since time.Time) (day.Finish, bool) {
+	row := rows[strings.ToUpper(id)]
+	if row.In == "" {
+		return day.Finish{}, false
+	}
+
+	lead := rows[strings.ToUpper(row.In)]
+
+	f, ended := n.bundleEnded(lead, since)
+	if !ended || f.At.IsZero() {
+		return day.Finish{}, false
+	}
+
+	n.bundled = append(n.bundled, bundledEnd{id, lead, f})
+
+	// one landing for the bundle, unless a row says it already
+	if !f.WontDo && !slices.ContainsFunc(n.landed, func(l day.Landing) bool {
+		return strings.EqualFold(l.Task, lead.Key) && !l.At.Before(since)
+	}) {
+		n.landed = append(n.landed, day.Landing{Task: lead.Key, At: f.At})
+	}
+
+	return f, true
+}
+
+// openAgain reports an ended task that is open on a board read since it
+// ended. An older board says nothing: it was read while the task was open.
+func (src daySources) openAgain(t day.Task, rows map[string]lookaround.Row, pool board.SavedPool) bool {
+	if !pool.ReadAt.After(t.LandedAt) {
+		return false
+	}
+
+	if row, held := rows[strings.ToUpper(t.ID)]; held {
+		return row.Progress != nil && row.Progress.Step != lookaround.StepDone &&
+			(row.Task == nil || !lookaround.ClosedStatus(row.Task.Status))
+	}
+
+	return slices.ContainsFunc(pool.Tasks, func(p lookaround.PoolTask) bool {
+		return strings.EqualFold(p.ID, t.ID) && !lookaround.ClosedStatus(p.Status)
 	})
 }
 
@@ -240,7 +300,7 @@ func (src daySources) table(rows map[string]lookaround.Row) (onTable, error) {
 			t := s.Task
 			t.State, t.LandedAt = day.Planned, time.Time{}
 
-			if n.known(t.ID, t.PR) {
+			if n.fold.Known(t.ID, t.PR) {
 				t.PR, t.Additions, t.Deletions = 0, 0, 0
 			}
 
@@ -251,20 +311,14 @@ func (src daySources) table(rows map[string]lookaround.Row) (onTable, error) {
 	for _, t := range n.fold.Tasks {
 		row := rows[strings.ToUpper(t.ID)]
 
-		if row.In != "" {
-			lead := rows[strings.ToUpper(row.In)]
-			// a merge is recorded by the check, with the host's time
-			if f, ended := n.bundleEnded(lead, t.JoinedAt); ended && !f.At.IsZero() {
-				t.State, t.LandedAt = day.Finished, f.At
-				n.ended = append(n.ended, t)
+		if f, ended := endedInBundle(&n, rows, t.ID, t.JoinedAt); ended {
+			t.State, t.LandedAt = day.Finished, f.At
+			n.ended = append(n.ended, t)
 
-				if !f.WontDo {
-					n.landed = append(n.landed, day.Landing{Task: lead.Key, At: f.At})
-				}
+			continue
+		}
 
-				continue
-			}
-		} else if pr := row.Where.PR; pr != nil && pr.State == forge.Open {
+		if pr := row.Where.PR; row.In == "" && pr != nil && pr.State == forge.Open {
 			// a request that closed can be open again, or have a newer one
 			if t.State = day.Planned; pr.Number != t.PR {
 				t.PR, t.Additions, t.Deletions = pr.Number, 0, 0
@@ -274,6 +328,30 @@ func (src daySources) table(rows map[string]lookaround.Row) (onTable, error) {
 		}
 
 		n.entries = append(n.entries, t)
+	}
+
+	n.putOff = slices.DeleteFunc(slices.Clone(n.putOff), func(p day.PutOff) bool {
+		_, ended := endedInBundle(&n, rows, p.Task, p.At)
+
+		return ended
+	})
+	n.sentBack = slices.DeleteFunc(slices.Clone(n.sentBack), func(b day.SentBack) bool {
+		_, ended := endedInBundle(&n, rows, b.Task, b.At)
+
+		return ended
+	})
+
+	var pool board.SavedPool
+	if src.pool != nil {
+		pool, _ = src.pool()
+	}
+
+	n.again = map[string]bool{}
+
+	for _, t := range n.ended {
+		if src.openAgain(t, rows, pool) {
+			n.again[strings.ToUpper(t.ID)] = true
+		}
 	}
 
 	n.entries = n.fold.InHand(n.entries)
@@ -557,6 +635,38 @@ func (src daySources) off(n onTable, rows map[string]lookaround.Row, items []*f1
 	return nil
 }
 
+// reopened is the tasks of a proposal that had ended and are open again. It
+// refuses one that is still ended, which the list would drop in silence. One
+// on another request than the one that landed is a new round by itself.
+func (src daySources) reopened(n onTable, items []*f10v1.DayItem) ([]string, error) {
+	var out []string
+
+	for i, it := range items {
+		at := slices.IndexFunc(n.ended, func(t day.Task) bool { return strings.EqualFold(t.ID, it.GetTask()) })
+		if at < 0 {
+			continue
+		}
+
+		if n.again[strings.ToUpper(it.GetTask())] {
+			out = append(out, it.GetTask())
+
+			continue
+		}
+
+		if was := n.ended[at].PR; was != 0 && it.GetPr() != 0 && int(it.GetPr()) != was {
+			continue
+		}
+
+		return nil, invalid(fmt.Sprintf(
+			"tasks[%d]: %s is finished or closed\n"+
+				"fix: leave it out, or run `%s now add %s` when the person wants it back",
+			i, it.GetTask(), src.ed.CLI(), it.GetTask(),
+		))
+	}
+
+	return out, nil
+}
+
 // dateless refuses what only a calendar gives a meaning: a time to land in
 // and a task that must be done on a date. at names the entry.
 func dateless(at string, it *f10v1.DayItem) error {
@@ -643,6 +753,10 @@ func propose(src daySources, in *f10v1.NowProposed) error {
 
 	for _, it := range p.GetTasks() {
 		fill(it, rows)
+	}
+
+	if p.Reopened, err = src.reopened(n, p.GetTasks()); err != nil {
+		return err
 	}
 
 	sized(src, p.GetTasks())
@@ -753,6 +867,11 @@ type pendingTask struct {
 	Task  string
 	PR    int
 	State string
+	// Off marks a task that is not on the table: only a merge says anything
+	// of it, and its request closing unmerged is not recorded
+	Off bool
+	// Bundle is the lead of the bundle it ships in, "" for one shipped alone
+	Bundle string
 }
 
 // pending is the tasks the host has not settled, each with the request the
@@ -767,45 +886,88 @@ func (src daySources) pending() ([]pendingTask, error) {
 
 	var out []pendingTask
 
-	add := func(task string, pr int, state string) {
-		row := rows[strings.ToUpper(task)]
+	add := func(p pendingTask) {
+		row := rows[strings.ToUpper(p.Task)]
 
 		// a member lands with its bundle's request, never with its own one
 		// merged into the bundle's branch
 		if row.In != "" {
-			pr = 0
+			p.PR, p.Bundle = 0, leadOf(rows, p.Task)
 			row = rows[strings.ToUpper(row.In)]
 		}
 
-		if pr == 0 && row.Where.PR != nil {
-			pr = row.Where.PR.Number
+		numbers := []int{p.PR}
+		// the board's can be a later one, for a part or in place of one closed
+		if pr := row.Where.PR; pr != nil && pr.Number != p.PR {
+			numbers = append(numbers, pr.Number)
 		}
 
-		if pr > 0 && !n.known(task, pr) {
-			out = append(out, pendingTask{task, pr, state})
+		for _, number := range numbers {
+			if number > 0 && !n.fold.Known(p.Task, number) {
+				p.PR = number
+				out = append(out, p)
+			}
 		}
 	}
 
 	for _, t := range n.entries {
-		add(t.ID, t.PR, t.State)
+		add(pendingTask{Task: t.ID, PR: t.PR, State: t.State})
 	}
 
-	for _, p := range n.fold.PutOff {
-		add(p.Task, p.PR, day.Planned)
+	for _, b := range n.bundled {
+		if !b.recordable() {
+			add(pendingTask{Task: b.task, Off: true})
+		}
+	}
+
+	for _, p := range n.putOff {
+		add(pendingTask{Task: p.Task, PR: p.PR, Off: true})
 	}
 
 	// one sent back can still merge, and is no candidate then
-	for _, b := range n.fold.SentBack {
-		add(b.Task, 0, day.Planned)
+	for _, b := range n.sentBack {
+		add(pendingTask{Task: b.Task, Off: true})
 	}
 
 	for _, s := range n.fold.Settled {
-		if s.Unread && src.now.Sub(s.At) < endedCheckDays*24*time.Hour {
-			add(s.ID, s.PR, day.Planned)
+		pr := rows[strings.ToUpper(s.ID)].Where.PR
+		// its own request is asked about for a while, and a later one the board
+		// shows, such as its next part's, until its merge is recorded
+		if s.Unread && src.now.Sub(s.At) < endedCheckDays*24*time.Hour || pr != nil && pr.Number != s.PR {
+			add(pendingTask{Task: s.ID, PR: s.PR, Off: true})
 		}
 	}
 
 	return out, nil
+}
+
+// endBundled records each member whose bundle ended with no request left to
+// merge. The board shows a bundle for a while only, and the member would be
+// open again once it is gone.
+func (src daySources) endBundled() error {
+	n, err := src.table(src.rows())
+	if err != nil {
+		return err
+	}
+
+	for _, b := range n.bundled {
+		if !b.recordable() {
+			continue
+		}
+
+		state := day.FinishedLanded
+		if b.finish.WontDo {
+			state = day.DroppedLanded
+		}
+
+		if werr := src.write(ledger.NowLanded, ledger.Observed, b.task, &f10v1.NowLanded{
+			Task: b.task, State: state, At: timestamppb.New(b.finish.At), Bundle: b.lead.Key,
+		}); werr != nil {
+			err = errors.Join(err, werr)
+		}
+	}
+
+	return err
 }
 
 // finished is what landed from one date to another, both included, as dates

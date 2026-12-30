@@ -4297,9 +4297,12 @@ func (x *DayTaskLanded) GetAt() *timestamppb.Timestamp {
 // tasks to Now and refreshes the ones there, and takes none off. A window and
 // must are not used in Now.
 type NowProposed struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Groups        []*DayGroup            `protobuf:"bytes,1,rep,name=groups,proto3" json:"groups,omitempty"`
-	Tasks         []*DayItem             `protobuf:"bytes,2,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Groups []*DayGroup            `protobuf:"bytes,1,rep,name=groups,proto3" json:"groups,omitempty"`
+	Tasks  []*DayItem             `protobuf:"bytes,2,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	// reopened are the ones among tasks that had ended and that the board, read
+	// since, showed open again. The server fills it.
+	Reopened      []string `protobuf:"bytes,3,rep,name=reopened,proto3" json:"reopened,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4344,6 +4347,13 @@ func (x *NowProposed) GetGroups() []*DayGroup {
 func (x *NowProposed) GetTasks() []*DayItem {
 	if x != nil {
 		return x.Tasks
+	}
+	return nil
+}
+
+func (x *NowProposed) GetReopened() []string {
+	if x != nil {
+		return x.Reopened
 	}
 	return nil
 }
@@ -4579,14 +4589,20 @@ func (x *NowPutOff) GetNext() string {
 }
 
 // NowLanded is ledger kind now_landed: the host's word that the request of a
-// task in Now merged, or closed unmerged.
+// task in Now merged, or closed unmerged. It also records that a bundle with
+// no request to merge took its members with it when it ended.
 type NowLanded struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Task  string                 `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
-	Pr    int32                  `protobuf:"varint,2,opt,name=pr,proto3" json:"pr,omitempty"`
-	// state is merged or closed.
-	State         string                 `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
-	At            *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=at,proto3" json:"at,omitempty"`
+	// pr is 0 for a bundle that ended with no request.
+	Pr int32 `protobuf:"varint,2,opt,name=pr,proto3" json:"pr,omitempty"`
+	// state is merged or closed, and for a bundle that ended with no request
+	// finished, or dropped when it was closed as won't do.
+	State string                 `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
+	At    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=at,proto3" json:"at,omitempty"`
+	// bundle is the lead of the bundle the task ended with, empty for a task
+	// shipped alone.
+	Bundle        string `protobuf:"bytes,5,opt,name=bundle,proto3" json:"bundle,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4647,6 +4663,13 @@ func (x *NowLanded) GetAt() *timestamppb.Timestamp {
 		return x.At
 	}
 	return nil
+}
+
+func (x *NowLanded) GetBundle() string {
+	if x != nil {
+		return x.Bundle
+	}
+	return ""
 }
 
 // RequestChanged is ledger kind request_changed: a read of the host found a
@@ -5556,10 +5579,11 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x0e\n" +
 	"\x02pr\x18\x03 \x01(\x05R\x02pr\x12\x14\n" +
 	"\x05state\x18\x04 \x01(\tR\x05state\x12*\n" +
-	"\x02at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"^\n" +
+	"\x02at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"z\n" +
 	"\vNowProposed\x12(\n" +
 	"\x06groups\x18\x01 \x03(\v2\x10.f10.v1.DayGroupR\x06groups\x12%\n" +
-	"\x05tasks\x18\x02 \x03(\v2\x0f.f10.v1.DayItemR\x05tasks\"\xf0\x01\n" +
+	"\x05tasks\x18\x02 \x03(\v2\x0f.f10.v1.DayItemR\x05tasks\x12\x1a\n" +
+	"\breopened\x18\x03 \x03(\tR\breopened\"\xf0\x01\n" +
 	"\tNowEdited\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12(\n" +
 	"\x05order\x18\x02 \x01(\v2\x10.f10.v1.DayOrderH\x00R\x05order\x12\x16\n" +
@@ -5573,12 +5597,13 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x14\n" +
 	"\x05stage\x18\x03 \x01(\tR\x05stage\x12\x12\n" +
-	"\x04next\x18\x04 \x01(\tR\x04next\"q\n" +
+	"\x04next\x18\x04 \x01(\tR\x04next\"\x89\x01\n" +
 	"\tNowLanded\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x0e\n" +
 	"\x02pr\x18\x02 \x01(\x05R\x02pr\x12\x14\n" +
 	"\x05state\x18\x03 \x01(\tR\x05state\x12*\n" +
-	"\x02at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"\x9b\x04\n" +
+	"\x02at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x16\n" +
+	"\x06bundle\x18\x05 \x01(\tR\x06bundle\"\x9b\x04\n" +
 	"\x0eRequestChanged\x12\x0e\n" +
 	"\x02pr\x18\x01 \x01(\x05R\x02pr\x12\x18\n" +
 	"\achanged\x18\x02 \x03(\tR\achanged\x12\x14\n" +

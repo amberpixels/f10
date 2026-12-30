@@ -15,6 +15,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
+	"github.com/amberpixels/f10/cli/internal/board"
 	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/forge"
@@ -402,7 +403,7 @@ func TestATaskWithALaterPartStays(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	board := func(change func(*lookaround.Row)) {
+	onBoard := func(change func(*lookaround.Row)) {
 		now := row
 		now.Progress = &lookaround.Progress{Step: lookaround.StepReady}
 		change(&now)
@@ -414,7 +415,7 @@ func TestATaskWithALaterPartStays(t *testing.T) {
 		t.Errorf("an older board: %s, finished %s", nowIDs(n), finishedIDs(n))
 	}
 
-	board(func(r *lookaround.Row) {
+	onBoard(func(r *lookaround.Row) {
 		r.Where.PR = nil
 		r.Progress = &lookaround.Progress{Step: lookaround.StepPlanned, Part: 2}
 	})
@@ -425,7 +426,7 @@ func TestATaskWithALaterPartStays(t *testing.T) {
 		t.Errorf("a part with no request yet: %v, finished %s", n.GetTasks(), finishedIDs(n))
 	}
 
-	board(func(r *lookaround.Row) { r.Where.PR = &lookaround.PRRef{Number: 12, State: forge.Open} })
+	onBoard(func(r *lookaround.Row) { r.Where.PR = &lookaround.PRRef{Number: 12, State: forge.Open} })
 
 	if n := mustNow(t, s, src); nowIDs(n) != "FT-1" || n.GetTasks()[0].GetPr().GetNumber() != 12 {
 		t.Errorf("a part with its own request: %v", n.GetTasks())
@@ -440,7 +441,7 @@ func TestATaskWithALaterPartStays(t *testing.T) {
 		t.Errorf("put off: %s, held %s", nowIDs(n), heldIDs(n))
 	}
 
-	board(func(r *lookaround.Row) { r.Progress = &lookaround.Progress{Step: lookaround.StepDone} })
+	onBoard(func(r *lookaround.Row) { r.Progress = &lookaround.Progress{Step: lookaround.StepDone} })
 }
 
 func TestATaskTheTrackerReopenedStays(t *testing.T) {
@@ -997,5 +998,151 @@ func TestNowServiceOverTheWire(t *testing.T) {
 	done, err := c.GetFinished(t.Context(), connect.NewRequest(&f10v1.GetFinishedRequest{Project: dir}))
 	if err != nil || len(done.Msg.GetTasks()) != 1 || done.Msg.GetTasks()[0].GetPr().GetNumber() != 11 {
 		t.Errorf("finished today = %v, %v", done, err)
+	}
+}
+
+// A task opened again after it ended is a candidate, and a proposal can
+// place it, once the board was read since. Until then a proposal naming it is
+// refused, and never drops it in silence.
+func TestATaskOpenedAgainCanComeBack(t *testing.T) {
+	for name, end := range map[string]func(*testing.T, daySources){
+		"merged": func(t *testing.T, src daySources) {
+			t.Helper()
+
+			if err := src.write(ledger.NowLanded, ledger.Observed, "FT-1", &f10v1.NowLanded{
+				Task: "FT-1", Pr: 11, State: day.Merged, At: timestamppb.New(monday),
+			}); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"finished": func(t *testing.T, src daySources) {
+			t.Helper()
+
+			if err := src.write(ledger.TaskFinished, ledger.Observed, "FT-1", &f10v1.TaskFinished{
+				Args: []string{"FT-1"},
+			}); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"won't do": func(t *testing.T, src daySources) {
+			t.Helper()
+
+			if err := src.write(ledger.TaskFinished, ledger.Observed, "FT-1", &f10v1.TaskFinished{
+				Args: []string{"FT-1"}, WontDo: "duplicate",
+			}); err != nil {
+				t.Fatal(err)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			src, _ := daySrc(t, monday, factRow("FT-1", 11, lookaround.StepReady))
+			src.pool = func() (board.SavedPool, bool) { return board.SavedPool{ReadAt: monday.Add(-time.Hour)}, true }
+
+			if err := propose(src, proposal("FT-1")); err != nil {
+				t.Fatal(err)
+			}
+
+			end(t, src)
+
+			s := &dayService{}
+			if n := mustNow(t, s, src); nowIDs(n) != "" || candidateIDs(n) != "" {
+				t.Errorf("a board from before it ended: %s, candidates %s", nowIDs(n), candidateIDs(n))
+			}
+
+			if err := propose(
+				src,
+				proposal("FT-1"),
+			); err == nil ||
+				!strings.Contains(err.Error(), "tasks[0]: FT-1 is finished") {
+				t.Errorf("a proposal naming it: %v", err)
+			}
+
+			// read since, with its issue open again and no request yet
+			row := factRow("FT-1", 0, lookaround.StepPlanned)
+			row.Task.Status = "OPEN"
+			src.saved = func() (lookaround.Board, bool) { return lookaround.Board{Rows: []lookaround.Row{row}}, true }
+			src.pool = func() (board.SavedPool, bool) { return board.SavedPool{ReadAt: monday.Add(time.Hour)}, true }
+
+			if n := mustNow(t, s, src); nowIDs(n) != "" || candidateIDs(n) != "FT-1" {
+				t.Errorf("opened again: %s, candidates %s", nowIDs(n), candidateIDs(n))
+			}
+
+			if err := propose(src, proposal("FT-1")); err != nil {
+				t.Fatal(err)
+			}
+
+			if n := mustNow(t, s, src); nowIDs(n) != "FT-1" || candidateIDs(n) != "" {
+				t.Errorf("proposed again: %s, candidates %s", nowIDs(n), candidateIDs(n))
+			}
+		})
+	}
+}
+
+// A request the board found later is asked about too: a later part's that
+// merged before a check saw it open, and one that took a closed one's place.
+func TestALaterRequestIsAskedAbout(t *testing.T) {
+	for _, first := range []string{forge.Merged, forge.Closed} {
+		t.Run(first, func(t *testing.T) {
+			src, host := daySrc(t, monday, factRow("FT-1", 11, lookaround.StepReady))
+			s := &dayService{}
+
+			if err := propose(src, proposal("FT-1")); err != nil {
+				t.Fatal(err)
+			}
+
+			host.states[11] = forge.PullState{
+				Status:   first,
+				MergedAt: monday.Add(time.Minute),
+				ClosedAt: monday.Add(time.Minute),
+			}
+			s.check(t.Context(), src)
+
+			// the board is read once the second one has merged
+			row := factRow("FT-1", 12, lookaround.StepDone)
+			row.Where.PR.State = forge.Merged
+			src.saved = func() (lookaround.Board, bool) { return lookaround.Board{Rows: []lookaround.Row{row}}, true }
+			host.states[12] = forge.PullState{Status: forge.Merged, MergedAt: monday.Add(time.Hour)}
+			s.check(t.Context(), at(src, monday.Add(2*time.Hour)))
+
+			if n := mustNow(t, s, src); nowIDs(n) != "" || finishedIDs(n) != "FT-1" {
+				t.Errorf("Now = %s, finished %s", nowIDs(n), finishedIDs(n))
+			}
+
+			res, err := finished(src, "2026-12-28", "", "")
+			if err != nil || res.GetTasks()[len(res.GetTasks())-1].GetPr().GetNumber() != 12 {
+				t.Errorf("finished = %v, %v", res, err)
+			}
+		})
+	}
+}
+
+// A request that closed unmerged says nothing of a task off the table, so
+// no check writes a row about it, however many there are.
+func TestAClosedRequestOfATaskOffTheTableIsNotRecorded(t *testing.T) {
+	src, host := daySrc(t, monday, dayRow("FT-1", "First", 11), dayRow("FT-2", "Second", 12))
+	s := &dayService{}
+
+	if err := propose(src, proposal("FT-1", "FT-2")); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := putOff(src, "FT-1", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := edit(src, &f10v1.NowEdited{Task: "FT-2", Change: &f10v1.NowEdited_Removed{}}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, n := range []int{11, 12} {
+		host.states[n] = forge.PullState{Status: forge.Closed, ClosedAt: monday}
+	}
+
+	for i := range 3 {
+		s.check(t.Context(), at(src, monday.Add(time.Duration(i)*2*dayCheckEvery)))
+	}
+
+	if len(host.asked) < 3 || landedRows(t, src) != 0 {
+		t.Errorf("asked %v, %d rows", host.asked, landedRows(t, src))
 	}
 }

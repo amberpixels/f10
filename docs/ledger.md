@@ -81,6 +81,7 @@ No row holds the list whole: `f10 now` and the API fold these rows on every read
 None names a date, and the fold reads no clock and no time zone, so the same rows give the same list at any time and place.
 - `now_proposed` has the source `claimed`.
   It is a proposal: its groups and its tasks, which it adds or refreshes. It takes no task off.
+  `reopened` names the ones that had ended and that the board, read since, showed open again.
   A task can carry `alone` and the holds its note is about (`note_while`). `window` and `must` are never written here, because both need a date.
   A task's `pr`, `additions` and `deletions` are its request and the size of its change when the proposal was saved.
 - `now_edited` has the source `observed`.
@@ -92,6 +93,8 @@ None names a date, and the fold reads no clock and no time zone, so the same row
 - `now_landed` has the source `observed`.
   It is the host's word that a task's request merged or closed. `state` says which, and `at` is the host's time of it.
   A merge is written once per request.
+  `bundle` is the lead of the bundle the task ended with, empty for a task shipped alone.
+  A bundle that ends with no request to merge leaves a row per member with `pr` 0, and `finished` or `dropped` (closed as won't do) as its `state`, because the finish row names the lead alone.
 
 The fold reads two more kinds, because a task can end with no merged request.
 `task_finished` ends the task it names, and one with `wont_do` is not counted as finished.

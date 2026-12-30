@@ -753,6 +753,9 @@
           "format": "date-time",
           "type": "string"
         },
+        "bundle": {
+          "type": "string"
+        },
         "pr": {
           "type": "integer"
         },
@@ -782,6 +785,15 @@
         "groups": {
           "items": {
             "$ref": "#/$defs/f10.v1.DayGroup"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "reopened": {
+          "items": {
+            "type": "string"
           },
           "type": [
             "array",

@@ -525,6 +525,8 @@ func (src daySources) mineOf(tasks []day.Task, rows map[string]lookaround.Row) (
 // check reads the host once for the project when a read is due, through the
 // poller, which records what landed. A failure only leaves Now as folded.
 func (s *dayService) check(ctx context.Context, src daySources) {
+	_ = src.endBundled() // the next check tries again
+
 	s.poll().Check(src.caller(ctx), src.key, src.project(), src.now)
 }
 
@@ -616,13 +618,13 @@ func (src daySources) landed(states map[int]forge.PullState) error {
 
 		// a request already recorded as closed is asked about again, since it
 		// can be reopened and merged, and is not recorded as closed twice
-		if st.Status == forge.Closed && p.State == day.Closed {
+		if st.Status == forge.Closed && (p.State == day.Closed || p.Off) {
 			continue
 		}
 
 		landed := &f10v1.NowLanded{
 			Task: p.Task, Pr: int32(p.PR), State: day.Merged, //nolint:gosec // a request number
-			At: timestamppb.New(st.MergedAt),
+			At: timestamppb.New(st.MergedAt), Bundle: p.Bundle,
 		}
 		if st.Status == forge.Closed {
 			landed.State, landed.At = day.ClosedLanded, timestamppb.New(st.ClosedAt)

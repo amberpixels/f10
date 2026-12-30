@@ -2,6 +2,7 @@ package api
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -310,5 +311,75 @@ func TestABundlePutOffGoesByItsLead(t *testing.T) {
 
 	if err := propose(src, proposal("FT-1")); err == nil || !strings.Contains(err.Error(), "put off FT-1") {
 		t.Errorf("a proposal naming the lead: %v", err)
+	}
+}
+
+// A bundle's end is on record for each member: once the board has dropped
+// the bundle, no member is open again, and by date the bundle is one landing.
+func TestMembersOfAnEndedBundleStayEnded(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		merged   bool
+		wontDo   string
+		landings string
+	}{
+		{"merged", true, "", "FT-1#11"},
+		{"finished with no request", false, "", "FT-1#0"},
+		{"closed as won't do", false, "superseded", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			rows := bundleRows("")
+			if !c.merged {
+				rows[0].Where.PR, rows[1].Where.PR = nil, nil
+			}
+
+			src, host := daySrc(t, monday, rows...)
+			s := &dayService{}
+
+			if err := propose(src, proposal("FT-1", "FT-2", "FT-3", "FT-9")); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := src.write(ledger.TaskFinished, ledger.Observed, "FT-1", &f10v1.TaskFinished{
+				Args: []string{"FT-1"}, WontDo: c.wontDo,
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			landings := func() string {
+				t.Helper()
+
+				res, err := finished(src, "2026-12-28", "2026-12-29", "")
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				var out []string
+				for _, f := range res.GetTasks() {
+					out = append(out, f.GetTask().GetId()+"#"+strconv.Itoa(int(f.GetPr().GetNumber())))
+				}
+
+				return strings.Join(out, " ")
+			}
+
+			if c.wontDo == "" && landings() != "FT-1#0" {
+				t.Errorf("before the check: landed %s, want the bundle once", landings())
+			}
+
+			if c.merged {
+				host.states[11] = forge.PullState{Status: forge.Merged, MergedAt: monday.Add(time.Minute)}
+			}
+
+			s.check(t.Context(), src)
+			src.saved = func() (lookaround.Board, bool) { return lookaround.Board{Rows: rows[3:]}, true }
+
+			if n := mustNow(t, s, src); nowIDs(n) != "FT-9" {
+				t.Errorf("once the board dropped the bundle: %s", nowIDs(n))
+			}
+
+			if landings() != c.landings {
+				t.Errorf("landed %q, want %q", landings(), c.landings)
+			}
+		})
 	}
 }

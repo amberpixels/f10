@@ -3,6 +3,7 @@ package day
 import (
 	"cmp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -34,8 +35,11 @@ type Now struct {
 	// Settled are the tasks that landed, were finished or were closed on the
 	// tracker, as they last stood. The board can show one of them open again
 	Settled []Settled
-	// Landed is every landing since the first saved Day, oldest first
+	// Landed is every landing since the first saved Day, oldest first. A
+	// bundle's is one, by its lead
 	Landed []Landing
+	// read holds each task's requests whose merge is recorded
+	read map[string]bool
 	// Since is when the newest proposal was saved, zero with none
 	Since time.Time
 	// LastDay is the date of the newest saved Day, "" with none
@@ -182,6 +186,20 @@ func (f *folding) of(id string) *standing {
 	return f.tasks[k]
 }
 
+// Known reports whether the merge of task's request pr is recorded.
+func (n Now) Known(task string, pr int) bool { return n.read[readKey(task, pr)] }
+
+func readKey(task string, pr int) string { return key(task) + "#" + strconv.Itoa(pr) }
+
+// land adds a landing once. The rows of a bundle's members each name it.
+func (f *folding) land(l Landing) {
+	if !slices.ContainsFunc(f.now.Landed, func(o Landing) bool {
+		return key(o.Task) == key(l.Task) && o.PR == l.PR && (l.PR > 0 || o.At.Equal(l.At))
+	}) {
+		f.now.Landed = append(f.now.Landed, l)
+	}
+}
+
 // FoldNow is Now from events of NowKinds, oldest first. It starts from the
 // Day's rows older than the first row of Now's own. A row that does not
 // decode, or of another kind, is skipped.
@@ -189,7 +207,7 @@ func (f *folding) of(id string) *standing {
 //nolint:lostfield // a fold of the rows, not a conversion of one
 func FoldNow(events []ledger.Event) Now {
 	f := &folding{tasks: map[string]*standing{}, closed: map[string]status{}}
-	f.now.Finishes = map[string]Finish{}
+	f.now.Finishes, f.now.read = map[string]Finish{}, map[string]bool{}
 
 	first := slices.IndexFunc(events, func(e ledger.Event) bool {
 		switch e.Kind {
@@ -285,6 +303,10 @@ func (f *folding) propose(place int, at time.Time, p *ledger.NowProposedPayload)
 
 		// what ended stays ended under a proposal made before anybody knew,
 		// unless it names another request than the one that ended it
+		if s.settled != nil && slices.ContainsFunc(p.GetReopened(), func(id string) bool { return key(id) == k }) {
+			s.reopen()
+		}
+
 		if s.settled != nil {
 			if it.GetPr() == 0 || s.task.PR == 0 || int(it.GetPr()) == s.task.PR {
 				f.place(s, it)
@@ -388,6 +410,20 @@ func (f *folding) landed(p *ledger.NowLandedPayload, at time.Time) {
 		when = p.GetAt().AsTime()
 	}
 
+	lead := cmpTask(p.GetBundle(), s.task.ID)
+
+	// the task's bundle ended with no request
+	if p.GetState() == FinishedLanded || p.GetState() == DroppedLanded {
+		s.settle(when)
+		s.settled.Unread = false
+
+		if p.GetState() == FinishedLanded {
+			f.land(Landing{Task: lead, At: when})
+		}
+
+		return
+	}
+
 	// only a merge settles a task: a request closed unmerged can be reopened
 	if p.GetState() != Merged {
 		if s.settled == nil {
@@ -399,18 +435,13 @@ func (f *folding) landed(p *ledger.NowLandedPayload, at time.Time) {
 
 	pr := int(p.GetPr())
 
-	switch known := slices.ContainsFunc(f.now.Landed, func(l Landing) bool {
-		return key(l.Task) == key(s.task.ID) && l.PR == pr
-	}); {
-	case known:
-		// the same merge, recorded twice
-	case s.unread > 0:
-		// a finish was recorded first, and the host's time is the merge's
-		f.now.Landed[s.unread-1] = Landing{Task: s.task.ID, PR: pr, At: when}
-		s.unread = 0
-	default:
-		f.now.Landed = append(f.now.Landed, Landing{Task: s.task.ID, PR: pr, At: when})
+	// a finish was recorded first, and the host's time is the merge's
+	if s.unread > 0 {
+		f.now.Landed[s.unread-1].Task, s.unread = "", 0
 	}
+
+	f.land(Landing{Task: lead, PR: pr, At: when})
+	f.now.read[readKey(s.task.ID, pr)] = true
 
 	s.settle(when)
 	s.settled.Unread, s.settled.At = false, when
@@ -487,6 +518,7 @@ func (f *folding) done() Now {
 
 	slices.SortStableFunc(n.PutOff, func(a, b PutOff) int { return b.At.Compare(a.At) })
 	slices.SortStableFunc(n.SentBack, func(a, b SentBack) int { return a.At.Compare(b.At) })
+	n.Landed = slices.DeleteFunc(n.Landed, func(l Landing) bool { return l.Task == "" })
 	slices.SortStableFunc(n.Landed, func(a, b Landing) int { return a.At.Compare(b.At) })
 
 	return n
@@ -616,12 +648,8 @@ func (f *folding) landedInDays(l Log) {
 		}
 
 		ld := Landing{Task: r.landed.GetTask(), PR: int(r.landed.GetPr()), At: r.landed.GetAt().AsTime()}
-		if !slices.ContainsFunc(
-			f.now.Landed,
-			func(o Landing) bool { return key(o.Task) == key(ld.Task) && o.PR == ld.PR },
-		) {
-			f.now.Landed = append(f.now.Landed, ld)
-		}
+		f.land(ld)
+		f.now.read[readKey(ld.Task, ld.PR)] = true
 	}
 }
 
