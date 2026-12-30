@@ -44,7 +44,7 @@ export function AgentPanel(props: { row: AgentRow; text: string; onText: (text: 
       <Panel>
         <div>
           <h2 tabIndex={-1}>
-            {row.task ? <TaskLink task={{ id: row.task, title: titleOf(row) }} project={row.root} /> : titleOf(row)}
+            {row.task ? <TaskLink task={{ id: row.task, title: titleOf(row) }} project={row.root} opens="over" /> : titleOf(row)}
           </h2>
           <p class="state">
             <Mark side={side} />

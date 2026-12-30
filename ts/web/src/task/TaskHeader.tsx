@@ -8,6 +8,19 @@ import { STEPS } from "./progress";
 import { Steps } from "./Steps";
 import "./taskheader.css";
 
+/** TaskPlaces is where else a task lives: its tracker, its request, and its servers that are up. */
+export function TaskPlaces({ task, pr, servers }: { task: TaskLike; pr?: PrLike; servers: string[] }) {
+  return (
+    <div class="places">
+      <TrackerLink task={task} />
+      {pr && <PrLink pr={pr} />}
+      {servers.map((url) => (
+        <ExternalLink key={url} href={url} icon="server" name={url.replace(/^https?:\/\//, "").replace(/\/$/, "")} />
+      ))}
+    </div>
+  );
+}
+
 /** TaskHeader is the top of a task's page: its id and title, its places outside f10, and how far it is. */
 export function TaskHeader(props: {
   task: TaskLike;
@@ -25,7 +38,7 @@ export function TaskHeader(props: {
   if (at && at !== STEPS[STEPS.length - 1]) dates[at] = "Now";
   return (
     <header class="f-taskhead">
-      <a class="f-back" href={back.href}>
+      <a class="f-back" data-opens="page" href={back.href}>
         {back.label}
       </a>
       <div>
@@ -37,13 +50,7 @@ export function TaskHeader(props: {
         )}
         <h1>{task.title || task.id}</h1>
       </div>
-      <div class="places">
-        <TrackerLink task={task} />
-        {pr && <PrLink pr={pr} />}
-        {servers.map((url) => (
-          <ExternalLink key={url} href={url} icon="server" name={url.replace(/^https?:\/\//, "").replace(/\/$/, "")} />
-        ))}
-      </div>
+      <TaskPlaces task={task} pr={pr} servers={servers} />
       <Steps progress={progress} mine wide dates={dates} />
       {progress?.guessed && <p class="f-small f-muted">Commits after the review are not counted here.</p>}
     </header>

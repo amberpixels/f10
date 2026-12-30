@@ -4,7 +4,7 @@ import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
 import { atStake, type Held, leaveAnyway, leaving } from "../unsent";
 import "./leaving.css";
-import { closePanel, closing, panel, panelStake } from "./panels";
+import { closing, isOpen, panelStake } from "./panels";
 
 const BUSY = "Still working.";
 
@@ -48,20 +48,25 @@ function LeavingQuestion({ escape }: { escape?: boolean }) {
 
 /** Leaving asks before a move loses what was typed and not sent. With a panel open the panel asks, because the page is out of reach. */
 export function Leaving() {
-  return leaving.value && !panel.value ? <LeavingQuestion escape /> : null;
+  return leaving.value && !isOpen() ? <LeavingQuestion escape /> : null;
 }
 
 /** PanelQuestion asks inside a panel, about leaving the page under it or about closing the panel alone. */
 export function PanelQuestion() {
   if (leaving.value) return <LeavingQuestion key="leaving" />;
-  if (!closing.value) return null;
+  const asked = closing.value;
+  if (!asked) return null;
+  const [doing, go] = asked.back ? ["Going back", "Go back anyway"] : ["Closing", "Close anyway"];
   return (
     <Question
       key="closing"
-      text={panelStake() === "answer" ? `${BUSY} Closing hides the answer.` : "Your text is not sent. Closing loses it."}
-      go="Close anyway"
-      onGo={closePanel}
-      onStay={() => (closing.value = false)}
+      text={panelStake() === "answer" ? `${BUSY} ${doing} hides the answer.` : `Your text is not sent. ${doing} loses it.`}
+      go={go}
+      onGo={() => {
+        closing.value = null;
+        asked.goOn();
+      }}
+      onStay={() => (closing.value = null)}
     />
   );
 }

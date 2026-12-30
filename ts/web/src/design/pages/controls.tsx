@@ -32,6 +32,7 @@ import {
 } from "../../kit";
 import { Hold } from "../Hold";
 import { As, Named, Row } from "../pinned";
+import { Document } from "../../task/Document";
 import * as s from "../samples";
 import type { Page } from "../types";
 
@@ -319,6 +320,30 @@ const found = (o: { text?: string; head?: string; rows: PickRow[]; note?: string
   <Finder label="Find a task" open onClose={none} onInput={none} onPick={none} text="" {...o} />
 );
 const act = (title: string, off = false): PickRow => ({ id: "act", title, act: true, off });
+
+/** Read is a document in the wide form, with links over its title. */
+const Read = ({ back }: { back?: boolean }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{back ? "Open it from another" : "Open a plan"}</Button>
+      <SidePanel
+        wide
+        title="Timetable tab: the plan"
+        links={
+          <>
+            {back && <a href="#">Back to Autumn audit</a>}
+            <a href="#">Open full page</a>
+          </>
+        }
+        open={open}
+        onClose={() => setOpen(false)}
+      >
+        <Document text={s.planText} />
+      </SidePanel>
+    </>
+  );
+};
 
 const Unsent = () => {
   const [open, setOpen] = useState(false);
@@ -781,7 +806,11 @@ export const controls: Page[] = [
       ["Escape", "Close it, and give the focus back to what opened it"],
       ["Tab", "Go round the controls inside"],
     ],
-    samples: [{ name: "It asks before text is lost", draw: Unsent }],
+    samples: [
+      { name: "Wide, for reading", draw: () => <Read /> },
+      { name: "Wide, with a way back", draw: () => <Read back /> },
+      { name: "It asks before text is lost", draw: Unsent },
+    ],
   },
   {
     slug: "fold",

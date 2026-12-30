@@ -27,3 +27,31 @@
 .f-answer .lines {
   white-space: pre-wrap;
 }
+
+.f-panel-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+}
+
+.f-panel-links button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.f-thing {
+  min-width: 0;
+}
+
+.f-thing[hidden] {
+  display: none;
+}

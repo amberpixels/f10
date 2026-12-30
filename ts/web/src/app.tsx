@@ -101,7 +101,7 @@ function Opening() {
           <ul>
             {at.choices.map((p) => (
               <li key={p.checkout}>
-                <a href={writeAddress(p.slug, place, q)}>{p.slug}</a> <small>{p.checkout}</small>
+                <a data-opens="page" href={writeAddress(p.slug, place, q)}>{p.slug}</a> <small>{p.checkout}</small>
               </li>
             ))}
           </ul>

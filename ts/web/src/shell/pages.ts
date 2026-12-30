@@ -1,5 +1,5 @@
 import { P } from "../api";
-import { type List, type Place, readAddress, type Section, taskOf, writeAddress } from "../places";
+import { type List, type Place, readLink, type Section, taskOf, writeAddress } from "../places";
 import { onOrigin } from "../router";
 import { caller, can } from "../session";
 import { address, hasServers, hrefTo, project } from "../store";
@@ -68,14 +68,9 @@ export function switchPlace(): Place {
   return now.page === "finished" || tabOf(now) === "" ? landing() : now;
 }
 
-const placeOf = (to: string) => {
-  const url = new URL(to, location.origin);
-  return readAddress(url.pathname, url.searchParams);
-};
-
 // between the pages of one task the first way in stays, or its demo would lead back to the demo
 onOrigin((here, to, was) => {
-  const [a, b] = [placeOf(here), placeOf(to)];
+  const [a, b] = [readLink(here), readLink(to)];
   return taskOf(a.place) && a.name === b.name && taskOf(a.place).toLowerCase() === taskOf(b.place).toLowerCase() ? was : here;
 });
 
@@ -84,7 +79,7 @@ onOrigin((here, to, was) => {
  * person came from, as it was. A task opened directly leads to the landing page.
  */
 export function wayBack(from: string): { href: string; label: string } {
-  const at = from ? placeOf(from) : undefined;
+  const at = from ? readLink(from) : undefined;
   const known = at && (at.place.page === "home" || at.place.page === "panel" ? undefined : at.place);
   const place = known ?? landing();
   const to = known ? from : (hrefTo(project.value, place) ?? writeAddress("", place) ?? "/");

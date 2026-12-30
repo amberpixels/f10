@@ -64,6 +64,15 @@ A project can have working days. Only then does the page name a day.
 N new task, S start tasks, P project, V view, / search the page, ? all keys.
 Cmd+K or Ctrl+K finds a task. Cmd+K works while a field has the focus too. On a Mac, Ctrl+K in a field stays the field's own.
 In an explain read by beats, Enter or the right arrow is next and the left arrow is back.
+While a panel is open, only Cmd+K and the keys of what it shows work.
+
+## Over the page
+
+- The address of the page stays and says what is open over it. A reload brings both back.
+- Back is one step: to what the panel showed before, then to the page alone. Escape, the cross and a press outside close it at once.
+- A link to the page that is up closes the panel.
+- A typed question to an explain is asked about before it is lost: "Your text is not sent. Closing loses it." Following a link in the panel keeps it.
+- A mentioned task shows its steps, its move, its facts, its text and its files. The one key is Copy.
 
 ## Finding a task
 
@@ -105,13 +114,13 @@ In an explain read by beats, Enter or the right arrow is next and the left arrow
 
 - TabBar in place of PageTabs, no KeyBar, neither timeline.
 - New task is at the top. Find a task and Start are under More.
-- Panels take the whole screen.
+- Panels take the whole screen, one that is read too. Back closes them.
 - Settings opens on its list of sections, and a section has a link back. Controls go under their labels.
 
 ## Screens with no mockup
 
 - **Sign-in on the same machine:** the sign-in panel with a command to run, and no field.
-- **A file or a demo:** a TaskLink back, then the document, 68 characters a line.
+- **A file or a demo:** a TaskLink back, then the document, 68 characters a line. A file, an explain and an audit look the same in the panel, where the title is the panel's and there is no link back to a list.
 - **Records:** a Segmented between Explains and Audits, a SearchField, then striped rows. One tab for both. On Explains, a row per explain that runs or failed comes first. An explain is one row at its newest version. Its date stands alone at the end, and the row says more only when the files it names changed since. An empty list points to a task's page. Over the audits, a started one has a row of its own: its state in a word, its window, what it does now, then Close once it is over.
 - **Run an audit:** a panel. An OptionGroup for the window, then what the window holds, then the key. The key stays off while the window is empty or cannot be read, and while no agent can be opened.
 - **An explain:** a link back, its Facts, then a Segmented with "Whole" and "By beats". The choice is remembered. By beats, Next adds a beat under the last, and stays at the foot of a phone. A question and its answer stand under their beat. Earlier versions are in a Fold under the Facts, and an earlier one has a Notice that links the newest.

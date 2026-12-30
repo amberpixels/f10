@@ -6,6 +6,7 @@ import { isFind, keyOf, mac } from "../chord";
 import { caller, can } from "../session";
 import { leave } from "../unsent";
 import { canFind, toggleFinder } from "./finder";
+import { useSurface } from "./surface";
 import { pageHref, placeNow } from "./pages";
 import { canOpen, openPanel } from "./panels";
 import { canSwitch, switcherOpen } from "./ProjectSwitcher";
@@ -19,18 +20,23 @@ import { canSwitch, switcherOpen } from "./ProjectSwitcher";
 export type Key = { key: string; label: string; run: () => void; shown?: string; unlisted?: boolean; last?: boolean; chord?: boolean };
 
 const own = signal<Key[]>([]);
+/** The keys of what is read in the panel. The page's own wait while it is open. */
+const inPanel = signal<Key[]>([]);
 
-/** useKeys adds a page's keys while the page is up. They come first in the bar. */
+/** useKeys adds a page's keys while the page is up. They come first in the bar. What is read in the panel has its own while it is shown. */
 export function useKeys(keys: Key[]) {
   const now = useRef(keys);
   now.current = keys;
+  const { over, shown } = useSurface();
   useEffect(() => {
+    if (!shown) return;
+    const to = over ? inPanel : own;
     const mine = keys.map((k, i) => ({ ...k, run: () => now.current[i]?.run() }));
-    own.value = [...own.peek(), ...mine];
+    to.value = [...to.peek(), ...mine];
     return () => {
-      own.value = own.peek().filter((k) => !mine.includes(k));
+      to.value = to.peek().filter((k) => !mine.includes(k));
     };
-  }, [JSON.stringify(keys.map((k) => [k.key, k.label]))]);
+  }, [shown, JSON.stringify(keys.map((k) => [k.key, k.label]))]);
 }
 
 type Field = () => HTMLElement | null;
@@ -81,6 +87,8 @@ export function keysNow(): Key[] {
   ];
 }
 
+const PANEL = ".f-drawer";
+
 /** Where a letter is text, or belongs to an open list or panel. */
 const TYPING =
   "input, textarea, select, [contenteditable], [role=combobox], [role=menu], [role=listbox], [role=dialog], [role=alertdialog]";
@@ -112,10 +120,12 @@ export function onKey(e: KeyboardEvent) {
     return;
   }
   if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-  if (typing(e.target as Element | null) || document.querySelector(".f-drawer")) return;
+  const panel = document.querySelector(PANEL);
+  // the panel's own keys work anywhere in it that is no field and no open list
+  if (typing(e.target as Element | null) && (e.target as Element).closest(TYPING) !== panel) return;
   const name = keyOf(e);
   if (taken(name, e.target as Element | null)) return;
-  const key = keysNow().find((k) => !k.chord && k.key === name);
+  const key = (panel ? inPanel.peek() : keysNow()).find((k) => !k.chord && k.key === name);
   if (!key) return;
   // or "/" would open the browser's own search, and the letter land in the field
   e.preventDefault();

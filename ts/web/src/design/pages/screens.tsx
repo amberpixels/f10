@@ -48,6 +48,17 @@ export const screens: Page[] = [
   { slug: "settings", title: "Settings", frames: "one", samples: moods(at({ page: "settings" }), ["Full", "Loading", "Failed"]) },
   { slug: "task", title: "A task", frames: "one", samples: moods(at({ page: "task", task: "HB-221" })) },
   { slug: "file", title: "A file", frames: "one", samples: moods(at({ page: "file", task: "HB-221", kind: "plan", name: "HB-221.md" }), ["Full", "Loading", "Failed"]) },
+  {
+    slug: "over",
+    title: "Over a page",
+    frames: "one",
+    samples: [
+      { name: "A plan over its task", at: `${at({ page: "task", task: "HB-221" })}?over=tasks/HB-221/files/plan/HB-221.md`, height: HEIGHT, draw: Screen },
+      { name: "A mentioned task", at: `${at({ page: "candidates" })}?over=tasks/HB-221`, height: HEIGHT, draw: Screen },
+      { name: "An explain", at: `${at({ page: "explains" })}?over=records/explains/HB-221`, height: HEIGHT, draw: Screen },
+      { name: "An audit", at: `${at({ page: "audits" })}?over=records/audits/autumn`, height: HEIGHT, draw: Screen },
+    ],
+  },
   { slug: "explains", title: "Explains", frames: "one", samples: moods(at({ page: "explains" })) },
   { slug: "explain", title: "An explain", frames: "one", samples: moods(at({ page: "explain", name: "HB-221" }), ["Full", "Loading", "Failed"]) },
   { slug: "audits", title: "Audits", frames: "one", samples: moods(at({ page: "audits" })) },

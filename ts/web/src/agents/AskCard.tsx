@@ -22,7 +22,7 @@ import { choice } from "./words";
 export function AskTask({ ask, children }: { ask: Ask; children?: preact.ComponentChildren }) {
   if (ask.labels.task)
     return (
-      <TaskLink task={{ id: ask.labels.task }} project={askProject(ask)}>
+      <TaskLink task={{ id: ask.labels.task }} project={askProject(ask)} opens="over">
         {children}
       </TaskLink>
     );

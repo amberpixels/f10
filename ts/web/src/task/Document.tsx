@@ -1,4 +1,5 @@
-import { useMemo } from "preact/hooks";
+import { createContext } from "preact";
+import { useContext, useMemo } from "preact/hooks";
 
 import { type LookOf, renderLine, renderMarkdown } from "../markdown";
 import { linksKnown, project } from "../store";
@@ -6,9 +7,13 @@ import "./document.css";
 import { lookIn } from "./linklook";
 import "./links.css";
 
+/** TextProject is the project the texts are of, "" for the tab's own. The tasks they name are looked up in it. */
+export const TextProject = createContext("");
+
 /** useLinked is HTML with links, made again when more is known of what they lead to. */
 function useLinked(draw: (lookOf: LookOf) => string, by: unknown[]): { __html: string } {
-  const html = useMemo(() => draw(lookIn(project.value)), [...by, project.value, linksKnown.value]);
+  const of = useContext(TextProject) || project.value;
+  const html = useMemo(() => draw(lookIn(of)), [...by, of, linksKnown.value]);
   // the same object for the same text, so a selection in it outlives a redraw
   return useMemo(() => ({ __html: html }), [html]);
 }

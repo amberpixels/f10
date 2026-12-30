@@ -34,6 +34,14 @@ No pills, no gradients, no cards in cards, no pixel fonts.
 | icon, words, arrow in a text | what the address is, in a new tab |
 
 An arrow means the link leaves f10.
+
+**A document is read over the page, and a task is worked on on its own page.**
+
+- Every file of a task but its demo opens in a wide SidePanel, and so do an explain and an audit. The page under it stays as it is.
+- So does a task that is only mentioned, in a short version that changes nothing. A mention is a task in running text, or the task that an agent, a question or a server belongs to.
+- A task that heads a row of a list of tasks opens its own page. A demo has its own page too, because it is a page of screenshots.
+- Every link holds the address of the full page, so a click with a key held opens that.
+
 No text shows a bare address: a link without words of its own gets the short name it has everywhere else.
 
 ## Type

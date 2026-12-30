@@ -8,6 +8,8 @@ import { Skeleton } from "../kit/Skeleton";
 import { ExplainKey } from "../records/start";
 import "../records/records.css";
 import { caller, can } from "../session";
+import { DocHead } from "../shell/DocHead";
+import { useSurface } from "../shell/surface";
 import { api, rememberTitles, taskTitle } from "../store";
 import { Document } from "../task/Document";
 import { TaskLink } from "../task/links";
@@ -52,6 +54,7 @@ function FilePage({ root, task, kind, name }: { root: string; task: string; kind
   const [title, setTitle] = useState(name);
   const [error, setError] = useState("");
   useTaskTitle(root, task);
+  const { over } = useSurface();
 
   useEffect(() => {
     const urls: string[] = [];
@@ -97,10 +100,10 @@ function FilePage({ root, task, kind, name }: { root: string; task: string; kind
 
   return (
     <article class="f-doc-page">
-      <header class="f-doc-head">
-        <TaskLink task={{ id: task }} project={root} />
-        <h1>{title}</h1>
-      </header>
+      <DocHead title={title}>
+        {/* on a page it is the way back, and in the panel one more thing to look at */}
+        <TaskLink task={{ id: task }} project={root} opens={over ? "over" : "page"} />
+      </DocHead>
       {(shown?.kind === "markdown" || shown?.kind === "text") && (
         <div class="f-explain-key">
           <ExplainKey project={root} subject={{ case: "file", value: { task, kind: kindOf(kind), name } }} />

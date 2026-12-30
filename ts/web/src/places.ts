@@ -150,3 +150,19 @@ export function writeAddress(name: string, place: Place, how: How = {}): string 
 
 /** taskOf is the task a page is about, "" for any other page. */
 export const taskOf = (p: Place) => ("task" in p ? p.task : "");
+
+/** isDocument says a place is one to read. It opens over the page. A demo is not, because its report is a page of screenshots. */
+export const isDocument = (p: Place) => p.page === "file" || p.page === "explain" || p.page === "run" || p.page === "audit";
+
+/** isOver says a place can be shown over a page: a document, or a task in its short version. */
+export const isOver = (p: Place) => isDocument(p) || p.page === "task";
+
+/** samePlace says two addresses are of one place, however each is shown. An id is the same in any case. */
+export const samePlace = (a: Address, b: Address) =>
+  a.name === b.name && writeAddress("-", a.place)?.toLowerCase() === writeAddress("-", b.place)?.toLowerCase();
+
+/** readLink is what a link's address says. */
+export function readLink(to: string): Address {
+  const url = new URL(to, "http://x");
+  return readAddress(url.pathname, url.searchParams);
+}

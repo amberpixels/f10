@@ -6,7 +6,7 @@ const md = new MarkdownIt({ html: false, linkify: true, breaks: false });
 /** A LinkLook is how a link of a text is drawn. Each part is markup but href and hint. */
 export type LinkLook = {
   href: string;
-  /** The link leaves the page, and opens in a new tab. */
+  /** The link leaves the page, and opens in a new tab. Any other is a task the text mentions, which opens over the page. */
   out: boolean;
   hint?: string;
   before?: string;
@@ -27,7 +27,7 @@ const defaultLink =
 const escape = md.utils.escapeHtml;
 
 const opening = (l: LinkLook) =>
-  `<a class="f-link" href="${escape(l.href)}"${l.out ? ' target="_blank" rel="noopener noreferrer"' : ""}${l.hint ? ` title="${escape(l.hint)}"` : ""}>${l.before ?? ""}`;
+  `<a class="f-link" href="${escape(l.href)}"${l.out ? ' target="_blank" rel="noopener noreferrer"' : ' data-opens="over"'}${l.hint ? ` title="${escape(l.hint)}"` : ""}>${l.before ?? ""}`;
 const closing = (l: LinkLook) => `${l.after ?? ""}</a>`;
 
 md.renderer.rules.link_open = (tokens, i, opts, env, self) => {

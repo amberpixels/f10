@@ -12,6 +12,7 @@ import { OutsideRow, ServerRow } from "../../services/ServerRow";
 import { FlowSteps } from "../../settings/FlowSteps";
 import { PaceCard } from "../../settings/PaceCard";
 import { SettingRows } from "../../settings/SettingRow";
+import { PanelHost } from "../../shell/PanelHost";
 import { StartTasks } from "../../shell/StartTasks";
 import { Findings } from "../../task/Findings";
 import { FinishPanel } from "../../task/FinishPanel";
@@ -104,7 +105,12 @@ export function AnsweredAskUse() {
 }
 
 export function AnsweredRowsUse() {
-  return <AnsweredRows asks={s.answeredList} named />;
+  return (
+    <>
+      <AnsweredRows asks={s.answeredList} named />
+      <PanelHost />
+    </>
+  );
 }
 
 const rows = agentRows(s.agents, s.workspaces, s.runs, [s.ask]);
