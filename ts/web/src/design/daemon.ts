@@ -18,7 +18,7 @@ import { caller } from "../session";
 import { api, setProject } from "../store";
 import * as s from "./samples";
 
-/** How the sample daemon answers: with the sample data, with nothing, never, or not at all. */
+/** How the sample daemon answers. "loading" never does, and "failed" refuses. */
 export type Mood = "full" | "empty" | "loading" | "failed" | "read-only";
 
 const READS = [

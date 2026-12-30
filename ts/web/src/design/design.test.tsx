@@ -114,9 +114,8 @@ describe("every page", () => {
 });
 
 describe("the stylebook", () => {
-  const link = (href: string, own?: string, app = false) => {
+  const link = (href: string, app = false) => {
     const a = Object.assign(document.createElement("a"), { href });
-    if (own) a.dataset.own = own;
     document.body.append(a);
     const e = new MouseEvent("click", { bubbles: true, cancelable: true });
     a.addEventListener("click", (x) => onClick(x, app));
@@ -182,7 +181,7 @@ describe("the stylebook", () => {
     history.replaceState(null, "", "/design/screens/agents?sample=Full&bare=1");
     rename("/agents?p=x");
     history.replaceState(null, "", "/design/screens/agents?sample=Full&bare=1");
-    expect(link("/design", undefined, true)).toBe(true);
+    expect(link("/design", true)).toBe(true);
     expect(asked).toHaveBeenCalledWith({ design: "/design" }, location.origin);
     expect(route.value.path).toBe("/agents");
   });

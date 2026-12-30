@@ -20,10 +20,10 @@ class Quiet {
 }
 
 /**
- * inert puts stand-ins in place of what the stylebook shares with the
- * dashboard, being of one origin: the storages, which hold the session and the
- * project a new tab opens on, and notifications. Without it a sample's project
- * would be the one opened next. It runs before any module of the app loads.
+ * inert puts stand-ins in place of the storages and the notifications, which
+ * the stylebook shares with the dashboard because both are of one origin.
+ * Without it a sample's project would be the one a new tab opens on.
+ * It runs before any module of the app loads.
  */
 export function inert(win: object = window) {
   const put = (name: string, value: unknown) => Object.defineProperty(win, name, { configurable: true, value });

@@ -1,6 +1,6 @@
 import { href, type Route } from "../router";
 
-export const ROOT = "/design";
+const ROOT = "/design";
 
 /** How a page is looked at. The address holds all of it, so a link shows what the sender saw. */
 export type View = {

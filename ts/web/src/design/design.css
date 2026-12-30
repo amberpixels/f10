@@ -171,11 +171,6 @@
   padding: var(--space-1);
 }
 
-/* the last thing above the window's foot, so that its list opens upward */
-.d-foot {
-  max-width: 320px;
-}
-
 .d-grow {
   flex: 1;
 }

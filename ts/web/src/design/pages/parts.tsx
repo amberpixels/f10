@@ -17,7 +17,7 @@ const [mine, long, agents, other, blocked, noTask, done] = s.items;
 const pause = () => new Promise<void>((r) => setTimeout(r, 400));
 
 /** Changes that are taken, all but one for "nobody", which is refused. */
-export const bundling: BundleActions = {
+const bundling: BundleActions = {
   give: pause,
   needs: async (_task, who) => {
     await pause();

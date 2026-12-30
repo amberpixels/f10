@@ -530,12 +530,8 @@ export const controls: Page[] = [
       { name: "Groups, and an option that is off", draw: () => <Hold start="Opus">{(v, set) => <Select label="Agent" options={s.models} value={v} onChange={set} />}</Hold> },
       { name: "Hints", draw: () => <Hold start="local">{(v, set) => <Select label="Flow" options={s.flows} value={v} onChange={set} hint="For this start alone." />}</Hold> },
       {
-        name: "Past eight options, with no room below",
-        draw: () => (
-          <div class="d-foot">
-            <Hold start="Kyiv">{(v, set) => <Select label="Office" options={s.offices} value={v} onChange={set} />}</Hold>
-          </div>
-        ),
+        name: "Past eight options. It opens upward where there is no room below",
+        draw: () => <Hold start="Kyiv">{(v, set) => <Select label="Office" options={s.offices} value={v} onChange={set} />}</Hold>,
       },
     ],
   },

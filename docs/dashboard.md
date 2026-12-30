@@ -363,7 +363,8 @@ The source is `ts/web/src/design`, and `just web::design` builds it and serves i
 3. Export a function named `<Name>Use` beside it and name it in `use`. It is drawn first, and its own source is the code the page shows.
 4. Add a sample per state. Shared sample data is in `samples.ts`. A part that fills the screen takes `frames`, and a view that calls the daemon gets its answer from `daemon.ts`.
 
-A test fails when a component the kit exports has no page, when a text has no page or a page no text, and when a page leaves out a sheet its part imports.
+A test fails when a component the kit exports has no page.
+It also fails when a text has no page, when a page names a text that is not there, and when a page leaves out a sheet its part imports.
 A token needs no step: its value and its role are read from the design's files.
 
 ## Reading it over the API

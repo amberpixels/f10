@@ -1,6 +1,6 @@
-# The TypeScript half of f10: the web client in web/, built on the code
-# `just proto::gen` writes to gen/, the stylebook of its design,
-# the eval report page and the lab page.
+# The TypeScript half of f10: the web client in web/ and the stylebook of its
+# design, the eval report page and the lab page. The client is built on the
+# code `just proto::gen` writes to gen/.
 # The root justfile loads this as the `web` module. The builds land in
 # cli/internal/webui/dist, cli/cmd/f10eval/page and cli/internal/labui/dist,
 # checked in, so a Go build needs no Node.
