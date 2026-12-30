@@ -12,7 +12,7 @@ import { notifyAsk } from "../notify";
 import { navigate, rename } from "../router";
 import { caller } from "../session";
 import {
-  api, bind, hrefTo, inboxOf, inWorktree, keepProject, keyOf, onEvent, opening, openProject, ourAsks, ours, project, projects, projectsRead, refreshProjects, rememberTitles, sameProject, setProject,
+  api, bind, hrefTo, inboxOf, inWorktree, keepProject, keyOf, nameOf, onEvent, opening, openProject, ourAsks, ours, project, projects, projectsRead, refreshProjects, rememberTitles, sameProject, setProject,
   settle, taskTitle,
 } from "../store";
 import { known, knowing, resolving } from "../testing";
@@ -191,6 +191,11 @@ describe("which project a checkout is of", () => {
     knowing(widgets, clone);
     expect(ours("/old/widgets")).toBe(false);
     expect(hrefTo("/old/widgets", { page: "now" })).toBe("/acme-widgets-1a2b3c/now");
+  });
+
+  it("is told apart on a page by its short name, only where the plain one is shared", () => {
+    knowing(widgets, { ...known("widgets", "north") }, { ...known("next"), name: "Next.js", slug: "next-js" });
+    expect(["/code/widgets", "/north/widgets", "/code/next", "/code/stray"].map(nameOf)).toEqual(["widgets", "north-widgets", "Next.js", "stray"]);
   });
 
   it("is asked again with the next list when the call failed, and no link leads there meanwhile", async () => {

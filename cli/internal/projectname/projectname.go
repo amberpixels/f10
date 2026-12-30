@@ -22,7 +22,8 @@ type Project struct {
 }
 
 // reserved are the first words of the app's own addresses, today's and the
-// ones it had before addresses named a project.
+// ones it had before addresses named a project. f10 web's tests compare them
+// with its own list.
 var reserved = map[string]bool{
 	"assets": true, "design": true, "frame": true, "pick": true,
 	"agents": true, "artifact": true, "audit": true, "audits": true, "board": true,

@@ -144,9 +144,16 @@ export function inWorktree(root: string): boolean {
   return at && isPath(root) ? at.checkout !== root : isWorktree(root);
 }
 
-/** nameOf is what a project is called on a page. */
+/** The bare form of a name, as the daemon writes it in an address. */
+const bare = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}_-]/gu, "-").replace(/^-+|-+$/g, "");
+
+/** calledOf is a project's name on a page: its short one where the plain one is another's too, or two of them would look the same. */
+export const calledOf = (p: KnownProject) => (p.name && (!p.slug || p.slug === bare(p.name)) ? p.name : p.slug);
+
+/** nameOf is what the project of root is called on a page. */
 export function nameOf(root: string): string {
-  return projectAt(root)?.name || (keyOf(root).split("/").filter(Boolean).pop() ?? root);
+  const p = projectAt(root);
+  return (p && calledOf(p)) || (keyOf(root).split("/").filter(Boolean).pop() ?? root);
 }
 
 /**

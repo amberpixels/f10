@@ -29,9 +29,10 @@ const isSection = (s: string): s is Section => (SECTIONS as readonly string[]).i
 /**
  * OLD is the addresses from before one named its project, each with the keys
  * its place takes from the query. A saved link holds them, and `f10 web` of
- * an older release still opens some.
+ * an older release still opens some. No project may have one of these words as
+ * its name, which the daemon sees to.
  */
-const OLD: Record<string, [keys: string[], place: (...values: string[]) => Place]> = {
+export const OLD: Record<string, [keys: string[], place: (...values: string[]) => Place]> = {
   ...Object.fromEntries(SECTIONS.map((page) => [page, [[], () => ({ page })]])),
   project: [[], () => ({ page: "candidates" })],
   board: [[], () => ({ page: "changes" })],

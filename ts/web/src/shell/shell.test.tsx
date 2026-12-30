@@ -441,7 +441,7 @@ describe("the project switcher", () => {
     projects.value = [...projects.value, known("pilot", "north")];
     await settled();
     await type(q<HTMLInputElement>(".f-projects [role=searchbox]"), "north");
-    expect(rows().map((a) => a.querySelector("b")!.textContent)).toEqual(["pilot"]);
+    expect(rows().map((a) => a.querySelector("b")!.textContent)).toEqual(["north-pilot"]);
   });
 
   it("is only the name with one project", async () => {

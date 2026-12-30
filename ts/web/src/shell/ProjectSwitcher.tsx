@@ -8,7 +8,7 @@ import { Icon } from "../kit/Icon";
 import { Popover } from "../kit/Popover";
 import { SearchField } from "../kit/SearchField";
 import { writeAddress } from "../places";
-import { askProject, listedAs, nameOf, openAsks, project, projectAt, projects, projectsRead } from "../store";
+import { askProject, calledOf, listedAs, nameOf, openAsks, project, projectAt, projects, projectsRead } from "../store";
 import { leave } from "../unsent";
 import "../task/mover.css";
 import { switchPlace } from "./pages";
@@ -40,7 +40,7 @@ function Row({ p, current, asks }: { p: KnownProject; current: boolean; asks: nu
       >
         <span class="tick">{current && <Icon name="check" />}</span>
         <span class="what">
-          <b>{p.name}</b>
+          <b>{calledOf(p)}</b>
           <small>{projects.value.some((x) => x !== p && x.id === p.id) ? p.checkout : p.id}</small>
         </span>
         <Count n={asks} label="waiting for your answer" you />
