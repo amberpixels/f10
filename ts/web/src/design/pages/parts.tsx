@@ -3,6 +3,7 @@ import { Bundle, type BundleActions } from "../../task/Bundle";
 import { FileList } from "../../task/FileList";
 import { ExternalLink, PrLink, TaskLink, TrackerLink } from "../../task/links";
 import { MoveLine, Mover } from "../../task/Mover";
+import { OpenRow } from "../../task/OpenRow";
 import { SignOff } from "../../task/SignOff";
 import { Steps } from "../../task/Steps";
 import { TaskHeader } from "../../task/TaskHeader";
@@ -85,6 +86,16 @@ export function FileListUse() {
 
 export function VerdictUse() {
   return <Verdict verdict={s.verdicts[1]} />;
+}
+
+export function OpenRowUse() {
+  return (
+    <ul class="f-rows">
+      <OpenRow word="Verified" tone="f-warn" title="A cancelled sailing counts as on time" brief="B1, high severity" where="delays.go:88, board.go:12-40">
+        <p>What the report says of it, in full.</p>
+      </OpenRow>
+    </ul>
+  );
 }
 
 const LINKS = ["kit/icon.css", "kit/tone.css", "task/links.css"];
@@ -289,6 +300,36 @@ export const parts: Page[] = [
       { name: "Every word", draw: () => <>{["proceed", "proceed with changes", "rethink", "stop"].map((verdict) => <Verdict key={verdict} verdict={{ ...s.verdicts[1], verdict }} />)}</> },
       { name: "The last, with the ones before it", draw: () => <Verdicts verdicts={s.verdicts} href={() => "/artifact"} /> },
       { name: "Not readable", draw: () => <Verdict verdict={{ ...s.verdicts[1], verdict: "", reason: "" }} href="/artifact" /> },
+    ],
+  },
+  {
+    slug: "open-row",
+    title: "OpenRow",
+    text: "OpenRow",
+    file: "task/OpenRow.tsx",
+    use: { OpenRowUse },
+    sheets: ["kit/tone.css", "task/openrow.css", "task/rows.css"],
+    samples: [
+      {
+        name: "It became a task",
+        draw: () => (
+          <ul class="f-rows">
+            <OpenRow word="Fixed" tone="f-ok" title="Two helpers format a time" links={[<TaskLink key="t" task={mine.task!} project={s.P} inline />]}>
+              <p>What the report says of it, in full.</p>
+            </OpenRow>
+          </ul>
+        ),
+      },
+      {
+        name: "Long text, and nothing but a severity",
+        draw: () => (
+          <ul class="f-rows">
+            <OpenRow word="Low" tone="f-muted" title={long.task!.title ?? ""}>
+              <p>What the report says of it, in full.</p>
+            </OpenRow>
+          </ul>
+        ),
+      },
     ],
   },
 ];

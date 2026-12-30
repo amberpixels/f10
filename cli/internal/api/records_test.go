@@ -105,6 +105,34 @@ func TestRecordServiceOverTheWire(t *testing.T) {
 		t.Errorf("an old record = %v, %v", old, err)
 	}
 
+	write(
+		t,
+		filepath.Join(dir, ".f10", "audits", "2026-11-12-1242-7b91a65.md"),
+		"window: v1\n\n## Bugs\n\n**B1. one** - verified (a-1)\n\n## Phases\n\n**Theme A** (minor)\n- **a-1** (B1). severity: low.\n  target: x\n\n## Tasks\n\n- FT-3: B1\n",
+	)
+
+	const audit = f10v1.RecordKind_RECORD_KIND_AUDIT
+
+	for _, a := range list(&f10v1.ListRecordsRequest{Kind: audit}).GetRecords() {
+		if known := a.Bugs != nil && a.GetBugs() == 1 && a.GetFindings() == 1; known != (a.GetSubject() == "v1") {
+			t.Errorf("audit %s counts %v and %v", a.GetSubject(), a.Bugs, a.Findings)
+		}
+	}
+
+	report, err := open(audit, "2026-11-12-1242-7b91a65")
+	if err != nil || len(report.GetSections()) != 4 {
+		t.Fatalf("audit = %v, %v", report, err)
+	}
+
+	bug := report.GetSections()[1].GetBlocks()[1].GetFinding()
+	if bug.GetTitle() != "one" || bug.GetSameAs() != 0 || strings.Join(bug.GetTasks(), "") != "FT-3" {
+		t.Errorf("the bug = %v", bug)
+	}
+
+	if again := report.GetSections()[2].GetBlocks()[1].GetFinding(); again.GetSameAs() != 1 {
+		t.Errorf("the cluster's = %v, want it to be the first bug", again)
+	}
+
 	for _, name := range []string{"../instructions/project", "/etc/passwd", "nope"} {
 		if _, err := open(kind, name); connect.CodeOf(err) != connect.CodeNotFound {
 			t.Errorf("%q = %v, want NotFound", name, err)

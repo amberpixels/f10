@@ -249,8 +249,13 @@ type Record struct {
 	Read  int32 `protobuf:"varint,17,opt,name=read,proto3" json:"read,omitempty"`
 	Beats int32 `protobuf:"varint,18,opt,name=beats,proto3" json:"beats,omitempty"`
 	// base is where an audit's range starts, and reviewers who read it.
-	Base          string `protobuf:"bytes,19,opt,name=base,proto3" json:"base,omitempty"`
-	Reviewers     string `protobuf:"bytes,20,opt,name=reviewers,proto3" json:"reviewers,omitempty"`
+	Base      string `protobuf:"bytes,19,opt,name=base,proto3" json:"base,omitempty"`
+	Reviewers string `protobuf:"bytes,20,opt,name=reviewers,proto3" json:"reviewers,omitempty"`
+	// bugs and findings are how many an audit holds, its bugs among the
+	// findings. Each is unset when the report has a part that could not be read
+	// as one, so a count is never too low, and always unset for an explain.
+	Bugs          *int32 `protobuf:"varint,21,opt,name=bugs,proto3,oneof" json:"bugs,omitempty"`
+	Findings      *int32 `protobuf:"varint,22,opt,name=findings,proto3,oneof" json:"findings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -423,6 +428,20 @@ func (x *Record) GetReviewers() string {
 		return x.Reviewers
 	}
 	return ""
+}
+
+func (x *Record) GetBugs() int32 {
+	if x != nil && x.Bugs != nil {
+		return *x.Bugs
+	}
+	return 0
+}
+
+func (x *Record) GetFindings() int32 {
+	if x != nil && x.Findings != nil {
+		return *x.Findings
+	}
+	return 0
 }
 
 type ListRecordsRequest struct {
@@ -649,7 +668,10 @@ type GetRecordResponse struct {
 	// from before beats were saved, has none and is read from text.
 	Beats []*Beat `protobuf:"bytes,4,rep,name=beats,proto3" json:"beats,omitempty"`
 	// settled is what a paced read changed in the explanation.
-	Settled       string `protobuf:"bytes,5,opt,name=settled,proto3" json:"settled,omitempty"`
+	Settled string `protobuf:"bytes,5,opt,name=settled,proto3" json:"settled,omitempty"`
+	// sections are an audit's parts in the report's order. Joined, they hold
+	// everything text does but the section headings.
+	Sections      []*AuditSection `protobuf:"bytes,6,rep,name=sections,proto3" json:"sections,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -719,6 +741,231 @@ func (x *GetRecordResponse) GetSettled() string {
 	return ""
 }
 
+func (x *GetRecordResponse) GetSections() []*AuditSection {
+	if x != nil {
+		return x.Sections
+	}
+	return nil
+}
+
+// An AuditSection is one part of an audit report.
+type AuditSection struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// title is empty for what stands before the first heading.
+	Title         string        `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Blocks        []*AuditBlock `protobuf:"bytes,2,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuditSection) Reset() {
+	*x = AuditSection{}
+	mi := &file_f10_v1_records_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuditSection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuditSection) ProtoMessage() {}
+
+func (x *AuditSection) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_records_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuditSection.ProtoReflect.Descriptor instead.
+func (*AuditSection) Descriptor() ([]byte, []int) {
+	return file_f10_v1_records_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *AuditSection) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *AuditSection) GetBlocks() []*AuditBlock {
+	if x != nil {
+		return x.Blocks
+	}
+	return nil
+}
+
+// An AuditBlock is a piece of a section: a finding, or any other text.
+type AuditBlock struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// text is the piece as written, in markdown, a finding's too.
+	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	// finding is unset for a piece that is not one, or is in no known shape.
+	Finding       *AuditFinding `protobuf:"bytes,2,opt,name=finding,proto3" json:"finding,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuditBlock) Reset() {
+	*x = AuditBlock{}
+	mi := &file_f10_v1_records_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuditBlock) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuditBlock) ProtoMessage() {}
+
+func (x *AuditBlock) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_records_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuditBlock.ProtoReflect.Descriptor instead.
+func (*AuditBlock) Descriptor() ([]byte, []int) {
+	return file_f10_v1_records_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *AuditBlock) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *AuditBlock) GetFinding() *AuditFinding {
+	if x != nil {
+		return x.Finding
+	}
+	return nil
+}
+
+// An AuditFinding is one bug, or one finding of a cluster. What the report
+// does not say is empty.
+type AuditFinding struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// number is a bug's own, such as B3.
+	Number string `protobuf:"bytes,1,opt,name=number,proto3" json:"number,omitempty"`
+	// ids are what its reviewers called it, such as cart-3.
+	Ids   []string `protobuf:"bytes,2,rep,name=ids,proto3" json:"ids,omitempty"`
+	Title string   `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	// state is verified, reported or fixed, and severity high, medium or low.
+	State    string `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`
+	Severity string `protobuf:"bytes,5,opt,name=severity,proto3" json:"severity,omitempty"`
+	// where is the places in the code, as the report writes them.
+	Where string `protobuf:"bytes,6,opt,name=where,proto3" json:"where,omitempty"`
+	// tasks are the tasks made from it.
+	Tasks []string `protobuf:"bytes,7,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	// same_as is set on a cluster's finding that the bugs list too: that
+	// bug's place, from 1, among the findings that have no same_as.
+	SameAs        int32 `protobuf:"varint,8,opt,name=same_as,json=sameAs,proto3" json:"same_as,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuditFinding) Reset() {
+	*x = AuditFinding{}
+	mi := &file_f10_v1_records_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuditFinding) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuditFinding) ProtoMessage() {}
+
+func (x *AuditFinding) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_records_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuditFinding.ProtoReflect.Descriptor instead.
+func (*AuditFinding) Descriptor() ([]byte, []int) {
+	return file_f10_v1_records_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *AuditFinding) GetNumber() string {
+	if x != nil {
+		return x.Number
+	}
+	return ""
+}
+
+func (x *AuditFinding) GetIds() []string {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+func (x *AuditFinding) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *AuditFinding) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *AuditFinding) GetSeverity() string {
+	if x != nil {
+		return x.Severity
+	}
+	return ""
+}
+
+func (x *AuditFinding) GetWhere() string {
+	if x != nil {
+		return x.Where
+	}
+	return ""
+}
+
+func (x *AuditFinding) GetTasks() []string {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+func (x *AuditFinding) GetSameAs() int32 {
+	if x != nil {
+		return x.SameAs
+	}
+	return 0
+}
+
 // A Beat is one claim of an explain, with the questions asked after it.
 type Beat struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -730,7 +977,7 @@ type Beat struct {
 
 func (x *Beat) Reset() {
 	*x = Beat{}
-	mi := &file_f10_v1_records_proto_msgTypes[6]
+	mi := &file_f10_v1_records_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -742,7 +989,7 @@ func (x *Beat) String() string {
 func (*Beat) ProtoMessage() {}
 
 func (x *Beat) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_records_proto_msgTypes[6]
+	mi := &file_f10_v1_records_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -755,7 +1002,7 @@ func (x *Beat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Beat.ProtoReflect.Descriptor instead.
 func (*Beat) Descriptor() ([]byte, []int) {
-	return file_f10_v1_records_proto_rawDescGZIP(), []int{6}
+	return file_f10_v1_records_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Beat) GetText() string {
@@ -783,7 +1030,7 @@ type BeatQuestion struct {
 
 func (x *BeatQuestion) Reset() {
 	*x = BeatQuestion{}
-	mi := &file_f10_v1_records_proto_msgTypes[7]
+	mi := &file_f10_v1_records_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -795,7 +1042,7 @@ func (x *BeatQuestion) String() string {
 func (*BeatQuestion) ProtoMessage() {}
 
 func (x *BeatQuestion) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_records_proto_msgTypes[7]
+	mi := &file_f10_v1_records_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -808,7 +1055,7 @@ func (x *BeatQuestion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BeatQuestion.ProtoReflect.Descriptor instead.
 func (*BeatQuestion) Descriptor() ([]byte, []int) {
-	return file_f10_v1_records_proto_rawDescGZIP(), []int{7}
+	return file_f10_v1_records_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *BeatQuestion) GetQuestion() string {
@@ -836,7 +1083,7 @@ const file_f10_v1_records_proto_rawDesc = "" +
 	"\vbranch_gone\x18\x03 \x01(\bR\n" +
 	"branchGone\x12\x18\n" +
 	"\aagainst\x18\x04 \x01(\tR\aagainst\x12\x16\n" +
-	"\x06reason\x18\x05 \x01(\tR\x06reason\"\x97\x04\n" +
+	"\x06reason\x18\x05 \x01(\tR\x06reason\"\xe7\x04\n" +
 	"\x06Record\x12&\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x12.f10.v1.RecordKindR\x04kind\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
@@ -858,7 +1105,11 @@ const file_f10_v1_records_proto_rawDesc = "" +
 	"\x04read\x18\x11 \x01(\x05R\x04read\x12\x14\n" +
 	"\x05beats\x18\x12 \x01(\x05R\x05beats\x12\x12\n" +
 	"\x04base\x18\x13 \x01(\tR\x04base\x12\x1c\n" +
-	"\treviewers\x18\x14 \x01(\tR\treviewers\"\xc9\x01\n" +
+	"\treviewers\x18\x14 \x01(\tR\treviewers\x12\x17\n" +
+	"\x04bugs\x18\x15 \x01(\x05H\x00R\x04bugs\x88\x01\x01\x12\x1f\n" +
+	"\bfindings\x18\x16 \x01(\x05H\x01R\bfindings\x88\x01\x01B\a\n" +
+	"\x05_bugsB\v\n" +
+	"\t_findings\"\xc9\x01\n" +
 	"\x12ListRecordsRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12&\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x12.f10.v1.RecordKindR\x04kind\x12\x12\n" +
@@ -873,13 +1124,30 @@ const file_f10_v1_records_proto_rawDesc = "" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12&\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x12.f10.v1.RecordKindR\x04kind\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12-\n" +
-	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\xa3\x01\n" +
+	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\xd5\x01\n" +
 	"\x11GetRecordResponse\x12&\n" +
 	"\x06record\x18\x01 \x01(\v2\x0e.f10.v1.RecordR\x06record\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x14\n" +
 	"\x05intro\x18\x03 \x01(\tR\x05intro\x12\"\n" +
 	"\x05beats\x18\x04 \x03(\v2\f.f10.v1.BeatR\x05beats\x12\x18\n" +
-	"\asettled\x18\x05 \x01(\tR\asettled\"N\n" +
+	"\asettled\x18\x05 \x01(\tR\asettled\x120\n" +
+	"\bsections\x18\x06 \x03(\v2\x14.f10.v1.AuditSectionR\bsections\"P\n" +
+	"\fAuditSection\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12*\n" +
+	"\x06blocks\x18\x02 \x03(\v2\x12.f10.v1.AuditBlockR\x06blocks\"P\n" +
+	"\n" +
+	"AuditBlock\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12.\n" +
+	"\afinding\x18\x02 \x01(\v2\x14.f10.v1.AuditFindingR\afinding\"\xc5\x01\n" +
+	"\fAuditFinding\x12\x16\n" +
+	"\x06number\x18\x01 \x01(\tR\x06number\x12\x10\n" +
+	"\x03ids\x18\x02 \x03(\tR\x03ids\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12\x14\n" +
+	"\x05state\x18\x04 \x01(\tR\x05state\x12\x1a\n" +
+	"\bseverity\x18\x05 \x01(\tR\bseverity\x12\x14\n" +
+	"\x05where\x18\x06 \x01(\tR\x05where\x12\x14\n" +
+	"\x05tasks\x18\a \x03(\tR\x05tasks\x12\x17\n" +
+	"\asame_as\x18\b \x01(\x05R\x06sameAs\"N\n" +
 	"\x04Beat\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x122\n" +
 	"\tquestions\x18\x02 \x03(\v2\x14.f10.v1.BeatQuestionR\tquestions\"B\n" +
@@ -917,7 +1185,7 @@ func file_f10_v1_records_proto_rawDescGZIP() []byte {
 }
 
 var file_f10_v1_records_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_f10_v1_records_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_f10_v1_records_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_f10_v1_records_proto_goTypes = []any{
 	(RecordKind)(0),               // 0: f10.v1.RecordKind
 	(MovedState)(0),               // 1: f10.v1.MovedState
@@ -927,33 +1195,39 @@ var file_f10_v1_records_proto_goTypes = []any{
 	(*ListRecordsResponse)(nil),   // 5: f10.v1.ListRecordsResponse
 	(*GetRecordRequest)(nil),      // 6: f10.v1.GetRecordRequest
 	(*GetRecordResponse)(nil),     // 7: f10.v1.GetRecordResponse
-	(*Beat)(nil),                  // 8: f10.v1.Beat
-	(*BeatQuestion)(nil),          // 9: f10.v1.BeatQuestion
-	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
-	(*CallerContext)(nil),         // 11: f10.v1.CallerContext
+	(*AuditSection)(nil),          // 8: f10.v1.AuditSection
+	(*AuditBlock)(nil),            // 9: f10.v1.AuditBlock
+	(*AuditFinding)(nil),          // 10: f10.v1.AuditFinding
+	(*Beat)(nil),                  // 11: f10.v1.Beat
+	(*BeatQuestion)(nil),          // 12: f10.v1.BeatQuestion
+	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
+	(*CallerContext)(nil),         // 14: f10.v1.CallerContext
 }
 var file_f10_v1_records_proto_depIdxs = []int32{
 	1,  // 0: f10.v1.Moved.state:type_name -> f10.v1.MovedState
 	0,  // 1: f10.v1.Record.kind:type_name -> f10.v1.RecordKind
-	10, // 2: f10.v1.Record.written:type_name -> google.protobuf.Timestamp
+	13, // 2: f10.v1.Record.written:type_name -> google.protobuf.Timestamp
 	2,  // 3: f10.v1.Record.moved:type_name -> f10.v1.Moved
 	0,  // 4: f10.v1.ListRecordsRequest.kind:type_name -> f10.v1.RecordKind
-	11, // 5: f10.v1.ListRecordsRequest.caller:type_name -> f10.v1.CallerContext
+	14, // 5: f10.v1.ListRecordsRequest.caller:type_name -> f10.v1.CallerContext
 	3,  // 6: f10.v1.ListRecordsResponse.records:type_name -> f10.v1.Record
 	0,  // 7: f10.v1.GetRecordRequest.kind:type_name -> f10.v1.RecordKind
-	11, // 8: f10.v1.GetRecordRequest.caller:type_name -> f10.v1.CallerContext
+	14, // 8: f10.v1.GetRecordRequest.caller:type_name -> f10.v1.CallerContext
 	3,  // 9: f10.v1.GetRecordResponse.record:type_name -> f10.v1.Record
-	8,  // 10: f10.v1.GetRecordResponse.beats:type_name -> f10.v1.Beat
-	9,  // 11: f10.v1.Beat.questions:type_name -> f10.v1.BeatQuestion
-	4,  // 12: f10.v1.RecordService.ListRecords:input_type -> f10.v1.ListRecordsRequest
-	6,  // 13: f10.v1.RecordService.GetRecord:input_type -> f10.v1.GetRecordRequest
-	5,  // 14: f10.v1.RecordService.ListRecords:output_type -> f10.v1.ListRecordsResponse
-	7,  // 15: f10.v1.RecordService.GetRecord:output_type -> f10.v1.GetRecordResponse
-	14, // [14:16] is the sub-list for method output_type
-	12, // [12:14] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	11, // 10: f10.v1.GetRecordResponse.beats:type_name -> f10.v1.Beat
+	8,  // 11: f10.v1.GetRecordResponse.sections:type_name -> f10.v1.AuditSection
+	9,  // 12: f10.v1.AuditSection.blocks:type_name -> f10.v1.AuditBlock
+	10, // 13: f10.v1.AuditBlock.finding:type_name -> f10.v1.AuditFinding
+	12, // 14: f10.v1.Beat.questions:type_name -> f10.v1.BeatQuestion
+	4,  // 15: f10.v1.RecordService.ListRecords:input_type -> f10.v1.ListRecordsRequest
+	6,  // 16: f10.v1.RecordService.GetRecord:input_type -> f10.v1.GetRecordRequest
+	5,  // 17: f10.v1.RecordService.ListRecords:output_type -> f10.v1.ListRecordsResponse
+	7,  // 18: f10.v1.RecordService.GetRecord:output_type -> f10.v1.GetRecordResponse
+	17, // [17:19] is the sub-list for method output_type
+	15, // [15:17] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_records_proto_init() }
@@ -962,13 +1236,14 @@ func file_f10_v1_records_proto_init() {
 		return
 	}
 	file_f10_v1_caller_proto_init()
+	file_f10_v1_records_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_records_proto_rawDesc), len(file_f10_v1_records_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   8,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

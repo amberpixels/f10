@@ -4,12 +4,14 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/auditreport"
 	"github.com/amberpixels/f10/cli/internal/explain"
 	"github.com/amberpixels/f10/cli/internal/records"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -126,7 +128,40 @@ func (s *recordService) GetRecord(
 		}
 	}
 
+	if kind == records.Audit {
+		out.Sections = sectionsOf(auditreport.Parse(text))
+	}
+
 	return connect.NewResponse(out), nil
+}
+
+func sectionsOf(r *auditreport.Report) []*f10v1.AuditSection {
+	// All lists the bugs first, so a bug's place in it is its place among them
+	all := r.All()
+	out := make([]*f10v1.AuditSection, len(r.Sections))
+
+	for i, s := range r.Sections {
+		out[i] = &f10v1.AuditSection{Title: s.Title}
+
+		for _, b := range s.Blocks {
+			block := &f10v1.AuditBlock{Text: b.Text}
+
+			if f := b.Finding; f != nil {
+				block.Finding = &f10v1.AuditFinding{
+					Number: f.Number, Ids: f.IDs, Title: f.Title, State: f.State,
+					Severity: f.Severity, Where: f.Where, Tasks: f.Tasks,
+				}
+
+				if f.Same != nil {
+					block.Finding.SameAs = int32(slices.Index(all, f.Same) + 1) //nolint:gosec // a count of findings
+				}
+			}
+
+			out[i].Blocks = append(out[i].Blocks, block)
+		}
+	}
+
+	return out
 }
 
 // repoOf is the checkout whose branches a record is compared with: the main
@@ -167,7 +202,18 @@ func recordOf(r records.Record) *f10v1.Record {
 		Session: r.Explain.Session, Agent: r.Explain.Agent, Paced: r.Explain.Mode == explain.ModePaced,
 		Read: int32(r.Explain.Read), Beats: int32(r.Explain.Total), //nolint:gosec // counts of beats
 		Base: r.Base, Reviewers: r.Reviewers,
+		Bugs: counted(r.Bugs), Findings: counted(r.Findings),
 	}
+}
+
+func counted(n *int) *int32 {
+	if n == nil {
+		return nil
+	}
+
+	out := int32(*n) //nolint:gosec // a count of findings
+
+	return &out
 }
 
 func movedOf(m records.Moved) *f10v1.Moved {

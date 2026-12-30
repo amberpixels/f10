@@ -16,6 +16,8 @@
 | Sign-off | who has to accept it | SignOff |
 | Finding, verdict | fixed, skipped, asks you; proceed, rethink | Findings, Verdict |
 | File | plan, spike, verdict, findings, demo, handoff | FileList |
+| Explain, beat | what one thing is, whole or a part at a time | Document, Segmented |
+| Audit | its window, verdict and findings | OpenRow, Fold |
 | Agent, gate | its task, and the steps of the flow | AgentList, AgentPanel |
 | Ask | the agent's question | AskCard |
 | Batch | tasks started together | StartForm, Table |

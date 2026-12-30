@@ -345,5 +345,20 @@ func auditStep(f Facts, _ Args) []Action {
 				"; an accepted proposal's instruction file is the one other write.",
 			Replaces: at(sAudit, "Output: the **audit report** at `<storage root>/audits/<YYYY-MM-DD-HHMM>-<sha7>.md`"),
 		},
+		{
+			Text: "Tie each task the capture made to the findings it holds, once per task; a failure is one line in the report.",
+			When: "the capture created a task",
+			Run: []Line{
+				line(
+					cli(
+						"audit",
+						"link",
+					).A("<the report's file name>").
+						F("task", "<id>").
+						F("finding", "<bug number or id>"),
+				),
+			},
+			Replaces: at(sAudit, "Run `f10 audit link <report> --task <id> --finding <id>` once per task"),
+		},
 	}
 }

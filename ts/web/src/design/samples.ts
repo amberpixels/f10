@@ -32,6 +32,7 @@ import {
 } from "../../../gen/f10/v1/day_pb";
 import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
 import { KnownProjectSchema } from "../../../gen/f10/v1/projects_pb";
+import { GetRecordResponseSchema, MovedState, RecordKind } from "../../../gen/f10/v1/records_pb";
 import { CheckSchema, FinishPreviewSchema, GateSchema, HeadChecksSchema, PhaseStatus, RunSchema, RunStatusSchema, ShipmentSchema } from "../../../gen/f10/v1/runs_pb";
 import { ListServicesResponseSchema, OutsideServerSchema, ServiceDeclSchema, ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb";
 import { TaskRefSchema, TaskSchema } from "../../../gen/f10/v1/tasks_pb";
@@ -406,6 +407,69 @@ Size: normal - one page and one query
 | cancelled | Cancelled |
 `;
 
+export const explain = create(GetRecordResponseSchema, {
+  record: {
+    kind: RecordKind.EXPLAIN,
+    name: "HB-221",
+    subject: "How a delay reaches the timetable",
+    title: "How a delay reaches the timetable",
+    asked: "is it just a cron job?",
+    task: "HB-221",
+    branch: "HB-221/timetable-tab",
+    written: min(90),
+    moved: { state: MovedState.COUNTED, commits: 4 },
+  },
+  text: "",
+  intro: "The path from the harbour's feed to the page.",
+  beats: [
+    { text: "**The feed is read every minute.** `sailings.Poll` writes each change as a row and never edits one." },
+    { text: "**A delay is worked out when it is asked for.** It is the last row against the planned time.", questions: [{ question: "Why not store it?", answer: "A corrected row would leave the stored one wrong." }] },
+    { text: "**The page follows the rows.** A new one is sent to every open timetable." },
+  ],
+  settled: "It is no cron job: the page is told of each change.",
+});
+export const oldExplain = create(GetRecordResponseSchema, {
+  record: { kind: RecordKind.EXPLAIN, name: "fares", subject: "Fare rules", title: "Fare rules", written: min(60 * 24 * 40), moved: { state: MovedState.UNKNOWN, reason: "the record names no commit" } },
+  text: "# Fare rules\n\nA fare is the first rule that fits the route and the day.",
+});
+export const audit = create(GetRecordResponseSchema, {
+  record: {
+    kind: RecordKind.AUDIT,
+    name: "autumn",
+    subject: "since HB-198, the fare editor",
+    base: "v41",
+    commit: "4ff1d34aa0",
+    reviewers: "booking, timetable, history",
+    written: min(60 * 24 * 3),
+    bugs: 1,
+    findings: 2,
+    moved: { state: MovedState.COUNTED, commits: 12 },
+  },
+  text: "",
+  sections: [
+    { blocks: [{ text: "window: since HB-198, the fare editor\nbase: v41\n" }] },
+    { title: "Verdict", blocks: [{ text: "The booking side holds. The timetable works out a delay in two places." }] },
+    {
+      title: "Bugs",
+      blocks: [
+        {
+          text: "### B1 - a cancelled sailing counts as on time - verified\n- where: delays.go:88\n- Its delay is empty, and empty reads as none.\n",
+          finding: { number: "B1", ids: ["timetable-1"], title: "a cancelled sailing counts as on time", state: "verified", severity: "high", where: "delays.go:88", tasks: ["HB-221"] },
+        },
+      ],
+    },
+    {
+      title: "Phases",
+      blocks: [
+        { text: "#### Cluster A - one delay (minor)\n" },
+        { text: "- **timetable-1** (B1) - say cancelled\n", finding: { number: "B1", ids: ["timetable-1"], title: "say cancelled", severity: "high", sameAs: 1 } },
+        { text: "- **timetable-2** - two helpers format a time\n  target: one helper\n", finding: { ids: ["timetable-2"], title: "two helpers format a time", severity: "low", where: "board.go:12, delays.go:40" } },
+      ],
+    },
+    { title: "Pain map", blocks: [{ text: "- timetable: 2 review rounds against 1\n" }] },
+    { title: "Probes" },
+  ],
+});
 export const board = create(BoardSchema, {
   readerKnown: true,
   rows: items.flatMap((t, i) => (t.task ? [create(RowSchema, { key: t.task.id, task: { ref: ref(t.task.id, t.task.title) }, progress: t.progress, mine: i < 3, stage: t.progress?.step ?? "", where: t.pr ? { pr: t.pr } : undefined })] : [])),

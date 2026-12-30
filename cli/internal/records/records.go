@@ -16,7 +16,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/auditreport"
 	"github.com/amberpixels/f10/cli/internal/explain"
+	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
@@ -32,7 +34,8 @@ const (
 // Kinds is every kind, in the order help names them.
 var Kinds = []Kind{Explain, Audit}
 
-// headSize is how much of a file a listing reads: the header and the title.
+// headSize is how much of an explain a listing reads: the header and the
+// title. An audit is read whole, since its findings are counted.
 const headSize = 16 << 10
 
 // MaxSize is the largest record Open reads, since a call carries it whole.
@@ -64,6 +67,8 @@ type Record struct {
 	// Base and Reviewers are an audit's
 	Base      string
 	Reviewers string
+	// Bugs and Findings are how many an audit holds, nil when that is not known
+	Bugs, Findings *int
 
 	dir, file string // under the storage root
 }
@@ -177,13 +182,24 @@ func listDir(root storage.Root, kind Kind, dir string) ([]Record, error) {
 			continue
 		}
 
-		head, fi, err := readFile(r, file, headSize)
+		limit := int64(headSize)
+		if kind == Audit {
+			limit = MaxSize
+		}
+
+		head, fi, err := readFile(r, file, limit)
 		if err != nil {
 			continue
 		}
 
 		rec := parse(kind, strings.TrimSuffix(file, ".md"), head, fi.ModTime())
 		rec.Size, rec.dir, rec.file = fi.Size(), dir, file
+
+		// a report cut short would count too few
+		if kind == Audit && fi.Size() <= MaxSize {
+			report := auditreport.Parse(head)
+			rec.Bugs, rec.Findings = report.Bugs, report.Findings
+		}
 
 		if path.Base(dir) == storage.ArchiveDir {
 			rec.Name = storage.ArchiveDir + "/" + rec.Name
@@ -251,6 +267,34 @@ func Open(root storage.Root, kind Kind, name string) (Record, string, error) {
 	}
 
 	return rec, text, nil
+}
+
+// LinkTask ties task to the findings refs name in the audit named name, and
+// returns the report's path. The rest of the report stays as it is.
+func LinkTask(root storage.Root, name, task string, refs []string) (string, error) {
+	rec, text, err := Open(root, Audit, name)
+	if err != nil {
+		return "", err
+	}
+
+	file := path.Join(root.Path(), rec.dir, rec.file)
+
+	linked, err := auditreport.Link(text, task, refs)
+	if err != nil || linked == text {
+		return file, err
+	}
+
+	// a report whose name holds no time is dated by its file
+	fi, err := os.Stat(file)
+	if err != nil {
+		return file, err
+	}
+
+	if err := fsx.WriteFile(file, []byte(linked), fi.Mode().Perm()); err != nil {
+		return file, err
+	}
+
+	return file, os.Chtimes(file, time.Time{}, fi.ModTime())
 }
 
 func parse(kind Kind, name, head string, modified time.Time) Record {

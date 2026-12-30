@@ -20,6 +20,7 @@ import { Facts } from "../kit/Facts";
 import { Field } from "../kit/Field";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
+import { ExplainLinks } from "../records/ExplainLinks";
 import { href } from "../router";
 import { addressOf, up } from "../servers";
 import { caller, can } from "../session";
@@ -466,6 +467,11 @@ function TaskPage({ root, task }: { root: string; task: string }) {
           {hasFiles && (
             <Part title="Files">
               <FileList card={card} href={file} />
+            </Part>
+          )}
+          {!!card?.explains.length && can(c, P.getRecord) && (
+            <Part title="Explains">
+              <ExplainLinks records={card.explains} project={root} />
             </Part>
           )}
         </div>

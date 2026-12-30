@@ -40,7 +40,7 @@ afterEach(() => {
 const text = () => document.querySelector(".f-main")!.textContent!;
 const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent!.trim() === name || b.getAttribute("aria-label") === name)!;
 
-const PAGES = ["today", "candidates", "agents", "inbox", "servers", "standup"];
+const PAGES = ["today", "candidates", "agents", "inbox", "servers", "explains", "audits", "standup"];
 
 describe("a screen", () => {
   it.each(PAGES)("%s says that it is loading, under its title", async (slug) => {
@@ -55,7 +55,7 @@ describe("a screen", () => {
     expect(text()).not.toContain("Loading");
   });
 
-  it.each([...PAGES, "changes", "task", "file"])("%s says what was not read", async (slug) => {
+  it.each([...PAGES, "changes", "task", "file", "explain", "audit"])("%s says what was not read", async (slug) => {
     await open(slug, "Failed");
     expect(document.querySelector(".f-main .f-notice[role=alert]")!.textContent).toContain("not read");
   });

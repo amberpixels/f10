@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/records.proto.
  */
 export const file_f10_v1_records: GenFile = /*@__PURE__*/
-  fileDesc("ChRmMTAvdjEvcmVjb3Jkcy5wcm90bxIGZjEwLnYxInEKBU1vdmVkEiEKBXN0YXRlGAEgASgOMhIuZjEwLnYxLk1vdmVkU3RhdGUSDwoHY29tbWl0cxgCIAEoBRITCgticmFuY2hfZ29uZRgDIAEoCBIPCgdhZ2FpbnN0GAQgASgJEg4KBnJlYXNvbhgFIAEoCSL/AgoGUmVjb3JkEiAKBGtpbmQYASABKA4yEi5mMTAudjEuUmVjb3JkS2luZBIMCgRuYW1lGAIgASgJEg8KB3N1YmplY3QYAyABKAkSDQoFdGl0bGUYBCABKAkSKwoHd3JpdHRlbhgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEc2l6ZRgGIAEoBRIMCgR0YXNrGAcgASgJEg0KBXBhdGhzGAggAygJEg4KBmJyYW5jaBgJIAEoCRIOCgZjb21taXQYCiABKAkSEwoLdW5jb21taXR0ZWQYCyABKAgSHAoFbW92ZWQYDCABKAsyDS5mMTAudjEuTW92ZWQSDQoFYXNrZWQYDSABKAkSDwoHc2Vzc2lvbhgOIAEoCRINCgVhZ2VudBgPIAEoCRINCgVwYWNlZBgQIAEoCBIMCgRyZWFkGBEgASgFEg0KBWJlYXRzGBIgASgFEgwKBGJhc2UYEyABKAkSEQoJcmV2aWV3ZXJzGBQgASgJIpwBChJMaXN0UmVjb3Jkc1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIgCgRraW5kGAIgASgOMhIuZjEwLnYxLlJlY29yZEtpbmQSDAoEdGFzaxgDIAEoCRIPCgdzdWJqZWN0GAQgASgJEg0KBWxpbWl0GAUgASgFEiUKBmNhbGxlchgGIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0IkUKE0xpc3RSZWNvcmRzUmVzcG9uc2USHwoHcmVjb3JkcxgBIAMoCzIOLmYxMC52MS5SZWNvcmQSDQoFdG90YWwYAiABKAUiegoQR2V0UmVjb3JkUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEiAKBGtpbmQYAiABKA4yEi5mMTAudjEuUmVjb3JkS2luZBIMCgRuYW1lGAMgASgJEiUKBmNhbGxlchgEIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0In4KEUdldFJlY29yZFJlc3BvbnNlEh4KBnJlY29yZBgBIAEoCzIOLmYxMC52MS5SZWNvcmQSDAoEdGV4dBgCIAEoCRINCgVpbnRybxgDIAEoCRIbCgViZWF0cxgEIAMoCzIMLmYxMC52MS5CZWF0Eg8KB3NldHRsZWQYBSABKAkiPQoEQmVhdBIMCgR0ZXh0GAEgASgJEicKCXF1ZXN0aW9ucxgCIAMoCzIULmYxMC52MS5CZWF0UXVlc3Rpb24iMAoMQmVhdFF1ZXN0aW9uEhAKCHF1ZXN0aW9uGAEgASgJEg4KBmFuc3dlchgCIAEoCSpZCgpSZWNvcmRLaW5kEhsKF1JFQ09SRF9LSU5EX1VOU1BFQ0lGSUVEEAASFwoTUkVDT1JEX0tJTkRfRVhQTEFJThABEhUKEVJFQ09SRF9LSU5EX0FVRElUEAIqkwEKCk1vdmVkU3RhdGUSGwoXTU9WRURfU1RBVEVfVU5TUEVDSUZJRUQQABIXChNNT1ZFRF9TVEFURV9DT1VOVEVEEAESGwoXTU9WRURfU1RBVEVfQlJBTkNIX0dPTkUQAhIZChVNT1ZFRF9TVEFURV9SRVdSSVRURU4QAxIXChNNT1ZFRF9TVEFURV9VTktOT1dOEAQymQEKDVJlY29yZFNlcnZpY2USRgoLTGlzdFJlY29yZHMSGi5mMTAudjEuTGlzdFJlY29yZHNSZXF1ZXN0GhsuZjEwLnYxLkxpc3RSZWNvcmRzUmVzcG9uc2USQAoJR2V0UmVjb3JkEhguZjEwLnYxLkdldFJlY29yZFJlcXVlc3QaGS5mMTAudjEuR2V0UmVjb3JkUmVzcG9uc2VChAEKCmNvbS5mMTAudjFCDFJlY29yZHNQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_f10_v1_caller, file_google_protobuf_timestamp]);
+  fileDesc("ChRmMTAvdjEvcmVjb3Jkcy5wcm90bxIGZjEwLnYxInEKBU1vdmVkEiEKBXN0YXRlGAEgASgOMhIuZjEwLnYxLk1vdmVkU3RhdGUSDwoHY29tbWl0cxgCIAEoBRITCgticmFuY2hfZ29uZRgDIAEoCBIPCgdhZ2FpbnN0GAQgASgJEg4KBnJlYXNvbhgFIAEoCSK/AwoGUmVjb3JkEiAKBGtpbmQYASABKA4yEi5mMTAudjEuUmVjb3JkS2luZBIMCgRuYW1lGAIgASgJEg8KB3N1YmplY3QYAyABKAkSDQoFdGl0bGUYBCABKAkSKwoHd3JpdHRlbhgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEc2l6ZRgGIAEoBRIMCgR0YXNrGAcgASgJEg0KBXBhdGhzGAggAygJEg4KBmJyYW5jaBgJIAEoCRIOCgZjb21taXQYCiABKAkSEwoLdW5jb21taXR0ZWQYCyABKAgSHAoFbW92ZWQYDCABKAsyDS5mMTAudjEuTW92ZWQSDQoFYXNrZWQYDSABKAkSDwoHc2Vzc2lvbhgOIAEoCRINCgVhZ2VudBgPIAEoCRINCgVwYWNlZBgQIAEoCBIMCgRyZWFkGBEgASgFEg0KBWJlYXRzGBIgASgFEgwKBGJhc2UYEyABKAkSEQoJcmV2aWV3ZXJzGBQgASgJEhEKBGJ1Z3MYFSABKAVIAIgBARIVCghmaW5kaW5ncxgWIAEoBUgBiAEBQgcKBV9idWdzQgsKCV9maW5kaW5ncyKcAQoSTGlzdFJlY29yZHNSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSIAoEa2luZBgCIAEoDjISLmYxMC52MS5SZWNvcmRLaW5kEgwKBHRhc2sYAyABKAkSDwoHc3ViamVjdBgEIAEoCRINCgVsaW1pdBgFIAEoBRIlCgZjYWxsZXIYBiABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCJFChNMaXN0UmVjb3Jkc1Jlc3BvbnNlEh8KB3JlY29yZHMYASADKAsyDi5mMTAudjEuUmVjb3JkEg0KBXRvdGFsGAIgASgFInoKEEdldFJlY29yZFJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIgCgRraW5kGAIgASgOMhIuZjEwLnYxLlJlY29yZEtpbmQSDAoEbmFtZRgDIAEoCRIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCKmAQoRR2V0UmVjb3JkUmVzcG9uc2USHgoGcmVjb3JkGAEgASgLMg4uZjEwLnYxLlJlY29yZBIMCgR0ZXh0GAIgASgJEg0KBWludHJvGAMgASgJEhsKBWJlYXRzGAQgAygLMgwuZjEwLnYxLkJlYXQSDwoHc2V0dGxlZBgFIAEoCRImCghzZWN0aW9ucxgGIAMoCzIULmYxMC52MS5BdWRpdFNlY3Rpb24iQQoMQXVkaXRTZWN0aW9uEg0KBXRpdGxlGAEgASgJEiIKBmJsb2NrcxgCIAMoCzISLmYxMC52MS5BdWRpdEJsb2NrIkEKCkF1ZGl0QmxvY2sSDAoEdGV4dBgBIAEoCRIlCgdmaW5kaW5nGAIgASgLMhQuZjEwLnYxLkF1ZGl0RmluZGluZyKKAQoMQXVkaXRGaW5kaW5nEg4KBm51bWJlchgBIAEoCRILCgNpZHMYAiADKAkSDQoFdGl0bGUYAyABKAkSDQoFc3RhdGUYBCABKAkSEAoIc2V2ZXJpdHkYBSABKAkSDQoFd2hlcmUYBiABKAkSDQoFdGFza3MYByADKAkSDwoHc2FtZV9hcxgIIAEoBSI9CgRCZWF0EgwKBHRleHQYASABKAkSJwoJcXVlc3Rpb25zGAIgAygLMhQuZjEwLnYxLkJlYXRRdWVzdGlvbiIwCgxCZWF0UXVlc3Rpb24SEAoIcXVlc3Rpb24YASABKAkSDgoGYW5zd2VyGAIgASgJKlkKClJlY29yZEtpbmQSGwoXUkVDT1JEX0tJTkRfVU5TUEVDSUZJRUQQABIXChNSRUNPUkRfS0lORF9FWFBMQUlOEAESFQoRUkVDT1JEX0tJTkRfQVVESVQQAiqTAQoKTW92ZWRTdGF0ZRIbChdNT1ZFRF9TVEFURV9VTlNQRUNJRklFRBAAEhcKE01PVkVEX1NUQVRFX0NPVU5URUQQARIbChdNT1ZFRF9TVEFURV9CUkFOQ0hfR09ORRACEhkKFU1PVkVEX1NUQVRFX1JFV1JJVFRFThADEhcKE01PVkVEX1NUQVRFX1VOS05PV04QBDKZAQoNUmVjb3JkU2VydmljZRJGCgtMaXN0UmVjb3JkcxIaLmYxMC52MS5MaXN0UmVjb3Jkc1JlcXVlc3QaGy5mMTAudjEuTGlzdFJlY29yZHNSZXNwb25zZRJACglHZXRSZWNvcmQSGC5mMTAudjEuR2V0UmVjb3JkUmVxdWVzdBoZLmYxMC52MS5HZXRSZWNvcmRSZXNwb25zZUKEAQoKY29tLmYxMC52MUIMUmVjb3Jkc1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_caller, file_google_protobuf_timestamp]);
 
 /**
  * Moved is how far the code has moved since a record was written. For a
@@ -188,6 +188,20 @@ export type Record = Message<"f10.v1.Record"> & {
    * @generated from field: string reviewers = 20;
    */
   reviewers: string;
+
+  /**
+   * bugs and findings are how many an audit holds, its bugs among the
+   * findings. Each is unset when the report has a part that could not be read
+   * as one, so a count is never too low, and always unset for an explain.
+   *
+   * @generated from field: optional int32 bugs = 21;
+   */
+  bugs?: number | undefined;
+
+  /**
+   * @generated from field: optional int32 findings = 22;
+   */
+  findings?: number | undefined;
 };
 
 /**
@@ -346,6 +360,14 @@ export type GetRecordResponse = Message<"f10.v1.GetRecordResponse"> & {
    * @generated from field: string settled = 5;
    */
   settled: string;
+
+  /**
+   * sections are an audit's parts in the report's order. Joined, they hold
+   * everything text does but the section headings.
+   *
+   * @generated from field: repeated f10.v1.AuditSection sections = 6;
+   */
+  sections: AuditSection[];
 };
 
 /**
@@ -354,6 +376,128 @@ export type GetRecordResponse = Message<"f10.v1.GetRecordResponse"> & {
  */
 export const GetRecordResponseSchema: GenMessage<GetRecordResponse> = /*@__PURE__*/
   messageDesc(file_f10_v1_records, 5);
+
+/**
+ * An AuditSection is one part of an audit report.
+ *
+ * @generated from message f10.v1.AuditSection
+ */
+export type AuditSection = Message<"f10.v1.AuditSection"> & {
+  /**
+   * title is empty for what stands before the first heading.
+   *
+   * @generated from field: string title = 1;
+   */
+  title: string;
+
+  /**
+   * @generated from field: repeated f10.v1.AuditBlock blocks = 2;
+   */
+  blocks: AuditBlock[];
+};
+
+/**
+ * Describes the message f10.v1.AuditSection.
+ * Use `create(AuditSectionSchema)` to create a new message.
+ */
+export const AuditSectionSchema: GenMessage<AuditSection> = /*@__PURE__*/
+  messageDesc(file_f10_v1_records, 6);
+
+/**
+ * An AuditBlock is a piece of a section: a finding, or any other text.
+ *
+ * @generated from message f10.v1.AuditBlock
+ */
+export type AuditBlock = Message<"f10.v1.AuditBlock"> & {
+  /**
+   * text is the piece as written, in markdown, a finding's too.
+   *
+   * @generated from field: string text = 1;
+   */
+  text: string;
+
+  /**
+   * finding is unset for a piece that is not one, or is in no known shape.
+   *
+   * @generated from field: f10.v1.AuditFinding finding = 2;
+   */
+  finding?: AuditFinding | undefined;
+};
+
+/**
+ * Describes the message f10.v1.AuditBlock.
+ * Use `create(AuditBlockSchema)` to create a new message.
+ */
+export const AuditBlockSchema: GenMessage<AuditBlock> = /*@__PURE__*/
+  messageDesc(file_f10_v1_records, 7);
+
+/**
+ * An AuditFinding is one bug, or one finding of a cluster. What the report
+ * does not say is empty.
+ *
+ * @generated from message f10.v1.AuditFinding
+ */
+export type AuditFinding = Message<"f10.v1.AuditFinding"> & {
+  /**
+   * number is a bug's own, such as B3.
+   *
+   * @generated from field: string number = 1;
+   */
+  number: string;
+
+  /**
+   * ids are what its reviewers called it, such as cart-3.
+   *
+   * @generated from field: repeated string ids = 2;
+   */
+  ids: string[];
+
+  /**
+   * @generated from field: string title = 3;
+   */
+  title: string;
+
+  /**
+   * state is verified, reported or fixed, and severity high, medium or low.
+   *
+   * @generated from field: string state = 4;
+   */
+  state: string;
+
+  /**
+   * @generated from field: string severity = 5;
+   */
+  severity: string;
+
+  /**
+   * where is the places in the code, as the report writes them.
+   *
+   * @generated from field: string where = 6;
+   */
+  where: string;
+
+  /**
+   * tasks are the tasks made from it.
+   *
+   * @generated from field: repeated string tasks = 7;
+   */
+  tasks: string[];
+
+  /**
+   * same_as is set on a cluster's finding that the bugs list too: that
+   * bug's place, from 1, among the findings that have no same_as.
+   *
+   * @generated from field: int32 same_as = 8;
+   */
+  sameAs: number;
+};
+
+/**
+ * Describes the message f10.v1.AuditFinding.
+ * Use `create(AuditFindingSchema)` to create a new message.
+ */
+export const AuditFindingSchema: GenMessage<AuditFinding> = /*@__PURE__*/
+  messageDesc(file_f10_v1_records, 8);
 
 /**
  * A Beat is one claim of an explain, with the questions asked after it.
@@ -377,7 +521,7 @@ export type Beat = Message<"f10.v1.Beat"> & {
  * Use `create(BeatSchema)` to create a new message.
  */
 export const BeatSchema: GenMessage<Beat> = /*@__PURE__*/
-  messageDesc(file_f10_v1_records, 6);
+  messageDesc(file_f10_v1_records, 9);
 
 /**
  * A BeatQuestion is one question a reader asked and the answer it got.
@@ -401,7 +545,7 @@ export type BeatQuestion = Message<"f10.v1.BeatQuestion"> & {
  * Use `create(BeatQuestionSchema)` to create a new message.
  */
 export const BeatQuestionSchema: GenMessage<BeatQuestion> = /*@__PURE__*/
-  messageDesc(file_f10_v1_records, 7);
+  messageDesc(file_f10_v1_records, 10);
 
 /**
  * RecordKind is what a record is.

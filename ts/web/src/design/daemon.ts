@@ -10,6 +10,7 @@ import { type Caller, CallerSchema, DaemonService } from "../../../gen/f10/v1/da
 import { type Day, DaySchema, DayService } from "../../../gen/f10/v1/day_pb";
 import { EventService } from "../../../gen/f10/v1/events_pb";
 import { ProjectService } from "../../../gen/f10/v1/projects_pb";
+import { RecordKind, RecordService } from "../../../gen/f10/v1/records_pb";
 import { RunService } from "../../../gen/f10/v1/runs_pb";
 import { ServiceService } from "../../../gen/f10/v1/services_pb";
 import { TaskService } from "../../../gen/f10/v1/tasks_pb";
@@ -24,6 +25,7 @@ export type Mood = "full" | "empty" | "loading" | "failed" | "read-only";
 const READS = [
   PROC.status, PROC.readTask, PROC.listAsks, PROC.artifacts, PROC.card, PROC.findTasks, PROC.board, PROC.day, PROC.candidates, PROC.pick,
   PROC.projects, PROC.dashboard, PROC.dashboardFile, PROC.events, PROC.follow, PROC.listAgents, PROC.listWorkspaces, PROC.listServices,
+  PROC.listRecords, PROC.getRecord,
 ];
 const everything = create(CallerSchema, { local: true });
 const reader: Caller = create(CallerSchema, { token: "phone", scopes: ["read"], procedures: READS });
@@ -90,6 +92,13 @@ function transport(mood: Mood) {
     serve(ArtifactService, {
       getTaskCard: () => read({ card: has ? s.card : s.bareCard }),
       getArtifact: (r) => read({ artifact: { kind: r.kind || ArtifactKind.PLAN, name: r.name, title: "Plan", contentType: "text/markdown" }, content: new TextEncoder().encode(s.planText) }),
+    });
+    serve(RecordService, {
+      listRecords: (r) => {
+        const all = [s.explain, s.oldExplain, s.audit].flatMap((x) => (x.record?.kind === r.kind && x.record.subject.toLowerCase().includes(r.subject.toLowerCase()) ? [x.record] : []));
+        return read({ records: has ? all : [], total: has ? all.length : 0 });
+      },
+      getRecord: (r) => read(r.kind === RecordKind.AUDIT ? s.audit : r.name === s.oldExplain.record?.name ? s.oldExplain : s.explain),
     });
     serve(TaskService, {
       getTask: () => read({ task: s.task }),

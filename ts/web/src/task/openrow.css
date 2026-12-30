@@ -1,0 +1,51 @@
+/* a finding opens in place, so its row is the summary of what it holds */
+.f-rows > .f-finding {
+  display: block;
+  padding: 0;
+}
+
+.f-finding > details > summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+  cursor: pointer;
+}
+
+.f-finding > details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.f-finding > details > summary > .f-icon {
+  flex: none;
+  margin: 3px -6px 0 0;
+  color: var(--muted);
+  transform: rotate(-90deg);
+}
+
+.f-finding > details[open] > summary > .f-icon {
+  transform: none;
+}
+
+.f-finding .brief {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.f-finding .more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3) var(--space-4);
+}
+
+.f-finding .more .f-doc p {
+  font: var(--text-body);
+}
+
+.f-finding .became {
+  padding: 0 var(--space-3) var(--space-2);
+}
