@@ -13,12 +13,12 @@ import (
 
 // BackAt is when a task put off to date is back: when that day starts. One
 // that has to land before the day starts is back from midnight, or it would
-// miss its time.
+// miss its time. A time given in another zone can be on the date before.
 func BackAt(date string, w *f10v1.DayWindow, on calendar.Workday) time.Time {
 	start := on.StartOf(date)
 
 	if edge, ok := firstEdge(w); ok && edge.Before(start) {
-		return on.Midnight(date)
+		return on.Midnight(edge.In(start.Location()).Format(time.DateOnly))
 	}
 
 	return start
@@ -62,7 +62,7 @@ func Back(off []PutOff, on calendar.Workday, now time.Time) ([]Task, []PutOff) {
 		}
 
 		t := p.Held
-		t.JoinedAt = BackAt(p.BackOn, p.Window, on)
+		t.JoinedAt, t.JoinedOn = BackAt(p.BackOn, p.Window, on), ""
 		t.Carried = &Carried{From: on.DateOf(p.At), Reason: p.Reason, Stage: p.Stage, Next: p.Next}
 		// putting it off to a day was the person's act, as adding it is
 		t.Yours = mark(slices.Clone(t.Yours), YoursAdded)
@@ -77,19 +77,31 @@ func Back(off []PutOff, on calendar.Workday, now time.Time) ([]Task, []PutOff) {
 }
 
 // ReadOn says of each open task what an earlier day left: since when it is
-// there, since when it had to be done, and whether its window closed.
-func ReadOn(tasks []Task, on calendar.Workday) []Task {
+// there, since when it had to be done, and whether its window closed. rows
+// are the times somebody was at work, as Now.Rows gives them.
+func ReadOn(tasks []Task, rows []time.Time, on calendar.Workday) []Task {
 	out := slices.Clone(tasks)
 
 	for i := range out {
 		t := &out[i]
 
-		// one that was put off says when, in place of this
-		if date := on.DateOf(t.JoinedAt); t.Carried == nil && !t.JoinedAt.IsZero() && date < on.Date {
+		joined := t.JoinedAt
+		// one that is back is left over from the first day somebody worked
+		// since, and a day off was none
+		if t.Carried != nil {
+			at := slices.IndexFunc(rows, func(r time.Time) bool { return !r.Before(t.JoinedAt) })
+			if at < 0 {
+				joined = time.Time{}
+			} else {
+				joined = rows[at]
+			}
+		}
+
+		if date := max(on.DateOf(joined), t.JoinedOn); !joined.IsZero() && date < on.Date {
 			t.LeftOver = date
 		}
 
-		if date := on.DateOf(t.MustAt); t.Must && !t.MustAt.IsZero() && date < on.Date {
+		if date := max(on.DateOf(t.MustAt), t.MustOn); t.Must && !t.MustAt.IsZero() && date < on.Date {
 			t.MustSince = date
 		}
 

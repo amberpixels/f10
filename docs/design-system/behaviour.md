@@ -29,7 +29,7 @@ A project can have working days. Only then does the page name a day.
 - The day is the one the work began in. At 02:00 on Tuesday the page is still Monday's.
 - An unfinished task of an earlier day says "Left over since 29 Dec".
 - The key reads Next working day in place of Put off. The next working day is never given a date, because a holiday can move it. A date the person named is: "To 4 Jan".
-- A task that is back says when it was put off and why, in place of being left over.
+- A task that is back says when it was put off and why. From the day after somebody worked with it there, it is also left over.
 - The edit form has the tick Must be done today, and Put off has a day and two times.
 - A window warns in its last hour. One of an earlier day says "Missed its time", with its date.
 - The merged tasks are counted for the day: "3 merged today".

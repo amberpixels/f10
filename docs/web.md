@@ -486,7 +486,7 @@ state      "planned", "finished" or "closed"
 landedAt   an ISO time or null
 carried    { from, reason, stage, next } or null, for a task put off from an earlier day; in a saved Day and with working days
 yours      what a person set, which no proposal overwrites: group, note, after, window, added, must
-must       true for a task that must be done on this date, in a saved Day alone
+must       true for a task that must be done on this date, in a saved Day and with working days
 alone      true for a change that deploys by itself
 noteOutdated  true once every fact the note was about has cleared
 takenOver  true for a teammate's task the reader started on this machine

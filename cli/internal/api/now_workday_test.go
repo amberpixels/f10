@@ -210,6 +210,18 @@ func TestMustAndWindowNeedWorkingDays(t *testing.T) {
 		t.Errorf("the day after = %v", task)
 	}
 
+	changed(t, putOff(src, "FT-1", ""))
+
+	for _, h := range mustNow(t, s, none).GetHeld() {
+		if h.GetBackOn() != "" {
+			t.Errorf("with the calendar off a task says when it is back: %v", h)
+		}
+	}
+
+	if c := mustNow(t, s, none).GetCandidates()[0]; !c.GetPutOff() || c.GetBackOn() != "" {
+		t.Errorf("with the calendar off a candidate says when it is back: %v", c)
+	}
+
 	// turned off again, the rows stay and nothing shows a day
 	if task := taskNamed(t, mustNow(t, s, none), "FT-2"); task.GetMust() || task.GetWindow() != nil ||
 		len(task.GetYours()) != 0 {

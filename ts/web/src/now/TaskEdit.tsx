@@ -65,6 +65,8 @@ export function TaskEdit(props: {
   const { task: t, place, of, groups, calendar, draft: d, patch: set, edits, busy, onClose } = props;
   const list = useId();
   useUnsent(!!(d.reason || d.back || d.to || d.from || d.before));
+  // a window that ends today makes a task due too, and no tick clears that
+  const must = t.must && (t.yours.includes("must") || !t.window?.end || t.windowMissed);
   const reason = cap(groups.find((g) => g.name === t.group)?.reason ?? "");
 
   const save = (what: "group" | "note", typed: string) => {
@@ -97,7 +99,7 @@ export function TaskEdit(props: {
         <Button busy={busy("order")} disabled={place >= of} onClick={edits.later}>
           Later
         </Button>
-        {edits.must && <Checkbox label="Must be done today" checked={t.yours.includes("must") && t.must} disabled={busy("must")} onChange={edits.must} />}
+        {edits.must && <Checkbox label="Must be done today" checked={must} disabled={busy("must")} onChange={edits.must} />}
       </div>
       <div class="cols">
         <Field

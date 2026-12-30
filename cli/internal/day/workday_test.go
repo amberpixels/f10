@@ -57,7 +57,7 @@ func readAt(events []ledger.Event, now time.Time, facts map[string]Fact) string 
 	n, d := FoldNow(events), week.At(now)
 
 	back, still := Back(n.PutOff, d, now)
-	tasks := ReadOn(append(back, n.Tasks...), d)
+	tasks := ReadOn(append(back, n.Tasks...), n.Rows, d)
 
 	var out []string
 
@@ -128,6 +128,23 @@ func TestTheListReadOnAWorkingDay(t *testing.T) {
 				// a week nobody worked: it is there, and is not left over since a day off
 				{dec(28, 9), "A-1 from:18, A-2 left:18"},
 			},
+		},
+		{
+			"back, and unfinished on a day somebody worked",
+			[]ledger.Event{
+				friday, on(dec(18, 17), offUntil("A-1", "2026-12-21", nil)), on(dec(28, 10), notedNow("A-2", "x")),
+			},
+			[]read{{dec(28, 11), "A-1 from:18, A-2 left:18"}, {dec(29, 9), "A-1 from:18 left:28, A-2 left:18"}},
+		},
+		{
+			"a second proposal that says nothing of a must or a window",
+			[]ledger.Event{
+				on(dec(21, 9), proposedNow(
+					&f10v1.DayItem{Task: "A-1"}, &f10v1.DayItem{Task: "A-2", Must: true, Window: span(none, dec(21, 18))},
+				)),
+				on(dec(21, 11), proposedNow(&f10v1.DayItem{Task: "A-1"}, &f10v1.DayItem{Task: "A-2"})),
+			},
+			[]read{{dec(21, 12), "A-2 must window, A-1"}},
 		},
 		{
 			"put off past midnight, with a window later that date",
@@ -258,5 +275,28 @@ func TestChangesAt(t *testing.T) {
 	opens := []Task{{ID: "A-2", Window: span(dec(28, 23), time.Time{})}}
 	if got := ChangesAt(opens, off, d, now); !got.Equal(dec(28, 23)) {
 		t.Errorf("a window opens: %s", got)
+	}
+}
+
+// A Day planned the evening before is about its own date.
+func TestADaySavedTheEveningBeforeIsNotLate(t *testing.T) {
+	must := item("A-1", "")
+	must.Must = true
+
+	events := []ledger.Event{on(dec(28, 21), proposed(tue, must, item("A-2", "")))}
+
+	if got := readAt(events, dec(29, 10), nil); got != "A-1 must, A-2" {
+		t.Errorf("on its date: %s", got)
+	}
+
+	if got := readAt(events, dec(30, 10), nil); got != "A-1 left:29 must:29, A-2 left:29" {
+		t.Errorf("the day after: %s", got)
+	}
+}
+
+// 07:00 in Tokyo is 22:00 the day before in UTC.
+func TestATimeInAnotherZoneIsNotMissed(t *testing.T) {
+	if got := BackAt(wed, span(time.Time{}, dec(29, 22)), week.At(dec(28, 12))); !got.Equal(dec(29, 0)) {
+		t.Errorf("back at %s", got)
 	}
 }

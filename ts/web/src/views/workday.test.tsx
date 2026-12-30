@@ -96,7 +96,13 @@ describe("Now on a working day", () => {
     await settled();
     const tick = document.querySelector<HTMLInputElement>('.f-edit input[type="checkbox"]')!;
     expect(tick.checked).toBe(true);
-    tick.click();
+    // a proposal's word is ticked too, so it can be cleared
+    row("FT-3").querySelector<HTMLElement>('[data-key="edit"]')!.click();
+    await settled();
+    expect(document.querySelector<HTMLInputElement>('.f-edit input[type="checkbox"]')!.checked).toBe(true);
+    row("FT-2").querySelector<HTMLElement>('[data-key="edit"]')!.click();
+    await settled();
+    document.querySelector<HTMLInputElement>('.f-edit input[type="checkbox"]')!.click();
     await settled();
     expect(must.mock.calls).toEqual([["FT-2", false]]);
 

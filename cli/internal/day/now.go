@@ -45,6 +45,8 @@ type Now struct {
 	Since time.Time
 	// LastDay is the date of the newest saved Day, "" with none
 	LastDay string
+	// Rows is when each row was written, oldest first: somebody was at work then
+	Rows []time.Time
 	// Finishes are the finish rows of every task by key, on Now or not: a
 	// bundle's finish names its lead, which Now may hold by a member alone
 	Finishes map[string]Finish
@@ -129,6 +131,7 @@ type standing struct {
 func (s *standing) reopen() {
 	s.group, s.note, s.after, s.must, s.window = nil, nil, nil, nil, nil
 	s.task.Yours, s.task.State, s.task.LandedAt = nil, Planned, time.Time{}
+	s.task.Must, s.task.MustAt, s.task.MustOn, s.task.Window = false, time.Time{}, "", nil
 	s.settled, s.unread = nil, 0
 }
 
@@ -245,6 +248,7 @@ func FoldNow(events []ledger.Event) Now {
 	f.seed(events[:first])
 
 	for i, e := range events {
+		f.now.Rows = append(f.now.Rows, e.At)
 		f.read(i+1, e)
 	}
 
@@ -344,7 +348,7 @@ func (f *folding) read(place int, e ledger.Event) {
 			BackOn: p.GetBackOn(), DayNamed: p.GetDayNamed(), Window: window(p.GetWindow()),
 		}
 		// what had to be done that day does not any more
-		s.must, s.task.Must, s.task.MustAt = nil, false, time.Time{}
+		s.must, s.task.Must, s.task.MustAt, s.task.MustOn = nil, false, time.Time{}, ""
 		s.window, s.task.Window = window(p.GetWindow()), nil
 	case ledger.NowLanded:
 		if p, err := ledger.Decode[*ledger.NowLandedPayload](e); err == nil && key(p.GetTask()) != "" {
@@ -426,18 +430,24 @@ func (f *folding) place(s *standing, it *f10v1.DayItem, at time.Time) {
 	was := s.task
 
 	s.task = itemTask(it)
-	s.task.ID, s.task.Yours, s.task.JoinedAt = was.ID, was.Yours, was.JoinedAt
+	s.task.ID, s.task.Yours, s.task.JoinedAt, s.task.JoinedOn = was.ID, was.Yours, was.JoinedAt, was.JoinedOn
 
 	// the same request keeps how it was last read
 	if s.task.PR == 0 || s.task.PR == was.PR {
 		s.task.PR, s.task.State, s.task.LandedAt = was.PR, was.State, was.LandedAt
 	}
 
-	// what the person asked for that day is theirs, and no proposal's word on it changes when they said it
+	// a later proposal that says nothing of a must or a window takes neither
+	// away: only the person, a landing or a put-off does
+	if s.task.Window == nil {
+		s.task.Window = was.Window
+	}
+
 	if s.must == nil && s.task.Must && !was.Must {
 		s.task.MustAt = at
 	} else {
-		s.task.MustAt = was.MustAt
+		s.task.Must = s.task.Must || was.Must
+		s.task.MustAt, s.task.MustOn = was.MustAt, was.MustOn
 	}
 }
 
@@ -469,7 +479,7 @@ func (f *folding) edit(place int, at time.Time, e *ledger.NowEditedPayload) {
 		after := c.After.GetTasks()
 		s.after = &after
 	case *f10v1.NowEdited_Must:
-		s.must, s.task.MustAt = &c.Must, at
+		s.must, s.task.MustAt, s.task.MustOn = &c.Must, at, ""
 	case *f10v1.NowEdited_Window:
 		if s.window = c.Window; s.window == nil {
 			s.window = &f10v1.DayWindow{}
@@ -485,12 +495,12 @@ func (f *folding) edit(place int, at time.Time, e *ledger.NowEditedPayload) {
 		}
 
 		if !s.in {
-			s.task.JoinedAt = at
+			s.task.JoinedAt, s.task.JoinedOn = at, ""
 		}
 
 		if c.Added.GetMust() {
 			must := true
-			s.must, s.task.MustAt = &must, at
+			s.must, s.task.MustAt, s.task.MustOn = &must, at, ""
 		}
 
 		if w := window(c.Added.GetWindow()); w != nil {
@@ -700,7 +710,7 @@ func (f *folding) seed(events []ledger.Event) {
 				t.Yours = mark(t.Yours, YoursAdded)
 			}
 
-			t.Carried, t.JoinedAt = nil, l.rows[first].at
+			t.Carried, t.JoinedAt, t.JoinedOn, t.MustOn = nil, l.rows[first].at, l.rows[first].day(), date
 			f.person(s, t)
 		}
 	}

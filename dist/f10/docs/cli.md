@@ -2456,7 +2456,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
 - **Working days.** A project can have them, with `workdays` in its `project.md` ([project-setup.md](project-setup.md#working-days)). Its list is then read by the day, and nothing about a day is stored in it:
   - The print starts with the date, and counts what was finished today.
   - An unfinished task of an earlier day says since when it is left over.
-  - A task put off is back on the next working day, or on the date you named. It then says when you put it off and why.
+  - A task put off is back on the next working day, or on the date you named. It then says when you put it off and why, and is left over from the first day after that somebody worked.
   - A task can have to be done today, or have a window to land in. A window that closed on an earlier day is said to be missed, and no longer moves the task.
   - Work past midnight belongs to the day before, until the project's day starts.
 

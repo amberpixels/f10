@@ -82,7 +82,7 @@ None names a date, and the fold reads no clock and no time zone, so the same row
 - `now_proposed` has the source `claimed`.
   It is a proposal: its groups and its tasks, which it adds or refreshes. It takes no task off.
   `reopened` names the ones that had ended and that the board, read since, showed open again.
-  A task can carry `alone` and the holds its note is about (`note_while`). `window` and `must` are never written here, because both need a date.
+  A task can carry `alone` and the holds its note is about (`note_while`). `window` and `must` are written only in a project with working days, because both need a date. A later proposal that leaves them out keeps them.
   A task's `pr`, `additions` and `deletions` are its request and the size of its change when the proposal was saved.
 - `now_edited` has the source `observed`.
   It is one change a person made, held in one of its keys: `order`, `group`, `note`, `after`, `added`, `removed`, `must` or `window`.

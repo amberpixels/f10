@@ -964,7 +964,8 @@ type DayTask struct {
 	Untouched bool                   `protobuf:"varint,25,opt,name=untouched,proto3" json:"untouched,omitempty"`
 	// The last three are for a task of Now in a project with a calendar.
 	// left_over_since is the date an unfinished task joined on, empty for one
-	// that joined today or was put off since. must_since is the date must was
+	// that joined today. One that was put off and is back counts from the first
+	// day somebody worked since. must_since is the date must was
 	// set, when that was an earlier one. window_missed says the window closed
 	// on an earlier day.
 	LeftOverSince string `protobuf:"bytes,26,opt,name=left_over_since,json=leftOverSince,proto3" json:"left_over_since,omitempty"`
