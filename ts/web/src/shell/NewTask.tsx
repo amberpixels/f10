@@ -11,6 +11,7 @@ import { Notice } from "../kit/Notice";
 import { caller, can } from "../session";
 import { api, dayChanged, refreshRuns, rememberTitles } from "../store";
 import { TaskLink, TrackerLink } from "../task/links";
+import { MentionField } from "../task/MentionField";
 import { Answer, Notes, Refused, type StartAnswer, StartSaid } from "./Answer";
 import { usePanelHeld } from "./panels";
 import { notesOf } from "./start";
@@ -128,7 +129,16 @@ export function NewTask({ project }: { project: string }) {
           setMissing(false);
         }}
       />
-      <Field label="What and why" multiline rows={9} value={body} onInput={setBody} hint="Markdown works. Plain words are fine: an agent plans from them." />
+      <MentionField
+        project={project}
+        to="tracker"
+        label="What and why"
+        multiline
+        rows={9}
+        value={body}
+        onInput={setBody}
+        hint="Markdown works, and @ finds a task. Plain words are fine: an agent plans from them."
+      />
       {can(c, P.editNow) && <Checkbox label="Add it to Now" checked={toNow} onChange={setToNow} />}
       <div class="keys">
         <Button type="submit" kind="primary" size="large" busy={!!busy && !busy.start} busyLabel="Creating" disabled={!!busy?.start}>

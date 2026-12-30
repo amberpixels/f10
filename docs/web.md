@@ -59,6 +59,17 @@ It finds a task of the tab's project by its id or by words of its title, in any 
 On a Mac, `Ctrl+K` in a text field still deletes to the end of the line.
 After a click inside a demo report the keys may stay with the report, because its frame runs no script. The button at the foot opens the finder there.
 
+**Mentioning a task.** Type `@` and some letters, such as `@side pan`, and the finder's list opens at that place in the text.
+It works in the text of New task, a message to an agent, an answer to a question, a question about an explain, and a task's note on Now.
+
+- The arrows choose, Enter or Tab puts the task in, and Escape closes the list and keeps the text. One undo takes the task out again.
+- When no task matches, Enter sends or breaks the line as always. The arrows reach the row that asks the tracker. When the letters after `@` are a full id this machine has never read, the list offers to read it. Enter then reads it instead of sending.
+- The text gets the task's id. In New task it gets a link with the id and the title, because people read that text in the tracker. A task kept on this machine only is not offered there.
+- An `@` starts a mention only at the start of a word, and the search takes four words at most. So `me@example.com` opens nothing. A path such as `@docs/web.md` opens nothing either, and in New task neither does code between fences.
+- An `@name` you leave in the text stays as typed. In New task GitHub then notifies the person of that name.
+
+A task's id in a note is a link to its page. A project's own page of Now gets the note as plain text.
+
 The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
 The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
 Each task opens its page ([The pages](#the-pages)).

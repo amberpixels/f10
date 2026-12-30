@@ -400,6 +400,7 @@ export function ListingBody(props: {
     if (!actions || !pinnedTo(edit, t) || !planned(t)) return undefined;
     return (
       <TaskEdit
+        project={project}
         task={t}
         order={order}
         groups={groups}

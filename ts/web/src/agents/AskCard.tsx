@@ -4,7 +4,6 @@ import type { Ask } from "../../../gen/agents/v1/asks_pb";
 import { P } from "../api";
 import { ago } from "../format";
 import { Button } from "../kit/Button";
-import { Field } from "../kit/Field";
 import { Notice } from "../kit/Notice";
 import { OptionGroup } from "../kit/OptionGroup";
 import { Panel } from "../kit/Panel";
@@ -13,6 +12,7 @@ import { AUDIT } from "../skills";
 import { askProject, hrefTo } from "../store";
 import { LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
+import { MentionField } from "../task/MentionField";
 import { cap } from "../task/progress";
 import "./askcard.css";
 import { draftOf, sendAnswer, setAnswer } from "./drafts";
@@ -90,8 +90,9 @@ export function AskCard({ ask }: { ask: Ask }) {
               onChange={(v) => setAnswer(ask, q.n, v)}
             />
           ) : (
-            <Field
+            <MentionField
               key={q.n}
+              project={askProject(ask)}
               label={text}
               drawn={<LinkedText text={text} />}
               multiline

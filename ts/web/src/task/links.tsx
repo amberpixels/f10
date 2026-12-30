@@ -63,20 +63,28 @@ export function PlainName({ title, children }: { title: string; children?: Compo
 }
 
 const TASK_ID = /\b[A-Z][A-Z0-9]*-T?\d+\b/g;
+/** An id, or an address with one in it, which stays whole. */
+const NAMED = new RegExp(`https?://\\S+|${TASK_ID.source}`, "g");
 
 /** fullText is text with the title of each task it names after its id. */
 export const fullText = (text: string, project: string) => text.replace(TASK_ID, (id) => [id, taskTitle(project, id)].filter(Boolean).join(" "));
 
-/** MoveText is a line with each task it names as a link. Its words are apart, so that a row can cut them and leave the ids. */
-export function MoveText({ text, project }: { text: string; project: string }) {
+/**
+ * MoveText is a line with each task it names as a link. only says which ids are
+ * links, and without it all are. Its words are apart, so that a row can cut
+ * them and leave the ids. draw is how they are drawn, plain without it.
+ */
+export function MoveText(props: { text: string; project: string; only?: (id: string) => boolean; draw?: (words: string) => ComponentChildren }) {
+  const { text, project, only, draw } = props;
   const out: ComponentChildren[] = [];
   let from = 0;
   const words = (to?: number) => {
     const part = text.slice(from, to);
     // a comma between two ids is no word to cut
-    if (part) out.push(<span class={part.trim().length > 2 ? "words" : undefined}>{part}</span>);
+    if (part) out.push(<span class={part.trim().length > 2 ? "words" : undefined}>{draw ? draw(part) : part}</span>);
   };
-  for (const m of text.matchAll(TASK_ID)) {
+  for (const m of text.matchAll(NAMED)) {
+    if (m[0].startsWith("http") || (only && !only(m[0]))) continue;
     words(m.index);
     out.push(<TaskLink key={m.index} task={{ id: m[0] }} project={project} inline />);
     from = m.index + m[0].length;

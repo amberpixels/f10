@@ -1,9 +1,9 @@
-import type { ComponentChildren, JSX, TargetedEvent } from "preact";
+import type { ComponentChildren, HTMLAttributes, JSX, TargetedEvent } from "preact";
 import { useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import "./field.css";
 
-type Box = HTMLInputElement | HTMLTextAreaElement;
+export type Box = HTMLInputElement | HTMLTextAreaElement;
 
 interface Native {
   name?: string;
@@ -16,6 +16,19 @@ interface Native {
   inputMode?: "text" | "numeric" | "decimal";
   /** The id of a datalist. */
   list?: string;
+}
+
+/** An Assist helps with what is typed in a field, such as a list of what an @ may name. */
+export interface Assist {
+  attrs?: HTMLAttributes<Box>;
+  /** Called before the field answers a key. When it stops the press, the field does nothing. commit is what the field does on Enter. */
+  onKeyDown: (e: KeyboardEvent, commit: () => void) => void;
+  onText: (el: Box, e: InputEvent) => void;
+  /** The cursor may have moved with nothing typed. */
+  onCursor: (el: Box) => void;
+  onLeave: () => void;
+  /** Drawn beside the field. */
+  list?: ComponentChildren;
 }
 
 export interface FieldProps extends Native {
@@ -39,11 +52,12 @@ export interface FieldProps extends Native {
   onInput?: (value: string) => void;
   /** The field was left, or Enter pressed, with its text changed. */
   onCommit?: (value: string) => void;
+  assist?: Assist;
 }
 
 /** Field is a text input, or a text area with multiline. */
 export function Field(props: FieldProps) {
-  const { label, drawn, hideLabel, hint, error, mono, multiline, rows, grow, type, value, onInput, onCommit, ...native } = props;
+  const { label, drawn, hideLabel, hint, error, mono, multiline, rows, grow, type, value, onInput, onCommit, assist, ...native } = props;
   const id = useId();
   // What is typed and not yet left. A caller that hears of commits alone still
   // passes the saved value, and any re-render would put that over the typing.
@@ -74,6 +88,7 @@ export function Field(props: FieldProps) {
   };
   const box = {
     ...native,
+    ...assist?.attrs,
     id,
     // no value key without a value: beside defaultValue, preact/compat takes it for a controlled field
     ...(value !== undefined && { value: (drafting ? draft : undefined) ?? value }),
@@ -84,17 +99,24 @@ export function Field(props: FieldProps) {
       typed.current = true;
       if (drafting) setDraft(e.currentTarget.value);
       onInput?.(e.currentTarget.value);
+      assist?.onText(e.currentTarget, e as unknown as InputEvent);
     },
+    onKeyUp: assist && ((e: TargetedEvent<Box>) => assist.onCursor(e.currentTarget)),
+    onClick: assist && ((e: TargetedEvent<Box>) => assist.onCursor(e.currentTarget)),
     onFocus: (e: TargetedEvent<Box>) => {
       entered.current = e.currentTarget.value;
       typed.current = false;
     },
     onKeyDown: (e: TargetedEvent<Box, KeyboardEvent>) => {
+      const el = e.currentTarget;
+      assist?.onKeyDown(e, () => commit(el));
+      if (assist && e.defaultPrevented) return;
       if (e.key === "Enter" && !multiline && !e.isComposing) commit(e.currentTarget);
     },
     onBlur: (e: TargetedEvent<Box>) => {
       commit(e.currentTarget);
       setDraft(undefined);
+      assist?.onLeave();
     },
   };
   return (
@@ -109,6 +131,7 @@ export function Field(props: FieldProps) {
       ) : (
         <input {...({ ...box, type: type ?? "text" } as JSX.IntrinsicElements["input"])} />
       )}
+      {assist?.list}
       {note && (
         <small id={`${id}-note`} class="note">
           {note}
