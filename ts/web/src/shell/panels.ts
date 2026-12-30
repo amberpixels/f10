@@ -3,7 +3,7 @@ import { useEffect, useId, useLayoutEffect } from "preact/hooks";
 
 import type { Ask } from "../../../gen/agents/v1/asks_pb";
 import { P } from "../api";
-import { closeOver, fragment, guardSteps, moves, onBack, over, pressed, rename } from "../router";
+import { closeOver, fragment, guardSteps, moves, onBack, onClosed, over, pressed, rename } from "../router";
 import { caller, can } from "../session";
 import { address, checking, opening, project } from "../store";
 import { type Held, leaving, useHeld } from "../unsent";
@@ -113,21 +113,24 @@ effect(() => {
   away();
   away = open
     ? onBack(() => {
+        // what is read lies over it, and goes first
+        if (over.peek()) return false;
         askClose();
         return true;
       })
     : () => {};
 });
 
-// a step back in the panel loses only what the things it drops hold
+// a step back in the panel loses only what the things it drops hold. A form stays under what is read
 guardSteps((left, goOn) => {
-  if (![...panelHeld.peek().values()].some((h) => !left.includes(h.inside))) return true;
+  if (![...panelHeld.peek().values()].some((h) => h.inside !== FORM && !left.includes(h.inside))) return true;
   closing.value = { back: left.length > 0, goOn };
   return false;
 });
 
 // a panel belongs to the page it was opened over
 moves.subscribe(closePanel);
+onClosed(closePanel);
 over.subscribe(() => {
   closing.value = null;
 });

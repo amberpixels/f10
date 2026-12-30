@@ -55,7 +55,14 @@ function split(to: string): Route & { over: string } {
   const over = q.get(OVER) ?? "";
   q.delete(OVER);
   // the page's own project is left out
-  return { path, q, over: !over || over.startsWith("/") ? over : `/${first(path)}/${over}` };
+  return { path, q, over: over && here(over.startsWith("/") ? over : `/${first(path)}/${over}`) };
+}
+
+/** here is an address of this app as the browser reads it, "" for one of another site: "//host" is one too, and the panel links what it shows. */
+function here(to: string): string {
+  if (!URL.canParse(to, location.origin)) return "";
+  const url = new URL(to, location.origin);
+  return url.origin === location.origin ? url.pathname + url.search : "";
 }
 
 /** join is the address of a page with something over it, whose slashes stay readable. */
@@ -253,6 +260,13 @@ export function renameOver(to: string) {
   over.value = to;
 }
 
+/** Takes away what the panel held before anything was read in it. */
+let whenClosed = () => {};
+
+export function onClosed(f: () => void) {
+  whenClosed = f;
+}
+
 /**
  * closeOver takes away what is over the page, and with it every entry it
  * added, so that Back does not bring it up again. One an address was opened
@@ -260,6 +274,7 @@ export function renameOver(to: string) {
  */
 export function closeOver() {
   if (!over.peek()) return;
+  whenClosed();
   const { depth, from } = stateNow();
   const page = pageNow();
   if (!depth) put(page, { from, depth: 0, trail: [] });

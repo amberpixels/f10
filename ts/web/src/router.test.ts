@@ -133,6 +133,12 @@ describe("what is over a page", () => {
     expect(location.pathname + location.search).toBe(at);
   });
 
+  it.each(["//evil.example/widgets/tasks/FT-1", "/\\evil.example/widgets/tasks/FT-1", "https://evil.example/tasks/FT-1"])("%s leads to no other site", async (at) => {
+    const r = await fresh(`/widgets/inbox?over=${encodeURIComponent(at)}`);
+    expect(new URL(r.over.value || "/", location.origin).origin).toBe(location.origin);
+    expect(r.over.value).not.toContain("evil.example/widgets");
+  });
+
   it("closes in place where the address was opened with it, and leaves no entry behind", async () => {
     const r = await fresh("/widgets/inbox?over=tasks/ABC-7");
     const entries = history.length;

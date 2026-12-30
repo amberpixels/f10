@@ -50,6 +50,9 @@ function Thing({ at }: { at: Address }) {
   return <TextProject.Provider value={root}>{drawn}</TextProject.Provider>;
 }
 
+/** focusTitle gives the focus to the panel's title, when what had it is out of sight. */
+export const focusTitle = (drawer?: Element | null) => drawer?.querySelector<HTMLElement>("header h2")?.focus({ preventScroll: true });
+
 /** nameOfPlace is what a thing is called until it says so itself. */
 export const nameOfPlace = ({ place: p }: Address) => ("name" in p ? p.name : "task" in p ? p.task : "An explain");
 
@@ -57,9 +60,10 @@ export const nameOfPlace = ({ place: p }: Address) => ("name" in p ? p.name : "t
  * Reading is what the panel shows of the things opened one after another. The
  * earlier ones stay as they were, out of sight, so that going back finds each
  * with its open rows, its text and its place. After a reload only the last is
- * there, and an earlier one is read anew.
+ * there, and an earlier one is read anew. replaces says the panel was open
+ * already with something else, so nothing gives the focus to its title.
  */
-export function Reading({ body, onTitle }: { body: RefObject<HTMLElement | null>; onTitle: (at: string, title: string) => void }) {
+export function Reading({ body, replaces, onTitle }: { body: RefObject<HTMLElement | null>; replaces: boolean; onTitle: (at: string, title: string) => void }) {
   const at = over.value;
   const keys = keysOf(trail.value, at);
   const shown = keys.at(-1)!;
@@ -76,13 +80,19 @@ export function Reading({ body, onTitle }: { body: RefObject<HTMLElement | null>
     return () => el?.removeEventListener("scroll", on);
   }, []);
   useLayoutEffect(() => {
+    const el = scroller();
+    if (!replaces || !el) return;
+    el.scrollTop = 0;
+    focusTitle(el);
+  }, []);
+  useLayoutEffect(() => {
     if (now.current === shown) return;
     now.current = shown;
     const el = scroller();
     if (!el) return;
     el.scrollTop = places.current.get(shown) ?? 0;
     // what had the focus is out of sight now
-    el.querySelector<HTMLElement>("header h2")?.focus({ preventScroll: true });
+    focusTitle(el);
   }, [shown]);
 
   return (

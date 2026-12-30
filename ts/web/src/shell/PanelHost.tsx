@@ -1,16 +1,16 @@
-import { useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { AnswerSource } from "../../../gen/agents/v1/asks_pb";
 import { AnsweredAsk } from "../agents/AnsweredAsk";
 import { SidePanel } from "../kit/SidePanel";
 import { readLink } from "../places";
-import { backOver, onLink, over, type Shown, trail } from "../router";
+import { back, backOver, onLink, over, type Shown, trail } from "../router";
 import { nameOf, project } from "../store";
 import { PanelQuestion } from "./Leaving";
 import { NewTask } from "./NewTask";
 import { answered, askClose, openedFrom, panel } from "./panels";
 import "./panels.css";
-import { nameOfPlace, Reading, useReading } from "./ReadingPanel";
+import { focusTitle, nameOfPlace, Reading, useReading } from "./ReadingPanel";
 import { RunAudit } from "./RunAudit";
 import { StartTasks } from "./StartTasks";
 
@@ -57,6 +57,14 @@ export function PanelHost() {
 
   if (at) firstShown = trail.value[0]?.at ?? over.value;
   const before = trail.value.at(-1);
+  // what was open before anything was read stays under it, and the way back ends there
+  const under = form ? HEADS[form].title : ask ? "the question" : "";
+  const reads = !!at;
+  const was = useRef(reads);
+  useLayoutEffect(() => {
+    if (was.current && !reads && under) focusTitle(body.current?.closest(".f-drawer"));
+    was.current = reads;
+  }, [reads]);
   const head = at
     ? { title: titles[over.value] || nameOfPlace(at), lead: undefined }
     : ask
@@ -71,9 +79,9 @@ export function PanelHost() {
       links={
         at && (
           <span class="f-panel-links" onClick={onLink}>
-            {before && (
-              <button type="button" class="f-back" onClick={backOver}>
-                Back to {wayTo(before)}
+            {(before || under) && (
+              <button type="button" class="f-back" onClick={before ? backOver : back}>
+                Back to {before ? wayTo(before) : under}
               </button>
             )}
             <a data-opens="page" href={over.value}>
@@ -89,11 +97,15 @@ export function PanelHost() {
       {/* the panel is drawn outside the frame, whose own handler keeps links in the app */}
       <div ref={body} class="f-panel-body" onClick={onLink}>
         <PanelQuestion />
-        {form === "new" && <NewTask project={proj} />}
-        {form === "start" && <StartTasks project={proj} />}
-        {form === "audit" && <RunAudit project={proj} />}
-        {ask && <AnsweredAsk ask={ask} />}
-        {at && <Reading body={body} onTitle={(a, t) => setTitles((was) => (was[a] === t ? was : { ...was, [a]: t }))} />}
+        {under && (
+          <div class="f-thing" hidden={reads} inert={reads}>
+            {form === "new" && <NewTask project={proj} />}
+            {form === "start" && <StartTasks project={proj} />}
+            {form === "audit" && <RunAudit project={proj} />}
+            {ask && <AnsweredAsk ask={ask} />}
+          </div>
+        )}
+        {at && <Reading body={body} replaces={!!under} onTitle={(a, t) => setTitles((was) => (was[a] === t ? was : { ...was, [a]: t }))} />}
       </div>
     </SidePanel>
   );

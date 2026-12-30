@@ -18,6 +18,7 @@ import { answeredAsks, api, explainsChanged, openAsks, projects, projectsRead, s
 import { known, resolving } from "../testing";
 import { leaving } from "../unsent";
 import { closePanel } from "./panels";
+import { read } from "./reading";
 import { readingWay } from "../views/Explain";
 
 const A = "/code/widgets";
@@ -274,6 +275,26 @@ describe("a task that is only mentioned", () => {
     expect(at()).toBe(TASK);
   });
 
+  it("leaves a form under it as it was, with the way back", async () => {
+    vi.spyOn(api.records, "getAuditWindow").mockResolvedValue({ window: { tasks: [{ id: "FT-7", title: "Title of FT-7" }], commits: 3 } } as never);
+    await open("/widgets/records/audits");
+    button("Run an audit").focus();
+    await click(button("Run an audit"));
+    const pick = q<HTMLInputElement>(".f-drawer input[type=radio]:not(:checked)");
+    pick.click();
+    await settled();
+    read(SEVEN);
+    await settled();
+    expect(title()).toBe("Title of FT-7");
+    expect(document.activeElement).toBe(q(".f-drawer header h2"));
+    await click(button("Back to Run an audit", drawer()));
+    expect(title()).toBe("Run an audit");
+    expect(q(".f-drawer input[type=radio]:checked")).toBe(pick);
+    await press("Escape");
+    expect(drawer()).toBeNull();
+    expect(document.activeElement).toBe(button("Run an audit"));
+  });
+
   it("takes the place of an answered question, whose row gets the focus back", async () => {
     const ask = create(AskSchema, {
       id: "x", labels: { main: A, task: "FT-7" }, answeredBy: AnswerSource.API, answer: "1. wait",
@@ -289,8 +310,20 @@ describe("a task that is only mentioned", () => {
       await click(link(SEVEN, drawer()));
       expect(title()).toBe("Title of FT-7");
       expect(document.querySelectorAll(".f-drawer").length).toBe(1);
+      expect(document.activeElement).toBe(q(".f-drawer header h2"));
+      await back();
+      expect(title()).toBe("An answered question");
+      expect(document.activeElement).toBe(q(".f-drawer header h2"));
+      await click(link(SEVEN, drawer()));
+      await click(button("Back to the question", drawer()));
+      expect(title()).toBe("An answered question");
+      await back();
+      expect(drawer()).toBeNull();
+      await click(row);
+      await click(link(SEVEN, drawer()));
       await press("Escape");
       expect(drawer()).toBeNull();
+      expect(at()).toBe(page);
       expect(document.activeElement).toBe(row);
       unmountAll();
     }
