@@ -21,7 +21,7 @@ type RemoteState struct {
 	DaemonRunning bool
 	Bound         string // the address the daemon listens on
 	Reason        string // why it does not
-	URL           string // the web client's address while bound
+	URL           string // f10 web's address while bound
 	HTTPSReason   string // why the listener serves plain HTTP
 
 	ServiceFile      string // "" on a platform with no service
@@ -79,7 +79,7 @@ func checkRemote(env *Env) Result {
 		return problem("the daemon is not listening on the tailnet: "+st.Reason, edition.CLI()+" daemon logs")
 	case st.Bound != "" && st.HTTPSReason != "":
 		return problem(
-			"the web client serves plain HTTP, so it does not install or notify: "+st.HTTPSReason,
+			edition.CLI()+" web serves plain HTTP, so it does not install or notify: "+st.HTTPSReason,
 			"enable HTTPS certificates on the DNS page of the tailnet's admin console, then "+edition.CLI()+" remote on",
 		)
 	}
@@ -98,7 +98,7 @@ func checkRemote(env *Env) Result {
 
 	switch {
 	case st.URL != "":
-		parts = append(parts, "web client at "+st.URL)
+		parts = append(parts, edition.CLI()+" web at "+st.URL)
 	case st.Bound != "":
 		parts = append(parts, "daemon listening on "+st.Bound)
 	case !st.DaemonRunning:
@@ -107,7 +107,7 @@ func checkRemote(env *Env) Result {
 
 	switch {
 	case st.Enabled && st.MCP && st.Bound != "":
-		// the web client's URL is the HTTPS one once a certificate is in
+		// f10 web's URL is the HTTPS one once a certificate is in
 		// place, and the plain address then only redirects to it
 		base := st.URL
 		if base == "" {

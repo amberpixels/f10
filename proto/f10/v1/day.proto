@@ -315,7 +315,7 @@ enum PickState {
 // PickWay is the way in a pick was answered by.
 enum PickWay {
   PICK_WAY_UNSPECIFIED = 0;
-  // the dashboard's page
+  // f10 web's page
   PICK_WAY_PAGE = 1;
   // the conversation of the standup that opened it
   PICK_WAY_CHAT = 2;

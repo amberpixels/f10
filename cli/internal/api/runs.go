@@ -589,7 +589,7 @@ func resumable(ctx context.Context, t *target.Target, task string) (*drivestore.
 }
 
 // driveCallerEnv is callerEnv for a drive. A caller with no env of its own
-// (the web client, MCP) lends the drive no session, so its launch is
+// (f10 web, MCP) lends the drive no session, so its launch is
 // recorded under no session rather than the last local caller's.
 func driveCallerEnv(sup Supervisor, c *f10v1.CallerContext, t *target.Target) []string {
 	if len(c.GetEnv()) > 0 {
@@ -681,7 +681,7 @@ func (s *runService) Finish(
 		Cwd: cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot), Caller: finish.CallerRemote,
 		ConfirmHead: confirm,
 		NoLanding: landingRefusal(edition.From(ctx), landingCall{
-			capped: t.Effective.FinishCapped(), declared: t.Effective.DashboardFinish,
+			capped: t.Effective.FinishCapped(), declared: t.Effective.WebFinish,
 			token: token, mcp: req.Header().Get(mcp.ViaHeader) != "",
 			confirmed: confirmedCall(confirm, m.GetPreview()),
 		}),
@@ -725,7 +725,7 @@ func (s *runService) Finish(
 // project's ceiling turns finish off.
 type landingCall struct {
 	capped    bool // ceiling: { finish: off }
-	declared  bool // dashboard_finish: on
+	declared  bool // web_finish: on
 	token     bool // the call came through a token listener, not the unix socket
 	mcp       bool // a tool made it, on either transport
 	confirmed bool // it names the head a person confirmed, or only previews
@@ -738,7 +738,7 @@ func confirmedCall(confirmHead string, preview bool) bool { return confirmHead !
 // landingRefusal is why a finish may not merge, nil when it may. Under a
 // ceiling with finish off only a person merges. The unix socket is the
 // person's own terminal and stays as it was. A token caller merges only
-// where the project counts a click in the dashboard as that person, the call
+// where the project counts a click in f10 web as that person, the call
 // is no tool's, and it names the head the person confirmed.
 func landingRefusal(ed edition.Edition, c landingCall) error {
 	if !c.capped || (!c.token && !c.mcp) {
@@ -753,13 +753,13 @@ func landingRefusal(ed edition.Edition, c landingCall) error {
 	switch {
 	case !c.declared:
 		return refuse("merge the PR on the forge, then finish the task again to clean up; "+
-			"or declare `dashboard_finish: on` in project.md to let a confirmed Finish in the dashboard merge",
-			"this finish would merge, and the project does not count the dashboard's Finish as that person")
+			"or declare `web_finish: on` in project.md to let a confirmed Finish in "+ed.CLI()+" web merge",
+			"this finish would merge, and the project does not count a Finish in "+ed.CLI()+" web as that person")
 	case c.mcp:
-		return refuse("open the task's card in the dashboard ("+ed.CLI()+" dashboard) and finish it there",
-			"`dashboard_finish: on` covers a person's confirmed click in the dashboard, never a tool's call")
+		return refuse("open the task's card in "+ed.CLI()+" web and finish it there",
+			"`web_finish: on` covers a person's confirmed click in "+ed.CLI()+" web, never a tool's call")
 	case !c.confirmed:
-		return refuse("open the task's card in the dashboard, look at what will merge and confirm it",
+		return refuse("open the task's card in "+ed.CLI()+" web, look at what will merge and confirm it",
 			"this finish names no head a person confirmed")
 	}
 

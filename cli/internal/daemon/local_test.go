@@ -84,7 +84,7 @@ func exchange(ctx context.Context, base, code string) (string, error) {
 	return res.Msg.GetToken(), nil
 }
 
-// No listener exists until the dashboard is asked for. The ask binds one on
+// No listener exists until f10 web is asked for. The ask binds one on
 // 127.0.0.1, a second ask keeps it and issues another code, and a code is
 // exchanged there once and nowhere else.
 func TestLocalListenerBindsOnTheFirstAsk(t *testing.T) {
@@ -119,7 +119,7 @@ func TestLocalListenerBindsOnTheFirstAsk(t *testing.T) {
 	}
 
 	_, err = exchange(t.Context(), base, d.Code)
-	if connect.CodeOf(err) != connect.CodeUnauthenticated || !strings.Contains(err.Error(), "dashboard again") {
+	if connect.CodeOf(err) != connect.CodeUnauthenticated || !strings.Contains(err.Error(), "web again") {
 		t.Errorf("a reused code = %v, want a refusal that says to run the command again", err)
 	}
 
@@ -142,7 +142,7 @@ func TestLocalListenerBindsOnTheFirstAsk(t *testing.T) {
 	}
 }
 
-// A port another program holds does not stop the dashboard: the daemon
+// A port another program holds does not stop f10 web: the daemon
 // binds a free one and says which.
 func TestLocalListenerFallsBackToAFreePort(t *testing.T) {
 	t.Parallel()

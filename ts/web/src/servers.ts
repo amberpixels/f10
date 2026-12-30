@@ -45,7 +45,7 @@ export function stateTag(r: ServiceRun): StateTag {
 }
 
 // the daemon says how the start was asked for, and names nobody
-const BY: Record<string, string> = { agent: "by an agent", person: "by you", dashboard: "from the dashboard" };
+const BY: Record<string, string> = { agent: "by an agent", person: "by you", dashboard: "from f10 web" };
 
 /** whoWhen is who started a run and when, and when it ended. It never says who ended it: the daemon does not know. */
 export function whoWhen(r: ServiceRun, now = Date.now()): string {

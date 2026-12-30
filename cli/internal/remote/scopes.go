@@ -95,7 +95,7 @@ var procedures = map[string]Scope{
 // socketOnly are the procedures no token reaches. Stopping the daemon ends
 // every drive on the machine, a watch registers local paths, a nudge comes
 // only from an agent's own hooks, and a certificate retry runs tailscale.
-// Opening the dashboard hands out the way into the local listener.
+// Opening f10 web hands out the way into the local listener.
 var socketOnly = map[string]bool{
 	f10v1connect.DaemonServiceOpenDashboardProcedure:    true,
 	f10v1connect.DaemonServiceStopDaemonProcedure:       true,

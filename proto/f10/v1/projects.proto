@@ -8,11 +8,11 @@ service ProjectService {
   // ListProjects lists the projects the daemon watches or runs a batch in,
   // with the id every other request's project field takes.
   rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse);
-  // GetDashboard reads how a project wants its dashboard drawn: its theme,
+  // GetDashboard reads how a project wants f10 web drawn: its theme,
   // the blocks of each page, and a page's own template. A project that
   // declares nothing gets the built-in look.
   rpc GetDashboard(GetDashboardRequest) returns (GetDashboardResponse);
-  // GetDashboardFile reads one file of a project's dashboard directory: a
+  // GetDashboardFile reads one file of a project's web directory: a
   // font, a logo, a template or a file the template names.
   rpc GetDashboardFile(GetDashboardFileRequest) returns (GetDashboardFileResponse);
 }
@@ -33,7 +33,7 @@ message ListProjectsResponse {
   repeated KnownProject projects = 1;
 }
 
-// A Dashboard is how a project's dashboard is drawn. A declared value that
+// A Dashboard is how f10 web is drawn for a project. A declared value that
 // is wrong is left out for the built-in one and named in problems.
 message Dashboard {
   DashboardTheme theme = 1;
@@ -78,7 +78,7 @@ message GetDashboardResponse {
 
 message GetDashboardFileRequest {
   string project = 1;
-  // name is the file's path inside the dashboard directory, with forward
+  // name is the file's path inside the web directory, with forward
   // slashes.
   string name = 2;
 }

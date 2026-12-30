@@ -10,7 +10,7 @@ import (
 )
 
 // Who may merge where the ceiling turns finish off: the person's own
-// terminal as before, and a confirmed click in the dashboard once the project
+// terminal as before, and a confirmed click in f10 web once the project
 // declares it. A tool's call and an unconfirmed one never do.
 func TestLandingRefusal(t *testing.T) {
 	t.Parallel()
@@ -20,24 +20,24 @@ func TestLandingRefusal(t *testing.T) {
 		call landingCall
 		want string // "" lets it land, else a word of the refusal
 	}{
-		{"no ceiling, the dashboard", landingCall{token: true}, ""},
+		{"no ceiling, f10 web", landingCall{token: true}, ""},
 		{"no ceiling, a tool", landingCall{token: true, mcp: true}, ""},
 		{"ceiling, the terminal", landingCall{capped: true}, ""},
 		{"ceiling, the terminal, declared", landingCall{capped: true, declared: true}, ""},
 		{
-			"ceiling, the dashboard, not declared",
+			"ceiling, f10 web, not declared",
 			landingCall{capped: true, token: true, confirmed: true},
-			"does not count the dashboard's Finish",
+			"does not count a Finish in f10 web",
 		},
 		{
 			"ceiling, a tool on the tailnet, not declared",
 			landingCall{capped: true, token: true, mcp: true},
-			"does not count the dashboard's Finish",
+			"does not count a Finish in f10 web",
 		},
 		{
 			"ceiling, a tool on the socket, not declared",
 			landingCall{capped: true, mcp: true},
-			"does not count the dashboard's Finish",
+			"does not count a Finish in f10 web",
 		},
 		{
 			"declared, a tool on the tailnet",
@@ -50,11 +50,11 @@ func TestLandingRefusal(t *testing.T) {
 			"never a tool's call",
 		},
 		{
-			"declared, the dashboard, unconfirmed",
+			"declared, f10 web, unconfirmed",
 			landingCall{capped: true, declared: true, token: true},
 			"names no head a person confirmed",
 		},
-		{"declared, the dashboard, confirmed", landingCall{capped: true, declared: true, token: true, confirmed: true}, ""},
+		{"declared, f10 web, confirmed", landingCall{capped: true, declared: true, token: true, confirmed: true}, ""},
 	} {
 		err := landingRefusal(edition.Default, c.call)
 

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/dashboard"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/probe"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -144,7 +145,7 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 	e.Watch = e.scalar(fm, "watch")
 	e.WatchCatchup = e.scalar(fm, "watch_catchup") == "on"
 	e.WatchCI = e.scalar(fm, "watch_ci") == "on"
-	e.DashboardFinish = e.scalar(fm, "dashboard_finish") == "on"
+	e.WebFinish = e.scalar(fm, "web_finish") == "on"
 	e.Debug = e.scalar(fm, "debug") == "on"
 	e.DebugCostly = e.scalar(fm, "debug_costly")
 	e.PaneCommands = e.scalar(fm, "panes.commands")
@@ -181,9 +182,9 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 	e.resolveCandidates(fm)
 	e.resolveServices(fm)
 
-	if e.DashboardFinish && !e.FinishCapped() {
-		e.problem(false, "dashboard_finish: on changes nothing here: it lets a person's Finish in the dashboard "+
-			"merge under `ceiling: { finish: off }`, which this project does not declare")
+	if e.WebFinish && !e.FinishCapped() {
+		e.problem(false, "web_finish: on changes nothing here: it lets a person's Finish in %s web "+
+			"merge under `ceiling: { finish: off }`, which this project does not declare", edition.CLI())
 	}
 }
 
@@ -257,12 +258,12 @@ func limitShown(n int) string {
 	return strconv.Itoa(n)
 }
 
-// resolveDashboard records the merged dashboard key, one fact per key a
+// resolveDashboard records the merged web key, one fact per key a
 // layer set. Its values and files are read by the dashboard package when
-// the dashboard is served, so a wrong one never fails this load.
+// f10 web is served, so a wrong one never fails this load.
 func (e *Effective) resolveDashboard(fm *layered) {
 	e.Dashboard = fm.Dashboard
-	e.Dashboard.Theme.Logo = e.scalar(fm, "dashboard.theme.logo")
+	e.Dashboard.Theme.Logo = e.scalar(fm, "web.theme.logo")
 
 	fact := func(key, value string) {
 		e.Facts = append(e.Facts, Fact{Key: key, Value: value, Origin: fm.originOf(key)})
@@ -277,23 +278,23 @@ func (e *Effective) resolveDashboard(fm *layered) {
 		{"fonts", fm.Dashboard.Theme.Fonts},
 	} {
 		for _, k := range slices.Sorted(maps.Keys(part.m)) {
-			fact("dashboard.theme."+part.name+"."+k, part.m[k])
+			fact("web.theme."+part.name+"."+k, part.m[k])
 		}
 	}
 
 	for _, name := range slices.Sorted(maps.Keys(fm.Dashboard.Pages)) {
 		page := fm.Dashboard.Pages[name]
 		if page.Blocks != nil {
-			fact("dashboard.pages."+name+".blocks", strings.Join(page.Blocks, ", "))
+			fact("web.pages."+name+".blocks", strings.Join(page.Blocks, ", "))
 		}
 
 		if page.Template != "" {
-			fact("dashboard.pages."+name+".template", page.Template)
+			fact("web.pages."+name+".template", page.Template)
 		}
 	}
 }
 
-// DashboardDirs are the dashboard directories, the winning layer's first:
+// DashboardDirs are the web directories, the winning layer's first:
 // one inside each instructions directory the project declares, so a file
 // follows the layers the frontmatter does.
 func DashboardDirs(lay *layout.Layout) []string {

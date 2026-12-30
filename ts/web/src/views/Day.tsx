@@ -6,7 +6,7 @@ import type { Day, DayTask } from "../../../gen/f10/v1/day_pb";
 import { StartMode } from "../../../gen/f10/v1/runs_pb";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message, P, refusal, type Refusal } from "../api";
-import { blocksOf, dashboardOf, fileReader, templateOf } from "../custom/dashboard";
+import { blocksOf, dashboardOf, fileReader, templateOf } from "../custom/look";
 import type { DayCall, DayChange } from "../custom/dayActions";
 import { DayTemplate, type Link } from "../custom/host";
 import { anchor, dateIn, finished, longDate, moved, moveLabel, planned, shortDate, taskId as id, windowLine } from "../day";

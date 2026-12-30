@@ -9,7 +9,7 @@ import (
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 )
 
-// ListDays read every project's Day for a page that is gone: the dashboard
+// ListDays read every project's Day for a page that is gone: f10 web
 // is about one project. The call stays in the API, which drops nothing
 // inside v1, and says so.
 func (s *dayService) ListDays(

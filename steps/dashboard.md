@@ -108,7 +108,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    The binary adds each task's request and the size of its change.
    It refuses a task the project does not know and a teammate's task the person did not add, naming the entry, and prints the Day as saved.
    That print is the Day in the binary's order, after the person's changes were applied, so it differs from the proposal.
-10. **Open the page**: `f10 dashboard --today`.
+10. **Open the page**: `f10 web --today`.
    It prints the link and opens it.
 11. **Report** the printed Day in a fenced block.
     Then add one line per thing the person should know that the block does not say, such as a carried task whose window closes soon.
@@ -116,7 +116,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
 
 **Driven** (`modes/driven.md`): nothing is asked, and the Day is proposed on the defaults above.
 The page is not opened.
-Run `f10 dashboard --today --link` instead, and put the link in the report.
+Run `f10 web --today --link` instead, and put the link in the report.
 
 **On failure:** when `f10 day inputs` or `f10 day propose` fails, report its stderr verbatim in the core's failure block.
 A refused proposal is fixed and sent once more, because the refusal names the entry.

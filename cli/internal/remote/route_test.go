@@ -13,7 +13,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/daemon"
 )
 
-// The web client's files load with no token, while every Connect path
+// f10 web's files load with no token, while every Connect path
 // still meets the check, and nothing but a read reaches the files.
 func TestRouteKeepsTokensOnTheAPI(t *testing.T) {
 	t.Parallel()

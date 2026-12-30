@@ -77,7 +77,7 @@ export const P = {
  */
 export function bearer(token: () => string | null, refused: () => void): Interceptor {
   return (next) => async (req) => {
-    // a dashboard link's code is refused on its own account too
+    // an f10 web link's code is refused on its own account too
     const own = req.header.has("Authorization") || req.method === DaemonService.method.exchangeDashboardCode;
     const t = token();
     if (t && !own) req.header.set("Authorization", `Bearer ${t}`);

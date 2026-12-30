@@ -1,6 +1,6 @@
 ---
 name: dashboard
-description: "f10 dashboard skill - the Day: a plan for today's tasks, proposed from the board, the PRs and the handoffs, saved as data and opened as the Today page with a timeline, the tasks ordered by what is closest to done, what must land first and the candidates to add; run again it updates the Day and keeps what you changed. Use when the user says \"/f10:dashboard\", asks for today's plan, what to merge today and in what order, a dashboard of the day's merges, or to update the Day."
+description: "f10 dashboard skill - the Day: a plan for today's tasks, proposed from the board, the PRs and the handoffs, saved as data and opened as f10 web's Today page with a timeline, the tasks ordered by what is closest to done, what must land first and the candidates to add; run again it updates the Day and keeps what you changed. Use when the user says \"/f10:dashboard\", asks for today's plan, what to merge today and in what order, a dashboard of the day's merges, or to update the Day."
 allowed-tools: Bash, Read
 argument-hint: "[<steering>]"
 ---
@@ -29,7 +29,7 @@ argument-hint: "[<steering>]"
 2. Follow the **dashboard** step.
 
 **Exit**
-- Stop at the saved Day, printed, and its page opened.
+- Stop at the saved Day, printed, and opened in f10 web.
 
 
 Each `=== <path> ===` line below opens a section carried in this text. None of those paths is a file to read from disk.
@@ -262,7 +262,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    The binary adds each task's request and the size of its change.
    It refuses a task the project does not know and a teammate's task the person did not add, naming the entry, and prints the Day as saved.
    That print is the Day in the binary's order, after the person's changes were applied, so it differs from the proposal.
-10. **Open the page**: `f10 dashboard --today`.
+10. **Open the page**: `f10 web --today`.
    It prints the link and opens it.
 11. **Report** the printed Day in a fenced block.
     Then add one line per thing the person should know that the block does not say, such as a carried task whose window closes soon.
@@ -270,7 +270,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
 
 **Driven** (`modes/driven.md`): nothing is asked, and the Day is proposed on the defaults above.
 The page is not opened.
-Run `f10 dashboard --today --link` instead, and put the link in the report.
+Run `f10 web --today --link` instead, and put the link in the report.
 
 **On failure:** when `f10 day inputs` or `f10 day propose` fails, report its stderr verbatim in the core's failure block.
 A refused proposal is fixed and sent once more, because the refusal names the entry.

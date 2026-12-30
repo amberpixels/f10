@@ -1,6 +1,6 @@
-// Package dashboard is the f10 dashboard command: it opens the web client
-// in the browser at the project's home, signed in as this machine's user.
-package dashboard
+// Package web is the f10 web command: it opens f10's web UI
+// in the browser at the project's Candidates page, signed in as this machine's user.
+package web
 
 import (
 	"cmp"
@@ -21,9 +21,9 @@ import (
 
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:  "dashboard",
-		Usage: "open the project's home in the browser: its tasks, each with its plan, verdicts, findings, demo and PR",
-		Description: "The daemon serves the page on 127.0.0.1, from the first run of this command until it stops, " +
+		Name:  "web",
+		Usage: "open " + edition.CLI() + " web in the browser at the project's Candidates page: its tasks, each with its plan, verdicts, findings, demo and PR",
+		Description: "The daemon serves it on 127.0.0.1, from the first run of this command until it stops, " +
 			"whether " + edition.CLI() + " remote is on or off. The link signs the browser in with a code that works " +
 			"once and for a minute; the session ends when the daemon restarts, and running the command again " +
 			"signs in again.",
@@ -31,7 +31,7 @@ func Command() *cli.Command {
 			&cli.BoolFlag{Name: "link", Usage: "print the link and open nothing"},
 			&cli.BoolFlag{
 				Name: "today", Aliases: []string{"day"},
-				Usage: "open at Today, the project's plan for the date, instead of the home",
+				Usage: "open at Today, the project's plan for the date, instead of Candidates",
 			},
 		},
 		Action: run,
@@ -41,7 +41,7 @@ func Command() *cli.Command {
 func run(ctx context.Context, cmd *cli.Command) error {
 	dir := daemon.RunDir()
 	if _, err := daemon.Ensure(ctx, dir, buildinfo.Version()); err != nil {
-		return fmt.Errorf("dashboard: the daemon did not start: %w", err)
+		return fmt.Errorf("web: the daemon did not start: %w", err)
 	}
 
 	d, err := daemon.OpenDashboard(ctx, dir)
@@ -50,8 +50,8 @@ func run(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if d.Addr == "" {
-		return fmt.Errorf("dashboard: the daemon serves no page on 127.0.0.1: %s\n"+
-			"fix: free the port, or name another as local_port in the remote setting, then run %s dashboard again",
+		return fmt.Errorf("web: the daemon serves no page on 127.0.0.1: %s\n"+
+			"fix: free the port, or name another as local_port in the remote setting, then run %s web again",
 			cmp.Or(d.Reason, "no reason given"), edition.CLI())
 	}
 
@@ -67,14 +67,14 @@ func run(ctx context.Context, cmd *cli.Command) error {
 
 	// the link is printed, so a missing opener leaves the user a way in
 	if err := ui.Open(ctx, "", link); err != nil {
-		return errors.Join(errors.New("dashboard: the browser did not open"), err)
+		return errors.Join(errors.New("web: the browser did not open"), err)
 	}
 
 	return nil
 }
 
 // home is the main checkout of the project the command runs in, which the
-// page opens at. Outside a project it is "", and the page opens on its own
+// browser opens at. Outside a project it is "", and the page opens on its own
 // landing.
 func home(ctx context.Context, cmd *cli.Command) string {
 	t, err := target.For(ctx, cmd)

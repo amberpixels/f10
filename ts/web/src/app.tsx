@@ -67,7 +67,7 @@ function NoProject() {
   if (projectsRead.value === "loading") return <p class="f-muted">Loading</p>;
   return (
     <EmptyState title="No project is open" action={<TypedProject />}>
-      <p>Run f10 dashboard in a project, or open one here.</p>
+      <p>Run f10 web in a project, or open one here.</p>
     </EmptyState>
   );
 }
@@ -135,7 +135,7 @@ export function Shell() {
 }
 
 /**
- * linkSignIn signs in with a dashboard link's one-time code, and may be
+ * linkSignIn signs in with an f10 web link's one-time code, and may be
  * called again after a failure. The daemon spends the code on the first
  * exchange, so the token it gave is held here until the daemon says whose it
  * is, and only then kept.
@@ -160,7 +160,7 @@ async function askWho(): Promise<void> {
 
 /** App takes a code from the address, else asks who the stored token is, before anything else loads. */
 export function App() {
-  // a link that signs in and names a project is the dashboard command's, and the tab is notified of that project alone
+  // a link that signs in and names a project is the f10 web command's, and the tab is notified of that project alone
   const [link, setLink] = useState(() => {
     const code = takeCode();
     if (code && projectIn(new URLSearchParams(location.search))) bind();

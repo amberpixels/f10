@@ -33,7 +33,7 @@ type serviceService struct{ sup Supervisor }
 const (
 	byPerson    = "person"    // a command typed outside an agent's session
 	byAgent     = "agent"     // a command run in an agent's session
-	byDashboard = "dashboard" // a call from the page or another device
+	byDashboard = "dashboard" // a call from f10 web or another device; clients map the stored word
 )
 
 // systemdEnv is set in every process systemd starts from a unit.

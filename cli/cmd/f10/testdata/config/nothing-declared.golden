@@ -80,7 +80,7 @@
   "watch": "finish",
   "watchCatchup": false,
   "watchCI": false,
-  "dashboardFinish": false,
+  "webFinish": false,
   "reportBack": true,
   "reports": "status",
   "debug": true,
@@ -226,7 +226,7 @@
       "origin": "default"
     },
     {
-      "key": "dashboard_finish",
+      "key": "web_finish",
       "value": "off",
       "origin": "default"
     },

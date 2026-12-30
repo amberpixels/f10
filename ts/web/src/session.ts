@@ -58,13 +58,13 @@ export function can(c: Caller | null, procedure: string): boolean {
 }
 
 /** loopback says the page was served by the daemon's local listener, where
- * f10 dashboard signs the browser in and no device token exists to paste. */
+ * f10 web signs the browser in and no device token exists to paste. */
 export function loopback(host = location.hostname): boolean {
   return host === "127.0.0.1" || host === "localhost" || host === "[::1]";
 }
 
 /**
- * takeCode reads the one-time code f10 dashboard put in the address's
+ * takeCode reads the one-time code f10 web put in the address's
  * fragment and removes it from the address at once. So a reload, a
  * bookmark or the history holds no code. It returns "" for none.
  */

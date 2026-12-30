@@ -77,7 +77,7 @@ export const ListProjectsResponseSchema: GenMessage<ListProjectsResponse> = /*@_
   messageDesc(file_f10_v1_projects, 2);
 
 /**
- * A Dashboard is how a project's dashboard is drawn. A declared value that
+ * A Dashboard is how f10 web is drawn for a project. A declared value that
  * is wrong is left out for the built-in one and named in problems.
  *
  * @generated from message f10.v1.Dashboard
@@ -237,7 +237,7 @@ export type GetDashboardFileRequest = Message<"f10.v1.GetDashboardFileRequest"> 
   project: string;
 
   /**
-   * name is the file's path inside the dashboard directory, with forward
+   * name is the file's path inside the web directory, with forward
    * slashes.
    *
    * @generated from field: string name = 2;
@@ -298,7 +298,7 @@ export const ProjectService: GenService<{
     output: typeof ListProjectsResponseSchema;
   },
   /**
-   * GetDashboard reads how a project wants its dashboard drawn: its theme,
+   * GetDashboard reads how a project wants f10 web drawn: its theme,
    * the blocks of each page, and a page's own template. A project that
    * declares nothing gets the built-in look.
    *
@@ -310,7 +310,7 @@ export const ProjectService: GenService<{
     output: typeof GetDashboardResponseSchema;
   },
   /**
-   * GetDashboardFile reads one file of a project's dashboard directory: a
+   * GetDashboardFile reads one file of a project's web directory: a
    * font, a logo, a template or a file the template names.
    *
    * @generated from rpc f10.v1.ProjectService.GetDashboardFile

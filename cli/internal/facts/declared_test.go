@@ -49,11 +49,19 @@ func TestDecodeDeclared(t *testing.T) {
 		"planless: [local]":                 "`flows`",
 		"pipeline_by_area: {ui: local}":     "`flow_by_area`",
 		"drive_chain: plan ship":            "`flows.default`",
+		"dashboard: {pages: {}}":            "`web`, and its dashboard/ directory to web/",
+		"dashboard_finish: on":              "`web_finish`",
 	} {
 		_, err := decodeDeclared([]byte(old + "\n"))
 		if err == nil || !strings.Contains(err.Error(), "is retired") || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: err = %v, want the retirement naming %s", old, err, want)
 		}
+	}
+
+	// both old keys are named at once, so one edit fixes the file
+	_, err = decodeDeclared([]byte("dashboard: {}\ndashboard_finish: on\n"))
+	if err == nil || strings.Count(err.Error(), "is retired") != 2 {
+		t.Errorf("two retired keys: err = %v, want both named", err)
 	}
 
 	bad := Declared{
@@ -647,26 +655,26 @@ func TestWatchCatchup(t *testing.T) {
 	}
 }
 
-// dashboard_finish is off unless declared, takes only on or off, and decides
+// web_finish is off unless declared, takes only on or off, and decides
 // whether a person's click merges only where the ceiling turns finish off.
-func TestDashboardFinish(t *testing.T) {
+func TestWebFinish(t *testing.T) {
 	t.Parallel()
 
 	none := buildWith(t, "", "")
-	if f := factFor(t, none, "dashboard_finish"); none.DashboardFinish || f.Origin.Kind != OriginDefault {
-		t.Errorf("undeclared = %v, %+v", none.DashboardFinish, f)
+	if f := factFor(t, none, "web_finish"); none.WebFinish || f.Origin.Kind != OriginDefault {
+		t.Errorf("undeclared = %v, %+v", none.WebFinish, f)
 	}
 
-	bad := buildWith(t, "---\ndashboard_finish: yes\n---\n", "")
-	if !strings.Contains(bad.Errors(), "dashboard_finish") {
+	bad := buildWith(t, "---\nweb_finish: yes\n---\n", "")
+	if !strings.Contains(bad.Errors(), "web_finish") {
 		t.Errorf("errors = %q", bad.Errors())
 	}
 
 	// the worktree's layer wins, as for every scalar
-	layered := buildWith(t, "---\nceiling: { finish: off }\ndashboard_finish: on\n---\n",
-		"---\ndashboard_finish: off\n---\n")
-	if layered.DashboardFinish || layered.ClickMerges() {
-		t.Errorf("the worktree's off lost: %v", layered.DashboardFinish)
+	layered := buildWith(t, "---\nceiling: { finish: off }\nweb_finish: on\n---\n",
+		"---\nweb_finish: off\n---\n")
+	if layered.WebFinish || layered.ClickMerges() {
+		t.Errorf("the worktree's off lost: %v", layered.WebFinish)
 	}
 
 	for _, c := range []struct {
@@ -675,10 +683,10 @@ func TestDashboardFinish(t *testing.T) {
 		warns          bool
 	}{
 		{"no ceiling, no key", "", false, true, false},
-		{"no ceiling, key on", "dashboard_finish: on\n", false, true, true},
+		{"no ceiling, key on", "web_finish: on\n", false, true, true},
 		{"ceiling, no key", "ceiling: { finish: off }\n", true, false, false},
-		{"ceiling, key off", "ceiling: { finish: off }\ndashboard_finish: off\n", true, false, false},
-		{"ceiling, key on", "ceiling: { finish: off }\ndashboard_finish: on\n", true, true, false},
+		{"ceiling, key off", "ceiling: { finish: off }\nweb_finish: off\n", true, false, false},
+		{"ceiling, key on", "ceiling: { finish: off }\nweb_finish: on\n", true, true, false},
 		// except names paces, and a click runs under none
 		{"ceiling with except", "ceiling: { finish: off, except: [ultra] }\n", true, false, false},
 		{"ceiling on another dial", "ceiling: { review: { rounds: 2 } }\n", false, true, false},
@@ -698,7 +706,7 @@ func TestDashboardFinish(t *testing.T) {
 		}
 
 		warned := slices.ContainsFunc(eff.Problems, func(p Problem) bool {
-			return !p.Error && strings.Contains(p.Message, "dashboard_finish")
+			return !p.Error && strings.Contains(p.Message, "web_finish")
 		})
 		if warned != c.warns {
 			t.Errorf("%s: warned = %v, problems %+v", c.name, warned, eff.Problems)
@@ -944,17 +952,17 @@ func TestPanes(t *testing.T) {
 	}
 }
 
-// The dashboard key merges token by token and page by page, a page's block
+// The web key merges token by token and page by page, a page's block
 // list replaced whole. Only its structure is an error: a wrong colour or a
-// missing file still loads, since the dashboard reports those itself.
+// missing file still loads, since f10 web reports those itself.
 func TestDashboard(t *testing.T) {
 	t.Parallel()
 
 	layered := buildWith(
 		t,
-		"---\ndashboard:\n  theme:\n    colors: {accent: \"#0055aa\", bg: \"#ffffff\"}\n    logo: logo.svg\n"+
+		"---\nweb:\n  theme:\n    colors: {accent: \"#0055aa\", bg: \"#ffffff\"}\n    logo: logo.svg\n"+
 			"  pages:\n    day:\n      blocks: [timeline, cards]\n      template: day.html\n---\n",
-		"---\ndashboard:\n  theme:\n    colors: {accent: \"#aa0000\"}\n  pages:\n    day:\n      blocks: [cards]\n---\n",
+		"---\nweb:\n  theme:\n    colors: {accent: \"#aa0000\"}\n  pages:\n    day:\n      blocks: [cards]\n---\n",
 	)
 	if layered.Errors() != "" {
 		t.Fatalf("errors = %q", layered.Errors())
@@ -970,11 +978,11 @@ func TestDashboard(t *testing.T) {
 	}
 
 	for key, origin := range map[string]string{
-		"dashboard.theme.colors.accent": "declared (worktree, frontmatter)",
-		"dashboard.theme.colors.bg":     "declared (main, frontmatter)",
-		"dashboard.theme.logo":          "declared (main, frontmatter)",
-		"dashboard.pages.day.blocks":    "declared (worktree, frontmatter)",
-		"dashboard.pages.day.template":  "declared (main, frontmatter)",
+		"web.theme.colors.accent": "declared (worktree, frontmatter)",
+		"web.theme.colors.bg":     "declared (main, frontmatter)",
+		"web.theme.logo":          "declared (main, frontmatter)",
+		"web.pages.day.blocks":    "declared (worktree, frontmatter)",
+		"web.pages.day.template":  "declared (main, frontmatter)",
 	} {
 		if f := factFor(t, layered, key); f.Origin.String() != origin {
 			t.Errorf("%s origin = %s, want %s", key, f.Origin, origin)
@@ -982,22 +990,22 @@ func TestDashboard(t *testing.T) {
 	}
 
 	for name, c := range map[string]struct{ yaml, want string }{
-		"token":     {"theme:\n    colors: {brand: \"#fff\"}", `dashboard.theme.colors: "brand" is not one of`},
-		"font role": {"theme:\n    fonts: {title: a.woff2}", `dashboard.theme.fonts: "title" is not one of`},
-		"page":      {"pages:\n    inbox:\n      blocks: [asks]", `dashboard.pages: "inbox" is not one of home, day`},
-		"block":     {"pages:\n    day:\n      blocks: [timeline, kanban]", `dashboard.pages.day.blocks: "kanban" is not one of`},
+		"token":     {"theme:\n    colors: {brand: \"#fff\"}", `web.theme.colors: "brand" is not one of`},
+		"font role": {"theme:\n    fonts: {title: a.woff2}", `web.theme.fonts: "title" is not one of`},
+		"page":      {"pages:\n    inbox:\n      blocks: [asks]", `web.pages: "inbox" is not one of home, day`},
+		"block":     {"pages:\n    day:\n      blocks: [timeline, kanban]", `web.pages.day.blocks: "kanban" is not one of`},
 		"twice":     {"pages:\n    day:\n      blocks: [cards, cards]", `"cards" is listed twice`},
-		"template":  {"pages:\n    home:\n      template: home.html", "dashboard.pages.home.template: this page takes no template"},
+		"template":  {"pages:\n    home:\n      template: home.html", "web.pages.home.template: this page takes no template"},
 		"key":       {"skin: dark", "skin"},
 	} {
-		if bad := buildWith(t, "---\ndashboard:\n  "+c.yaml+"\n---\n", ""); !strings.Contains(bad.Errors(), c.want) {
+		if bad := buildWith(t, "---\nweb:\n  "+c.yaml+"\n---\n", ""); !strings.Contains(bad.Errors(), c.want) {
 			t.Errorf("%s: errors = %q, want %q", name, bad.Errors(), c.want)
 		}
 	}
 
 	wrong := buildWith(
 		t,
-		"---\ndashboard:\n  theme:\n    colors: {accent: \"red; background: url(x)\"}\n    logo: gone.svg\n"+
+		"---\nweb:\n  theme:\n    colors: {accent: \"red; background: url(x)\"}\n    logo: gone.svg\n"+
 			"    fonts: {body: ../../etc/passwd}\n  pages:\n    day:\n      template: gone.html\n---\n",
 		"",
 	)

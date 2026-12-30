@@ -572,7 +572,7 @@ export function CandidatesView({ project }: { project: string }) {
         {c?.local &&
           problems(project).map((p) => (
             <div key={p} data-problem>
-              <Notice tone="warn">Dashboard: {p}</Notice>
+              <Notice tone="warn">f10 web: {p}</Notice>
             </div>
           ))}
         {res?.notes.map((n) => (

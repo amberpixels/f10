@@ -875,7 +875,7 @@ describe("a file's page", () => {
   });
 });
 
-describe("signing in from f10 dashboard", () => {
+describe("signing in from f10 web", () => {
   it("takes the code out of the address", () => {
     history.replaceState(null, "", "/project?p=x#code=abc123");
     expect(takeCode()).toBe("abc123");

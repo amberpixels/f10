@@ -229,7 +229,7 @@ describe("an ask in words", () => {
     [AnswerSource.ASKS, "with the inbox command"],
     [AnswerSource.SKILL, "in another session"],
     [AnswerSource.DRIVE, "when its batch was resumed"],
-    [AnswerSource.API, "in the dashboard"],
+    [AnswerSource.API, "in f10 web"],
     [AnswerSource.CANCELLED, ""],
     [AnswerSource.UNSPECIFIED, ""],
   ])("says where %s was", (by, where) => {

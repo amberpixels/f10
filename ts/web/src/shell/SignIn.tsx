@@ -41,7 +41,7 @@ function Panel(props: { title: string; children: ComponentChildren }) {
   );
 }
 
-/** A sign-in under way, or one that got no answer. link says it is a dashboard link's, not the stored token's. */
+/** A sign-in under way, or one that got no answer. link says it is an f10 web link's, not the stored token's. */
 export type Attempt = { link: boolean; failed: string; busy: boolean; onRetry: () => void };
 
 /**
@@ -87,7 +87,7 @@ function Command() {
   return (
     <>
       <p class="f-muted">Run this in a terminal. It opens this page signed in.</p>
-      <Log label="Command" text="f10 dashboard" />
+      <Log label="Command" text="f10 web" />
       <p class="f-muted">
         The session ends when the daemon restarts, which every f10 update does. A link from the command works once.
       </p>

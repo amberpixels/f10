@@ -44,7 +44,7 @@ describe("bearer", () => {
   });
 });
 
-describe("a dashboard link's code", () => {
+describe("an f10 web link's code", () => {
   it("signs nobody out when it is refused", async () => {
     const gone = vi.fn();
     const next = vi.fn(async () => {

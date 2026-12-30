@@ -159,7 +159,7 @@ var proseOldWords = map[string]string{
 // alone is allowed because a stored name may hold it.
 var oldSpellingRe = regexp.MustCompile(`f10 drive\b|--drives\b|start --resume|drive_env|F10_DRIVE_`)
 
-// tsWordsRe is what a person reads in a line of the web client: a comment, a
+// tsWordsRe is what a person reads in a line of f10 web: a comment, a
 // string, or the text between two JSX tags. An identifier is none of them,
 // so a property named by a stored label is not read as prose.
 var tsWordsRe = regexp.MustCompile("//.*$|^\\s*/?\\*.*$|\"[^\"]*\"|'[^']*'|`[^`]*`|>[^<>{}]+<")
@@ -170,7 +170,6 @@ func tsProse(line string) string { return strings.Join(tsWordsRe.FindAllString(l
 // says the old word. Code, in a span or a fence, may hold a stored name such
 // as `drives/`, and never an old spelling.
 func TestProseKeepsTheStartVocabulary(t *testing.T) {
-	root := filepath.Join("..", "..", "..")
 	used := map[string]bool{}
 
 	check := func(rel string, n int, line string, code bool) {
@@ -209,10 +208,46 @@ func TestProseKeepsTheStartVocabulary(t *testing.T) {
 			rel, n, strings.TrimSpace(line))
 	}
 
+	eachProseLine(t, check)
+
+	for key := range proseOldWords {
+		if !used[key] {
+			t.Errorf("the allowlist holds %q, which no line has: drop the entry", key)
+		}
+	}
+}
+
+// Every command's help is read by a user, a hidden command's too.
+func TestHelpKeepsTheStartVocabulary(t *testing.T) {
+	walkCommands(newApp(), "f10", func(path string, c *cli.Command) {
+		texts := []string{c.Usage, c.ArgsUsage, c.Description}
+
+		for _, f := range c.Flags {
+			if df, ok := f.(cli.DocGenerationFlag); ok {
+				texts = append(texts, df.GetUsage())
+			}
+
+			texts = append(texts, f.Names()...)
+		}
+
+		for _, text := range texts {
+			if oldWordRe.MatchString(text) {
+				t.Errorf("%s: help says %q", path, text)
+			}
+		}
+	})
+}
+
+// eachProseLine calls check with every line of what a person or a model reads
+// outside the Go code, its file and whether it is inside a code fence.
+func eachProseLine(t *testing.T, check func(rel string, n int, line string, code bool)) {
+	t.Helper()
+
+	root := filepath.Join("..", "..", "..")
 	files := []string{"README.md", filepath.Join("proto", "README.md")}
 
 	// the plugin's prose, then what else a user or a model reads: the hook
-	// scripts, the plugin manifest and the web client's words
+	// scripts, the plugin manifest and f10 web's words
 	read := map[string][]string{
 		"steps": {".md"}, "skills": {".md"}, "conventions": {".md"}, "modes": {".md"}, "docs": {".md"},
 		"proto": {".md", ".proto"}, "bin": {".sh", ""}, ".claude-plugin": {".json"},
@@ -255,31 +290,116 @@ func TestProseKeepsTheStartVocabulary(t *testing.T) {
 			check(filepath.ToSlash(rel), i+1, line, fenced)
 		}
 	}
+}
 
-	for key := range proseOldWords {
-		if !used[key] {
-			t.Errorf("the allowlist holds %q, which no line has: drop the entry", key)
+// The UI in the browser is f10 web, and each page goes by its own name. The
+// API, the skill and its step keep the word dashboard, so what these tests
+// refuse is the word where a person reads it as the UI's name.
+
+var (
+	oldUIRe = regexp.MustCompile(`(?i)\bdashboards?\b|\bweb client\b`)
+
+	// oldUISpellingRe matches the old command and settings inside code. The
+	// command may have flags between the binary and its name.
+	oldUISpellingRe = regexp.MustCompile(
+		`\bf10 (-C \S+( checkout>)? )?dashboard\b|(^|[^:\w-])dashboard --|` +
+			`dashboard_finish|^dashboard:|\x60dashboard\x60|\bdashboard/`)
+
+	// uiKeptRe matches the names that keep the word: the skill, its step and
+	// its overlay file, and the package that serves the API's Dashboard.
+	uiKeptRe = regexp.MustCompile(
+		`/f10:dashboard\b|f10 dashboard skill|f10 · dashboard|Step · dashboard|step:dashboard\b|(steps|skills)/dashboard\b|` +
+			`dashboard\.md|\*\*dashboard\*\* step|dashboard step|dashboard package|name: dashboard$|preamble .*dashboard|` +
+			`a dashboard of the day's merges|startedBy: "dashboard"|A Dashboard is how`,
+	)
+)
+
+// storedUIWords are the string literals that keep the word because a record,
+// a wire name or the skill holds it. Keyed `file: literal`.
+var storedUIWords = map[string]string{
+	"internal/api/services.go: dashboard":                                                  "who started a service, as its record holds it",
+	"internal/command/service/service.go: dashboard":                                       "the same stored word, mapped where it is printed",
+	"internal/facts/declared.go: dashboard":                                                "a retired key",
+	"internal/facts/declared.go: rename it to `web`, and its dashboard/ directory to web/": "what replaced a retired key",
+	"internal/flow/flow.go: dashboard":                                                     "the step's name",
+	"internal/workbook/shared.go: dashboard":                                               "the step's name",
+	"internal/workbook/skills.go: dashboard":                                               "the skill's name",
+	"internal/workbook/steps_review.go: dashboard":                                         "the step's name",
+}
+
+func TestMessagesCallTheUIWeb(t *testing.T) {
+	seen := map[string]bool{}
+
+	for _, lit := range goLiterals(t, "internal", "cmd", filepath.Join("gen", "mcptools")) {
+		text := uiKeptRe.ReplaceAllString(lit.text, "")
+		if !oldUIRe.MatchString(text) && !strings.Contains(text, "f10 dashboard") {
+			continue
+		}
+
+		key := lit.file + ": " + lit.text
+		seen[key] = true
+
+		if storedUIWords[key] == "" {
+			t.Errorf("%s:%d says %q: the UI is f10 web, and a page goes by its own name", lit.file, lit.line, lit.text)
+		}
+	}
+
+	for key := range storedUIWords {
+		if !seen[key] {
+			t.Errorf("the allowlist holds %q, which the code no longer has: drop the entry", key)
 		}
 	}
 }
 
-// Every command's help is read by a user, a hidden command's too.
-func TestHelpKeepsTheStartVocabulary(t *testing.T) {
-	walkCommands(newApp(), "f10", func(path string, c *cli.Command) {
-		texts := []string{c.Usage, c.ArgsUsage, c.Description}
+// uiProseKept are the lines of prose and of the page's source that keep the
+// word on purpose, keyed `file: a piece of the line`.
+var uiProseKept = map[string]string{
+	"README.md: | `dashboard` | the Day": "the skill's name",
+}
 
-		for _, f := range c.Flags {
-			if df, ok := f.(cli.DocGenerationFlag); ok {
-				texts = append(texts, df.GetUsage())
-			}
+func TestProseCallsTheUIWeb(t *testing.T) {
+	used := map[string]bool{}
 
-			texts = append(texts, f.Names()...)
+	eachProseLine(t, func(rel string, n int, line string, code bool) {
+		// a proto field or message is a wire name
+		if strings.HasPrefix(rel, "proto/") && filepath.Ext(rel) == ".proto" &&
+			!strings.HasPrefix(strings.TrimSpace(line), "//") {
+			return
 		}
 
-		for _, text := range texts {
-			if oldWordRe.MatchString(text) {
-				t.Errorf("%s: help says %q", path, text)
+		line = uiKeptRe.ReplaceAllString(line, "")
+		prose := line
+
+		switch filepath.Ext(rel) {
+		case ".md":
+			prose = codeSpanRe.ReplaceAllString(line, "")
+		case ".ts", ".tsx":
+			prose = tsProse(line)
+		}
+
+		if code {
+			prose = ""
+		}
+
+		if !oldUIRe.MatchString(prose) && !oldUISpellingRe.MatchString(line) {
+			return
+		}
+
+		for key := range uiProseKept {
+			file, piece, _ := strings.Cut(key, ": ")
+			if file == rel && strings.Contains(line, piece) {
+				used[key] = true
+
+				return
 			}
 		}
+
+		t.Errorf("%s:%d says %q: the UI is f10 web, and a page goes by its own name", rel, n, strings.TrimSpace(line))
 	})
+
+	for key := range uiProseKept {
+		if !used[key] {
+			t.Errorf("the allowlist holds %q, which no line has: drop the entry", key)
+		}
+	}
 }

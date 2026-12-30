@@ -611,7 +611,7 @@ func runningDrive(dir, logPath string) int {
 	return 0
 }
 
-// remoteLine is the web client's address, and why it is plain HTTP when it is.
+// remoteLine is f10 web's address, and why it is plain HTTP when it is.
 func remoteLine(url, addr, httpsWhy string) string {
 	line := cmp.Or(url, addr)
 	if httpsWhy != "" {

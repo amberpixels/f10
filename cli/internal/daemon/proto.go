@@ -294,8 +294,8 @@ type RemoteListener interface {
 	Handler(h http.Handler) http.Handler
 }
 
-// A LocalListener is the daemon's listener on 127.0.0.1, which f10 dashboard
-// opens the web client on. It gives the port to try, the check in front of
+// A LocalListener is the daemon's listener on 127.0.0.1, where
+// f10 web is served. It gives the port to try, the check in front of
 // the API and the one-time codes a browser signs in with. The daemon command
 // builds it, so this package knows nothing of tokens.
 type LocalListener interface {
@@ -325,7 +325,7 @@ type RemoteState struct {
 	Enabled     bool
 	Addr        string // bound; "" when none is
 	Reason      string // why none is bound
-	URL         string // the web client's address while bound
+	URL         string // f10 web's address while bound
 	HTTPS       bool
 	HTTPSReason string // why the listener serves plain HTTP
 }

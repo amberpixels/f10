@@ -1,4 +1,4 @@
-// Package dashboard is what a project declares about its dashboard: a
+// Package dashboard is what a project declares about how f10 web looks: a
 // theme, the blocks of each page, and a page's own template. The frontmatter
 // reads the declaration, and the API serves what Resolve makes of it.
 package dashboard
@@ -10,11 +10,11 @@ import (
 	"strings"
 )
 
-// Dir is the directory of a project's dashboard files, inside each
+// Dir is the directory of a project's web files, inside each
 // instructions directory.
-const Dir = "dashboard"
+const Dir = "web"
 
-// Decl is the frontmatter's dashboard key, as one layer wrote it.
+// Decl is the frontmatter's web key, as one layer wrote it.
 type Decl struct {
 	Theme ThemeDecl           `json:"theme,omitzero"  yaml:"theme,omitempty"`
 	Pages map[string]PageDecl `json:"pages,omitempty" yaml:"pages,omitempty"`
@@ -102,7 +102,7 @@ func (d Decl) Check() []string {
 			if !slices.Contains(Tokens, name) {
 				bad = append(
 					bad,
-					fmt.Sprintf("dashboard.theme.%s: %q is not one of %s", key, name, strings.Join(Tokens, ", ")),
+					fmt.Sprintf("web.theme.%s: %q is not one of %s", key, name, strings.Join(Tokens, ", ")),
 				)
 			}
 		}
@@ -115,7 +115,7 @@ func (d Decl) Check() []string {
 		if !slices.Contains(FontRoles, role) {
 			bad = append(
 				bad,
-				fmt.Sprintf("dashboard.theme.fonts: %q is not one of %s", role, strings.Join(FontRoles, ", ")),
+				fmt.Sprintf("web.theme.fonts: %q is not one of %s", role, strings.Join(FontRoles, ", ")),
 			)
 		}
 	}
@@ -123,20 +123,20 @@ func (d Decl) Check() []string {
 	for _, name := range slices.Sorted(maps.Keys(d.Pages)) {
 		spec, ok := pageNamed(name)
 		if !ok {
-			bad = append(bad, fmt.Sprintf("dashboard.pages: %q is not one of %s", name, pageNames()))
+			bad = append(bad, fmt.Sprintf("web.pages: %q is not one of %s", name, pageNames()))
 
 			continue
 		}
 
 		page := d.Pages[name]
 		if page.Template != "" && !spec.Template {
-			bad = append(bad, fmt.Sprintf("dashboard.pages.%s.template: this page takes no template", name))
+			bad = append(bad, fmt.Sprintf("web.pages.%s.template: this page takes no template", name))
 		}
 
 		if page.Blocks != nil && len(page.Blocks) == 0 {
 			bad = append(
 				bad,
-				fmt.Sprintf("dashboard.pages.%s.blocks: the list is empty; name a block, or drop the key", name),
+				fmt.Sprintf("web.pages.%s.blocks: the list is empty; name a block, or drop the key", name),
 			)
 		}
 
@@ -145,10 +145,10 @@ func (d Decl) Check() []string {
 		for _, b := range page.Blocks {
 			switch {
 			case !slices.Contains(spec.Blocks, b) && !slices.Contains(spec.Gone, b):
-				bad = append(bad, fmt.Sprintf("dashboard.pages.%s.blocks: %q is not one of %s",
+				bad = append(bad, fmt.Sprintf("web.pages.%s.blocks: %q is not one of %s",
 					name, b, strings.Join(spec.Blocks, ", ")))
 			case seen[b]:
-				bad = append(bad, fmt.Sprintf("dashboard.pages.%s.blocks: %q is listed twice", name, b))
+				bad = append(bad, fmt.Sprintf("web.pages.%s.blocks: %q is listed twice", name, b))
 			}
 
 			seen[b] = true
@@ -170,7 +170,7 @@ func Merge(into *Decl, d Decl, set func(key string)) {
 
 			(*dst)[k] = v
 
-			set("dashboard.theme." + key + "." + k)
+			set("web.theme." + key + "." + k)
 		}
 	}
 
@@ -188,13 +188,13 @@ func Merge(into *Decl, d Decl, set func(key string)) {
 		if page.Blocks != nil {
 			cur.Blocks = page.Blocks
 
-			set("dashboard.pages." + name + ".blocks")
+			set("web.pages." + name + ".blocks")
 		}
 
 		if page.Template != "" {
 			cur.Template = page.Template
 
-			set("dashboard.pages." + name + ".template")
+			set("web.pages." + name + ".template")
 		}
 
 		into.Pages[name] = cur

@@ -350,7 +350,7 @@ func OpenDashboard(ctx context.Context, runDir string) (Dashboard, error) {
 
 	res, err := Dial(runDir).Daemon.OpenDashboard(ctx, connect.NewRequest(&f10v1.OpenDashboardRequest{}))
 	if err != nil {
-		return Dashboard{}, fmt.Errorf("opening the dashboard: %w", err)
+		return Dashboard{}, fmt.Errorf("opening %s web: %w", edition.CLI(), err)
 	}
 
 	return Dashboard{Addr: res.Msg.GetAddr(), Code: res.Msg.GetCode(), Reason: res.Msg.GetReason()}, nil

@@ -235,19 +235,19 @@ func standupStep(_ Facts, a Args) []Action {
 			Run:  []Line{line(cli("day", "pick", "answer").A("<id>").A("<file>"))},
 		},
 		Action{
-			Text: "Once the report is delivered, write the Day of each repo that had a task ticked, as the dashboard " +
-				"step's points 1 to 8 say, with -C <its checkout>; then each Day's link.",
+			Text: "Once the report is delivered, write the Day of each repo that had a task ticked, as the " +
+				"dashboard step's points 1 to 8 say, with -C <its checkout>; then each Day's link.",
 			When: "a pick was answered, on the page or in the chat",
 			Run: []Line{
 				line(cli("day", "propose").A("<file>")),
-				line(cli("dashboard").F("day", "").F("link", "")),
+				line(cli("web").F("today", "").F("link", "")),
 			},
 		},
 	)
 }
 
 func dashboardStep(_ Facts, a Args) []Action {
-	open := cli("dashboard").F("day", "")
+	open := cli("web").F("today", "")
 	if a.Driven {
 		open = open.F("link", "")
 	}

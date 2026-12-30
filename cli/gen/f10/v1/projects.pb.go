@@ -165,7 +165,7 @@ func (x *ListProjectsResponse) GetProjects() []*KnownProject {
 	return nil
 }
 
-// A Dashboard is how a project's dashboard is drawn. A declared value that
+// A Dashboard is how f10 web is drawn for a project. A declared value that
 // is wrong is left out for the built-in one and named in problems.
 type Dashboard struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -467,7 +467,7 @@ func (x *GetDashboardResponse) GetDashboard() *Dashboard {
 type GetDashboardFileRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
-	// name is the file's path inside the dashboard directory, with forward
+	// name is the file's path inside the web directory, with forward
 	// slashes.
 	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields

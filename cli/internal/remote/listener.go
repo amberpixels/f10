@@ -30,7 +30,7 @@ type Listener struct {
 	Dir    string                  // the setting's and the tokens' dir
 	Ifaces func() ([]Iface, error) // the machine's interfaces; Interfaces by default
 	Peer   func(netip.Addr) bool   // the peers accepted; InTailnet by default
-	App    http.Handler            // the web client's files, nil for none
+	App    http.Handler            // f10 web's files, nil for none
 	Certs  *Certs                  // the HTTPS certificate, nil for plain HTTP
 	// Version is the daemon's release, reported to MCP clients.
 	Version string
@@ -72,7 +72,7 @@ func (l *Listener) Listen(ln net.Listener) net.Listener {
 	return peerFilter{Listener: ln, allow: allow}
 }
 
-// Handler puts the token check in front of h, and serves the web client's
+// Handler puts the token check in front of h, and serves f10 web's
 // files beside it without one: they hold no data, and the page that asks
 // for the token must load before it has one. While the setting has MCP on,
 // it also serves MCPPath, each request's tools built from its own token.

@@ -83,7 +83,7 @@
   "watch": "report",
   "watchCatchup": true,
   "watchCI": true,
-  "dashboardFinish": true,
+  "webFinish": true,
   "reportBack": false,
   "reports": "notify",
   "debug": false,
@@ -262,7 +262,7 @@
       "origin": "declared (main, frontmatter)"
     },
     {
-      "key": "dashboard_finish",
+      "key": "web_finish",
       "value": "on",
       "origin": "declared (main, frontmatter)"
     },
@@ -359,7 +359,7 @@
   ],
   "problems": [
     {
-      "message": "dashboard_finish: on changes nothing here: it lets a person's Finish in the dashboard merge under `ceiling: { finish: off }`, which this project does not declare"
+      "message": "web_finish: on changes nothing here: it lets a person's Finish in f10 web merge under `ceiling: { finish: off }`, which this project does not declare"
     }
   ]
 }
