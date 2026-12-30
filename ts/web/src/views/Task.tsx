@@ -6,7 +6,7 @@ import type { Ask } from "../../../gen/agents/v1/asks_pb";
 import { type Artifact, ArtifactKind, type TaskCard, TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
 import { type DayTask, DayTaskState } from "../../../gen/f10/v1/day_pb";
 import { type Run, type RunStatus, StartMode, type Subtask } from "../../../gen/f10/v1/runs_pb";
-import type { Task as TrackerTask } from "../../../gen/f10/v1/tasks_pb";
+import type { TaskRef, Task as TrackerTask } from "../../../gen/f10/v1/tasks_pb";
 import { useAction } from "../action";
 import { AnsweredRows } from "../agents/AnsweredRows";
 import { AskCards } from "../agents/AskCards";
@@ -31,6 +31,7 @@ import { cameFrom } from "../router";
 import { addressOf, up } from "../servers";
 import { caller, can } from "../session";
 import { wayBack } from "../shell/pages";
+import { useSurface } from "../shell/surface";
 import { startReply } from "../shell/start";
 import { api, askProject, dayChanged, hrefTo, openAsks, ours, refreshAsks, rememberRequests, rememberTitles, runs } from "../store";
 import { Bundle } from "../task/Bundle";
@@ -75,7 +76,7 @@ export function waitsOf(card?: TaskCard | null) {
   return [...(card.after ? [card.after] : []), ...card.blockedBy.filter((b) => b.id !== card.after?.id)];
 }
 
-function Part({ title, children }: { title: string; children: ComponentChildren }) {
+export function Part({ title, children }: { title: string; children: ComponentChildren }) {
   return (
     <section class="part">
       <h2>{title}</h2>
@@ -159,8 +160,17 @@ function RunFlow({ status, asking }: { status: RunStatus; asking: boolean }) {
   );
 }
 
+/** hasFiles says a file is kept for the task. */
+export const hasFiles = (card?: TaskCard | null) => !!card && !!(card.plan || card.spike || card.handoff || card.demo || card.verdicts.length > 0 || card.rounds.length > 0);
+
+/** serversOf is the addresses of the task's servers that are up, each once. */
+export const serversOf = (card?: TaskCard | null) => {
+  const urls = [...(card?.services ?? []).filter((s) => s.task && up(s)), ...(card?.outside ?? [])].map((s) => addressOf(s.url));
+  return [...new Set(urls.filter(Boolean))];
+};
+
 /** requestOf is the task's request, with the run's own read of it where one is newer than the saved board. */
-function requestOf(card?: TaskCard | null, status?: RunStatus | null): PrLike | undefined {
+export function requestOf(card?: TaskCard | null, status?: RunStatus | null): PrLike | undefined {
   const pr = card?.pr;
   const s = status?.shipment;
   if (!s?.pr) return pr;
@@ -204,8 +214,9 @@ function placeIn(tasks: DayTask[], id: string): Place | null {
   return task ? { task, at: open.indexOf(task) + 1, of: open.length } : null;
 }
 
-function Details(props: { card: TaskCard | null; status: RunStatus | null; place: Place | null; project: string }) {
-  const { card, status, place, project } = props;
+/** Details is the task's facts. readOnly leaves out the keys that explain an earlier request, for a place that starts nothing. waits are what must land first, where nothing else names them. */
+export function Details(props: { card: TaskCard | null; status?: RunStatus | null; place?: Place | null; project: string; readOnly?: boolean; waits?: TaskRef[] }) {
+  const { card, status, place, project, readOnly, waits = [] } = props;
   const p = card?.progress;
   const day = place?.task;
   const failed = status?.shipment?.checks?.failed ?? [];
@@ -214,7 +225,7 @@ function Details(props: { card: TaskCard | null; status: RunStatus | null; place
     prs.map((r) => (
       <span key={r.url || r.number} class="f-explain-key">
         <PrLink pr={r} />
-        {prNumber(r) > 0 && (
+        {!readOnly && prNumber(r) > 0 && (
           <ExplainKey project={project} subject={{ case: "request", value: prNumber(r) }} label="Explain" name={`PR #${prNumber(r)}`} quiet />
         )}
       </span>
@@ -228,6 +239,16 @@ function Details(props: { card: TaskCard | null; status: RunStatus | null; place
         ["Merged before", !!p?.parts.length && links(p.parts)],
         ["Left after", p?.left && <LinkedText text={p.left} />],
         ["Earlier", !!card?.earlierPrs.length && links(card.earlierPrs)],
+        [
+          "Depends on",
+          waits.length > 0 &&
+            waits.map((t, i) => (
+              <span key={t.id}>
+                {i > 0 && ", "}
+                <TaskLink task={t} project={project} inline />
+              </span>
+            )),
+        ],
         ["Ships with", card?.inBundle && <TaskLink task={card.inBundle} project={project} inline />],
         ["Now", place && place.at > 0 && `${place.at} of ${place.of}`],
         ["Size", day && sizeText(day.additions, day.deletions) && `${sizeText(day.additions, day.deletions)} lines`],
@@ -240,7 +261,7 @@ function Details(props: { card: TaskCard | null; status: RunStatus | null; place
 }
 
 /** TaskText is the task as its tracker holds it. It starts open where nothing else is written yet. */
-function TaskText({ read, open, again }: { read: TrackerRead; open: boolean; again: () => void }) {
+export function TaskText({ read, open, again }: { read: TrackerRead; open: boolean; again: () => void }) {
   const [start] = useState(open);
   if (read.error)
     return (
@@ -268,7 +289,7 @@ const stateWord = (state: string) => (state === state.toUpperCase() ? cap(state.
  * step and a field can be named as one of f10's facts. shown is the addresses
  * in the page's header.
  */
-function TrackerFacts({ task, url, shown }: { task: TrackerTask; url: string; shown: string[] }) {
+export function TrackerFacts({ task, url, shown }: { task: TrackerTask; url: string; shown: string[] }) {
   const said = new Set(shown.filter(Boolean).map(sameAs));
   const rows: [string, ComponentChildren][] = [
     ["Status", stateWord(task.state)],
@@ -289,24 +310,17 @@ const sameAs = (url: string) => {
   return n ? plainAddress(url).replace(new RegExp(`(/(?:pull|merge_requests)/${n}).*`), "$1") : plainAddress(url);
 };
 
-/** TaskView is a task's page. Another task starts it afresh, so nothing read for one is shown for the next. */
-export function TaskView(props: { root: string; task: string }) {
-  return <TaskPage key={`${props.root}\n${props.task}`} {...props} />;
-}
-
-function TaskPage({ root, task }: { root: string; task: string }) {
+/**
+ * useTaskRead reads a task: its card, and its text from the tracker. A task's
+ * page and its short version both draw from it. acted asks for all of it again.
+ */
+export function useTaskRead(root: string, task: string, acted = 0) {
   const c = caller.value;
   const [got, setGot] = useState<{ card: TaskCard | null; error: string } | null>(null);
   const [tracker, setTracker] = useState<TrackerRead | null>(null);
-  // what is typed to the agent, until it is taken
-  const [note, setNote] = useState("");
-  useUnsent(!!note.trim());
-  const [place, setPlace] = useState<Place | null>(null);
 
-  // an action on the card moves the stage, so all of it is read again after one
-  const [acted, setActed] = useState(0);
-  const changed = () => setActed((n) => n + 1);
-
+  // a task that is only mentioned was not opened
+  const { over } = useSurface();
   const noted = useRef(false);
 
   // the run list moves with live events; the task's own read follows it
@@ -321,7 +335,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
       try {
         const card = (await api.artifacts.getTaskCard({ project: root, task })).card ?? null;
         if (gone) return;
-        if (card?.task?.title && can(c, P.findTasks)) {
+        if (!over && card?.task?.title && can(c, P.findTasks)) {
           // once a visit, or a page in the background would keep moving its task to the front
           noteOpened(root, card.task, !noted.current);
           noted.current = true;
@@ -345,12 +359,9 @@ function TaskPage({ root, task }: { root: string; task: string }) {
     };
   }, [tick, acted, asked]);
 
-  const read = useRun(root, task, acted);
-  const card = got?.card ?? null;
-
   // The tracker is asked once a visit, and again once the task has moved: a
   // live event must not cost a call that leaves the machine.
-  const step = card?.progress?.step ?? "";
+  const step = got?.card?.progress?.step ?? "";
   const seen = useRef("");
   const [moved, setMoved] = useState(0);
   useEffect(() => {
@@ -376,6 +387,29 @@ function TaskPage({ root, task }: { root: string; task: string }) {
       gone = true;
     };
   }, [acted, moved]);
+
+  return { got, tracker };
+}
+
+/** TaskView is a task's page. Another task starts it afresh, so nothing read for one is shown for the next. */
+export function TaskView(props: { root: string; task: string }) {
+  return <TaskPage key={`${props.root}\n${props.task}`} {...props} />;
+}
+
+function TaskPage({ root, task }: { root: string; task: string }) {
+  const c = caller.value;
+  // what is typed to the agent, until it is taken
+  const [note, setNote] = useState("");
+  useUnsent(!!note.trim());
+  const [place, setPlace] = useState<Place | null>(null);
+
+  // an action on the card moves the stage, so all of it is read again after one
+  const [acted, setActed] = useState(0);
+  const changed = () => setActed((n) => n + 1);
+  const { got, tracker } = useTaskRead(root, task, acted);
+
+  const read = useRun(root, task, acted);
+  const card = got?.card ?? null;
 
   const day = dayChanged.value;
   useEffect(() => {
@@ -438,13 +472,8 @@ function TaskPage({ root, task }: { root: string; task: string }) {
   const actions = bundleActions(root, card?.bundle ? task : "", changed);
   const waits = waitsOf(card);
   const rounds = card?.rounds ?? [];
-  const servers = [
-    ...(card?.services ?? []).filter((s) => s.task && up(s)).map((s) => s.url),
-    ...(card?.outside ?? []).map((s) => s.url),
-  ];
   // no branch here is an answer of its own, and a read that failed or may not be made says nothing
   const here = !can(c, P.status) ? true : read ? !!read.status || !!read.error : undefined;
-  const hasFiles = !!card && (card.plan || card.spike || card.handoff || card.demo || card.verdicts.length > 0 || rounds.length > 0);
 
   return (
     <article class="f-taskpage">
@@ -452,7 +481,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
         task={ref}
         back={wayBack(cameFrom.value)}
         pr={request}
-        servers={[...new Set(servers.map((u) => addressOf(u)).filter(Boolean))]}
+        servers={serversOf(card)}
         progress={card?.progress}
         created={tracked?.created}
       />
@@ -513,7 +542,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
               <ul class="f-rows">
                 {waits.map((t) => (
                   <li key={t.id}>
-                    <TaskLink task={t} project={root} />
+                    <TaskLink task={t} project={root} opens="over" />
                   </li>
                 ))}
               </ul>
@@ -535,9 +564,9 @@ function TaskPage({ root, task }: { root: string; task: string }) {
             {can(c, P.status) && !read && <p class="f-small f-muted">Reading its run</p>}
           </Part>
           {tracked && <TrackerFacts task={tracked} url={ref.url ?? ""} shown={[ref.url ?? "", tracked.ref?.url ?? "", tracked.ref?.apiUrl ?? "", request?.url ?? ""]} />}
-          {hasFiles && (
+          {hasFiles(card) && (
             <Part title="Files">
-              <FileList card={card} href={file} />
+              <FileList card={card!} href={file} />
             </Part>
           )}
           {((!!card?.explains.length && can(c, P.getRecord)) || mayExplain()) && (

@@ -12,6 +12,10 @@
   width: min(540px, 100%);
 }
 
+.f-drawer-at.wide {
+  width: min(760px, 100%);
+}
+
 .f-drawer {
   display: flex;
   flex-direction: column;
@@ -32,7 +36,8 @@
   gap: var(--space-4);
 }
 
-.f-drawer h2 {
+/* its own title alone: what it shows has headings too */
+.f-drawer > header h2 {
   margin: 0;
   font: var(--text-title-focus);
   font-family: var(--font-heading, var(--font-body));
@@ -42,12 +47,29 @@
   margin: var(--space-1) 0 0;
 }
 
-.f-drawer h2:focus {
+.f-drawer > header > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.f-drawer > header .links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  min-height: 36px;
+  margin: 0 0 var(--space-2);
+  font: var(--text-small);
+}
+
+.f-drawer > header h2:focus {
   outline: none;
 }
 
 .f-drawer > .body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 

@@ -5,7 +5,7 @@ import { Facts } from "../kit/Facts";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
 import type { List } from "../places";
-import { hrefTo } from "../store";
+import { DocHead } from "../shell/DocHead";
 import "../task/document.css";
 import "../task/taskheader.css";
 import "./records.css";
@@ -23,12 +23,7 @@ export function RecordPage(props: {
   const { read, back, project, title } = props;
   return (
     <article class="f-doc-page f-record">
-      <header class="f-doc-head">
-        <a class="f-back" href={hrefTo(project, { page: back.page })}>
-          Back to {back.label}
-        </a>
-        <h1 tabIndex={-1}>{title}</h1>
-      </header>
+      <DocHead title={title} back={{ page: back.page, label: back.label }} project={project} />
       {read.gone && <EmptyState title="No record has this name">It was removed, or the address belongs to another project.</EmptyState>}
       {read.error && !read.gone && <Notice tone="bad">The record was not read: {read.error}</Notice>}
       {!read.got && !read.error && <Skeleton of="text" rows={12} />}

@@ -94,6 +94,29 @@ describe("a screen", () => {
     expect(said.filter((t) => /today|tomorrow|yesterday|\bdays?\b/i.test(t))).toEqual([]);
   });
 
+  // a task that heads a row of a list of tasks opens its page, and one that is only mentioned opens over the page
+  it.each([
+    ["now", ".f-main .f-row > .f-task > a", "page"],
+    ["now", ".f-main .f-row a.f-ref[data-ref=task]", "over"],
+    ["candidates", ".f-candidate > .f-task > a", "page"],
+    ["changes", ".f-change .f-task > a", "page"],
+    ["finished", ".f-main .f-task > a", "page"],
+    ["agents", ".f-agentpanel h2 a", "over"],
+    ["inbox", ".f-ask .head a", "over"],
+    ["servers", ".f-main .f-group > h3 a", "over"],
+    ["standup", ".f-offer a[data-ref=task]", "over"],
+    ["task", ".f-main .part > .f-rows a[data-ref=task]", "over"],
+    ["file", ".f-doc-head a", "page"],
+    ["explains", ".f-main a[data-ref=task]", "over"],
+    ["explain", ".f-facts a[data-ref=task]", "over"],
+    ["audit", ".f-main .became a", "over"],
+  ])("%s: %s opens its task %s", async (slug, of, where) => {
+    await open(slug, "Full");
+    const links = [...document.querySelectorAll(of)];
+    expect(links.length).toBeGreaterThan(0);
+    expect([...new Set(links.map((a) => a.getAttribute("data-opens")))]).toEqual([where]);
+  });
+
   it("opens and closes a log and an agent on a phone, with the browser's history as it was", async () => {
     vi.stubGlobal("matchMedia", (q: string) => Object.assign(new EventTarget(), { matches: q.includes("max-width") }));
     const moves = ["back", "pushState", "replaceState"].map((m) => vi.spyOn(history, m as "back"));

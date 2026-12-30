@@ -31,7 +31,7 @@ function Offer(props: { task: PickTask; ticked: boolean; onTick?: (on: boolean) 
       {onTick && (
         <Checkbox label={`Pick ${t.task.title || t.task.id}`} hideLabel checked={t.fixed || props.ticked} disabled={t.fixed} onChange={onTick} />
       )}
-      <TaskLink task={t.task} project={t.checkout}>
+      <TaskLink task={t.task} project={t.checkout} opens="over">
         <span class="f-muted">
           {t.fixed && "In Now already. "}
           {/* with a checkbox its tick says this */}

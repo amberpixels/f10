@@ -69,7 +69,7 @@ export function StartSaid({ answer, project }: { answer: StartAnswer; project: s
           <MoveText text={reply.attached ? `${said}: ${typed}` : said} project={project} />
         ) : (
           <>
-            Started <TaskLink task={{ id: reply.task }} project={project} inline /> on {reply.branch}
+            Started <TaskLink task={{ id: reply.task }} project={project} inline opens="page" /> on {reply.branch}
           </>
         )}
       </Notice>

@@ -165,7 +165,7 @@ export function NewTask({ project }: { project: string }) {
       {made && task && (
         <Answer key={task.id}>
           <Notice tone="ok" action={<TrackerLink task={task} />}>
-            Created <TaskLink task={task} project={project} inline />
+            Created <TaskLink task={task} project={project} inline opens="page" />
           </Notice>
           <Notes list={made.notes} project={project} />
           {added === true && <Notice tone="ok">It is in Now.</Notice>}

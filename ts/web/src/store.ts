@@ -91,6 +91,24 @@ function keepNamed(p: KnownProject) {
   named.value = new Map(named.peek()).set(p.checkout, p);
 }
 
+/** projectNamed is the checkout of the project an address names, "" until it is known. */
+export function projectNamed(name: string): string {
+  // a session that gets no names has one project, by the name it typed
+  if (address.value.name === name && opening.value.is === "open") return project.value;
+  return [...projects.value, ...named.value.values()].find((p) => p.slug === name)?.checkout ?? "";
+}
+
+/** askNamed asks the daemon for the project of that name, and gives why there is none. */
+export async function askNamed(name: string): Promise<string> {
+  try {
+    const { project: p } = await api.projects.resolveProject({ project: name });
+    if (p) keepNamed(p);
+    return p && p.slug === name ? "" : `Several projects are called ${name}.`;
+  } catch (e) {
+    return notFound(e) ? `No project is called ${name}.` : message(e);
+  }
+}
+
 /** The paths asked about, each once. */
 const asked = new Set<string>();
 

@@ -26,14 +26,16 @@ export type PrLike = {
  * TaskLink is a task, opening in this tab: its id, then its title. children
  * are its second lines, outside the link so that they can hold links.
  * inline is the form for running text, and idOnly leaves out a title that
- * stands beside it.
+ * stands beside it. opens is where a plain click leads: "over" the page for a
+ * task that is only mentioned, as one in running text is, and to its own
+ * "page" for a row of a list of tasks.
  */
-export function TaskLink(props: { task: TaskLike; project: string; inline?: boolean; idOnly?: boolean; children?: ComponentChildren }) {
-  const { task, project, inline, idOnly, children } = props;
+export function TaskLink(props: { task: TaskLike; project: string; inline?: boolean; idOnly?: boolean; opens?: "over" | "page"; children?: ComponentChildren }) {
+  const { task, project, inline, idOnly, opens = inline ? "over" : "page", children } = props;
   // with no title known it is the id alone: calling it untitled would be a guess
   const title = idOnly ? "" : task.title || taskTitle(project, task.id);
   const link = (
-    <a class={inline ? "f-ref" : undefined} data-ref="task" href={hrefTo(project, { page: "task", task: task.id })}>
+    <a class={inline ? "f-ref" : undefined} data-ref="task" data-opens={opens} href={hrefTo(project, { page: "task", task: task.id })}>
       <span class="f-id">{task.id}</span>
       {title && (
         <>

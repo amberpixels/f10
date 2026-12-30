@@ -90,6 +90,12 @@
     background: var(--bg);
   }
 
+  /* a panel covers that bar */
+  .f-drawer .f-paces.go {
+    bottom: 0;
+    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  }
+
   .f-paces.go .f-btn:last-child {
     flex: 1;
   }

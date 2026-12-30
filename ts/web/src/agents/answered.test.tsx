@@ -10,6 +10,7 @@ import { ProgressSchema } from "../../../gen/f10/v1/board_pb";
 import { mount, q, settled, unmountAll } from "../kit/testing";
 import { rename } from "../router";
 import { caller } from "../session";
+import { PanelHost } from "../shell/PanelHost";
 import { answeredAsks, api, boardChanged, openAsks, projectsRead, refreshAsks, refreshRuns, runs, setProject } from "../store";
 import { known, knowing } from "../testing";
 import { Inbox } from "../views/Inbox";
@@ -77,7 +78,7 @@ describe("an answered question", () => {
   it("opens in full, and Escape gives the focus back to its row", async () => {
     openAsks.value = [];
     answeredAsks.value = list;
-    mount(<Inbox />);
+    mount(<><Inbox /><PanelHost /></>);
     await settled();
     rows()[0].focus();
     rows()[0].click();
@@ -108,7 +109,7 @@ describe("an answered question", () => {
       answered(1, "Merge?", "", { answer: "after lunch", deliveredAt: undefined }),
       answered(5, "Go on?", "", { answer: "", answeredBy: AnswerSource.CANCELLED, deliveredAt: undefined }),
     ];
-    mount(<Inbox />);
+    mount(<><Inbox /><PanelHost /></>);
     await settled();
     expect(rows()[0].textContent).toContain("Closed, its batch was stopped");
     expect(rows()[0].textContent).not.toContain("Not delivered");

@@ -6,7 +6,8 @@ import { EmptyState } from "../kit/EmptyState";
 import { Facts } from "../kit/Facts";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
-import { rename } from "../router";
+import { DocHead } from "../shell/DocHead";
+import { useSurface } from "../shell/surface";
 import { LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
 import { hrefTo } from "../store";
@@ -17,24 +18,20 @@ import "../task/document.css";
 import "../task/taskheader.css";
 import "./records.css";
 
-/** RunPage is an explain that has no record yet. Once it has, the address becomes the record's, and the page with it. */
+/** RunPage is an explain that has no record yet. Once it has, the address becomes the record's, and what is drawn with it. Out of sight in the panel it waits, or it would take the place of what is shown. */
 export function RunPage({ project, run }: { project: string; run: string }) {
   const { runs, error, again } = useExplainRuns(project, run);
   const starting = useExplain(project);
   const r = runs?.[0];
   const record = r?.state === ExplainState.DONE ? r.record : "";
+  const { shown, rename } = useSurface();
   useEffect(() => {
-    const to = record && hrefTo(project, { page: "explain", name: record });
+    const to = shown && record && hrefTo(project, { page: "explain", name: record });
     if (to) rename(to);
-  }, [record]);
+  }, [record, shown]);
   return (
     <article class="f-doc-page f-record">
-      <header class="f-doc-head">
-        <a class="f-back" href={hrefTo(project, { page: "explains" })}>
-          Back to Explains
-        </a>
-        <h1 tabIndex={-1}>{r?.subject || "An explain"}</h1>
-      </header>
+      <DocHead title={r?.subject || "An explain"} back={{ page: "explains", label: "Explains" }} project={project} />
       {!r && !error && <Skeleton of="text" rows={4} />}
       {!r && error && <EmptyState title="This explain was not found">{error}</EmptyState>}
       {r && (

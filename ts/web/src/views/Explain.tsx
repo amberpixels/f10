@@ -15,9 +15,9 @@ import { useRecord } from "../records/useRecord";
 import { movedWords, versionWords } from "../records/words";
 import { hrefTo } from "../store";
 import { useKeys } from "../shell/keys";
+import { useTyped } from "../shell/surface";
 import { Document, LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
-import { useUnsent } from "../unsent";
 
 /** How an explain is read, kept for the next one. */
 export const readingWay = choice("f10.explain.way", [
@@ -34,7 +34,7 @@ export function ExplainView({ run, ...props }: { project: string; name: string; 
 function ExplainPage({ project, name }: { project: string; name: string }) {
   const runs = useExplainRuns(project);
   const [typed, setTyped] = useState<Record<number, string>>({});
-  useUnsent(Object.values(typed).some((t) => t.trim()));
+  useTyped(Object.values(typed).some((t) => t.trim()));
   const type = (n: number, text: string) => setTyped((was) => ({ ...was, [n]: text }));
   const read = useRecord(project, RecordKind.EXPLAIN, name, doneCount((runs.runs ?? []).filter((r) => r.question && r.record === name)));
   const r = read.got?.record;
@@ -178,8 +178,9 @@ function Paced(props: { beats: Beat[]; settled: string; keys: { current: HTMLDiv
     const beat = list.current?.querySelector<HTMLElement>(`[data-beat="${at}"]`);
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (on) beat?.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
-    // the key that had the focus is gone, and the page would have it
-    if (document.activeElement === document.body) beat?.focus({ preventScroll: true });
+    // the key that had the focus is gone, and the page would have it, or the title of the panel
+    const had = document.activeElement;
+    if (!had || had === document.body || had.matches(".f-drawer, .f-drawer > header h2")) beat?.focus({ preventScroll: true });
   }, [at]);
 
   return (

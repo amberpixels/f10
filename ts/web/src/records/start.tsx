@@ -9,8 +9,9 @@ import { ago } from "../format";
 import { Button, KeyLink } from "../kit/Button";
 import { Field } from "../kit/Field";
 import { Notice } from "../kit/Notice";
-import { navigate } from "../router";
+import { pressed } from "../router";
 import { caller, can } from "../session";
+import { read, seen } from "../shell/reading";
 import { api, hrefTo } from "../store";
 import { useUnsent } from "../unsent";
 
@@ -30,7 +31,7 @@ export type Starting = {
   again: () => void;
 };
 
-/** useExplain starts an explain and opens its page. taken runs once the daemon has it, before the page changes. */
+/** useExplain starts an explain and opens it over the page. taken runs once the daemon has it, before it opens. */
 export function useExplain(project: string, taken?: () => void): Starting {
   const [current, setCurrent] = useState<Record | null>(null);
   const { busy, error, run } = useAction();
@@ -41,14 +42,16 @@ export function useExplain(project: string, taken?: () => void): Starting {
     if (busy) return;
     last.current = { subject, asked };
     setCurrent(null);
+    const [from, before] = [pressed(), seen()];
     void run(async () => {
       const res = await api.explains.startExplain({ project, subject, asked, again });
-      // the person went on to another page, and the run shows on Explains
       if (!here.current) return "";
       if (res.current) setCurrent(res.current);
       else if (res.run) {
         taken?.();
-        navigate(runHref(project, res.run.id) ?? "/");
+        const to = runHref(project, res.run.id);
+        // the person went on to something else, and the run shows on Explains
+        if (to && seen() === before) read(to, from);
       }
       return "";
     });

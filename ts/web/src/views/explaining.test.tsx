@@ -12,7 +12,7 @@ import { GetRecordResponseSchema, RecordKind, RecordSchema } from "../../../gen/
 import { P as PROC } from "../api";
 import { mount, press, q, settled, type, unmountAll } from "../kit/testing";
 import { shownRuns } from "../records/runs";
-import { navigate, route } from "../router";
+import { navigate, over, route } from "../router";
 import { caller } from "../session";
 import { useShortcuts } from "../shell/keys";
 import { address, api, onEvent, setProject } from "../store";
@@ -98,7 +98,8 @@ describe("starting an explain", () => {
       asked: "is it a delay?",
       again: false,
     });
-    expect(route.value.path).toBe("/widgets/records/explains/run/r1");
+    // over the page, which stays
+    expect(over.value).toBe("/widgets/records/explains/run/r1");
   });
 
   it("keeps what was typed when the start is refused", async () => {
