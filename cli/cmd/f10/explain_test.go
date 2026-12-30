@@ -131,3 +131,45 @@ func TestExplainDraftSavedFromChat(t *testing.T) {
 		t.Error("the draft is still there")
 	}
 }
+
+// A path is found from a subfolder however it is spelled, one that names
+// nothing is left out aloud, a bare task number is the task, and text that
+// looks like a header stays text.
+func TestExplainSaveReadsWhatWasMeant(t *testing.T) {
+	repo := testkit.TracedRepo(t, "DM-1/retry", "")
+	sub := filepath.Join(repo, "cli")
+
+	if err := os.MkdirAll(sub, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(sub, "a.go"), []byte("package a\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Chdir(sub)
+
+	for spelled, want := range map[string]string{"cli/a.go": "path: cli/a.go\n", "a.go": "path: cli/a.go\n", "nope.go": ""} {
+		r := runAppStdin(t, strings.NewReader("subject: this branch\n"+beats),
+			"explain", "save", "--subject", "a", "--task", "7", "--path", spelled)
+
+		saved, err := os.ReadFile(savedAt(t, r.must(t), "record"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		text := string(saved)
+		if want == "" && (strings.Contains(text, "path:") || !strings.Contains(r.errOut, "nope.go")) ||
+			!strings.Contains(text, want) {
+			t.Errorf("--path %s saved (%s):\n%s", spelled, r.errOut, text)
+		}
+
+		if !strings.Contains(text, "task: DM-7\n") || !strings.Contains(text, "\nsubject: this branch\n\n## 1\n") {
+			t.Errorf("task or opening line lost:\n%s", text)
+		}
+	}
+
+	if out := runApp(t, "explain", "list", "--task", "7").must(t); strings.Count(out, "DM-7.") != 3 {
+		t.Errorf("list --task 7:\n%s", out)
+	}
+}

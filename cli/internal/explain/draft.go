@@ -45,6 +45,17 @@ var beatHeading = regexp.MustCompile(`^##\s+\d+\s*$`)
 // Parse reads a draft or a record. A `## <n>`, a `> Q:` or a `## Settled`
 // inside a code fence is the beat's text, so fences are tracked line by line.
 func Parse(text string) Draft {
+	meta, body, _ := ParseMeta(text)
+
+	d := ParseBody(body)
+	d.Meta = meta
+
+	return d
+}
+
+// ParseBody reads an explanation as an agent wrote it, before it has a
+// header, so an opening line that looks like one stays text.
+func ParseBody(text string) Draft {
 	var (
 		d      Draft
 		header []string
@@ -52,8 +63,6 @@ func Parse(text string) Draft {
 		end    func(string) // stores the part being read; nil in the header
 		fence  string
 	)
-
-	d.Meta, text, _ = ParseMeta(text)
 
 	begin := func(next func(string)) {
 		if end != nil {

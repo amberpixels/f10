@@ -17,6 +17,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/explain"
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/records"
@@ -184,7 +185,7 @@ func incoming(ctx context.Context, cmd *cli.Command, mode string) (string, expla
 		return "", none, err
 	}
 
-	d := explain.Parse(string(text))
+	d := explain.ParseBody(string(text))
 	if len(d.Beats) == 0 {
 		return "", none, noBeats(cmd.Name)
 	}
@@ -196,18 +197,22 @@ func incoming(ctx context.Context, cmd *cli.Command, mode string) (string, expla
 	d.Meta = explain.Meta{
 		Subject: subject,
 		Asked:   cmd.String("asked"),
-		Task:    strings.TrimSpace(cmd.String("task")),
 		Written: time.Now(),
 		Session: state.Session(),
 		Agent:   agenthost.Here().Slot,
 		Mode:    mode,
 	}
 
+	// the id it is listed by, however it was typed; with none, no task is guessed
+	if task := strings.TrimSpace(cmd.String("task")); task != "" {
+		d.Meta.Task = t.IDOf(ctx)(task)
+	}
+
 	for _, p := range cmd.StringSlice("path") {
-		if p, ok := repoPath(ctx, t.Dir, p); ok {
-			d.Meta.Paths = append(d.Meta.Paths, p)
+		if rel, ok := repoPath(ctx, t.Dir, p); ok {
+			d.Meta.Paths = append(d.Meta.Paths, rel)
 		} else {
-			ui.Warnf(cmd.ErrWriter, "%s is outside this repository, so its commits are not followed", p)
+			ui.Warnf(cmd.ErrWriter, "%s is no file of this repository, so its commits are not followed", p)
 		}
 	}
 
@@ -219,24 +224,32 @@ func incoming(ctx context.Context, cmd *cli.Command, mode string) (string, expla
 	return t.Layout.StorageRoot.Explains(), d, nil
 }
 
-// repoPath is p from the repository's root, as git names it.
+// repoPath is p from the repository's root, as git names it. p is read from
+// dir, else from the root, since an agent's shell may stand in a subfolder.
+// One that is in neither is refused: no commit would ever touch it, and its
+// explain would read as current for good.
 func repoPath(ctx context.Context, dir, p string) (string, bool) {
 	top, err := gitx.Toplevel(ctx, dir)
 	if err != nil {
 		return "", false
 	}
 
-	if !filepath.IsAbs(p) {
-		p = filepath.Join(dir, p)
+	from := []string{filepath.Join(dir, p), filepath.Join(top, p)}
+	if filepath.IsAbs(p) {
+		from = []string{p}
 	}
 
-	if !gitx.Inside(p, top) {
-		return "", false
+	for _, full := range from {
+		if !fsx.Exists(full) || !gitx.Inside(full, top) {
+			continue
+		}
+
+		rel, err := filepath.Rel(gitx.Resolved(top), gitx.Resolved(full))
+
+		return filepath.ToSlash(rel), err == nil
 	}
 
-	rel, err := filepath.Rel(gitx.Resolved(top), gitx.Resolved(p))
-
-	return filepath.ToSlash(rel), err == nil
+	return "", false
 }
 
 // locate fills in the branch and the commit the explain was written at: the
