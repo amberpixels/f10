@@ -4,19 +4,36 @@
   font: var(--text-small);
 }
 
+.f-change > .keys {
+  flex: none;
+}
+
 .f-change > .f-when {
   flex: none;
   width: 92px;
   text-align: right;
 }
 
-@media (max-width: 600px) {
+@media (min-width: 1024px) {
+  .f-change > .keys {
+    width: 84px;
+  }
+}
+
+@media (max-width: 1023px) {
   .f-change > .kind {
     width: auto;
     margin-left: 76px;
   }
 
-  .f-change > .links {
+  /* as tall as the link between them */
+  .f-change > .kind,
+  .f-change > .f-when {
+    line-height: 28px;
+  }
+
+  .f-change > .links,
+  .f-change > .keys {
     margin-left: 0;
   }
 

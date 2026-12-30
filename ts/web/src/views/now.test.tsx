@@ -973,7 +973,10 @@ describe("a bundle in the Day", () => {
     ]);
 
     // nobody has to accept the first member yet: the form names the person
-    (rows[0].querySelector(".f-signoff button") as HTMLButtonElement).click();
+    expect(rows[0].querySelectorAll(".f-signoff button")).toHaveLength(1);
+    (rows[0].querySelector(".f-signoff button") as HTMLButtonElement).focus();
+    await press("Enter");
+    await press("Enter");
     await tick();
     const who = rows[0].querySelector(".f-signoff form") as HTMLFormElement;
     (who.querySelector('input[name="who"]') as HTMLInputElement).value = "Cy";

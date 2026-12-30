@@ -8,6 +8,7 @@ import { PanelHost } from "../../shell/PanelHost";
 import { ProjectSwitcher } from "../../shell/ProjectSwitcher";
 import { TabBar } from "../../shell/TabBar";
 import { projects, start } from "../../store";
+import { As } from "../pinned";
 import * as s from "../samples";
 import type { Children, Page } from "../types";
 
@@ -80,6 +81,7 @@ export const frame: Page[] = [
     frames: "all",
     samples: [
       { name: "On Now", draw: inBand(PageTabs), at: at("/now"), height: 260 },
+      { name: "Another tab hovered", draw: inBand(() => <As state="hover" of="nav > a:nth-child(2)"><PageTabs /></As>), at: at("/now"), height: 120 },
       { name: "On a project with no servers and no counts", draw: inBand(PageTabs), at: at("/inbox"), mood: "empty", height: 260 },
       { name: "Read-only", draw: inBand(PageTabs), at: at("/agents"), mood: "read-only", height: 260 },
     ],

@@ -9,3 +9,46 @@
 .f-bundle .add > .f-notice {
   flex-basis: 100%;
 }
+
+/* what a sign-off says and its keys, in a column of their own beside the links. Narrow, its words stand over its keys */
+@media (min-width: 1024px) {
+  .f-bundle .f-row {
+    --sign: 190px;
+  }
+
+  .f-bundle .f-row > .keys {
+    width: var(--sign);
+  }
+
+  .f-bundle .f-row > .keys > .f-signoff {
+    justify-content: flex-end;
+  }
+
+  .f-bundle .f-row > .keys .f-tag {
+    margin-left: auto;
+  }
+
+  /* the column stays while the form stands under the row */
+  .f-bundle .f-row:has(> .keys .naming, > .keys .f-notice) > .links {
+    margin-right: calc(var(--sign) + var(--space-4));
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1179px) {
+  .f-bundle .f-row > .keys .f-tag {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (min-width: 1180px) {
+  .f-bundle .f-row {
+    --sign: 360px;
+  }
+}
+
+/* the form and a refusal need the width of the row, so they go under it */
+.f-bundle .f-row > .keys:has(.naming, .f-notice) {
+  flex: 1 0 100%;
+  width: auto;
+}

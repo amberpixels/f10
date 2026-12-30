@@ -4,6 +4,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { useId, useRef, useState } from "preact/hooks";
 
 import { IconButton } from "./Button";
+import { GAP } from "./gap";
 import "./datefield.css";
 import "./field.css";
 
@@ -52,7 +53,7 @@ export function DateField(props: {
     // Zag would raise a saved day before min, show min as chosen, and then hear no change when it is picked
     value: day && !(min && day.compare(min) < 0) ? [day] : [],
     format: (d) => d.toString(),
-    positioning: { strategy: "fixed", placement: "bottom-start", gutter: 4 },
+    positioning: { strategy: "fixed", placement: "bottom-start", gutter: GAP },
     onValueChange: ({ valueAsString }) => {
       setDraft(undefined);
       box.current?.focus();

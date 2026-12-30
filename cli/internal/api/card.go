@@ -26,6 +26,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/records"
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/storage"
+	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 )
 
@@ -48,15 +49,8 @@ func (s *artifactService) GetTaskCard(
 
 	src := cardSources{
 		project: project,
-		saved: func() (lookaround.Board, bool) {
-			cfg, _, err := scope.ReadBoardConfig()
-			if err != nil {
-				return lookaround.Board{}, false
-			}
-
-			return board.Saved(ctx, t, time.Now(), board.People(cfg.People))
-		},
-		refs: func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, project, ids) },
+		saved:   func() (lookaround.Board, bool) { return savedBoard(ctx, t) },
+		refs:    func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, project, ids) },
 		tracker: func(id string) *f10v1.Task {
 			r, err := t.Reference(ctx, id)
 			if err != nil {
@@ -482,6 +476,16 @@ func findingsRound(f artifactFile) *f10v1.FindingsRound {
 	return out
 }
 
+// savedBoard is t's board as last saved, false with none.
+func savedBoard(ctx context.Context, t *target.Target) (lookaround.Board, bool) {
+	cfg, _, err := scope.ReadBoardConfig()
+	if err != nil {
+		return lookaround.Board{}, false
+	}
+
+	return board.Saved(ctx, t, time.Now(), board.People(cfg.People))
+}
+
 func prRefOf(pr *lookaround.PRRef) *f10v1.PrRef {
 	if pr == nil {
 		return nil
@@ -491,6 +495,7 @@ func prRefOf(pr *lookaround.PRRef) *f10v1.PrRef {
 		Number: int32(pr.Number), //nolint:gosec // a request number
 		Title:  pr.Title, Url: pr.URL, State: pr.State, Draft: pr.Draft,
 		Head: pr.Head, Base: pr.Base, Mergeable: pr.Mergeable, Checks: pr.Checks, Text: pr.Text,
+		HeldBy: pr.HeldBy, LandedOn: pr.LandedOn,
 	}
 }
 

@@ -1,0 +1,98 @@
+{
+  "version": 6,
+  "generated_at": "2026-10-23T12:00:00Z",
+  "view": "state",
+  "project": {
+    "id": "github.com/acme/widgets",
+    "name": "widgets",
+    "host": "gh",
+    "checkout": "/code/widgets",
+    "remote": false
+  },
+  "window": {
+    "since": "2026-10-16T12:00:00Z"
+  },
+  "sources": [
+    {
+      "name": "host",
+      "ok": true,
+      "took_ms": 0
+    },
+    {
+      "name": "tracker",
+      "ok": true,
+      "took_ms": 0
+    },
+    {
+      "name": "local",
+      "ok": true,
+      "took_ms": 0
+    }
+  ],
+  "rows": [
+    {
+      "key": "FT-1",
+      "task": {
+        "id": "FT-1",
+        "title": "thing 1",
+        "url": "https://github.com/acme/widgets/issues/1",
+        "status": "open"
+      },
+      "stage": "done",
+      "stage_from": "local",
+      "who": {
+        "author": "bo",
+        "person": "bo"
+      },
+      "where": {
+        "pr": {
+          "number": 12,
+          "title": "FT-1: the lead",
+          "url": "https://github.com/acme/widgets/pull/12",
+          "state": "merged",
+          "head": "FT-1/slug",
+          "base": "main",
+          "landed_on": "main"
+        },
+        "branch": "FT-1/slug"
+      },
+      "last_activity": "2026-10-19T11:00:00Z",
+      "next": {},
+      "progress": {
+        "step": "done"
+      }
+    },
+    {
+      "key": "FT-4",
+      "task": {
+        "id": "FT-4",
+        "title": "thing 4",
+        "url": "https://github.com/acme/widgets/issues/4",
+        "status": "open"
+      },
+      "stage": "done",
+      "stage_from": "local",
+      "who": {
+        "author": "bo",
+        "person": "bo"
+      },
+      "where": {
+        "pr": {
+          "number": 11,
+          "title": "FT-4: part",
+          "url": "https://github.com/acme/widgets/pull/11",
+          "state": "merged",
+          "head": "FT-4/part",
+          "base": "FT-1/slug",
+          "landed_on": "main"
+        },
+        "branch": "FT-4/part"
+      },
+      "last_activity": "2026-10-19T10:00:00Z",
+      "next": {},
+      "progress": {
+        "step": "done"
+      }
+    }
+  ]
+}

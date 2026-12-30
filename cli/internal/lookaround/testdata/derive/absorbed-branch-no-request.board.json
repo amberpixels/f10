@@ -51,7 +51,8 @@
           "url": "https://github.com/acme/widgets/pull/11",
           "state": "merged",
           "head": "FT-4/part",
-          "base": "FT-1/slug"
+          "base": "FT-1/slug",
+          "held_by": "FT-1"
         },
         "branch": "FT-4/part"
       },
@@ -120,7 +121,8 @@
               "url": "https://github.com/acme/widgets/pull/11",
               "state": "merged",
               "head": "FT-4/part",
-              "base": "FT-1/slug"
+              "base": "FT-1/slug",
+              "held_by": "FT-1"
             },
             "progress": {
               "step": "ready",

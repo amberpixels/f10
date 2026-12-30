@@ -19,6 +19,9 @@ const STROKE = {
   calendar: "M2.5 4h11v9.5h-11zM2.5 7h11M5.5 2v3M10.5 2v3",
   file: "M4 2h5l3 3v9H4zM9 2v3h3",
   server: "M2 3.5h12v9H2zM2 6.5h12",
+  // a branch that joins another, and one that went into something
+  merge: "M4.5 5.5a1.5 1.5 0 1 1 .01 0v5M4.5 13.5a1.5 1.5 0 1 1 .01 0M4.5 5.5c0 3 2.5 3.5 5.5 3.5M11.5 10.5a1.5 1.5 0 1 1 .01 0",
+  held: "M8.5 3h4.5v10H8.5M2.5 8h6.5M6.5 5.5L9 8l-2.5 2.5",
   notion: "M2.5 2.5h11v11h-11zM5.8 11V5l4.4 6V5",
   linear: "M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0M2.5 6.2l7.3 7.3M4.4 3.6l8 8M7.4 2.2l6.4 6.4",
 };

@@ -241,6 +241,10 @@ message Subtask {
   // pr is the address of the task's PR or MR, empty with none.
   string pr = 6;
   string pr_state = 7;
+  // pr_held_by and pr_landed_on are PrRef's held_by and landed_on, as the
+  // saved board has them.
+  string pr_held_by = 8;
+  string pr_landed_on = 9;
 }
 
 message DeclarePartRequest {

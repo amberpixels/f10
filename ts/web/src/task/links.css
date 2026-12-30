@@ -39,6 +39,7 @@
 
 .f-task > .m {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-column: 2;
   overflow-wrap: anywhere;
   font: var(--text-small);
@@ -71,6 +72,24 @@
   white-space: nowrap;
   /* in a line of text its baseline would be its icon's foot */
   vertical-align: middle;
+}
+
+/* a long name is cut before it pushes what stands after it */
+.f-ext .state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.f-ext .state > .word {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.f-ext > .f-icon,
+.f-ext .state > .f-icon {
+  flex: none;
 }
 
 .f-ext .w {

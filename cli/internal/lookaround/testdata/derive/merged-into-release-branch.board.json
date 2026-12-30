@@ -45,7 +45,8 @@
           "url": "https://github.com/acme/widgets/pull/11",
           "state": "merged",
           "head": "FT-4/part",
-          "base": "release-2"
+          "base": "release-2",
+          "landed_on": "release-2"
         },
         "branch": "FT-4/part"
       },

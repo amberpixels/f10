@@ -882,7 +882,12 @@ type PrRef struct {
 	Checks    string                 `protobuf:"bytes,9,opt,name=checks,proto3" json:"checks,omitempty"`
 	// text says the request's description is behind its head, such as
 	// "2 commits behind"; empty when it covers the head.
-	Text          string `protobuf:"bytes,10,opt,name=text,proto3" json:"text,omitempty"`
+	Text string `protobuf:"bytes,10,opt,name=text,proto3" json:"text,omitempty"`
+	// held_by is what a merged request still waits in, a task's id or else a
+	// branch, until that one's own request lands. landed_on is the branch it
+	// was delivered to. Both are empty where nobody knows.
+	HeldBy        string `protobuf:"bytes,11,opt,name=held_by,json=heldBy,proto3" json:"held_by,omitempty"`
+	LandedOn      string `protobuf:"bytes,12,opt,name=landed_on,json=landedOn,proto3" json:"landed_on,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -983,6 +988,20 @@ func (x *PrRef) GetChecks() string {
 func (x *PrRef) GetText() string {
 	if x != nil {
 		return x.Text
+	}
+	return ""
+}
+
+func (x *PrRef) GetHeldBy() string {
+	if x != nil {
+		return x.HeldBy
+	}
+	return ""
+}
+
+func (x *PrRef) GetLandedOn() string {
+	if x != nil {
+		return x.LandedOn
 	}
 	return ""
 }
@@ -2164,7 +2183,7 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\n" +
 	"committers\x18\a \x03(\tR\n" +
 	"committers\x12\x16\n" +
-	"\x06person\x18\b \x01(\tR\x06person\"\xe5\x01\n" +
+	"\x06person\x18\b \x01(\tR\x06person\"\x9b\x02\n" +
 	"\x05PrRef\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x10\n" +
@@ -2176,7 +2195,9 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\tmergeable\x18\b \x01(\tR\tmergeable\x12\x16\n" +
 	"\x06checks\x18\t \x01(\tR\x06checks\x12\x12\n" +
 	"\x04text\x18\n" +
-	" \x01(\tR\x04text\"\x99\x01\n" +
+	" \x01(\tR\x04text\x12\x17\n" +
+	"\aheld_by\x18\v \x01(\tR\x06heldBy\x12\x1b\n" +
+	"\tlanded_on\x18\f \x01(\tR\blandedOn\"\x99\x01\n" +
 	"\x05Where\x12\x1d\n" +
 	"\x02pr\x18\x01 \x01(\v2\r.f10.v1.PrRefR\x02pr\x12\x16\n" +
 	"\x06branch\x18\x02 \x01(\tR\x06branch\x12\x1a\n" +

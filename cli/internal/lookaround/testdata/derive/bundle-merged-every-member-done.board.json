@@ -47,7 +47,8 @@
           "head": "FT-1/slug",
           "base": "main",
           "mergeable": "clean",
-          "checks": "green"
+          "checks": "green",
+          "landed_on": "main"
         },
         "branch": "FT-1/slug"
       },
@@ -100,7 +101,8 @@
           "head": "FT-1/slug",
           "base": "main",
           "mergeable": "clean",
-          "checks": "green"
+          "checks": "green",
+          "landed_on": "main"
         },
         "branch": "FT-1/slug"
       },
@@ -132,7 +134,8 @@
           "head": "FT-1/slug",
           "base": "main",
           "mergeable": "clean",
-          "checks": "green"
+          "checks": "green",
+          "landed_on": "main"
         },
         "branch": "FT-1/slug"
       },

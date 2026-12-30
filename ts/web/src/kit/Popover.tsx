@@ -4,6 +4,7 @@ import type { ButtonHTMLAttributes, ComponentChildren } from "preact";
 import { useId } from "preact/hooks";
 
 import { Button } from "./Button";
+import { GAP } from "./gap";
 import { Icon } from "./Icon";
 import "./popover.css";
 
@@ -28,7 +29,7 @@ export function Popover(props: PopoverProps) {
     id: useId(),
     // the panel stands beside its key in the page, so Tab needs no help to reach it
     portalled: false,
-    positioning: { strategy: "fixed", placement: props.placement ?? "bottom-end", gutter: 4 },
+    positioning: { strategy: "fixed", placement: props.placement ?? "bottom-end", gutter: GAP },
     open: props.open,
     onOpenChange: ({ open }) => props.onOpenChange?.(open),
   });

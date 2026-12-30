@@ -29,6 +29,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/mcp"
 	"github.com/amberpixels/f10/cli/internal/prpart"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -96,6 +97,13 @@ func (s *runService) GetRunStatus(
 
 	// a parent's rows are its subtasks, and no run of the task asked about
 	subtasks := subtasksOf(m, rep)
+	if len(subtasks) > 0 {
+		// where a merged request stands is an extra, so a board that cannot be read leaves it out
+		if t, terr := callerTarget(ctx, s.sup, m.GetProject(), c, "status"); terr == nil {
+			saved, _ := savedBoard(ctx, t)
+			standSubtasks(subtasks, saved)
+		}
+	}
 
 	// a sentence alone carries no run
 	if rep.Kind != statusview.ReportLine && subtasks == nil {
@@ -141,6 +149,24 @@ func subtasksOf(m *f10v1.GetRunStatusRequest, rep statusview.Report) []*f10v1.Su
 	}
 
 	return out
+}
+
+// standSubtasks adds where each subtask's merged request stands, as the
+// saved board has it.
+func standSubtasks(subtasks []*f10v1.Subtask, saved lookaround.Board) {
+	known := map[string]*lookaround.PRRef{}
+
+	for _, r := range saved.Rows {
+		if pr := r.Where.PR; pr != nil && pr.URL != "" {
+			known[pr.URL] = pr
+		}
+	}
+
+	for _, s := range subtasks {
+		if pr := known[s.GetPr()]; pr != nil && s.GetPrState() == pr.State {
+			s.PrHeldBy, s.PrLandedOn = pr.HeldBy, pr.LandedOn
+		}
+	}
 }
 
 func (s *runService) Start(

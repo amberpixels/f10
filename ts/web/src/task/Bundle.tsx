@@ -7,7 +7,7 @@ import { Field } from "../kit/Field";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
 import "./bundle.css";
-import { PrLink, TaskLink } from "./links";
+import { RowLinks, TaskLink } from "./links";
 import { GuessNote, MoveLine } from "./Mover";
 import "./row.css";
 import { SignOff, type SignOffActions } from "./SignOff";
@@ -71,6 +71,9 @@ function AddMember({ add }: { add: (task: string) => Promise<unknown> }) {
 export function Bundle(props: { members: BundleMember[]; project: string; actions?: BundleActions; open?: boolean }) {
   const { members, project, actions } = props;
   if (members.length < 2) return null;
+  // the heading says that these ship together, so only another move is news here
+  const ships = `ships with ${members[0].task?.id ?? ""}`.toLowerCase();
+  const signs = !!actions || members.some((m) => m.signOff?.who);
   return (
     <div class="f-bundle">
       <Fold summary={bundleSummary(members)} open={props.open}>
@@ -81,13 +84,17 @@ export function Bundle(props: { members: BundleMember[]; project: string; action
               <li key={id} class="f-row" data-member={id}>
                 {m.task && (
                   <TaskLink task={m.task} project={project}>
-                    {m.progress && <MoveLine progress={m.progress} project={project} />}
+                    {m.progress && m.progress.move.toLowerCase() !== ships && <MoveLine progress={m.progress} project={project} />}
                     <GuessNote progress={m.progress} />
                   </TaskLink>
                 )}
                 <Steps progress={m.progress} />
-                {m.pr && <PrLink pr={m.pr} />}
-                <SignOff task={id} signOff={m.signOff} actions={actions} />
+                <RowLinks pr={m.pr} only="pr" />
+                {signs && (
+                  <span class="keys">
+                    <SignOff task={id} signOff={m.signOff} actions={actions} row />
+                  </span>
+                )}
               </li>
             );
           })}

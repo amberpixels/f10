@@ -59,9 +59,10 @@ function WhoForm(props: { who: string; busy: boolean; save: (who: string) => voi
 /**
  * SignOff is who has to accept a task and whether they did, with the key
  * that records it. With no actions it only says so, and says nothing for a
- * task nobody has to accept.
+ * task nobody has to accept. In a row of a list, a task nobody has to accept
+ * has its menu alone: a key on every row would read as a state.
  */
-export function SignOff({ task, signOff, actions }: { task: string; signOff?: SignOffMsg; actions?: SignOffActions }) {
+export function SignOff({ task, signOff, actions, row }: { task: string; signOff?: SignOffMsg; actions?: SignOffActions; row?: boolean }) {
   const a = useAction();
   const [naming, setNaming] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
@@ -101,7 +102,7 @@ export function SignOff({ task, signOff, actions }: { task: string; signOff?: Si
         />
       )}
       {/* one key whatever it says, so that a new state changes its words and not the key */}
-      {actions && !naming && (
+      {actions && !naming && (who || !row) && (
         <Button
           kind={who && !given ? undefined : "quiet"}
           busy={a.busy}
@@ -111,13 +112,17 @@ export function SignOff({ task, signOff, actions }: { task: string; signOff?: Si
           {words}
         </Button>
       )}
-      {actions && !naming && who && (
+      {actions && !naming && (who || row) && (
         <Menu
-          label={`Whose OK ${task} waits for`}
-          items={[
-            { label: "Wait for someone else's OK", disabled: a.busy, onSelect: () => setNaming(true) },
-            { label: "Wait for nobody's OK", disabled: a.busy, onSelect: () => void call(() => actions.needs(task, "")) },
-          ]}
+          label={who ? `Whose OK ${task} waits for` : `More for ${task}`}
+          items={
+            who
+              ? [
+                  { label: "Wait for someone else's OK", disabled: a.busy, onSelect: () => setNaming(true) },
+                  { label: "Wait for nobody's OK", disabled: a.busy, onSelect: () => void call(() => actions.needs(task, "")) },
+                ]
+              : [{ label: "Wait for someone's OK", disabled: a.busy, onSelect: () => setNaming(true) }]
+          }
         />
       )}
       {a.error && (

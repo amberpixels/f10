@@ -388,6 +388,14 @@
         },
         "text": {
           "type": "string"
+        },
+        "held_by": {
+          "type": "string",
+          "description": "What a merged request still waits in: a task's id, or a branch no task owns."
+        },
+        "landed_on": {
+          "type": "string",
+          "description": "The branch a merged request was delivered to."
         }
       },
       "additionalProperties": false,

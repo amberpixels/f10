@@ -3,7 +3,7 @@ import "./skeleton.css";
 import "./tone.css";
 
 /** The columns at the end of a row, as wide as the real list's. */
-const ENDS = { tasks: [124, 198, 136], rows: [92] };
+const ENDS = { tasks: [124, 250, 136], rows: [92] };
 
 /**
  * Skeleton holds the place of what is still being read, in its measures, so

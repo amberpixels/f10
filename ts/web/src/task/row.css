@@ -4,10 +4,12 @@
   list-style: none;
 }
 
+/* what is read across stands on the title's line, however many lines come under it */
 .f-row {
+  --title-line: 20px;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px var(--space-4);
   padding: var(--space-2) var(--space-3);
 }
@@ -24,10 +26,31 @@
   flex: 1 1 250px;
 }
 
+.f-row > .pick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: var(--title-line);
+}
+
+.f-row > .pick > .f-check {
+  padding: 0;
+}
+
+.f-row > .pick input {
+  margin: 0;
+}
+
 .f-row > .links {
   display: flex;
   flex-wrap: wrap;
   gap: 0 10px;
+  min-width: 0;
+}
+
+.f-row > .links > span {
+  display: flex;
+  min-width: 0;
 }
 
 /* the key and the menu stay together where the row wraps */
@@ -35,16 +58,19 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-}
-
-/* a row of another list may hold its key with no menu beside it */
-.f-row > .keys,
-.f-row > .act {
   margin-left: auto;
 }
 
-.f-row > .links:empty,
-.f-row .act:empty,
+.f-row > .keys > .act {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.f-row > .links > span:empty,
+.f-row > .links:not(:has(> :not(:empty))),
+.f-row > .keys > .act:empty,
+.f-row > .keys:empty,
 .f-row > .keys:has(> .act:empty:only-child) {
   display: none;
 }
@@ -55,51 +81,79 @@
 }
 
 /* wide enough for columns, which stay in line where a row lacks a link or a key */
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
+  /* the columns have widths of their own, so the title takes what is left and never pushes one down */
+  .f-row > .f-task {
+    flex: 1 1 0;
+    /* two lines, which the key is centred on */
+    min-height: calc(2 * var(--title-line));
+  }
+
   .f-row > .f-stepbox {
     width: 124px;
   }
 
   .f-row > .links,
-  .f-row > .links:empty {
+  .f-row > .links:not(:has(> :not(:empty))) {
     display: flex;
     flex: none;
-    /* a merged request with a number of four digits, and the tracker beside it */
-    width: 198px;
+    flex-wrap: nowrap;
+  }
+
+  /* each link has its place, taken or not. A request held by a task with a number of four digits fits */
+  .f-row > .links > span,
+  .f-row > .links > span:empty {
+    display: flex;
+    flex: none;
+    width: 32px;
+  }
+
+  .f-row > .links > .pr,
+  .f-row > .links > .pr:empty {
+    width: 208px;
+  }
+
+  .f-row > .links .f-ext {
+    min-height: var(--title-line);
+    max-width: 100%;
   }
 
   .f-row > .keys,
+  .f-row > .keys:empty,
   .f-row > .keys:has(> .act:empty:only-child),
-  .f-row .act,
-  .f-row .act:empty {
+  .f-row > .keys > .act,
+  .f-row > .keys > .act:empty {
     display: flex;
   }
 
-  .f-row .act {
+  .f-row > .keys {
+    justify-content: flex-end;
+    min-height: calc(2 * var(--title-line));
+  }
+
+  .f-row > .keys > .act {
     justify-content: flex-end;
     min-width: 136px;
   }
 
   /* one with no menu leaves its place too, or its key would stand under the menus */
-  .f-groups:has([data-key="edit"]) .f-row > .keys {
-    justify-content: flex-end;
-    min-width: calc(136px + 36px + var(--space-4));
-  }
-
-  .f-groups:has([data-key="edit"]) .f-row > .keys > .act:last-child {
-    margin-right: calc(36px + var(--space-4));
+  :is(.f-group, .f-groups):has([data-key="edit"]) > .f-tasks > .f-row > .keys > .act:last-child,
+  .f-tasks:has(> .f-row > .keys > [data-key="edit"]) > .f-row > .keys > .act:last-child,
+  .f-groups:has([data-key="edit"]) > .f-group > .f-tasks > .f-row > .keys > .act:last-child {
+    margin-right: calc(var(--control) + var(--space-4));
   }
 
   /* a row with no steps leaves their column empty, in a list that has one */
-  .f-groups:has(.f-stepbox) .f-row > .f-task + .links {
+  .f-groups:has(.f-stepbox) > .f-group > .f-tasks > .f-row > .f-task + .links,
+  .f-tasks:has(> .f-row > .f-stepbox) > .f-row > .f-task + .links {
     margin-left: calc(124px + var(--space-4));
   }
 }
 
-@media (max-width: 600px) {
+/* narrower, what does not fit beside the title stands under it, and a link that is not there leaves no gap */
+@media (max-width: 1023px) {
   .f-row {
     gap: 6px 10px;
-    padding: 10px;
   }
 
   .f-row > .keys {
@@ -108,6 +162,10 @@
 
   .f-row > .f-task {
     flex-basis: 100%;
+  }
+
+  .f-row > .pick + .f-task {
+    flex-basis: calc(100% - 28px);
   }
 
   .f-row > .f-stepbox {
@@ -120,5 +178,35 @@
 
   .f-row > .links {
     margin-left: 76px;
+  }
+
+  /* under the title here too, past the checkbox */
+  .f-row > .pick ~ .links {
+    margin-left: 104px;
+  }
+}
+
+@media (max-width: 600px) {
+  .f-row {
+    padding: 10px;
+  }
+
+  .f-row > .pick + .f-task {
+    flex-basis: calc(100% - 54px);
+  }
+
+  /* under the id, where a phone has the room for it */
+  .f-row > .pick ~ .links {
+    margin-left: 54px;
+  }
+
+  /* a finger's worth of ground, with the box still on the title's line */
+  .f-row > .pick {
+    width: 44px;
+  }
+
+  .f-row > .pick > .f-check {
+    margin: -12px 0;
+    padding: 13px 0;
   }
 }

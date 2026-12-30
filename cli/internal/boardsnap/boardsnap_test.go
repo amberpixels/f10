@@ -198,6 +198,8 @@ func TestSavedChanges(t *testing.T) {
 	fresh := lookaround.Facts{
 		Activity: &forge.Activity{Requests: []forge.Touched{touched}, QuietCount: 3, QuietOldest: then},
 		Earlier:  map[string][]forge.PR{"FT-1": {{Number: 4}}},
+		Default:  "main",
+		Bases:    []forge.PR{{Number: 3, Head: "FT-2/lead"}},
 		Sources:  []lookaround.Source{{Name: lookaround.SourceHost, OK: true}},
 	}
 
@@ -214,7 +216,8 @@ func TestSavedChanges(t *testing.T) {
 	down := lookaround.Facts{Sources: []lookaround.Source{{Name: lookaround.SourceHost, Error: "HTTP 502"}}}
 
 	got := boardsnap.Merge(down, then.Add(time.Hour), old, true)
-	if got.Facts.Activity == nil || len(got.Facts.Earlier) != 1 || !got.Facts.Sources[0].Stale {
+	if got.Facts.Activity == nil || len(got.Facts.Earlier) != 1 || got.Facts.Default != "main" ||
+		len(got.Facts.Bases) != 1 || !got.Facts.Sources[0].Stale {
 		t.Errorf("a failed read kept %+v, sources %+v", got.Facts.Activity, got.Facts.Sources)
 	}
 }

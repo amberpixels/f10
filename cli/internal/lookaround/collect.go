@@ -111,6 +111,7 @@ func Collect(ctx context.Context, in Inputs) Facts {
 			a, earlier, notes, err := collectActivity(ctx, in)
 			if err == nil {
 				f.Activity, f.Earlier = a, earlier
+				f.Default, f.Bases, f.BasesUnread = collectBases(ctx, in, a.Requests)
 			}
 
 			return notes, err

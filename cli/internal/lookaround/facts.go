@@ -50,6 +50,11 @@ type Facts struct {
 	Activity *forge.Activity
 	Earlier  map[string][]forge.PR
 	Tips     []Tip
+	// Bases are the requests of the branches the window's merged ones went
+	// into, where the window does not hold them. BasesUnread are the
+	// branches a read failed for
+	Bases       []forge.PR      `json:",omitempty"`
+	BasesUnread map[string]bool `json:",omitempty"`
 
 	// Edition names the skills and the CLI in each row's next command: the
 	// caller's, which a board built in the daemon cannot take from its own
@@ -104,6 +109,8 @@ type PR struct {
 	// Nested marks one merged into another task's branch, landed or not:
 	// the request that lands that branch is the part, never this one
 	Nested bool `json:"nested,omitempty"`
+	// Standing is where a merged one's work is, read as the board is drawn
+	Standing bundle.Standing `json:"-"`
 }
 
 // NewPR is a request with its state block parsed from its body, so the

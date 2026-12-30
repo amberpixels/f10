@@ -150,6 +150,11 @@ describe("the Candidates page", () => {
     return { root, get, editNow, mark, gone };
   };
 
+  it("puts every row's key where the shared layout looks for it", async () => {
+    const { root } = await open();
+    for (const id of tasks(root)) expect(rowOf(root, id!).querySelector(":scope > .keys > .act"), id!).not.toBeNull();
+  });
+
   it("keeps an added task in its place as In Now, with the focus on it", async () => {
     const { root, get, editNow, gone } = await open();
     expect(get).toHaveBeenCalledWith({ project: P, query: "" });

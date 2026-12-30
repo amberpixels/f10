@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 36px;
+  min-height: var(--control);
   padding: 0 14px 2px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
@@ -71,7 +71,7 @@
 }
 
 .f-btn.icon {
-  width: 36px;
+  width: var(--control);
   padding: 0 0 2px;
 }
 
@@ -87,14 +87,4 @@
 .f-btn[aria-disabled="true"] {
   opacity: 0.6;
   cursor: default;
-}
-
-@media (max-width: 600px) {
-  .f-btn {
-    min-height: 44px;
-  }
-
-  .f-btn.icon {
-    width: 44px;
-  }
 }

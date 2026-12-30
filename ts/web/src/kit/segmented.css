@@ -3,7 +3,7 @@
 }
 
 .f-seg button {
-  min-height: 36px;
+  min-height: var(--control);
   margin: 0 0 0 -1px;
   padding: 0 12px;
   border: 1px solid var(--line-strong);
@@ -34,10 +34,4 @@
 .f-seg button:focus-visible {
   position: relative;
   z-index: 1;
-}
-
-@media (max-width: 600px) {
-  .f-seg button {
-    min-height: 44px;
-  }
 }

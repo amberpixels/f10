@@ -12,6 +12,45 @@
   border-style: dashed;
 }
 
+/* in a row a move is one line: the titles of the tasks it names give way first, then its words, and never an id */
+@media (min-width: 1024px) {
+  .f-task > .m .f-moveline,
+  .f-task > .m .f-stepmove {
+    display: flex;
+    min-width: 0;
+    white-space: pre;
+  }
+
+  .f-task > .m .f-stepmove > .f-moveline {
+    flex: 0 1 auto;
+  }
+
+  .f-task > .m .f-moveline > *,
+  .f-task > .m .f-stepmove > .f-muted:not(.f-moveline) {
+    flex: none;
+  }
+
+  .f-task > .m .f-moveline > .words {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* a grid's smallest width leaves its flexible column out, so this shrinks to the id and no further */
+  .f-task > .m .f-moveline > .f-ref {
+    display: grid;
+    flex: 0 100000 auto;
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .f-task > .m .f-moveline > .f-ref > .t {
+    overflow: hidden;
+    margin-left: 4px;
+    text-overflow: ellipsis;
+  }
+}
+
 .f-mover {
   display: inline-flex;
   gap: var(--space-2);

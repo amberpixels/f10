@@ -17,7 +17,7 @@ import { href } from "../router";
 import { caller, can } from "../session";
 import { PageFrame } from "../shell/PageFrame";
 import { api, dayChanged, rememberTitles } from "../store";
-import { PrLink, TaskLink } from "../task/links";
+import { landedWord, RowLinks, TaskLink } from "../task/links";
 import { ListingBody, NOW_BLOCKS, NOW_KNOWN, remember } from "./Now";
 
 /** How many dates one page of the list covers. */
@@ -47,14 +47,10 @@ function Landed({ tasks, project }: { tasks: FinishedTask[]; project: string }) 
             <li key={`${t.task.id} ${t.pr?.number} ${t.landedAt?.seconds}`} class="f-row" data-task={t.task.id}>
               <TaskLink task={t.task} project={project}>
                 <span class="f-muted">
-                  {t.pr ? "Merged" : "Finished"} at {clockTime(t.landedAt)}
+                  {landedWord(t.pr)} at {clockTime(t.landedAt)}
                 </span>
               </TaskLink>
-              {t.pr && (
-                <span class="links">
-                  <PrLink pr={t.pr} />
-                </span>
-              )}
+              <RowLinks pr={t.pr} only="pr" />
             </li>
           ),
       )}

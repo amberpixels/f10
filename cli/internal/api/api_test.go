@@ -208,6 +208,41 @@ func TestSubtasksOfAParentOnly(t *testing.T) {
 	}
 }
 
+// The board says where a subtask's merged request stands, and says nothing of
+// one whose state moved since it was saved.
+func TestSubtasksSayWhereTheirRequestStands(t *testing.T) {
+	t.Parallel()
+
+	row := func(url, state, held, landed string) lookaround.Row {
+		return lookaround.Row{Where: lookaround.Where{PR: &lookaround.PRRef{
+			URL: url, State: state, HeldBy: held, LandedOn: landed,
+		}}}
+	}
+	saved := lookaround.Board{Rows: []lookaround.Row{
+		row(
+			"https://x/pull/7",
+			"merged",
+			"FT-9",
+			"",
+		),
+		row("https://x/pull/8", "merged", "", "main"),
+		row("https://x/pull/9", "open", "", ""),
+	}}
+	subs := []*f10v1.Subtask{
+		{Pr: "https://x/pull/7", PrState: "merged"},
+		{Pr: "https://x/pull/8", PrState: "merged"},
+		{Pr: "https://x/pull/9", PrState: "merged"},
+		{},
+	}
+
+	standSubtasks(subs, saved)
+
+	if subs[0].GetPrHeldBy() != "FT-9" || subs[1].GetPrLandedOn() != "main" ||
+		subs[2].GetPrHeldBy()+subs[2].GetPrLandedOn()+subs[3].GetPrHeldBy() != "" {
+		t.Errorf("subtasks = %v", subs)
+	}
+}
+
 func TestBoardOfNamesTheView(t *testing.T) {
 	t.Parallel()
 

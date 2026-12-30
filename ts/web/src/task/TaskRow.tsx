@@ -4,7 +4,7 @@ import type { Progress, Row } from "../../../gen/f10/v1/board_pb";
 import { IconButton } from "../kit/Button";
 import type { Tone } from "../kit/Tag";
 import "../kit/tone.css";
-import { PlainName, PrLink, type PrLike, TaskLink, type TaskLike, TrackerLink } from "./links";
+import { PlainName, type PrLike, RowLinks, TaskLink, type TaskLike } from "./links";
 import { GuessNote, MoveLine } from "./Mover";
 import type { Side } from "./progress";
 import "./row.css";
@@ -73,10 +73,7 @@ export function TaskRow(props: {
         <PlainName title={title!}>{second}</PlainName>
       )}
       <Steps progress={progress} mine={mine} />
-      <span class="links">
-        {pr && <PrLink pr={pr} />}
-        {task && <TrackerLink task={task} compact />}
-      </span>
+      <RowLinks pr={pr} task={task} />
       <span class="keys">
         <span class="act">{action}</span>
         {onEdit && <IconButton icon="more" label={`Edit ${task?.title || task?.id || title}`} aria-expanded={!!editing} data-key="edit" onClick={onEdit} />}

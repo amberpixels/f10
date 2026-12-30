@@ -137,11 +137,13 @@ func gather(f Facts, since time.Time) []*row {
 	}
 
 	bases := basesOf(f)
+	requests := requestsOf(f)
 
 	var absorbed []PR
 
 	for _, p := range f.PRs {
 		p.Absorbed = bases.Absorbed(p.PR)
+		p.Standing = requests.Standing(p.PR)
 		p.Nested = p.Absorbed ||
 			p.Status == forge.Merged && bases.Default != "" && p.Base != bases.Default && bases.Landed[p.Base]
 
@@ -390,6 +392,7 @@ func (r *row) fill() {
 		r.Where.PR = &PRRef{
 			Number: p.Number, Title: p.Title, URL: p.URL, State: p.Status, Draft: p.Draft, Head: p.Head, Base: p.Base,
 			Mergeable: p.Mergeable, Checks: p.Checks, Text: p.Text,
+			HeldBy: p.Standing.HeldBy, LandedOn: p.Standing.LandedOn,
 		}
 		r.Who.Author = p.Author
 		r.Who.Assignees = p.Assignees

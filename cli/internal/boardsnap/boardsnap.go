@@ -121,6 +121,9 @@ func Merge(fresh lookaround.Facts, at time.Time, old Snapshot, kept bool) Snapsh
 			switch src.Name {
 			case lookaround.SourceHost:
 				s.Facts.PRs = old.Facts.PRs
+				// where a merged request stands is read from these beside the requests
+				s.Facts.Default = old.Facts.Default
+				s.Facts.Bases, s.Facts.BasesUnread = old.Facts.Bases, old.Facts.BasesUnread
 				s.Facts.Activity, s.Facts.Earlier = old.Facts.Activity, old.Facts.Earlier
 			case lookaround.SourceTracker:
 				s.Facts.Tasks = old.Facts.Tasks
