@@ -285,6 +285,7 @@ var bornTyped = map[string]bool{
 // bornProto is the kinds added after proto payloads, which no earlier
 // release wrote.
 var bornProto = map[string]bool{
+	StateStep:     true,
 	WatchReported: true, ParentDelivered: true, StateUnit: true, BatchEnded: true, ProcessChanged: true,
 	DayProposed: true, DayEdited: true, DayTaskMoved: true, DayTaskLanded: true,
 	NowProposed: true, NowEdited: true, NowPutOff: true, NowLanded: true,

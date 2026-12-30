@@ -149,3 +149,73 @@ func TestReleasePaneAloneDoesNotWaitForTheName(t *testing.T) {
 		t.Errorf("statuses %q, name %q", m.Statuses, m.Slots[askPane])
 	}
 }
+
+// An audit has no task: its ask is named, keyed and answered by the skill,
+// and each project's is its own.
+func TestAnAskWithNoTaskIsAnsweredByItsSkill(t *testing.T) {
+	const wt = "/code/repo.audit-1"
+
+	m, dir, _, _ := hosted(t)
+	name := agentctl.AgentName("audit", "", wt)
+	m.Slots["w2:p1"] = name
+
+	raise := func(root, project string) asks.Ask {
+		a, _, err := asks.Raise(dir, asks.Ask{
+			Run: "audit", Root: root, Project: project, Worktree: wt, Pane: "w2:p1", Text: "1. Go? [go | stop]",
+		}, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return a
+	}
+
+	a := raise("/code/repo", "repo")
+	raise("/code/other", "other")
+
+	if msg := asks.Message(
+		a,
+	); msg.GetAgent() != name || msg.GetLabels()["run"] != "audit" ||
+		msg.GetLabels()["task"] != "" {
+		t.Errorf("message = %+v", msg)
+	}
+
+	if _, err := agents.FindOpen(dir, "audit"); err == nil || !strings.Contains(err.Error(), "repo:audit") {
+		t.Errorf("two projects' audits = %v, want both named", err)
+	}
+
+	found, err := agents.FindOpen(dir, "repo:audit")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	m.DropName, m.Gone = true, 1<<30
+
+	if _, sent, err := agents.Answer(
+		t.Context(), io.Discard, dir, found, []string{"1=go"}, asks.BySkill, byName(m, name),
+	); sent || err == nil || !strings.Contains(err.Error(), "inbox answer repo:audit") {
+		t.Fatalf("a failed send = sent %v, %v", sent, err)
+	}
+
+	m.Gone = 0
+
+	if found, err = agents.FindOpen(dir, "repo:audit"); err != nil {
+		t.Fatalf("the ask after a failed send: %v", err)
+	}
+
+	if _, sent, err := agents.Answer(
+		t.Context(), io.Discard, dir, found, []string{"1=go"}, asks.BySkill, byName(m, name),
+	); err != nil || !sent {
+		t.Fatalf("Answer = sent %v, %v", sent, err)
+	}
+
+	if got := m.Prompts[name]; len(got) != 1 || m.Slots["w2:p1"] != name {
+		t.Errorf("prompts = %q, slot %q", got, m.Slots["w2:p1"])
+	}
+
+	// the run still holds the ask at its next Stop: the same ask time is the same ask
+	a.Text = "1. Go? [go | stop]"
+	if _, fresh, err := asks.Raise(dir, a, time.Now()); err != nil || fresh {
+		t.Errorf("the answered ask was raised again: %v, %v", fresh, err)
+	}
+}

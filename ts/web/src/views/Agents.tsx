@@ -14,7 +14,7 @@ import { back as goBack, href, navigate, rename, route } from "../router";
 import { caller, can } from "../session";
 import { onPhone, useFull } from "../shell/full";
 import { PageHead } from "../shell/PageHead";
-import { agents, agentsError, askProject, asksError, openAsks, ours, project, refreshAgents } from "../store";
+import { agents, agentsError, askProject, asksError, openAsks, ours, project, refreshAgents, refreshSkills } from "../store";
 import { cap } from "../task/progress";
 import { useUnsent } from "../unsent";
 
@@ -48,8 +48,12 @@ function useChosen(rows: AgentRow[], addressed: string, ready: boolean): AgentRo
 
 export function Agents() {
   useEffect(() => {
-    void refreshAgents();
-    const t = setInterval(() => void refreshAgents(), pollMs);
+    const read = () => {
+      void refreshAgents();
+      void refreshSkills();
+    };
+    read();
+    const t = setInterval(read, pollMs);
     return () => clearInterval(t);
   }, []);
   // the messages being written, by the pane of the agent each is for, with the agent as a notice names it

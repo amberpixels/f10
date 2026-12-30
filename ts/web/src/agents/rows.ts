@@ -2,9 +2,9 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 
 import { type Agent, AgentStatus, type Workspace } from "../../../gen/agents/v1/agents_pb";
 import type { Ask } from "../../../gen/agents/v1/asks_pb";
-import type { RunStatus } from "../../../gen/f10/v1/runs_pb";
+import type { RunStatus, SkillRun } from "../../../gen/f10/v1/runs_pb";
 import { isWorktree, projectLabel } from "../format";
-import { agents, openAsks, ours, project, runs, workspaces } from "../store";
+import { agents, openAsks, ours, project, runs, skillsOf, workspaces } from "../store";
 import type { Side } from "../task/progress";
 import { runState, taskOf } from "../views/runs";
 
@@ -24,6 +24,8 @@ export type AgentRow = {
   task: string;
   /** an agent in a project's main checkout: the session tasks start from */
   main: boolean;
+  /** the skill it was started for, with no task */
+  skill?: SkillRun;
   /** the run that holds the task */
   run?: RunStatus;
   /** the question it waits on */
@@ -85,7 +87,7 @@ function stateOf(s: AgentStatus): AgentState {
 }
 
 /** agentRows is every agent by project: projects with a busy agent first, main sessions first in each. */
-export function agentRows(list: Agent[], spaces: Workspace[], runList: RunStatus[], asks: Ask[]): AgentGroup[] {
+export function agentRows(list: Agent[], spaces: Workspace[], runList: RunStatus[], asks: Ask[], skills: SkillRun[] = []): AgentGroup[] {
   const space = new Map(spaces.map((w) => [w.id, w]));
   const rootOf = (a: Agent) => space.get(a.workspaceId)?.path ?? "";
   const asking = askers(list, rootOf, asks);
@@ -94,6 +96,7 @@ export function agentRows(list: Agent[], spaces: Workspace[], runList: RunStatus
     const root = rootOf(a);
     const run = runIn(root, runList);
     const ask = asking.get(paneOf(a));
+    const skill = root ? skills.find((s) => s.worktree === root) : undefined;
     const row: AgentRow = {
       pane: paneOf(a),
       name: a.name,
@@ -101,7 +104,8 @@ export function agentRows(list: Agent[], spaces: Workspace[], runList: RunStatus
       root,
       status: ask ? "blocked" : stateOf(a.status),
       task: run ? taskOf(run) : "",
-      main: root !== "" && !isWorktree(root),
+      main: root !== "" && !skill && !isWorktree(root),
+      skill,
       run,
       ask,
     };
@@ -121,7 +125,7 @@ export function agentRows(list: Agent[], spaces: Workspace[], runList: RunStatus
 export function ourAgents(): AgentGroup[] | null {
   if (!agents.value) return null;
   const own = projectLabel(project.value);
-  return agentRows(agents.value, workspaces.value, runs.value ?? [], openAsks.value ?? [])
+  return agentRows(agents.value, workspaces.value, runs.value ?? [], openAsks.value ?? [], skillsOf()?.runs ?? [])
     .map((g) => ({ ...g, rows: g.rows.filter((r) => ours(r.root)) }))
     .filter((g) => g.rows.length > 0)
     .sort((a, b) => Number(b.project === own) - Number(a.project === own));

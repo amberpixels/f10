@@ -88,13 +88,7 @@ func awaitsLeft(left []state.LeftTask, bg, now time.Time) bool {
 		return backgroundPending(bg, now)
 	}
 
-	for _, l := range left {
-		if l.Type != "shell" && l.Type != "monitor" {
-			return true
-		}
-	}
-
-	return false
+	return state.AwaitsLeft(left)
 }
 
 // restOpen reports that no turn began since the one turnOver took as ended.

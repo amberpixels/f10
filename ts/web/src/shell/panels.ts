@@ -8,7 +8,10 @@ import { project } from "../store";
 import { type Held, leaving, useHeld } from "../unsent";
 import { landing, pageHref, PANEL_AT } from "./pages";
 
-export type Panel = "new" | "start";
+export type Panel = "new" | "start" | "audit";
+
+/** What each panel's form calls. */
+const NEEDS: Record<Panel, string> = { new: P.createTask, start: P.start, audit: P.startSkill };
 
 /** The panel that is open over the page. It has no address, so the page under it stays as it is. */
 export const panel = signal<Panel | "">("");
@@ -38,7 +41,7 @@ export const panelStake = (): Held => panelHeld.value;
 
 /** canOpen says the token may do what the panel is for, in a project that is known. */
 export function canOpen(p: Panel): boolean {
-  return !!project.value && can(caller.value, p === "new" ? P.createTask : P.start);
+  return !!project.value && can(caller.value, NEEDS[p]);
 }
 
 export function openPanel(p: Panel) {

@@ -228,6 +228,21 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "get_audit_window",
+		Procedure:   "/f10.v1.RecordService/GetAuditWindow",
+		Description: "GetAuditWindow says what an audit started now would cover, before one is.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project is a project id or the path of its checkout.\",\"type\":\"string\"},\"window\":{\"description\":\"window is as the audit takes it: empty for since the last audit, `since \\u003cref | yyyy-mm-dd\\u003e`, or `all`.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetAuditWindowRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewRecordServiceClient(hc, baseURL, opts...).GetAuditWindow(ctx, connect.NewRequest(req.(*v11.GetAuditWindowRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "list_services",
 		Procedure:   "/f10.v1.ServiceService/ListServices",
 		Description: "ListServices reads the project's services: each task's, the shared ones, and the servers found listening from one of its checkouts.",
@@ -925,6 +940,51 @@ var Tools = []Tool{
 		NewRequest:  func() proto.Message { return &v11.StopBatchRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewRunServiceClient(hc, baseURL, opts...).StopBatch(ctx, connect.NewRequest(req.(*v11.StopBatchRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "start_skill",
+		Procedure:   "/f10.v1.RunService/StartSkill",
+		Description: "StartSkill opens an agent on a project for a skill that needs no task, such as audit, in a worktree of its own. Only the skills ListSkillRuns names can be started, and one run of each at a time.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"args\":{\"description\":\"args are the skill's arguments as it takes them. An audit's are its window: empty for since the last audit, `since \\u003cref | yyyy-mm-dd\\u003e`, or `all`. Anything else is refused.\",\"type\":\"string\"},\"project\":{\"description\":\"project is a project id or the path of its checkout.\",\"type\":\"string\"},\"skill\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.StartSkillRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewRunServiceClient(hc, baseURL, opts...).StartSkill(ctx, connect.NewRequest(req.(*v11.StartSkillRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "list_skill_runs",
+		Procedure:   "/f10.v1.RunService/ListSkillRuns",
+		Description: "ListSkillRuns lists the skills started on a project with where each stands, and the skills that can be started.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project is a project id or the path of its checkout.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.ListSkillRunsRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewRunServiceClient(hc, baseURL, opts...).ListSkillRuns(ctx, connect.NewRequest(req.(*v11.ListSkillRunsRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "close_skill",
+		Procedure:   "/f10.v1.RunService/CloseSkill",
+		Description: "CloseSkill ends a run that is over: its workspace, worktree and branch.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project is a project id or the path of its checkout.\",\"type\":\"string\"},\"skill\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.CloseSkillRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewRunServiceClient(hc, baseURL, opts...).CloseSkill(ctx, connect.NewRequest(req.(*v11.CloseSkillRequest)))
 			if err != nil {
 				return nil, err
 			}

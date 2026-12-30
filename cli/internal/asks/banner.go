@@ -32,9 +32,9 @@ const (
 // the walk draws, so what the user sees is what an answer resolves against.
 // It carries no styles, because the hook prints it inside a code fence.
 // name labels the task, such as project:task in a list spanning projects.
-// Empty is the task id.
+// Empty is the ask's subject.
 func Banner(a Ask, name string) string {
-	task := a.Task
+	task := a.Subject()
 	if name != "" {
 		task = name
 	}

@@ -57,6 +57,13 @@ const (
 	RunServiceListBatchesProcedure = "/f10.v1.RunService/ListBatches"
 	// RunServiceStopBatchProcedure is the fully-qualified name of the RunService's StopBatch RPC.
 	RunServiceStopBatchProcedure = "/f10.v1.RunService/StopBatch"
+	// RunServiceStartSkillProcedure is the fully-qualified name of the RunService's StartSkill RPC.
+	RunServiceStartSkillProcedure = "/f10.v1.RunService/StartSkill"
+	// RunServiceListSkillRunsProcedure is the fully-qualified name of the RunService's ListSkillRuns
+	// RPC.
+	RunServiceListSkillRunsProcedure = "/f10.v1.RunService/ListSkillRuns"
+	// RunServiceCloseSkillProcedure is the fully-qualified name of the RunService's CloseSkill RPC.
+	RunServiceCloseSkillProcedure = "/f10.v1.RunService/CloseSkill"
 )
 
 // RunServiceClient is a client for the f10.v1.RunService service.
@@ -103,6 +110,15 @@ type RunServiceClient interface {
 	// StopBatch stops a batch from prompting further and closes its asks, as
 	// f10 stop does. Any task of the batch names it.
 	StopBatch(context.Context, *connect.Request[v1.StopBatchRequest]) (*connect.Response[v1.StopBatchResponse], error)
+	// StartSkill opens an agent on a project for a skill that needs no task,
+	// such as audit, in a worktree of its own. Only the skills ListSkillRuns
+	// names can be started, and one run of each at a time.
+	StartSkill(context.Context, *connect.Request[v1.StartSkillRequest]) (*connect.Response[v1.StartSkillResponse], error)
+	// ListSkillRuns lists the skills started on a project with where each
+	// stands, and the skills that can be started.
+	ListSkillRuns(context.Context, *connect.Request[v1.ListSkillRunsRequest]) (*connect.Response[v1.ListSkillRunsResponse], error)
+	// CloseSkill ends a run that is over: its workspace, worktree and branch.
+	CloseSkill(context.Context, *connect.Request[v1.CloseSkillRequest]) (*connect.Response[v1.CloseSkillResponse], error)
 }
 
 // NewRunServiceClient constructs a client for the f10.v1.RunService service. By default, it uses
@@ -188,23 +204,44 @@ func NewRunServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(runServiceMethods.ByName("StopBatch")),
 			connect.WithClientOptions(opts...),
 		),
+		startSkill: connect.NewClient[v1.StartSkillRequest, v1.StartSkillResponse](
+			httpClient,
+			baseURL+RunServiceStartSkillProcedure,
+			connect.WithSchema(runServiceMethods.ByName("StartSkill")),
+			connect.WithClientOptions(opts...),
+		),
+		listSkillRuns: connect.NewClient[v1.ListSkillRunsRequest, v1.ListSkillRunsResponse](
+			httpClient,
+			baseURL+RunServiceListSkillRunsProcedure,
+			connect.WithSchema(runServiceMethods.ByName("ListSkillRuns")),
+			connect.WithClientOptions(opts...),
+		),
+		closeSkill: connect.NewClient[v1.CloseSkillRequest, v1.CloseSkillResponse](
+			httpClient,
+			baseURL+RunServiceCloseSkillProcedure,
+			connect.WithSchema(runServiceMethods.ByName("CloseSkill")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // runServiceClient implements RunServiceClient.
 type runServiceClient struct {
-	getRunStatus *connect.Client[v1.GetRunStatusRequest, v1.GetRunStatusResponse]
-	start        *connect.Client[v1.StartRequest, v1.StartResponse]
-	drive        *connect.Client[v1.DriveRequest, v1.DriveResponse]
-	startBatch   *connect.Client[v1.StartBatchRequest, v1.StartBatchResponse]
-	resume       *connect.Client[v1.ResumeRequest, v1.ResumeResponse]
-	finish       *connect.Client[v1.FinishRequest, v1.FinishResponse]
-	forward      *connect.Client[v1.ForwardRequest, v1.ForwardResponse]
-	declarePart  *connect.Client[v1.DeclarePartRequest, v1.DeclarePartResponse]
-	listDrives   *connect.Client[v1.ListDrivesRequest, v1.ListDrivesResponse]
-	cancelDrive  *connect.Client[v1.CancelDriveRequest, v1.CancelDriveResponse]
-	listBatches  *connect.Client[v1.ListBatchesRequest, v1.ListBatchesResponse]
-	stopBatch    *connect.Client[v1.StopBatchRequest, v1.StopBatchResponse]
+	getRunStatus  *connect.Client[v1.GetRunStatusRequest, v1.GetRunStatusResponse]
+	start         *connect.Client[v1.StartRequest, v1.StartResponse]
+	drive         *connect.Client[v1.DriveRequest, v1.DriveResponse]
+	startBatch    *connect.Client[v1.StartBatchRequest, v1.StartBatchResponse]
+	resume        *connect.Client[v1.ResumeRequest, v1.ResumeResponse]
+	finish        *connect.Client[v1.FinishRequest, v1.FinishResponse]
+	forward       *connect.Client[v1.ForwardRequest, v1.ForwardResponse]
+	declarePart   *connect.Client[v1.DeclarePartRequest, v1.DeclarePartResponse]
+	listDrives    *connect.Client[v1.ListDrivesRequest, v1.ListDrivesResponse]
+	cancelDrive   *connect.Client[v1.CancelDriveRequest, v1.CancelDriveResponse]
+	listBatches   *connect.Client[v1.ListBatchesRequest, v1.ListBatchesResponse]
+	stopBatch     *connect.Client[v1.StopBatchRequest, v1.StopBatchResponse]
+	startSkill    *connect.Client[v1.StartSkillRequest, v1.StartSkillResponse]
+	listSkillRuns *connect.Client[v1.ListSkillRunsRequest, v1.ListSkillRunsResponse]
+	closeSkill    *connect.Client[v1.CloseSkillRequest, v1.CloseSkillResponse]
 }
 
 // GetRunStatus calls f10.v1.RunService.GetRunStatus.
@@ -273,6 +310,21 @@ func (c *runServiceClient) StopBatch(ctx context.Context, req *connect.Request[v
 	return c.stopBatch.CallUnary(ctx, req)
 }
 
+// StartSkill calls f10.v1.RunService.StartSkill.
+func (c *runServiceClient) StartSkill(ctx context.Context, req *connect.Request[v1.StartSkillRequest]) (*connect.Response[v1.StartSkillResponse], error) {
+	return c.startSkill.CallUnary(ctx, req)
+}
+
+// ListSkillRuns calls f10.v1.RunService.ListSkillRuns.
+func (c *runServiceClient) ListSkillRuns(ctx context.Context, req *connect.Request[v1.ListSkillRunsRequest]) (*connect.Response[v1.ListSkillRunsResponse], error) {
+	return c.listSkillRuns.CallUnary(ctx, req)
+}
+
+// CloseSkill calls f10.v1.RunService.CloseSkill.
+func (c *runServiceClient) CloseSkill(ctx context.Context, req *connect.Request[v1.CloseSkillRequest]) (*connect.Response[v1.CloseSkillResponse], error) {
+	return c.closeSkill.CallUnary(ctx, req)
+}
+
 // RunServiceHandler is an implementation of the f10.v1.RunService service.
 type RunServiceHandler interface {
 	// GetRunStatus is where f10 runs stand: one task's, a project's, or every
@@ -317,6 +369,15 @@ type RunServiceHandler interface {
 	// StopBatch stops a batch from prompting further and closes its asks, as
 	// f10 stop does. Any task of the batch names it.
 	StopBatch(context.Context, *connect.Request[v1.StopBatchRequest]) (*connect.Response[v1.StopBatchResponse], error)
+	// StartSkill opens an agent on a project for a skill that needs no task,
+	// such as audit, in a worktree of its own. Only the skills ListSkillRuns
+	// names can be started, and one run of each at a time.
+	StartSkill(context.Context, *connect.Request[v1.StartSkillRequest]) (*connect.Response[v1.StartSkillResponse], error)
+	// ListSkillRuns lists the skills started on a project with where each
+	// stands, and the skills that can be started.
+	ListSkillRuns(context.Context, *connect.Request[v1.ListSkillRunsRequest]) (*connect.Response[v1.ListSkillRunsResponse], error)
+	// CloseSkill ends a run that is over: its workspace, worktree and branch.
+	CloseSkill(context.Context, *connect.Request[v1.CloseSkillRequest]) (*connect.Response[v1.CloseSkillResponse], error)
 }
 
 // NewRunServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -398,6 +459,24 @@ func NewRunServiceHandler(svc RunServiceHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(runServiceMethods.ByName("StopBatch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	runServiceStartSkillHandler := connect.NewUnaryHandler(
+		RunServiceStartSkillProcedure,
+		svc.StartSkill,
+		connect.WithSchema(runServiceMethods.ByName("StartSkill")),
+		connect.WithHandlerOptions(opts...),
+	)
+	runServiceListSkillRunsHandler := connect.NewUnaryHandler(
+		RunServiceListSkillRunsProcedure,
+		svc.ListSkillRuns,
+		connect.WithSchema(runServiceMethods.ByName("ListSkillRuns")),
+		connect.WithHandlerOptions(opts...),
+	)
+	runServiceCloseSkillHandler := connect.NewUnaryHandler(
+		RunServiceCloseSkillProcedure,
+		svc.CloseSkill,
+		connect.WithSchema(runServiceMethods.ByName("CloseSkill")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.RunService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case RunServiceGetRunStatusProcedure:
@@ -424,6 +503,12 @@ func NewRunServiceHandler(svc RunServiceHandler, opts ...connect.HandlerOption) 
 			runServiceListBatchesHandler.ServeHTTP(w, r)
 		case RunServiceStopBatchProcedure:
 			runServiceStopBatchHandler.ServeHTTP(w, r)
+		case RunServiceStartSkillProcedure:
+			runServiceStartSkillHandler.ServeHTTP(w, r)
+		case RunServiceListSkillRunsProcedure:
+			runServiceListSkillRunsHandler.ServeHTTP(w, r)
+		case RunServiceCloseSkillProcedure:
+			runServiceCloseSkillHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -479,4 +564,16 @@ func (UnimplementedRunServiceHandler) ListBatches(context.Context, *connect.Requ
 
 func (UnimplementedRunServiceHandler) StopBatch(context.Context, *connect.Request[v1.StopBatchRequest]) (*connect.Response[v1.StopBatchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.RunService.StopBatch is not implemented"))
+}
+
+func (UnimplementedRunServiceHandler) StartSkill(context.Context, *connect.Request[v1.StartSkillRequest]) (*connect.Response[v1.StartSkillResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.RunService.StartSkill is not implemented"))
+}
+
+func (UnimplementedRunServiceHandler) ListSkillRuns(context.Context, *connect.Request[v1.ListSkillRunsRequest]) (*connect.Response[v1.ListSkillRunsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.RunService.ListSkillRuns is not implemented"))
+}
+
+func (UnimplementedRunServiceHandler) CloseSkill(context.Context, *connect.Request[v1.CloseSkillRequest]) (*connect.Response[v1.CloseSkillResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.RunService.CloseSkill is not implemented"))
 }

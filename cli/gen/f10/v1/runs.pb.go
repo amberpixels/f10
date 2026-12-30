@@ -268,6 +268,73 @@ func (ParentMode) EnumDescriptor() ([]byte, []int) {
 	return file_f10_v1_runs_proto_rawDescGZIP(), []int{3}
 }
 
+// SkillRunState is where a started skill stands.
+type SkillRunState int32
+
+const (
+	SkillRunState_SKILL_RUN_STATE_UNSPECIFIED SkillRunState = 0
+	// its agent is being opened
+	SkillRunState_SKILL_RUN_STATE_STARTING SkillRunState = 1
+	SkillRunState_SKILL_RUN_STATE_WORKING  SkillRunState = 2
+	// it waits for the answer to ask
+	SkillRunState_SKILL_RUN_STATE_ASKING SkillRunState = 3
+	// it saved its report and ended
+	SkillRunState_SKILL_RUN_STATE_REPORTED SkillRunState = 4
+	// it ended before that, or waits in its terminal; why says which
+	SkillRunState_SKILL_RUN_STATE_STOPPED SkillRunState = 5
+	// the agent host cannot be reached
+	SkillRunState_SKILL_RUN_STATE_UNKNOWN SkillRunState = 6
+)
+
+// Enum value maps for SkillRunState.
+var (
+	SkillRunState_name = map[int32]string{
+		0: "SKILL_RUN_STATE_UNSPECIFIED",
+		1: "SKILL_RUN_STATE_STARTING",
+		2: "SKILL_RUN_STATE_WORKING",
+		3: "SKILL_RUN_STATE_ASKING",
+		4: "SKILL_RUN_STATE_REPORTED",
+		5: "SKILL_RUN_STATE_STOPPED",
+		6: "SKILL_RUN_STATE_UNKNOWN",
+	}
+	SkillRunState_value = map[string]int32{
+		"SKILL_RUN_STATE_UNSPECIFIED": 0,
+		"SKILL_RUN_STATE_STARTING":    1,
+		"SKILL_RUN_STATE_WORKING":     2,
+		"SKILL_RUN_STATE_ASKING":      3,
+		"SKILL_RUN_STATE_REPORTED":    4,
+		"SKILL_RUN_STATE_STOPPED":     5,
+		"SKILL_RUN_STATE_UNKNOWN":     6,
+	}
+)
+
+func (x SkillRunState) Enum() *SkillRunState {
+	p := new(SkillRunState)
+	*p = x
+	return p
+}
+
+func (x SkillRunState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SkillRunState) Descriptor() protoreflect.EnumDescriptor {
+	return file_f10_v1_runs_proto_enumTypes[4].Descriptor()
+}
+
+func (SkillRunState) Type() protoreflect.EnumType {
+	return &file_f10_v1_runs_proto_enumTypes[4]
+}
+
+func (x SkillRunState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SkillRunState.Descriptor instead.
+func (SkillRunState) EnumDescriptor() ([]byte, []int) {
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{4}
+}
+
 // A Run is one session's run: its three phases and the ship pipeline.
 type Run struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -3746,6 +3813,502 @@ func (x *StopBatchResponse) GetPrinted() *Printed {
 	return nil
 }
 
+// A SkillRun is a skill started on a project with no task.
+type SkillRun struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Skill string                 `protobuf:"bytes,1,opt,name=skill,proto3" json:"skill,omitempty"`
+	// args are the skill's arguments, such as an audit's window; empty for its
+	// default.
+	Args  string        `protobuf:"bytes,2,opt,name=args,proto3" json:"args,omitempty"`
+	State SkillRunState `protobuf:"varint,3,opt,name=state,proto3,enum=f10.v1.SkillRunState" json:"state,omitempty"`
+	// step is the part of the skill it is at, or stopped at.
+	Step string `protobuf:"bytes,4,opt,name=step,proto3" json:"step,omitempty"`
+	// why is why it stopped, or cannot be read.
+	Why string `protobuf:"bytes,5,opt,name=why,proto3" json:"why,omitempty"`
+	// ask is the open ask's id, as InboxService names it.
+	Ask string `protobuf:"bytes,6,opt,name=ask,proto3" json:"ask,omitempty"`
+	// report is the saved report's name, as RecordService opens it. A stopped
+	// run may have one, since an audit offers its capture after the report.
+	Report      string                 `protobuf:"bytes,7,opt,name=report,proto3" json:"report,omitempty"`
+	Started     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=started,proto3" json:"started,omitempty"`
+	StartedBy   string                 `protobuf:"bytes,9,opt,name=started_by,json=startedBy,proto3" json:"started_by,omitempty"`
+	Branch      string                 `protobuf:"bytes,10,opt,name=branch,proto3" json:"branch,omitempty"`
+	Worktree    string                 `protobuf:"bytes,11,opt,name=worktree,proto3" json:"worktree,omitempty"`
+	WorkspaceId string                 `protobuf:"bytes,12,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	// agent is the agent's name, empty while it is being opened.
+	Agent         string `protobuf:"bytes,13,opt,name=agent,proto3" json:"agent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SkillRun) Reset() {
+	*x = SkillRun{}
+	mi := &file_f10_v1_runs_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkillRun) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkillRun) ProtoMessage() {}
+
+func (x *SkillRun) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_runs_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SkillRun.ProtoReflect.Descriptor instead.
+func (*SkillRun) Descriptor() ([]byte, []int) {
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *SkillRun) GetSkill() string {
+	if x != nil {
+		return x.Skill
+	}
+	return ""
+}
+
+func (x *SkillRun) GetArgs() string {
+	if x != nil {
+		return x.Args
+	}
+	return ""
+}
+
+func (x *SkillRun) GetState() SkillRunState {
+	if x != nil {
+		return x.State
+	}
+	return SkillRunState_SKILL_RUN_STATE_UNSPECIFIED
+}
+
+func (x *SkillRun) GetStep() string {
+	if x != nil {
+		return x.Step
+	}
+	return ""
+}
+
+func (x *SkillRun) GetWhy() string {
+	if x != nil {
+		return x.Why
+	}
+	return ""
+}
+
+func (x *SkillRun) GetAsk() string {
+	if x != nil {
+		return x.Ask
+	}
+	return ""
+}
+
+func (x *SkillRun) GetReport() string {
+	if x != nil {
+		return x.Report
+	}
+	return ""
+}
+
+func (x *SkillRun) GetStarted() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Started
+	}
+	return nil
+}
+
+func (x *SkillRun) GetStartedBy() string {
+	if x != nil {
+		return x.StartedBy
+	}
+	return ""
+}
+
+func (x *SkillRun) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
+}
+
+func (x *SkillRun) GetWorktree() string {
+	if x != nil {
+		return x.Worktree
+	}
+	return ""
+}
+
+func (x *SkillRun) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *SkillRun) GetAgent() string {
+	if x != nil {
+		return x.Agent
+	}
+	return ""
+}
+
+type StartSkillRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// project is a project id or the path of its checkout.
+	Project string `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Skill   string `protobuf:"bytes,2,opt,name=skill,proto3" json:"skill,omitempty"`
+	// args are the skill's arguments as it takes them. An audit's are its
+	// window: empty for since the last audit, `since <ref | yyyy-mm-dd>`, or
+	// `all`. Anything else is refused.
+	Args          string         `protobuf:"bytes,3,opt,name=args,proto3" json:"args,omitempty"`
+	Caller        *CallerContext `protobuf:"bytes,4,opt,name=caller,proto3" json:"caller,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartSkillRequest) Reset() {
+	*x = StartSkillRequest{}
+	mi := &file_f10_v1_runs_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartSkillRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartSkillRequest) ProtoMessage() {}
+
+func (x *StartSkillRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_runs_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartSkillRequest.ProtoReflect.Descriptor instead.
+func (*StartSkillRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *StartSkillRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *StartSkillRequest) GetSkill() string {
+	if x != nil {
+		return x.Skill
+	}
+	return ""
+}
+
+func (x *StartSkillRequest) GetArgs() string {
+	if x != nil {
+		return x.Args
+	}
+	return ""
+}
+
+func (x *StartSkillRequest) GetCaller() *CallerContext {
+	if x != nil {
+		return x.Caller
+	}
+	return nil
+}
+
+type StartSkillResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Run   *SkillRun              `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
+	// notes say what the start did beside opening the agent.
+	Notes         []string `protobuf:"bytes,2,rep,name=notes,proto3" json:"notes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartSkillResponse) Reset() {
+	*x = StartSkillResponse{}
+	mi := &file_f10_v1_runs_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartSkillResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartSkillResponse) ProtoMessage() {}
+
+func (x *StartSkillResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_runs_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartSkillResponse.ProtoReflect.Descriptor instead.
+func (*StartSkillResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *StartSkillResponse) GetRun() *SkillRun {
+	if x != nil {
+		return x.Run
+	}
+	return nil
+}
+
+func (x *StartSkillResponse) GetNotes() []string {
+	if x != nil {
+		return x.Notes
+	}
+	return nil
+}
+
+type ListSkillRunsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// project is a project id or the path of its checkout.
+	Project       string         `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Caller        *CallerContext `protobuf:"bytes,2,opt,name=caller,proto3" json:"caller,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSkillRunsRequest) Reset() {
+	*x = ListSkillRunsRequest{}
+	mi := &file_f10_v1_runs_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSkillRunsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSkillRunsRequest) ProtoMessage() {}
+
+func (x *ListSkillRunsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_runs_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSkillRunsRequest.ProtoReflect.Descriptor instead.
+func (*ListSkillRunsRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *ListSkillRunsRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *ListSkillRunsRequest) GetCaller() *CallerContext {
+	if x != nil {
+		return x.Caller
+	}
+	return nil
+}
+
+type ListSkillRunsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Runs  []*SkillRun            `protobuf:"bytes,1,rep,name=runs,proto3" json:"runs,omitempty"`
+	// skills can be started on the project.
+	Skills []string `protobuf:"bytes,2,rep,name=skills,proto3" json:"skills,omitempty"`
+	// blocked is why none can be now, such as no agent host running, with what
+	// to do. Empty when one can.
+	Blocked       string `protobuf:"bytes,3,opt,name=blocked,proto3" json:"blocked,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSkillRunsResponse) Reset() {
+	*x = ListSkillRunsResponse{}
+	mi := &file_f10_v1_runs_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSkillRunsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSkillRunsResponse) ProtoMessage() {}
+
+func (x *ListSkillRunsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_runs_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSkillRunsResponse.ProtoReflect.Descriptor instead.
+func (*ListSkillRunsResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *ListSkillRunsResponse) GetRuns() []*SkillRun {
+	if x != nil {
+		return x.Runs
+	}
+	return nil
+}
+
+func (x *ListSkillRunsResponse) GetSkills() []string {
+	if x != nil {
+		return x.Skills
+	}
+	return nil
+}
+
+func (x *ListSkillRunsResponse) GetBlocked() string {
+	if x != nil {
+		return x.Blocked
+	}
+	return ""
+}
+
+type CloseSkillRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// project is a project id or the path of its checkout.
+	Project       string         `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Skill         string         `protobuf:"bytes,2,opt,name=skill,proto3" json:"skill,omitempty"`
+	Caller        *CallerContext `protobuf:"bytes,3,opt,name=caller,proto3" json:"caller,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CloseSkillRequest) Reset() {
+	*x = CloseSkillRequest{}
+	mi := &file_f10_v1_runs_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloseSkillRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloseSkillRequest) ProtoMessage() {}
+
+func (x *CloseSkillRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_runs_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloseSkillRequest.ProtoReflect.Descriptor instead.
+func (*CloseSkillRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *CloseSkillRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *CloseSkillRequest) GetSkill() string {
+	if x != nil {
+		return x.Skill
+	}
+	return ""
+}
+
+func (x *CloseSkillRequest) GetCaller() *CallerContext {
+	if x != nil {
+		return x.Caller
+	}
+	return nil
+}
+
+type CloseSkillResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// kept names a worktree that was left, and what it holds.
+	Kept          string `protobuf:"bytes,1,opt,name=kept,proto3" json:"kept,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CloseSkillResponse) Reset() {
+	*x = CloseSkillResponse{}
+	mi := &file_f10_v1_runs_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloseSkillResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloseSkillResponse) ProtoMessage() {}
+
+func (x *CloseSkillResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_runs_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloseSkillResponse.ProtoReflect.Descriptor instead.
+func (*CloseSkillResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *CloseSkillResponse) GetKept() string {
+	if x != nil {
+		return x.Kept
+	}
+	return ""
+}
+
 var File_f10_v1_runs_proto protoreflect.FileDescriptor
 
 const file_f10_v1_runs_proto_rawDesc = "" +
@@ -4033,7 +4596,44 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12-\n" +
 	"\x06caller\x18\x03 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\">\n" +
 	"\x11StopBatchResponse\x12)\n" +
-	"\aprinted\x18\x01 \x01(\v2\x0f.f10.v1.PrintedR\aprinted*\xf6\x01\n" +
+	"\aprinted\x18\x01 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"\xf3\x02\n" +
+	"\bSkillRun\x12\x14\n" +
+	"\x05skill\x18\x01 \x01(\tR\x05skill\x12\x12\n" +
+	"\x04args\x18\x02 \x01(\tR\x04args\x12+\n" +
+	"\x05state\x18\x03 \x01(\x0e2\x15.f10.v1.SkillRunStateR\x05state\x12\x12\n" +
+	"\x04step\x18\x04 \x01(\tR\x04step\x12\x10\n" +
+	"\x03why\x18\x05 \x01(\tR\x03why\x12\x10\n" +
+	"\x03ask\x18\x06 \x01(\tR\x03ask\x12\x16\n" +
+	"\x06report\x18\a \x01(\tR\x06report\x124\n" +
+	"\astarted\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\astarted\x12\x1d\n" +
+	"\n" +
+	"started_by\x18\t \x01(\tR\tstartedBy\x12\x16\n" +
+	"\x06branch\x18\n" +
+	" \x01(\tR\x06branch\x12\x1a\n" +
+	"\bworktree\x18\v \x01(\tR\bworktree\x12!\n" +
+	"\fworkspace_id\x18\f \x01(\tR\vworkspaceId\x12\x14\n" +
+	"\x05agent\x18\r \x01(\tR\x05agent\"\x86\x01\n" +
+	"\x11StartSkillRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
+	"\x05skill\x18\x02 \x01(\tR\x05skill\x12\x12\n" +
+	"\x04args\x18\x03 \x01(\tR\x04args\x12-\n" +
+	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"N\n" +
+	"\x12StartSkillResponse\x12\"\n" +
+	"\x03run\x18\x01 \x01(\v2\x10.f10.v1.SkillRunR\x03run\x12\x14\n" +
+	"\x05notes\x18\x02 \x03(\tR\x05notes\"_\n" +
+	"\x14ListSkillRunsRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12-\n" +
+	"\x06caller\x18\x02 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"o\n" +
+	"\x15ListSkillRunsResponse\x12$\n" +
+	"\x04runs\x18\x01 \x03(\v2\x10.f10.v1.SkillRunR\x04runs\x12\x16\n" +
+	"\x06skills\x18\x02 \x03(\tR\x06skills\x12\x18\n" +
+	"\ablocked\x18\x03 \x01(\tR\ablocked\"r\n" +
+	"\x11CloseSkillRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
+	"\x05skill\x18\x02 \x01(\tR\x05skill\x12-\n" +
+	"\x06caller\x18\x03 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"(\n" +
+	"\x12CloseSkillResponse\x12\x12\n" +
+	"\x04kept\x18\x01 \x01(\tR\x04kept*\xf6\x01\n" +
 	"\vPhaseStatus\x12\x1c\n" +
 	"\x18PHASE_STATUS_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14PHASE_STATUS_RUNNING\x10\x01\x12\x15\n" +
@@ -4059,7 +4659,15 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"ParentMode\x12\x1b\n" +
 	"\x17PARENT_MODE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11PARENT_MODE_CLOSE\x10\x01\x12\x14\n" +
-	"\x10PARENT_MODE_KEEP\x10\x022\xa4\x06\n" +
+	"\x10PARENT_MODE_KEEP\x10\x02*\xdf\x01\n" +
+	"\rSkillRunState\x12\x1f\n" +
+	"\x1bSKILL_RUN_STATE_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18SKILL_RUN_STATE_STARTING\x10\x01\x12\x1b\n" +
+	"\x17SKILL_RUN_STATE_WORKING\x10\x02\x12\x1a\n" +
+	"\x16SKILL_RUN_STATE_ASKING\x10\x03\x12\x1c\n" +
+	"\x18SKILL_RUN_STATE_REPORTED\x10\x04\x12\x1b\n" +
+	"\x17SKILL_RUN_STATE_STOPPED\x10\x05\x12\x1b\n" +
+	"\x17SKILL_RUN_STATE_UNKNOWN\x10\x062\xfc\a\n" +
 	"\n" +
 	"RunService\x12I\n" +
 	"\fGetRunStatus\x12\x1b.f10.v1.GetRunStatusRequest\x1a\x1c.f10.v1.GetRunStatusResponse\x124\n" +
@@ -4075,7 +4683,12 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"ListDrives\x12\x19.f10.v1.ListDrivesRequest\x1a\x1a.f10.v1.ListDrivesResponse\"\x03\x88\x02\x01\x12K\n" +
 	"\vCancelDrive\x12\x1a.f10.v1.CancelDriveRequest\x1a\x1b.f10.v1.CancelDriveResponse\"\x03\x88\x02\x01\x12F\n" +
 	"\vListBatches\x12\x1a.f10.v1.ListBatchesRequest\x1a\x1b.f10.v1.ListBatchesResponse\x12@\n" +
-	"\tStopBatch\x12\x18.f10.v1.StopBatchRequest\x1a\x19.f10.v1.StopBatchResponseB\x81\x01\n" +
+	"\tStopBatch\x12\x18.f10.v1.StopBatchRequest\x1a\x19.f10.v1.StopBatchResponse\x12C\n" +
+	"\n" +
+	"StartSkill\x12\x19.f10.v1.StartSkillRequest\x1a\x1a.f10.v1.StartSkillResponse\x12L\n" +
+	"\rListSkillRuns\x12\x1c.f10.v1.ListSkillRunsRequest\x1a\x1d.f10.v1.ListSkillRunsResponse\x12C\n" +
+	"\n" +
+	"CloseSkill\x12\x19.f10.v1.CloseSkillRequest\x1a\x1a.f10.v1.CloseSkillResponseB\x81\x01\n" +
 	"\n" +
 	"com.f10.v1B\tRunsProtoP\x01Z/github.com/amberpixels/f10/cli/gen/f10/v1;f10v1\xa2\x02\x03FXX\xaa\x02\x06F10.V1\xca\x02\x06F10\\V1\xe2\x02\x12F10\\V1\\GPBMetadata\xea\x02\aF10::V1b\x06proto3"
 
@@ -4091,137 +4704,158 @@ func file_f10_v1_runs_proto_rawDescGZIP() []byte {
 	return file_f10_v1_runs_proto_rawDescData
 }
 
-var file_f10_v1_runs_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_f10_v1_runs_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
+var file_f10_v1_runs_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_f10_v1_runs_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
 var file_f10_v1_runs_proto_goTypes = []any{
 	(PhaseStatus)(0),              // 0: f10.v1.PhaseStatus
 	(StartMode)(0),                // 1: f10.v1.StartMode
 	(MergeMode)(0),                // 2: f10.v1.MergeMode
 	(ParentMode)(0),               // 3: f10.v1.ParentMode
-	(*Run)(nil),                   // 4: f10.v1.Run
-	(*JudgeOutcome)(nil),          // 5: f10.v1.JudgeOutcome
-	(*ReviewRound)(nil),           // 6: f10.v1.ReviewRound
-	(*ReviewHalf)(nil),            // 7: f10.v1.ReviewHalf
-	(*Gate)(nil),                  // 8: f10.v1.Gate
-	(*Check)(nil),                 // 9: f10.v1.Check
-	(*HeadChecks)(nil),            // 10: f10.v1.HeadChecks
-	(*FileRef)(nil),               // 11: f10.v1.FileRef
-	(*Shipment)(nil),              // 12: f10.v1.Shipment
-	(*RunStatus)(nil),             // 13: f10.v1.RunStatus
-	(*GetRunStatusRequest)(nil),   // 14: f10.v1.GetRunStatusRequest
-	(*GetRunStatusResponse)(nil),  // 15: f10.v1.GetRunStatusResponse
-	(*Subtask)(nil),               // 16: f10.v1.Subtask
-	(*DeclarePartRequest)(nil),    // 17: f10.v1.DeclarePartRequest
-	(*DeclarePartResponse)(nil),   // 18: f10.v1.DeclarePartResponse
-	(*StartRequest)(nil),          // 19: f10.v1.StartRequest
-	(*StartResponse)(nil),         // 20: f10.v1.StartResponse
-	(*DriveTask)(nil),             // 21: f10.v1.DriveTask
-	(*DriveRequest)(nil),          // 22: f10.v1.DriveRequest
-	(*DriveResponse)(nil),         // 23: f10.v1.DriveResponse
-	(*StartBatchRequest)(nil),     // 24: f10.v1.StartBatchRequest
-	(*StartBatchResponse)(nil),    // 25: f10.v1.StartBatchResponse
-	(*ResumeRequest)(nil),         // 26: f10.v1.ResumeRequest
-	(*ResumeResponse)(nil),        // 27: f10.v1.ResumeResponse
-	(*FinishRequest)(nil),         // 28: f10.v1.FinishRequest
-	(*FinishPreview)(nil),         // 29: f10.v1.FinishPreview
-	(*FinishResponse)(nil),        // 30: f10.v1.FinishResponse
-	(*ForwardRequest)(nil),        // 31: f10.v1.ForwardRequest
-	(*ForwardResponse)(nil),       // 32: f10.v1.ForwardResponse
-	(*ListDrivesRequest)(nil),     // 33: f10.v1.ListDrivesRequest
-	(*DriveRecord)(nil),           // 34: f10.v1.DriveRecord
-	(*ListDrivesResponse)(nil),    // 35: f10.v1.ListDrivesResponse
-	(*CancelDriveRequest)(nil),    // 36: f10.v1.CancelDriveRequest
-	(*CancelDriveResponse)(nil),   // 37: f10.v1.CancelDriveResponse
-	(*ListBatchesRequest)(nil),    // 38: f10.v1.ListBatchesRequest
-	(*Batch)(nil),                 // 39: f10.v1.Batch
-	(*ListBatchesResponse)(nil),   // 40: f10.v1.ListBatchesResponse
-	(*StopBatchRequest)(nil),      // 41: f10.v1.StopBatchRequest
-	(*StopBatchResponse)(nil),     // 42: f10.v1.StopBatchResponse
-	(*timestamppb.Timestamp)(nil), // 43: google.protobuf.Timestamp
-	(*CallerContext)(nil),         // 44: f10.v1.CallerContext
-	(*Printed)(nil),               // 45: f10.v1.Printed
-	(*durationpb.Duration)(nil),   // 46: google.protobuf.Duration
+	(SkillRunState)(0),            // 4: f10.v1.SkillRunState
+	(*Run)(nil),                   // 5: f10.v1.Run
+	(*JudgeOutcome)(nil),          // 6: f10.v1.JudgeOutcome
+	(*ReviewRound)(nil),           // 7: f10.v1.ReviewRound
+	(*ReviewHalf)(nil),            // 8: f10.v1.ReviewHalf
+	(*Gate)(nil),                  // 9: f10.v1.Gate
+	(*Check)(nil),                 // 10: f10.v1.Check
+	(*HeadChecks)(nil),            // 11: f10.v1.HeadChecks
+	(*FileRef)(nil),               // 12: f10.v1.FileRef
+	(*Shipment)(nil),              // 13: f10.v1.Shipment
+	(*RunStatus)(nil),             // 14: f10.v1.RunStatus
+	(*GetRunStatusRequest)(nil),   // 15: f10.v1.GetRunStatusRequest
+	(*GetRunStatusResponse)(nil),  // 16: f10.v1.GetRunStatusResponse
+	(*Subtask)(nil),               // 17: f10.v1.Subtask
+	(*DeclarePartRequest)(nil),    // 18: f10.v1.DeclarePartRequest
+	(*DeclarePartResponse)(nil),   // 19: f10.v1.DeclarePartResponse
+	(*StartRequest)(nil),          // 20: f10.v1.StartRequest
+	(*StartResponse)(nil),         // 21: f10.v1.StartResponse
+	(*DriveTask)(nil),             // 22: f10.v1.DriveTask
+	(*DriveRequest)(nil),          // 23: f10.v1.DriveRequest
+	(*DriveResponse)(nil),         // 24: f10.v1.DriveResponse
+	(*StartBatchRequest)(nil),     // 25: f10.v1.StartBatchRequest
+	(*StartBatchResponse)(nil),    // 26: f10.v1.StartBatchResponse
+	(*ResumeRequest)(nil),         // 27: f10.v1.ResumeRequest
+	(*ResumeResponse)(nil),        // 28: f10.v1.ResumeResponse
+	(*FinishRequest)(nil),         // 29: f10.v1.FinishRequest
+	(*FinishPreview)(nil),         // 30: f10.v1.FinishPreview
+	(*FinishResponse)(nil),        // 31: f10.v1.FinishResponse
+	(*ForwardRequest)(nil),        // 32: f10.v1.ForwardRequest
+	(*ForwardResponse)(nil),       // 33: f10.v1.ForwardResponse
+	(*ListDrivesRequest)(nil),     // 34: f10.v1.ListDrivesRequest
+	(*DriveRecord)(nil),           // 35: f10.v1.DriveRecord
+	(*ListDrivesResponse)(nil),    // 36: f10.v1.ListDrivesResponse
+	(*CancelDriveRequest)(nil),    // 37: f10.v1.CancelDriveRequest
+	(*CancelDriveResponse)(nil),   // 38: f10.v1.CancelDriveResponse
+	(*ListBatchesRequest)(nil),    // 39: f10.v1.ListBatchesRequest
+	(*Batch)(nil),                 // 40: f10.v1.Batch
+	(*ListBatchesResponse)(nil),   // 41: f10.v1.ListBatchesResponse
+	(*StopBatchRequest)(nil),      // 42: f10.v1.StopBatchRequest
+	(*StopBatchResponse)(nil),     // 43: f10.v1.StopBatchResponse
+	(*SkillRun)(nil),              // 44: f10.v1.SkillRun
+	(*StartSkillRequest)(nil),     // 45: f10.v1.StartSkillRequest
+	(*StartSkillResponse)(nil),    // 46: f10.v1.StartSkillResponse
+	(*ListSkillRunsRequest)(nil),  // 47: f10.v1.ListSkillRunsRequest
+	(*ListSkillRunsResponse)(nil), // 48: f10.v1.ListSkillRunsResponse
+	(*CloseSkillRequest)(nil),     // 49: f10.v1.CloseSkillRequest
+	(*CloseSkillResponse)(nil),    // 50: f10.v1.CloseSkillResponse
+	(*timestamppb.Timestamp)(nil), // 51: google.protobuf.Timestamp
+	(*CallerContext)(nil),         // 52: f10.v1.CallerContext
+	(*Printed)(nil),               // 53: f10.v1.Printed
+	(*durationpb.Duration)(nil),   // 54: google.protobuf.Duration
 }
 var file_f10_v1_runs_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.Run.capture:type_name -> f10.v1.PhaseStatus
 	0,  // 1: f10.v1.Run.plan:type_name -> f10.v1.PhaseStatus
 	0,  // 2: f10.v1.Run.ship:type_name -> f10.v1.PhaseStatus
-	43, // 3: f10.v1.Run.done_at:type_name -> google.protobuf.Timestamp
-	43, // 4: f10.v1.Run.updated:type_name -> google.protobuf.Timestamp
-	6,  // 5: f10.v1.ReviewHalf.rounds:type_name -> f10.v1.ReviewRound
-	5,  // 6: f10.v1.Gate.outcome:type_name -> f10.v1.JudgeOutcome
-	7,  // 7: f10.v1.Gate.local:type_name -> f10.v1.ReviewHalf
-	7,  // 8: f10.v1.Gate.remote:type_name -> f10.v1.ReviewHalf
-	9,  // 9: f10.v1.HeadChecks.failed:type_name -> f10.v1.Check
-	9,  // 10: f10.v1.HeadChecks.running:type_name -> f10.v1.Check
-	10, // 11: f10.v1.Shipment.checks:type_name -> f10.v1.HeadChecks
-	11, // 12: f10.v1.Shipment.verdicts:type_name -> f10.v1.FileRef
-	11, // 13: f10.v1.Shipment.reviews:type_name -> f10.v1.FileRef
-	4,  // 14: f10.v1.RunStatus.run:type_name -> f10.v1.Run
-	8,  // 15: f10.v1.RunStatus.gates:type_name -> f10.v1.Gate
-	12, // 16: f10.v1.RunStatus.shipment:type_name -> f10.v1.Shipment
-	44, // 17: f10.v1.GetRunStatusRequest.caller:type_name -> f10.v1.CallerContext
-	13, // 18: f10.v1.GetRunStatusResponse.runs:type_name -> f10.v1.RunStatus
-	45, // 19: f10.v1.GetRunStatusResponse.printed:type_name -> f10.v1.Printed
-	16, // 20: f10.v1.GetRunStatusResponse.subtasks:type_name -> f10.v1.Subtask
-	44, // 21: f10.v1.DeclarePartRequest.caller:type_name -> f10.v1.CallerContext
+	51, // 3: f10.v1.Run.done_at:type_name -> google.protobuf.Timestamp
+	51, // 4: f10.v1.Run.updated:type_name -> google.protobuf.Timestamp
+	7,  // 5: f10.v1.ReviewHalf.rounds:type_name -> f10.v1.ReviewRound
+	6,  // 6: f10.v1.Gate.outcome:type_name -> f10.v1.JudgeOutcome
+	8,  // 7: f10.v1.Gate.local:type_name -> f10.v1.ReviewHalf
+	8,  // 8: f10.v1.Gate.remote:type_name -> f10.v1.ReviewHalf
+	10, // 9: f10.v1.HeadChecks.failed:type_name -> f10.v1.Check
+	10, // 10: f10.v1.HeadChecks.running:type_name -> f10.v1.Check
+	11, // 11: f10.v1.Shipment.checks:type_name -> f10.v1.HeadChecks
+	12, // 12: f10.v1.Shipment.verdicts:type_name -> f10.v1.FileRef
+	12, // 13: f10.v1.Shipment.reviews:type_name -> f10.v1.FileRef
+	5,  // 14: f10.v1.RunStatus.run:type_name -> f10.v1.Run
+	9,  // 15: f10.v1.RunStatus.gates:type_name -> f10.v1.Gate
+	13, // 16: f10.v1.RunStatus.shipment:type_name -> f10.v1.Shipment
+	52, // 17: f10.v1.GetRunStatusRequest.caller:type_name -> f10.v1.CallerContext
+	14, // 18: f10.v1.GetRunStatusResponse.runs:type_name -> f10.v1.RunStatus
+	53, // 19: f10.v1.GetRunStatusResponse.printed:type_name -> f10.v1.Printed
+	17, // 20: f10.v1.GetRunStatusResponse.subtasks:type_name -> f10.v1.Subtask
+	52, // 21: f10.v1.DeclarePartRequest.caller:type_name -> f10.v1.CallerContext
 	1,  // 22: f10.v1.StartRequest.mode:type_name -> f10.v1.StartMode
-	44, // 23: f10.v1.StartRequest.caller:type_name -> f10.v1.CallerContext
-	45, // 24: f10.v1.StartResponse.printed:type_name -> f10.v1.Printed
-	21, // 25: f10.v1.DriveRequest.tasks:type_name -> f10.v1.DriveTask
-	46, // 26: f10.v1.DriveRequest.every:type_name -> google.protobuf.Duration
-	46, // 27: f10.v1.ResumeRequest.every:type_name -> google.protobuf.Duration
-	44, // 28: f10.v1.ResumeRequest.caller:type_name -> f10.v1.CallerContext
-	45, // 29: f10.v1.ResumeResponse.printed:type_name -> f10.v1.Printed
+	52, // 23: f10.v1.StartRequest.caller:type_name -> f10.v1.CallerContext
+	53, // 24: f10.v1.StartResponse.printed:type_name -> f10.v1.Printed
+	22, // 25: f10.v1.DriveRequest.tasks:type_name -> f10.v1.DriveTask
+	54, // 26: f10.v1.DriveRequest.every:type_name -> google.protobuf.Duration
+	54, // 27: f10.v1.ResumeRequest.every:type_name -> google.protobuf.Duration
+	52, // 28: f10.v1.ResumeRequest.caller:type_name -> f10.v1.CallerContext
+	53, // 29: f10.v1.ResumeResponse.printed:type_name -> f10.v1.Printed
 	2,  // 30: f10.v1.FinishRequest.merge:type_name -> f10.v1.MergeMode
-	44, // 31: f10.v1.FinishRequest.caller:type_name -> f10.v1.CallerContext
+	52, // 31: f10.v1.FinishRequest.caller:type_name -> f10.v1.CallerContext
 	3,  // 32: f10.v1.FinishRequest.parent:type_name -> f10.v1.ParentMode
-	10, // 33: f10.v1.FinishPreview.checks:type_name -> f10.v1.HeadChecks
-	45, // 34: f10.v1.FinishResponse.printed:type_name -> f10.v1.Printed
-	29, // 35: f10.v1.FinishResponse.preview:type_name -> f10.v1.FinishPreview
-	44, // 36: f10.v1.ForwardRequest.caller:type_name -> f10.v1.CallerContext
-	45, // 37: f10.v1.ForwardResponse.printed:type_name -> f10.v1.Printed
-	44, // 38: f10.v1.ListDrivesRequest.caller:type_name -> f10.v1.CallerContext
-	43, // 39: f10.v1.DriveRecord.started:type_name -> google.protobuf.Timestamp
-	34, // 40: f10.v1.ListDrivesResponse.drives:type_name -> f10.v1.DriveRecord
-	45, // 41: f10.v1.ListDrivesResponse.printed:type_name -> f10.v1.Printed
-	44, // 42: f10.v1.CancelDriveRequest.caller:type_name -> f10.v1.CallerContext
-	45, // 43: f10.v1.CancelDriveResponse.printed:type_name -> f10.v1.Printed
-	44, // 44: f10.v1.ListBatchesRequest.caller:type_name -> f10.v1.CallerContext
-	43, // 45: f10.v1.Batch.started:type_name -> google.protobuf.Timestamp
-	39, // 46: f10.v1.ListBatchesResponse.batches:type_name -> f10.v1.Batch
-	45, // 47: f10.v1.ListBatchesResponse.printed:type_name -> f10.v1.Printed
-	44, // 48: f10.v1.StopBatchRequest.caller:type_name -> f10.v1.CallerContext
-	45, // 49: f10.v1.StopBatchResponse.printed:type_name -> f10.v1.Printed
-	14, // 50: f10.v1.RunService.GetRunStatus:input_type -> f10.v1.GetRunStatusRequest
-	19, // 51: f10.v1.RunService.Start:input_type -> f10.v1.StartRequest
-	22, // 52: f10.v1.RunService.Drive:input_type -> f10.v1.DriveRequest
-	24, // 53: f10.v1.RunService.StartBatch:input_type -> f10.v1.StartBatchRequest
-	26, // 54: f10.v1.RunService.Resume:input_type -> f10.v1.ResumeRequest
-	28, // 55: f10.v1.RunService.Finish:input_type -> f10.v1.FinishRequest
-	31, // 56: f10.v1.RunService.Forward:input_type -> f10.v1.ForwardRequest
-	17, // 57: f10.v1.RunService.DeclarePart:input_type -> f10.v1.DeclarePartRequest
-	33, // 58: f10.v1.RunService.ListDrives:input_type -> f10.v1.ListDrivesRequest
-	36, // 59: f10.v1.RunService.CancelDrive:input_type -> f10.v1.CancelDriveRequest
-	38, // 60: f10.v1.RunService.ListBatches:input_type -> f10.v1.ListBatchesRequest
-	41, // 61: f10.v1.RunService.StopBatch:input_type -> f10.v1.StopBatchRequest
-	15, // 62: f10.v1.RunService.GetRunStatus:output_type -> f10.v1.GetRunStatusResponse
-	20, // 63: f10.v1.RunService.Start:output_type -> f10.v1.StartResponse
-	23, // 64: f10.v1.RunService.Drive:output_type -> f10.v1.DriveResponse
-	25, // 65: f10.v1.RunService.StartBatch:output_type -> f10.v1.StartBatchResponse
-	27, // 66: f10.v1.RunService.Resume:output_type -> f10.v1.ResumeResponse
-	30, // 67: f10.v1.RunService.Finish:output_type -> f10.v1.FinishResponse
-	32, // 68: f10.v1.RunService.Forward:output_type -> f10.v1.ForwardResponse
-	18, // 69: f10.v1.RunService.DeclarePart:output_type -> f10.v1.DeclarePartResponse
-	35, // 70: f10.v1.RunService.ListDrives:output_type -> f10.v1.ListDrivesResponse
-	37, // 71: f10.v1.RunService.CancelDrive:output_type -> f10.v1.CancelDriveResponse
-	40, // 72: f10.v1.RunService.ListBatches:output_type -> f10.v1.ListBatchesResponse
-	42, // 73: f10.v1.RunService.StopBatch:output_type -> f10.v1.StopBatchResponse
-	62, // [62:74] is the sub-list for method output_type
-	50, // [50:62] is the sub-list for method input_type
-	50, // [50:50] is the sub-list for extension type_name
-	50, // [50:50] is the sub-list for extension extendee
-	0,  // [0:50] is the sub-list for field type_name
+	11, // 33: f10.v1.FinishPreview.checks:type_name -> f10.v1.HeadChecks
+	53, // 34: f10.v1.FinishResponse.printed:type_name -> f10.v1.Printed
+	30, // 35: f10.v1.FinishResponse.preview:type_name -> f10.v1.FinishPreview
+	52, // 36: f10.v1.ForwardRequest.caller:type_name -> f10.v1.CallerContext
+	53, // 37: f10.v1.ForwardResponse.printed:type_name -> f10.v1.Printed
+	52, // 38: f10.v1.ListDrivesRequest.caller:type_name -> f10.v1.CallerContext
+	51, // 39: f10.v1.DriveRecord.started:type_name -> google.protobuf.Timestamp
+	35, // 40: f10.v1.ListDrivesResponse.drives:type_name -> f10.v1.DriveRecord
+	53, // 41: f10.v1.ListDrivesResponse.printed:type_name -> f10.v1.Printed
+	52, // 42: f10.v1.CancelDriveRequest.caller:type_name -> f10.v1.CallerContext
+	53, // 43: f10.v1.CancelDriveResponse.printed:type_name -> f10.v1.Printed
+	52, // 44: f10.v1.ListBatchesRequest.caller:type_name -> f10.v1.CallerContext
+	51, // 45: f10.v1.Batch.started:type_name -> google.protobuf.Timestamp
+	40, // 46: f10.v1.ListBatchesResponse.batches:type_name -> f10.v1.Batch
+	53, // 47: f10.v1.ListBatchesResponse.printed:type_name -> f10.v1.Printed
+	52, // 48: f10.v1.StopBatchRequest.caller:type_name -> f10.v1.CallerContext
+	53, // 49: f10.v1.StopBatchResponse.printed:type_name -> f10.v1.Printed
+	4,  // 50: f10.v1.SkillRun.state:type_name -> f10.v1.SkillRunState
+	51, // 51: f10.v1.SkillRun.started:type_name -> google.protobuf.Timestamp
+	52, // 52: f10.v1.StartSkillRequest.caller:type_name -> f10.v1.CallerContext
+	44, // 53: f10.v1.StartSkillResponse.run:type_name -> f10.v1.SkillRun
+	52, // 54: f10.v1.ListSkillRunsRequest.caller:type_name -> f10.v1.CallerContext
+	44, // 55: f10.v1.ListSkillRunsResponse.runs:type_name -> f10.v1.SkillRun
+	52, // 56: f10.v1.CloseSkillRequest.caller:type_name -> f10.v1.CallerContext
+	15, // 57: f10.v1.RunService.GetRunStatus:input_type -> f10.v1.GetRunStatusRequest
+	20, // 58: f10.v1.RunService.Start:input_type -> f10.v1.StartRequest
+	23, // 59: f10.v1.RunService.Drive:input_type -> f10.v1.DriveRequest
+	25, // 60: f10.v1.RunService.StartBatch:input_type -> f10.v1.StartBatchRequest
+	27, // 61: f10.v1.RunService.Resume:input_type -> f10.v1.ResumeRequest
+	29, // 62: f10.v1.RunService.Finish:input_type -> f10.v1.FinishRequest
+	32, // 63: f10.v1.RunService.Forward:input_type -> f10.v1.ForwardRequest
+	18, // 64: f10.v1.RunService.DeclarePart:input_type -> f10.v1.DeclarePartRequest
+	34, // 65: f10.v1.RunService.ListDrives:input_type -> f10.v1.ListDrivesRequest
+	37, // 66: f10.v1.RunService.CancelDrive:input_type -> f10.v1.CancelDriveRequest
+	39, // 67: f10.v1.RunService.ListBatches:input_type -> f10.v1.ListBatchesRequest
+	42, // 68: f10.v1.RunService.StopBatch:input_type -> f10.v1.StopBatchRequest
+	45, // 69: f10.v1.RunService.StartSkill:input_type -> f10.v1.StartSkillRequest
+	47, // 70: f10.v1.RunService.ListSkillRuns:input_type -> f10.v1.ListSkillRunsRequest
+	49, // 71: f10.v1.RunService.CloseSkill:input_type -> f10.v1.CloseSkillRequest
+	16, // 72: f10.v1.RunService.GetRunStatus:output_type -> f10.v1.GetRunStatusResponse
+	21, // 73: f10.v1.RunService.Start:output_type -> f10.v1.StartResponse
+	24, // 74: f10.v1.RunService.Drive:output_type -> f10.v1.DriveResponse
+	26, // 75: f10.v1.RunService.StartBatch:output_type -> f10.v1.StartBatchResponse
+	28, // 76: f10.v1.RunService.Resume:output_type -> f10.v1.ResumeResponse
+	31, // 77: f10.v1.RunService.Finish:output_type -> f10.v1.FinishResponse
+	33, // 78: f10.v1.RunService.Forward:output_type -> f10.v1.ForwardResponse
+	19, // 79: f10.v1.RunService.DeclarePart:output_type -> f10.v1.DeclarePartResponse
+	36, // 80: f10.v1.RunService.ListDrives:output_type -> f10.v1.ListDrivesResponse
+	38, // 81: f10.v1.RunService.CancelDrive:output_type -> f10.v1.CancelDriveResponse
+	41, // 82: f10.v1.RunService.ListBatches:output_type -> f10.v1.ListBatchesResponse
+	43, // 83: f10.v1.RunService.StopBatch:output_type -> f10.v1.StopBatchResponse
+	46, // 84: f10.v1.RunService.StartSkill:output_type -> f10.v1.StartSkillResponse
+	48, // 85: f10.v1.RunService.ListSkillRuns:output_type -> f10.v1.ListSkillRunsResponse
+	50, // 86: f10.v1.RunService.CloseSkill:output_type -> f10.v1.CloseSkillResponse
+	72, // [72:87] is the sub-list for method output_type
+	57, // [57:72] is the sub-list for method input_type
+	57, // [57:57] is the sub-list for extension type_name
+	57, // [57:57] is the sub-list for extension extendee
+	0,  // [0:57] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_runs_proto_init() }
@@ -4235,8 +4869,8 @@ func file_f10_v1_runs_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_runs_proto_rawDesc), len(file_f10_v1_runs_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   39,
+			NumEnums:      5,
+			NumMessages:   46,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -127,9 +127,12 @@ func (m *Mover) of(ctx context.Context, r Record) Moved {
 	}
 
 	branch := r.Branch
-	// an audit's report names no branch before it had the line, and a file is
-	// compared even when it was explained with no branch checked out
-	if branch == "" && (r.Kind == Audit || len(r.Paths) > 0) {
+	// An audit's report names no branch before it had the line, and a file is
+	// compared even when it was explained with no branch checked out.
+	// Nobody commits to a started audit's own branch, so against it the audit
+	// would read as current until the branch is removed.
+	started := r.Kind == Audit && strings.HasPrefix(branch, string(Audit)+"/")
+	if started || branch == "" && (r.Kind == Audit || len(r.Paths) > 0) {
 		branch = m.trunk
 	}
 

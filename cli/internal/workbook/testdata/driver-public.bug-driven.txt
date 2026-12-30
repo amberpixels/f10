@@ -205,20 +205,31 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 f10 workbook · step audit - a big-picture review of what shipped over a window
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
 
-1. Find the window: the newest report's head under /work/app/.f10/audits/, else the last tag; check it is an ancestor.
-   $ git describe --tags --abbrev=0
-   $ git merge-base --is-ancestor <head> HEAD
+1. Find the window: where it starts, from the newest report under /work/app/.f10/audits/, else the last tag, or as given. Its range line is what audit map takes.
+   $ f10 state step window
+   $ f10 audit window [since <ref | yyyy-mm-dd> | all]
 2. Map churn, tasks, pain and the process proposals over the range in one call; per task, its files, plan and lore.
+   $ f10 state step map
    $ f10 audit map <range | all> --json
    $ f10 lore show <id>
 3. Read the process changes accepted before, each with its regression rate before and after; the report's proposals section opens with them.
    $ f10 audit changes
-4. Draft each proposal the map lists as an edit to one instruction file (review.md, plan.md or project.md), ask once, and apply only what was accepted; after a frontmatter edit, check it still parses. Then record each accepted edit, with the range the map took.
+4. Before the partition is drawn.
+   $ f10 state step partition
+5. Ask for the scale: go, go with fewer reviewers (naming the smaller partition), or stop as one driven ask: numbered questions, options in brackets with the default first; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call.
+   $ f10 state ask "1. <question> [<default> | <other>]" "<context>"
+   $ f10 state step reviewers
+6. Once every reviewer has returned. Until then the turn stays open: wait for them in it.
+   $ f10 state step merge
+7. Draft each proposal the map lists and record it in the report as undecided: apply nothing, ask nothing.
    when: the map's proposals block lists a candidate
-   $ f10 config
-   $ f10 audit accept <range | all> --key <key> --file <path> --instruction <the text added> --report <the report's file name>
-5. Write the report to /work/app/.f10/audits/<YYYY-MM-DD-HHMM>-<sha7>.md; an accepted proposal's instruction file is the one other write.
-6. Tie each task the capture made to the findings it holds, once per task; a failure is one line in the report.
+8. Write the report to /work/app/.f10/audits/<YYYY-MM-DD-HHMM>-<sha7>.md, its `branch:` line the branch checked out, because the run is tied to its report by it.
+   $ f10 state step report
+9. Ask whether to capture the findings (sized as the Capture section says) as one driven ask: numbered questions, options in brackets with the default first; print the banner it prints, verbatim, in a code fence, and end the turn. When the answer arrives, the second line is the first call.
+   when: the report holds a finding
+   $ f10 state ask "1. <question> [<default> | <other>]" "<context>"
+   $ f10 state step capture
+10. Tie each task the capture made to the findings it holds, once per task; a failure is one line in the report.
    when: the capture created a task
    $ f10 audit link <the report's file name> --task <id> --finding <bug number or id>
 

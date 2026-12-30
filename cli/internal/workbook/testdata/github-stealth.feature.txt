@@ -206,9 +206,8 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 f10 workbook · step audit - a big-picture review of what shipped over a window
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10
 
-1. Find the window: the newest report's head under /work/app/.f10/audits/, else the last tag; check it is an ancestor.
-   $ git describe --tags --abbrev=0
-   $ git merge-base --is-ancestor <head> HEAD
+1. Find the window: where it starts, from the newest report under /work/app/.f10/audits/, else the last tag, or as given. Its range line is what audit map takes.
+   $ f10 audit window [since <ref | yyyy-mm-dd> | all]
 2. Map churn, tasks, pain and the process proposals over the range in one call; per task, its files, plan and lore.
    $ f10 audit map <range | all> --json
    $ f10 lore show <id>

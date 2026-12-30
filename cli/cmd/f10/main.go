@@ -46,6 +46,7 @@ import (
 	remotecmd "github.com/amberpixels/f10/cli/internal/command/remote"
 	reviewcmd "github.com/amberpixels/f10/cli/internal/command/review"
 	servicecmd "github.com/amberpixels/f10/cli/internal/command/service"
+	skillcmd "github.com/amberpixels/f10/cli/internal/command/skill"
 	standupcmd "github.com/amberpixels/f10/cli/internal/command/standup"
 	startcmd "github.com/amberpixels/f10/cli/internal/command/start"
 	statecmd "github.com/amberpixels/f10/cli/internal/command/state"
@@ -193,6 +194,7 @@ func buildApp() *cli.Command {
 			taskcmd.DemoCommand(),
 			panecmd.Command(),
 			servicecmd.Command(),
+			skillcmd.Command(),
 			prcmd.Command(),
 			refscmd.Command(),
 			reviewcmd.Command(),

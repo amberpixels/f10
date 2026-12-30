@@ -3,6 +3,7 @@ import { type Gate, PhaseStatus, type RunStatus } from "../../../gen/f10/v1/runs
 import { ago, projectLabel } from "../format";
 import { taskTitle } from "../store";
 import { cap, type Side } from "../task/progress";
+import { skillLine, skillTitle } from "../skills";
 import type { AgentRow, AgentState } from "./rows";
 
 /** The steps of a flow, as a list names them and as an agent does them. */
@@ -30,11 +31,12 @@ const bare = (step: string) => step.split(":")[0];
 /** titleOf names what an agent is on: its task, or the main session. "" is a task whose title nobody read. */
 export function titleOf(r: AgentRow): string {
   if (r.task) return r.run?.shipment?.title || taskTitle(r.root, r.task);
+  if (r.skill) return skillTitle(r.skill);
   return r.main ? `Main session of ${projectLabel(r.root)}` : r.label;
 }
 
 /** agentName is an agent in a sentence. */
-export const agentName = (r: AgentRow) => (r.task ? `the ${r.task} agent` : r.main ? "the main session" : r.label);
+export const agentName = (r: AgentRow) => (r.task ? `the ${r.task} agent` : r.skill ? `the ${r.skill.skill}` : r.main ? "the main session" : r.label);
 
 /** doing is the step a run is at, "" for one that is at none. */
 function doing(s: RunStatus): string {
@@ -55,6 +57,7 @@ export function nowOf(r: AgentRow): string {
     const n = r.ask.questions.length;
     return `Asks you ${n > 1 ? `${n} questions` : "one question"}, ${ago(r.ask.askedAt)}`;
   }
+  if (r.skill) return skillLine(r.skill) || "Starting";
   // the host's "blocked", such as a permission prompt, comes as unknown too
   if (r.status === "unknown") return "Does not say what it is doing. It may wait for you in its terminal.";
   const run = r.run?.run;

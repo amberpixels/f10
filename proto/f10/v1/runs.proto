@@ -50,6 +50,15 @@ service RunService {
   // StopBatch stops a batch from prompting further and closes its asks, as
   // f10 stop does. Any task of the batch names it.
   rpc StopBatch(StopBatchRequest) returns (StopBatchResponse);
+  // StartSkill opens an agent on a project for a skill that needs no task,
+  // such as audit, in a worktree of its own. Only the skills ListSkillRuns
+  // names can be started, and one run of each at a time.
+  rpc StartSkill(StartSkillRequest) returns (StartSkillResponse);
+  // ListSkillRuns lists the skills started on a project with where each
+  // stands, and the skills that can be started.
+  rpc ListSkillRuns(ListSkillRunsRequest) returns (ListSkillRunsResponse);
+  // CloseSkill ends a run that is over: its workspace, worktree and branch.
+  rpc CloseSkill(CloseSkillRequest) returns (CloseSkillResponse);
 }
 
 // PhaseStatus is where one phase of a run stands.
@@ -655,4 +664,89 @@ message StopBatchRequest {
 message StopBatchResponse {
   // printed is what f10 stop prints.
   Printed printed = 1;
+}
+
+// SkillRunState is where a started skill stands.
+enum SkillRunState {
+  SKILL_RUN_STATE_UNSPECIFIED = 0;
+  // its agent is being opened
+  SKILL_RUN_STATE_STARTING = 1;
+  SKILL_RUN_STATE_WORKING = 2;
+  // it waits for the answer to ask
+  SKILL_RUN_STATE_ASKING = 3;
+  // it saved its report and ended
+  SKILL_RUN_STATE_REPORTED = 4;
+  // it ended before that, or waits in its terminal; why says which
+  SKILL_RUN_STATE_STOPPED = 5;
+  // the agent host cannot be reached
+  SKILL_RUN_STATE_UNKNOWN = 6;
+}
+
+// A SkillRun is a skill started on a project with no task.
+message SkillRun {
+  string skill = 1;
+  // args are the skill's arguments, such as an audit's window; empty for its
+  // default.
+  string args = 2;
+  SkillRunState state = 3;
+  // step is the part of the skill it is at, or stopped at.
+  string step = 4;
+  // why is why it stopped, or cannot be read.
+  string why = 5;
+  // ask is the open ask's id, as InboxService names it.
+  string ask = 6;
+  // report is the saved report's name, as RecordService opens it. A stopped
+  // run may have one, since an audit offers its capture after the report.
+  string report = 7;
+  google.protobuf.Timestamp started = 8;
+  string started_by = 9;
+  string branch = 10;
+  string worktree = 11;
+  string workspace_id = 12;
+  // agent is the agent's name, empty while it is being opened.
+  string agent = 13;
+}
+
+message StartSkillRequest {
+  // project is a project id or the path of its checkout.
+  string project = 1;
+  string skill = 2;
+  // args are the skill's arguments as it takes them. An audit's are its
+  // window: empty for since the last audit, `since <ref | yyyy-mm-dd>`, or
+  // `all`. Anything else is refused.
+  string args = 3;
+  CallerContext caller = 4;
+}
+
+message StartSkillResponse {
+  SkillRun run = 1;
+  // notes say what the start did beside opening the agent.
+  repeated string notes = 2;
+}
+
+message ListSkillRunsRequest {
+  // project is a project id or the path of its checkout.
+  string project = 1;
+  CallerContext caller = 2;
+}
+
+message ListSkillRunsResponse {
+  repeated SkillRun runs = 1;
+  // skills can be started on the project.
+  repeated string skills = 2;
+  // blocked is why none can be now, such as no agent host running, with what
+  // to do. Empty when one can.
+  string blocked = 3;
+}
+
+message CloseSkillRequest {
+  // project is a project id or the path of its checkout.
+  string project = 1;
+  string skill = 2;
+  CallerContext caller = 3;
+}
+
+message CloseSkillResponse {
+  // kept names a worktree that was left, and what it holds.
+  string kept = 1;
 }

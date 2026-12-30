@@ -23,7 +23,7 @@ import (
 func deliverer(sup Supervisor) agents.Deliverer {
 	return agents.Deliverer{
 		Prompt: func(ctx context.Context, w io.Writer, a asks.Ask) error {
-			note, err := launch.PromptChecked(ctx, a.Worktree, a.Task, a.Suffix, a.Answer)
+			note, err := launch.PromptChecked(ctx, a.Worktree, a.Subject(), a.Suffix, a.Answer)
 			if note != "" {
 				fmt.Fprintln(w, note)
 			}

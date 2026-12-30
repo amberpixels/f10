@@ -15,9 +15,9 @@ export async function enableNotifications() {
 }
 
 /** askTitle heads an ask's notification: the task's name first where one
- * is known, then its id, as every page writes a task. */
-export function askTitle(task: string | undefined, title: string): string {
-  if (!task) return "An agent asks";
+ * is known, then its id, as every page writes a task. run is the skill of one with no task. */
+export function askTitle(task: string | undefined, title: string, run = ""): string {
+  if (!task) return run ? `The ${run} asks` : "An agent asks";
   return title ? `${title} (${task}) asks` : `${task} asks`;
 }
 
@@ -27,7 +27,7 @@ export function askTitle(task: string | undefined, title: string): string {
  */
 export async function notifyAsk(ask: Ask, inbox: string, taskName = "") {
   if (permission() !== "granted") return;
-  const title = askTitle(ask.labels.task, taskName);
+  const title = askTitle(ask.labels.task, taskName, ask.labels.run);
   const opts: NotificationOptions = {
     body: ask.questions.map((q) => q.text).join("\n") || ask.text,
     tag: `ask-${ask.id}`,

@@ -8,6 +8,7 @@ import { Notice } from "../kit/Notice";
 import { SearchField } from "../kit/SearchField";
 import { Segmented } from "../kit/Segmented";
 import "../kit/tone.css";
+import { AuditRuns } from "../records/AuditRuns";
 import { RunRows } from "../records/RunRows";
 import { doneCount, shownRuns, useExplainRuns } from "../records/runs";
 import { ExplainForm, mayExplain } from "../records/start";
@@ -16,6 +17,7 @@ import { countWords, whenWords } from "../records/words";
 import { href, navigate, rename } from "../router";
 import { useFind } from "../shell/keys";
 import { PageFrame } from "../shell/PageFrame";
+import { canOpen, openPanel } from "../shell/panels";
 import { api } from "../store";
 import { TaskLink } from "../task/links";
 import "../task/rows.css";
@@ -43,7 +45,7 @@ const PAGE = {
     lead: "How the work of a window fits together, and what was found.",
     search: "Search by window",
     empty: "No audit is saved yet",
-    fill: "/f10:audit in an agent writes one.",
+    fill: "Run one here, or with /f10:audit in an agent.",
     failed: "The audits were not read",
   },
 };
@@ -119,10 +121,16 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
     <PageFrame
       title="Records"
       lead={page.lead}
-      end={<Segmented label="Which records" options={LISTS} value={page.path} onChange={(to) => to !== page.path && navigate(href(to, { p: project }))} />}
+      end={
+        <>
+          {kind === RecordKind.AUDIT && canOpen("audit") && <Button onClick={() => openPanel("audit")}>Run an audit</Button>}
+          <Segmented label="Which records" options={LISTS} value={page.path} onChange={(to) => to !== page.path && navigate(href(to, { p: project }))} />
+        </>
+      }
     >
       {explains && mayExplain() && <ExplainForm project={project} />}
       {explains && <RunRows runs={shownRuns(runs)} project={project} />}
+      {kind === RecordKind.AUDIT && <AuditRuns project={project} onReport={() => void again.current()} />}
       <SearchField label={page.search} value={text} onInput={look} inputRef={search} />
       {error && (
         <Notice tone="bad" action={<Button onClick={() => void read()}>Try again</Button>}>

@@ -304,30 +304,63 @@ func explainLine(verb string) Line {
 		F("task", "<id>").F("path", "<path>").F("change", "<PR | id>"))
 }
 
-func auditStep(f Facts, _ Args) []Action {
-	return []Action{
+// auditStep's driven run says which part it is at, since an audit has no
+// phase and a run that stopped has to say where. Its asks travel as asks, and
+// it applies no proposal: a yes edits files every later agent follows.
+func auditStep(f Facts, a Args) []Action {
+	begin := func(part string, run ...Line) []Line {
+		if !a.Driven {
+			return run
+		}
+
+		return append([]Line{line(state("step", part))}, run...)
+	}
+
+	out := []Action{
 		{
-			Text: "Find the window: the newest report's head under " + f.root(
-				"audits/",
-			) + ", else the last tag; check it is an ancestor.",
-			Run: []Line{
-				line(shell("git describe --tags --abbrev=0")),
-				line(shell("git merge-base --is-ancestor <head> HEAD")),
-			},
+			Text: "Find the window: where it starts, from the newest report under " + f.root("audits/") +
+				", else the last tag, or as given. Its range line is what audit map takes.",
+			Run:      begin("window", line(cli("audit", "window").A("[since <ref | yyyy-mm-dd> | all]"))),
+			Replaces: at(sAudit, "`f10 audit window` finds where it starts"),
 		},
 		{
 			Text: "Map churn, tasks, pain and the process proposals over the range in one call; per task, its files, plan and lore.",
-			Run: []Line{
+			Run: begin("map",
 				line(cli("audit", "map").A("<range | all>").F("json", "")),
 				line(cli("lore", "show").A("<id>")),
-			},
+			),
 		},
 		{
 			Text: "Read the process changes accepted before, each with its regression rate before and after; " +
 				"the report's proposals section opens with them.",
 			Run: []Line{line(cli("audit", "changes"))},
 		},
-		{
+	}
+
+	if a.Driven {
+		out = append(
+			out,
+			Action{
+				Text: "Before the partition is drawn.",
+				Run:  []Line{line(state("step", "partition"))},
+			},
+			askAction(
+				a,
+				"",
+				"reviewers",
+				"for the scale: go, go with fewer reviewers (naming the smaller partition), or stop",
+			),
+			Action{
+				Text: "Once every reviewer has returned. Until then the turn stays open: wait for them in it.",
+				Run:  []Line{line(state("step", "merge"))},
+			},
+			Action{
+				Text: "Draft each proposal the map lists and record it in the report as undecided: apply nothing, ask nothing.",
+				When: "the map's proposals block lists a candidate",
+			},
+		)
+	} else {
+		out = append(out, Action{
 			Text: "Draft each proposal the map lists as an edit to one instruction file (review.md, plan.md or project.md), " +
 				"ask once, and apply only what was accepted; after a frontmatter edit, check it still parses. " +
 				"Then record each accepted edit, with the range the map took.",
@@ -339,26 +372,37 @@ func auditStep(f Facts, _ Args) []Action {
 						F("instruction", "<the text added>").F("report", "<the report's file name>"),
 				),
 			},
-		},
-		{
-			Text: "Write the report to " + f.root("audits/<YYYY-MM-DD-HHMM>-<sha7>.md") +
-				"; an accepted proposal's instruction file is the one other write.",
-			Replaces: at(sAudit, "Output: the **audit report** at `<storage root>/audits/<YYYY-MM-DD-HHMM>-<sha7>.md`"),
-		},
-		{
-			Text: "Tie each task the capture made to the findings it holds, once per task; a failure is one line in the report.",
-			When: "the capture created a task",
-			Run: []Line{
-				line(
-					cli(
-						"audit",
-						"link",
-					).A("<the report's file name>").
-						F("task", "<id>").
-						F("finding", "<bug number or id>"),
-				),
-			},
-			Replaces: at(sAudit, "Run `f10 audit link <report> --task <id> --finding <id>` once per task"),
-		},
+		})
 	}
+
+	report := "; an accepted proposal's instruction file is the one other write."
+	if a.Driven {
+		report = ", its `branch:` line the branch checked out, because the run is tied to its report by it."
+	}
+
+	out = append(out, Action{
+		Text:     "Write the report to " + f.root("audits/<YYYY-MM-DD-HHMM>-<sha7>.md") + report,
+		Run:      begin("report"),
+		Replaces: at(sAudit, "Output: the **audit report** at `<storage root>/audits/<YYYY-MM-DD-HHMM>-<sha7>.md`"),
+	})
+
+	if a.Driven {
+		out = append(out, withWhen(
+			askAction(a, "", "capture", "whether to capture the findings (sized as the Capture section says)"),
+			"the report holds a finding",
+		))
+	}
+
+	return append(out, Action{
+		Text: "Tie each task the capture made to the findings it holds, once per task; a failure is one line in the report.",
+		When: "the capture created a task",
+		Run: []Line{
+			line(
+				cli("audit", "link").A("<the report's file name>").
+					F("task", "<id>").
+					F("finding", "<bug number or id>"),
+			),
+		},
+		Replaces: at(sAudit, "Run `f10 audit link <report> --task <id> --finding <id>` once per task"),
+	})
 }

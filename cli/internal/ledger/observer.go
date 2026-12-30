@@ -90,6 +90,7 @@ const (
 	StateNote     = "state_note"
 	StateAsk      = "state_ask"
 	StateWait     = "state_wait"
+	StateStep     = "state_step"
 	StateStop     = "state_stop"
 	StatePipeline = "state_pipeline"
 	StateDone     = "state_done" // a phaseless step's report is out: the drive's end signal

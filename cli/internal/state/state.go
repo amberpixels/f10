@@ -89,6 +89,9 @@ type Run struct {
 	// Turn is a phaseless skill whose turn is in progress (catchup), which
 	// may write no phase: the ship it runs between is not its own
 	Turn string `json:"turn,omitempty"`
+	// Step is the part a skill with no phases is at, such as an audit's
+	// reviewers, so a run that stops there can say where
+	Step string `json:"step,omitempty"`
 	// Flow and Pace are the flow ship runs and its pace, as `flow next
 	// --start` resolved them, so later calls need neither named again
 	Flow string `json:"flow,omitempty"`
@@ -238,6 +241,12 @@ type LeftTask struct {
 	Command     string `json:"command,omitempty"`
 }
 
+// AwaitsLeft reports work left running that may still edit the tree or bring
+// the agent a result. A shell or a monitor is a leftover.
+func AwaitsLeft(left []LeftTask) bool {
+	return slices.ContainsFunc(left, func(l LeftTask) bool { return l.Type != "shell" && l.Type != "monitor" })
+}
+
 // TurnEnded reports a wait opened by the turn's end, normal or on an API
 // error, as opposed to a dialog: no hook saw a dialog since.
 func (w Wait) TurnEnded() bool { return observe.TurnEnded(w.Reason) }
@@ -372,6 +381,8 @@ func Load(path string) (*Run, error) {
 			r.Done = value
 		case "turn":
 			r.Turn = value
+		case "step":
+			r.Step = value
 		case "edition":
 			r.Edition = value
 		case "flow":

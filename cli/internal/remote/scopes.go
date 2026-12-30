@@ -49,6 +49,8 @@ var procedures = map[string]Scope{
 	f10v1connect.ArtifactServiceGetFindingFixProcedure:  ScopeRead,
 	f10v1connect.RecordServiceListRecordsProcedure:      ScopeRead,
 	f10v1connect.RecordServiceGetRecordProcedure:        ScopeRead,
+	f10v1connect.RecordServiceGetAuditWindowProcedure:   ScopeRead,
+	f10v1connect.RunServiceListSkillRunsProcedure:       ScopeRead,
 	f10v1connect.ExplainServiceListExplainRunsProcedure: ScopeRead,
 	f10v1connect.TaskServiceFindTasksProcedure:          ScopeRead,
 	f10v1connect.DayServiceGetDayProcedure:              ScopeRead,
@@ -78,6 +80,8 @@ var procedures = map[string]Scope{
 	f10v1connect.RunServiceStartBatchProcedure:          ScopeStart,
 	f10v1connect.RunServiceResumeProcedure:              ScopeStart,
 	f10v1connect.RunServiceStopBatchProcedure:           ScopeStart,
+	f10v1connect.RunServiceStartSkillProcedure:          ScopeStart,
+	f10v1connect.RunServiceCloseSkillProcedure:          ScopeStart,
 	f10v1connect.TaskServiceCreateTaskProcedure:         ScopeStart,
 	// an explain spends model use as a start does, and can do less
 	f10v1connect.ExplainServiceStartExplainProcedure: ScopeStart,

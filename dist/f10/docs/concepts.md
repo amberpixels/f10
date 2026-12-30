@@ -333,6 +333,7 @@ The next audit with no window starts from that sha.
 
 Its bugs and its clusters' findings are in one fixed shape, which the audit step gives, so f10 can count them and f10 web can open each one.
 Older reports hold other shapes. f10 reads those it knows, and shows the rest as text.
+An audit started from f10 web or with `f10 skill start` runs in a worktree of its own and has no task ([Started skills](cli.md#started-skills)).
 Once a finding becomes a task, `f10 audit link` ties the two in a `## Tasks` section at the end.
 
 ### Debug brief

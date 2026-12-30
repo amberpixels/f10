@@ -351,3 +351,42 @@ func TestDemoWritesReportBeforeOpening(t *testing.T) {
 		t.Errorf("report write at action %d, open at %d; want a write before the open", write, open)
 	}
 }
+
+// A started audit has nobody at its pane, and it says where it is. The
+// undriven one keeps its dialogs, which the step's prose carries.
+func TestADrivenAuditAsksThroughTheInbox(t *testing.T) {
+	f := Fixtures()["github-stealth"]
+	text := func(a Args) string {
+		var b strings.Builder
+		for _, act := range auditStep(f, a) {
+			b.WriteString(act.Text + "\n")
+
+			for _, l := range act.Run {
+				b.WriteString(l.Render(f.Edition) + "\n")
+			}
+		}
+
+		return b.String()
+	}
+
+	driven, typed := text(Args{Driven: true}), text(Args{})
+
+	for _, want := range []string{
+		"state ask", "state step window", "state step map", "state step partition", "state step reviewers",
+		"state step merge", "state step report", "state step capture", "undecided",
+	} {
+		if !strings.Contains(driven, want) {
+			t.Errorf("the driven audit lacks %q", want)
+		}
+	}
+
+	for _, not := range []string{"AskUserQuestion", "audit accept", "state set"} {
+		if strings.Contains(driven, not) {
+			t.Errorf("the driven audit holds %q", not)
+		}
+	}
+
+	if strings.Contains(typed, "f10 state") || !strings.Contains(typed, "audit accept") {
+		t.Errorf("the undriven audit:\n%s", typed)
+	}
+}

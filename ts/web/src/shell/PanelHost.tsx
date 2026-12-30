@@ -8,11 +8,13 @@ import { PanelQuestion } from "./Leaving";
 import { NewTask } from "./NewTask";
 import { askClose, panel } from "./panels";
 import "./panels.css";
+import { RunAudit } from "./RunAudit";
 import { StartTasks } from "./StartTasks";
 
 const HEADS = {
   new: { title: "New task", lead: "It goes to the project's tracker." },
   start: { title: "Start tasks", lead: "Each task gets its own worktree and its own agent." },
+  audit: { title: "Run an audit", lead: "An agent of its own reads how the work of a window fits together." },
 };
 
 /** PanelHost is what opens over any page. It stays mounted, so that closing gives the focus back. */
@@ -29,6 +31,7 @@ export function PanelHost() {
         <PanelQuestion />
         {open === "new" && <NewTask project={proj} />}
         {open === "start" && <StartTasks project={proj} />}
+        {open === "audit" && <RunAudit project={proj} />}
       </div>
     </SidePanel>
   );

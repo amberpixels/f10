@@ -16,8 +16,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/render"
 )
 
-// FindOpen is the open ask a token names: a task id, or project:task where
-// two projects share one.
+// FindOpen is the open ask a token names. The token is a task id or a run's
+// skill, as project:task where two projects share one.
 func FindOpen(dir, token string) (asks.Ask, error) {
 	open, err := asks.Open(dir)
 	if err != nil {
@@ -30,7 +30,7 @@ func FindOpen(dir, token string) (asks.Ask, error) {
 	}
 
 	named := func(a asks.Ask) bool {
-		return strings.EqualFold(a.Task, task) && (project == "" || strings.EqualFold(a.Project, project))
+		return strings.EqualFold(a.Subject(), task) && (project == "" || strings.EqualFold(a.Project, project))
 	}
 
 	var hits []asks.Ask
@@ -86,13 +86,13 @@ func FindKey(dir, key string) (asks.Ask, error) {
 	return *a, nil
 }
 
-// AskName is the task, with its project where the inbox spans several.
+// AskName is the subject, with its project where the inbox spans several.
 func AskName(a asks.Ask) string {
 	if a.Project == "" {
-		return a.Task
+		return a.Subject()
 	}
 
-	return a.Project + ":" + a.Task
+	return a.Project + ":" + a.Subject()
 }
 
 // AnswersFor resolves N=VALUE answers into the ask's answer text; a
@@ -110,7 +110,7 @@ func AnswersFor(a asks.Ask, values []string) (string, error) {
 
 		i := slices.IndexFunc(a.Questions, func(q asks.Question) bool { return q.N == n })
 		if i < 0 {
-			return "", fmt.Errorf("%s's ask has no question %d", a.Task, n)
+			return "", fmt.Errorf("%s's ask has no question %d", a.Subject(), n)
 		}
 
 		resolved, err := asks.Resolve(a.Questions[i], value)
@@ -216,7 +216,7 @@ func undelivered(ctx context.Context, w io.Writer, dir string, a asks.Ask, cause
 			edition.From(ctx).CLI(), AskName(a))
 	}
 
-	return fmt.Errorf("sending the answer to %s's agent: %w; %s: %s", a.Task, cause, again, a.Answer)
+	return fmt.Errorf("sending the answer to %s's agent: %w; %s: %s", a.Subject(), cause, again, a.Answer)
 }
 
 // Answer claims a's answer from N=VALUE values and delivers it, writing
@@ -308,7 +308,7 @@ func restoreName(ctx context.Context, w io.Writer, a asks.Ask) {
 		return
 	}
 
-	if err := RestoreName(ctx, b, a.Pane, agentctl.AgentName(a.Task, a.Suffix, a.Worktree)); err != nil {
+	if err := RestoreName(ctx, b, a.Pane, agentctl.AgentName(a.Subject(), a.Suffix, a.Worktree)); err != nil {
 		fmt.Fprintf(w, "  naming %s's agent again: %v\n", AskName(a), err)
 	}
 }

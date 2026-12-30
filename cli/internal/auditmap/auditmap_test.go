@@ -1,4 +1,4 @@
-package audit
+package auditmap
 
 import (
 	"testing"
@@ -32,7 +32,7 @@ func TestPrimaryAreas(t *testing.T) {
 		{Task: "", At: day(2), Files: files(FileStat{Path: "a/x.go", Added: 99})},
 	}
 
-	got := primaryAreas(commits, []string{"dist/**"})
+	got := PrimaryAreas(commits, []string{"dist/**"})
 
 	want := []struct {
 		id, area string
@@ -54,7 +54,7 @@ func TestPrimaryAreas(t *testing.T) {
 		}
 	}
 
-	if undeclared := primaryAreas(commits, nil); undeclared[2].Area != "dist/a" {
+	if undeclared := PrimaryAreas(commits, nil); undeclared[2].Area != "dist/a" {
 		t.Errorf("with no upkeep declared FT-3's area = %q, want dist/a", undeclared[2].Area)
 	}
 }

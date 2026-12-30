@@ -116,6 +116,7 @@ func runInbox(ctx context.Context, cmd *cli.Command) error {
 type askView struct {
 	Key        string          `json:"key"`
 	Task       string          `json:"task"`
+	Run        string          `json:"run,omitempty"`
 	Project    string          `json:"project,omitempty"`
 	URL        string          `json:"url,omitempty"`
 	Skill      string          `json:"skill,omitempty"`
@@ -139,7 +140,7 @@ type AskList struct {
 //nolint:lostfield // a reduction: the paths and delivery bookkeeping stay in the inbox
 func viewOf(a asks.Ask) askView {
 	v := askView{
-		Key: a.Key(), Task: a.Task, Project: a.Project, URL: a.URL, Skill: a.Skill, Drive: a.Drive,
+		Key: a.Key(), Task: a.Task, Run: a.Run, Project: a.Project, URL: a.URL, Skill: a.Skill, Drive: a.Drive,
 		Text: a.Text, Context: a.Context, Questions: a.Questions, AskedAt: a.AskedAt, Answer: a.Answer, By: a.By,
 	}
 	if !a.AnsweredAt.IsZero() {
@@ -280,7 +281,7 @@ func askName(links *render.TaskLinks, a asks.Ask, named bool) string {
 		links.Known(a.Project, a.Task, a.URL)
 	}
 
-	name := links.ID(a.Project, a.Task)
+	name := links.ID(a.Project, a.Subject())
 
 	if named && a.Project != "" {
 		name = a.Project + ":" + name
