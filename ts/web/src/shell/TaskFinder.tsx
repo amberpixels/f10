@@ -61,7 +61,6 @@ export function TaskFinder() {
     if (early === text && rows[0]) enter(rows[0]);
   }, [early, settled, text]);
 
-  const nothing = typed ? "" : "Type an id or words of a title.";
   return (
     <Finder
       label="Find a task"
@@ -72,7 +71,7 @@ export function TaskFinder() {
       onInput={setText}
       rows={rows}
       head={!typed && recent.length > 0 ? "Opened last" : undefined}
-      note={typed ? shown && noteOf(shown) : recent.length === 0 && nothing}
+      note={typed ? shown && noteOf(shown) : recent.length === 0 && "Type an id or words of a title."}
       onPick={pick}
       onEnter={enter}
     />

@@ -46,7 +46,7 @@ func (e *Error) Unwrap() error { return e.kind }
 var notFound = []string{
 	"Could not resolve to a PullRequest", // gh, a request by number
 	"Could not resolve to an Issue",      // gh, an issue by number
-	// gh since it answers `issue view` for either
+	// a newer gh, whose `issue view` answers for either
 	"Could not resolve to an issue or pull request",
 	"no pull requests found", // gh, a request by branch
 	"no open merge request",  // glab, a request by branch

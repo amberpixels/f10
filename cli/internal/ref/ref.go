@@ -155,10 +155,10 @@ func (r Lookup) Find(ctx context.Context, explicit string) (Ref, error) {
 	return Ref{}, r.exhausted(ctx)
 }
 
-// Named is the one task text names by its full id: a bare number, `#12`, an id
-// of this project's prefix, a transient id or an address. Another prefix makes
-// it words, as in utf-8, because a tracker reads by the number alone. It runs
-// no git, so it can be asked on every key a person types.
+// Named is the one task text names by its full id, a bare number and an
+// address included. Another project's prefix makes it words, as in utf-8,
+// because a tracker reads by the number alone. It runs no git, so it can be
+// asked on every key a person types.
 func (r Lookup) Named(text string) (Ref, bool) {
 	probe := strings.TrimSpace(text)
 	if isURL(probe) {

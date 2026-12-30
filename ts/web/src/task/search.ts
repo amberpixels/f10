@@ -6,8 +6,8 @@ import type { PickRow } from "../kit/PickList";
 import { api, rememberTitles } from "../store";
 
 /** How long typing must pause before this machine is searched, and then before the tracker is asked by itself. */
-export const LOCAL_MS = 120;
-export const TRACKER_MS = 600;
+const LOCAL_MS = 120;
+const TRACKER_MS = 600;
 /** The shortest text the tracker is asked for by itself. */
 const AUTO_MIN = 2;
 
@@ -56,11 +56,11 @@ export function noteOf(a: Answer): string {
 }
 
 /**
- * useTaskSearch finds the tasks text names, by words or by an id. What this
- * machine has read comes first. The tracker is slow and limits its searches, so
- * it is asked by itself only when nothing here matches and the typing has
- * paused, and else through the row for it. It is asked once per text while on:
- * going back a letter asks nothing again. An answer to an older text is dropped.
+ * useTaskSearch finds the tasks text names, by words or by an id, among those
+ * this machine has read. The tracker limits its searches, so it is asked by
+ * itself only when nothing here matches and the typing has paused. Otherwise
+ * the row for it asks. While on, it is asked once per text, so going back a
+ * letter asks nothing again. An answer to an older text is dropped.
  */
 export function useTaskSearch(project: string, text: string, on: boolean) {
   const q = text.trim();

@@ -45,19 +45,19 @@ Its design has pages of its own at `/design` ([The stylebook](#the-stylebook)).
 The link opens at Candidates, and `/` opens Now.
 The band over every page has a tab each for Now, Inbox, Agents, Candidates, Changes, Records, Servers and Settings. Every tab but Changes, Records and Settings shows a number. The band also has the project's name, which opens the switcher.
 A button at the end of the band says whether the page is live, and opens notifications and Sign out. On a phone these are under More.
-The bar at the foot has the shortcuts, each a button too: `N` new task, `S` start tasks, `P` project, `Cmd+K` (`Ctrl+K`) find a task, `/` search the page and `?` every key. They work while you are not typing, and `Cmd+K` works then too. A page or a key the token cannot use is not shown.
+The bar at the foot has the shortcuts, each a button too: `N` new task, `S` start tasks, `P` project, `Cmd+K` (`Ctrl+K`) find a task, `/` search the page and `?` every key. They work while you are not typing. `Cmd+K` works while you type too. A page or a key the token cannot use is not shown.
 
 `Cmd+K` opens **the finder** over any page, and on a phone it is "Find a task" under More.
 It finds a task of the tab's project by its id or by words of its title, in any order. The arrows choose, Enter opens the task's page, and Escape closes the finder.
 
 - With nothing typed it lists the tasks opened last, which this browser keeps until you sign out. The task that is up is left out, so `Cmd+K` and Enter go to the one before it.
-- The tasks this machine has read show as you type: first the one with that id, then ids that start with the text, then the rest, the ones read last first.
+- The tasks this machine has read show as you type. The one with that id is first. Ids that start with the text are next, then the rest. In each group the ones read last come first.
 - The tracker is asked by itself only when none of those match and you pause. When some do, the last row offers it, such as "Search GitHub too". Its search finds open tasks only.
 - A full id this machine has never read is read from the tracker by itself. `FT-12`, `#12`, `12` and the task's address all count, and an id with another prefix is only words. When longer ids match too, the first row offers the read, so Enter on `FT-99` never opens FT-990.
 - A tracker that fails says so in the list, and what matched stays.
 
 On a Mac, `Ctrl+K` in a text field still deletes to the end of the line.
-After a click inside a demo report the keys stay with the report, because its frame runs no script. The button at the foot opens the finder there.
+After a click inside a demo report the keys may stay with the report, because its frame runs no script. The button at the foot opens the finder there.
 
 The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
 The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.

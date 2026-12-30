@@ -617,8 +617,8 @@ func TestAnObservationWithNoRowCreatesNoDatabase(t *testing.T) {
 	}
 }
 
-// FindRefs matches words over the id and the title, an id first, then newest first, capped,
-// and never another project's rows.
+// FindRefs matches words over the id and the title. An id comes first, then the
+// newest, and another project's rows never do.
 func TestFindRefs(t *testing.T) {
 	t.Parallel()
 

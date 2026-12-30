@@ -158,9 +158,9 @@ func LookupRefs(ctx context.Context, project string, ids []string) map[string]Ta
 }
 
 // FindRefs is the rows project holds whose id and title together have every
-// word of query, at most limit: the task query is the id of, then ids that
-// start with it, then the rest, each the one seen most recently first. Filtered
-// here and not in SQL, since a project's rows are few.
+// word of query, at most limit. They come by refRank, and the one seen most
+// recently first within a rank. Filtered here and not in SQL, since a
+// project's rows are few.
 func (l *Ledger) FindRefs(ctx context.Context, project, query string, limit int) ([]TaskRef, error) {
 	rows, _, err := l.refs().List(ctx, r3.Query{
 		Filters:    r3.Filters{r3.Eq("project", project)},

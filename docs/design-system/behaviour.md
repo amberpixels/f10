@@ -48,8 +48,8 @@ A project can have working days. Only then does the page name a day.
 
 ## Shortcuts
 
-N new task, S start tasks, P project, V view, Cmd+K or Ctrl+K find a task, / search the page, ? all keys.
-Cmd+K works while a field has the focus too. On a Mac, Ctrl+K in a field stays the field's own.
+N new task, S start tasks, P project, V view, / search the page, ? all keys.
+Cmd+K or Ctrl+K finds a task. Cmd+K works while a field has the focus too. On a Mac, Ctrl+K in a field stays the field's own.
 In an explain read by beats, Enter or the right arrow is next and the left arrow is back.
 
 ## Finding a task
