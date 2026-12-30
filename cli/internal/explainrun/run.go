@@ -235,7 +235,6 @@ func (rn *Runner) begin(
 
 		rn.mu.Lock()
 		stopped := c.stopped
-		delete(rn.live, r.ID)
 		rn.mu.Unlock()
 
 		r.Ended = time.Now()
@@ -254,6 +253,12 @@ func (rn *Runner) begin(
 		}
 
 		_ = r.save(root)
+
+		// only now: a stop that finds no live run takes one still marked as
+		// running for another process's
+		rn.mu.Lock()
+		delete(rn.live, r.ID)
+		rn.mu.Unlock()
 
 		tell(context.WithoutCancel(ctx), main, r)
 		unhook()

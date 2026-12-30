@@ -13,7 +13,8 @@ import (
 )
 
 // The rules below are steps/explain.md for a run that has no shell and writes
-// no file. A change to how an explain reads belongs in both.
+// no file. A change to how an explain reads belongs in both, and
+// TestTheRulesFollowTheStep fails until someone has looked.
 
 const peer = `You know this codebase, and you explain one thing in it to a peer who knows the product, the domain and the code.
 Give no verdict, hunt no bugs and suggest no work.

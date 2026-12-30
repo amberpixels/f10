@@ -2,6 +2,8 @@ package explainrun_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"os"
@@ -238,6 +240,36 @@ func TestTheRunIsConfined(t *testing.T) {
 
 	if !slices.Equal(got, want) {
 		t.Errorf("args\n%q\nwant\n%q", got, want)
+	}
+}
+
+// stepRules is the hash of the explain step's rules the prompt was last
+// written from.
+const stepRules = "cec456c24bfd"
+
+// The step is prose for a session and the prompt is Go, so neither can hold
+// the other. This only says when they may have parted.
+func TestTheRulesFollowTheStep(t *testing.T) {
+	t.Parallel()
+
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "steps", "explain.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, rules, ok := strings.Cut(string(raw), "\n## A change:")
+	rules, _, found := strings.Cut(rules, "\n## Save it")
+
+	if !ok || !found {
+		t.Fatal("steps/explain.md has no rules between its change and its Save it sections")
+	}
+
+	sum := sha256.Sum256([]byte(rules))
+	if got := hex.EncodeToString(sum[:6]); got != stepRules {
+		t.Errorf(
+			"the explain step's rules changed: see whether prompt.go needs the same change, then set stepRules to %q",
+			got,
+		)
 	}
 }
 
