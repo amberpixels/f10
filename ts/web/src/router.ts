@@ -35,10 +35,13 @@ export function guardMoves(guard: Guard) {
 }
 
 /** Closes what lies over the page on the browser's Back, and says whether there was anything. The page then stays. */
-let backCloses: () => boolean = () => false;
+const overlays = new Set<() => boolean>();
+const backCloses = () => [...overlays].some((close) => close());
 
-export function onBack(f: () => boolean) {
-  backCloses = f;
+/** onBack adds one that lies over the page. What it returns takes it away again. */
+export function onBack(f: () => boolean): () => void {
+  overlays.add(f);
+  return () => void overlays.delete(f);
 }
 
 addEventListener("popstate", () => {

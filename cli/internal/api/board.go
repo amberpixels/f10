@@ -135,10 +135,9 @@ func boardMessage(ctx context.Context, b lookaround.Board) (*f10v1.Board, error)
 		}
 	}
 
-	// the one conversion the Day and the card make too, live run included
-	runs := liveRuns(ctx)
+	// the one conversion Now and the card make too
 	for i, r := range b.Rows {
-		pb.Rows[i].Progress = progressOf(r, runs, b.Project.ID, b.Project.Checkout)
+		pb.Rows[i].Progress = progressOf(r, b.Project.ID)
 	}
 
 	named(pb, func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, b.Project.ID, ids) })

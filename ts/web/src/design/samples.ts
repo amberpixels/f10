@@ -333,12 +333,34 @@ export const answered = create(AskSchema, {
   id: "ask-0",
   agent: "claude-hb-207",
   labels: { main: MAIN, task: "HB-207" },
-  questions: [create(QuestionSchema, { n: 1, text: "Mask the notes too?", options: ["yes", "no"] })],
-  answer: "1. yes",
+  askedAt: min(58),
+  questions: [create(QuestionSchema, { n: 1, text: "Mask the notes too?", options: ["yes - a note can name a passenger", "no"], answer: "yes - a note can name a passenger" })],
+  answer: "1. yes - a note can name a passenger",
   answeredBy: AnswerSource.API,
   answeredAt: min(50),
   deliveredAt: min(50),
 });
+export const answeredTwo = create(AskSchema, {
+  ...ask,
+  id: "ask-3",
+  askedAt: min(95),
+  questions: [create(QuestionSchema, { ...ask.questions[0], answer: "nobody" }), create(QuestionSchema, { ...ask.questions[1], answer: "Your sailing is tomorrow" })],
+  answer: "1. nobody 2. Your sailing is tomorrow",
+  answeredBy: AnswerSource.ASKS,
+  answeredAt: min(90),
+});
+export const answeredInWords = create(AskSchema, {
+  ...answered,
+  id: "ask-4",
+  askedAt: min(130),
+  questions: [create(QuestionSchema, { n: 1, text: "Merge it now?", options: ["merge now - it deploys at once", "wait"] })],
+  answer: "Merge it after the evening sailing, and tell the harbour office first.",
+  answeredBy: AnswerSource.PANE,
+  answeredAt: min(120),
+  deliveredAt: min(120),
+});
+export const closedAsk = create(AskSchema, { ...oneQuestion, id: "ask-5", askedAt: min(170), answeredBy: AnswerSource.CANCELLED, answeredAt: min(160) });
+export const answeredList = [answered, answeredTwo, answeredInWords, closedAsk];
 
 export const workspaces = [
   create(WorkspaceSchema, { id: "w0", label: "harbor", path: MAIN }),
@@ -427,6 +449,7 @@ export const fix = create(GetFindingFixResponseSchema, {
 });
 
 export const card = create(TaskCardSchema, {
+  questions: [answered, answeredInWords],
   task: ref("HB-221", T.delays),
   pr: pr(386, "green"),
   progress: you("built", "review it again: 1 commit came after the review"),

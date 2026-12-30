@@ -45,7 +45,7 @@ func poolIDs(v poolView) string {
 func mustPool(t *testing.T, s *dayService, src daySources) poolView {
 	t.Helper()
 
-	v, _, err := s.nowPool(src)
+	v, err := s.nowPool(src)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +225,7 @@ func BenchmarkPool(b *testing.B) {
 	s := &dayService{}
 
 	for b.Loop() {
-		if _, _, err := s.nowPool(src); err != nil {
+		if _, err := s.nowPool(src); err != nil {
 			b.Fatal(err)
 		}
 	}

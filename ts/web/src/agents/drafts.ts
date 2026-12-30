@@ -53,8 +53,7 @@ const isOpen = (ask: Ask) => !!openAsks.value?.some((a) => askKey(a) === askKey(
 
 /** closedLine says why an ask that left the list no longer takes an answer. */
 function closedLine(ask: Ask): string {
-  const since = Number(ask.askedAt?.seconds ?? 0);
-  const answered = answeredAsks.value.find((a) => a.id === ask.id && Number(a.answeredAt?.seconds ?? 0) >= since);
+  const answered = answeredAsks.value.find((a) => askKey(a) === askKey(ask));
   const where = answered && answeredWhere(answered);
   const how = where ? `It was answered ${where}.` : "The agent no longer waits for this answer.";
   return `${how} Yours was not sent.`;

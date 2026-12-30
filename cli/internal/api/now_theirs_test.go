@@ -8,7 +8,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/board"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
-	"github.com/amberpixels/f10/cli/internal/state"
 )
 
 // planned saves a proposal as an earlier version did, with no check of
@@ -146,21 +145,6 @@ func TestTheUnnamedReaderIsToldWhatToWrite(t *testing.T) {
 		got := unnamedNote(c.pool)
 		if (got == "") != (c.want == "") || !strings.Contains(got, c.want) || strings.Contains(got, "\n") {
 			t.Errorf("%s: note = %q", c.name, got)
-		}
-	}
-}
-
-// A live run's question is newer than the saved row, and on the reader's
-// own row it is theirs to answer.
-func TestALiveQuestionOnTheReadersRowIsTheirs(t *testing.T) {
-	row := factRow("FT-1", 11, lookaround.StepReviewed)
-	row.Where.Worktree = t.TempDir()
-	runs := []*state.Run{{Root: row.Where.Worktree, Task: "FT-1", Ask: "1. go on? [yes | no]"}}
-
-	for _, own := range []bool{true, false} {
-		row.Own = own
-		if p := progressOf(row, runs, "p", ""); p.GetMove() != "answer the question" || p.GetViewer() != own {
-			t.Errorf("own %v: progress = %v", own, p)
 		}
 	}
 }

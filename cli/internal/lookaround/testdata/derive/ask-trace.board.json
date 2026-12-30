@@ -63,13 +63,13 @@
       },
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {
-        "text": "waiting on an answer"
+        "text": "answer the review's question"
       },
       "progress": {
         "step": "reviewed",
         "mover": "person",
         "who": "ann",
-        "move": "answer the question",
+        "move": "answer the review's question",
         "holds": [
           "findings"
         ]

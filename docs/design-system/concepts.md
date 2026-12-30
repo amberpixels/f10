@@ -23,7 +23,7 @@
 | Explain run | an explain or an answer while it is made | Notice, MessageBox |
 | Audit | its window, verdict and findings | OpenRow, Fold |
 | Agent, gate | its task, and the steps of the flow | AgentList, AgentPanel |
-| Ask | the agent's question | AskCard |
+| Ask | the agent's question | AskCard, AnsweredAsk |
 | Batch | tasks started together | StartForm, Table |
 | Service | a server | ServerList, Log |
 | Source | GitHub, the tracker | KeyBar, Notice |

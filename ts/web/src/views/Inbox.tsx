@@ -1,14 +1,10 @@
-import { AnswerSource } from "../../../gen/agents/v1/asks_pb";
-import { AskTask } from "../agents/AskCard";
+import { AnsweredRows } from "../agents/AnsweredRows";
 import { AskCards } from "../agents/AskCards";
-import { answeredWhere, said } from "../agents/words";
-import { ago } from "../format";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
 import { PageHead } from "../shell/PageHead";
 import { answeredAsks, askProject, asksError, openAsks, ours, ourAsks } from "../store";
-import "../task/row.css";
 import "./inbox.css";
 
 function line(n: number): string {
@@ -18,7 +14,7 @@ function line(n: number): string {
 /** Inbox is the asks that wait in this tab's project, and what was answered since midnight. */
 export function Inbox() {
   const open = ourAsks(openAsks.value);
-  const answered = ourAsks(answeredAsks.value) ?? [];
+  const answered = [...(ourAsks(answeredAsks.value) ?? [])].reverse();
   return (
     <div class="f-inbox">
       <PageHead title="Inbox" line={open?.length ? line(open.length) : undefined} />
@@ -29,17 +25,7 @@ export function Inbox() {
       {answered.length > 0 && (
         <section class="f-answered">
           <h2>Answered today</h2>
-          <ul class="f-tasks">
-            {answered.map((a) => (
-              <li key={a.id} class="f-row">
-                <AskTask ask={a}>
-                  <span class="f-muted said">{said(a)}</span>
-                  {!a.deliveredAt && a.answeredBy !== AnswerSource.CANCELLED && <span class="f-warn">Not delivered to the agent yet</span>}
-                </AskTask>
-                <span class="where">{[ago(a.answeredAt), answeredWhere(a)].filter(Boolean).join(", ")}</span>
-              </li>
-            ))}
-          </ul>
+          <AnsweredRows asks={answered} named />
         </section>
       )}
     </div>

@@ -168,3 +168,51 @@ func numberedReply(reply string) (map[int]string, bool) {
 
 	return out, true
 }
+
+// Given is what an answered ask's answer says to each question, by number. It
+// is empty for a reply in the person's own words, which is shown whole. The
+// numbers are walked in order, so a "2." inside a free answer cuts it only
+// where the ask has a question 2.
+func Given(a Ask) map[int]string {
+	answer := strings.TrimSpace(a.Answer)
+	if answer == "" || len(a.Questions) == 0 {
+		return nil
+	}
+
+	locs := numbered.FindAllStringSubmatchIndex(answer, -1)
+	if len(locs) == 0 || locs[0][0] != 0 {
+		return nil
+	}
+
+	out := map[int]string{}
+	at := 0
+
+	for i, q := range a.Questions {
+		for at < len(locs) && answer[locs[at][2]:locs[at][3]] != strconv.Itoa(q.N) {
+			at++
+		}
+
+		if at == len(locs) {
+			return nil
+		}
+
+		end := len(answer)
+
+		if i+1 < len(a.Questions) {
+			next := strconv.Itoa(a.Questions[i+1].N)
+
+			for _, loc := range locs[at+1:] {
+				if answer[loc[2]:loc[3]] == next {
+					end = loc[0]
+
+					break
+				}
+			}
+		}
+
+		out[q.N] = strings.TrimSpace(answer[locs[at][1]:end])
+		at++
+	}
+
+	return out
+}

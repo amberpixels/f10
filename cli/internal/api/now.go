@@ -439,7 +439,6 @@ func (s *dayService) now(src daySources) (*f10v1.Now, error) {
 
 	// what the poller last read: a copy, since a read may be running meanwhile
 	check := s.poll().StatusOf(src.key)
-	runs := src.liveRuns()
 
 	folded := day.Day{Tasks: slices.Clone(n.tasks)}
 	foldBundles(&folded, rows)
@@ -453,7 +452,7 @@ func (s *dayService) now(src daySources) (*f10v1.Now, error) {
 		})
 	}
 
-	facts := src.factsOf(folded.Tasks, rows, check.States, runs)
+	facts := src.factsOf(folded.Tasks, rows, check.States)
 	d := day.ArrangeNow(folded.Tasks, n.fold.Groups, n.fold.HandOrder, facts, n.day, src.now)
 	done, count, since := n.finished(rows)
 
@@ -500,7 +499,7 @@ func (s *dayService) now(src daySources) (*f10v1.Now, error) {
 
 	for _, t := range d.Tasks {
 		row, held := rows[strings.ToUpper(t.ID)]
-		task := dayTask(src, t, row, check.States, ref, runs)
+		task := dayTask(src, t, row, check.States, ref)
 
 		if held {
 			_, task.TakenOver = whose(row)
@@ -519,10 +518,10 @@ func (s *dayService) now(src daySources) (*f10v1.Now, error) {
 	}
 
 	for _, t := range done {
-		out.Finished = append(out.Finished, dayTask(src, t, rows[strings.ToUpper(t.ID)], check.States, ref, runs))
+		out.Finished = append(out.Finished, dayTask(src, t, rows[strings.ToUpper(t.ID)], check.States, ref))
 	}
 
-	out.Candidates, out.CandidatesMore = src.candidates(n, rows, facts, ref, runs)
+	out.Candidates, out.CandidatesMore = src.candidates(n, rows, facts, ref)
 
 	for _, r := range n.left {
 		out.Teammates = append(out.Teammates, &f10v1.DayTeammate{Task: ref(r.Key), Who: r.Who.Person})

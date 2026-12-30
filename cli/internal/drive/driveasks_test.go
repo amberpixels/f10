@@ -119,6 +119,10 @@ func TestDriveTakesInboxAnswer(t *testing.T) {
 	}
 
 	got, _, _ := asks.Get(fx.in.InboxDir, a.Key())
+	if got.DeliveredAt.IsZero() {
+		t.Error("the answer the batch sent reads as not delivered")
+	}
+
 	if got.TakenAt.IsZero() {
 		t.Error("the inbox answer was not marked taken")
 	}

@@ -1,4 +1,4 @@
-import { type Ask, AnswerSource } from "../../../gen/agents/v1/asks_pb";
+import { type Ask, AnswerSource, type Question } from "../../../gen/agents/v1/asks_pb";
 import { type Gate, PhaseStatus, type RunStatus } from "../../../gen/f10/v1/runs_pb";
 import { ago, projectLabel } from "../format";
 import { taskTitle } from "../store";
@@ -175,6 +175,18 @@ export function said(a: Ask): string {
   if (a.answeredBy === AnswerSource.CANCELLED) return "Closed, its batch was stopped";
   const one = a.questions.length === 1 ? a.answer.replace(/^\s*1\.\s+/, "") : a.answer;
   return `You said: ${one}`;
+}
+
+/** firstQuestion is an ask in one line: its first question, and how many more it has. */
+export function firstQuestion(a: Ask): string {
+  const more = a.questions.length - 1;
+  return `${a.questions[0]?.text || a.text}${more > 0 ? ` and ${more} more` : ""}`;
+}
+
+/** chosen is the option an answered question got, "" when what was said is none of them. */
+export function chosen(q: Question): string {
+  const said = q.answer.trim().toLowerCase();
+  return said ? (q.options.find((o) => o.trim().toLowerCase() === said) ?? "") : "";
 }
 
 /** choice splits an option an agent wrote as "merge now - what happens then" into the choice and its hint. */

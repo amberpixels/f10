@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/shell"
@@ -306,5 +307,31 @@ func TestFinishArchivesAClosedRidersPlan(t *testing.T) {
 				t.Errorf("report lacks the rider's archived plan:\n%s", out)
 			}
 		})
+	}
+}
+
+// A finished task's open question leaves the inbox with it, a closed rider's
+// too, with no session start in between to prune it.
+func TestFinishClosesTheTasksQuestions(t *testing.T) {
+	inbox := t.TempDir()
+	t.Setenv("F10_INBOX_DIR", inbox)
+
+	fx := newFinishFixture(t)
+	fx.openPR()
+	fx.in.Task, fx.in.Close, fx.in.HostCloses = testkit.Bundle12, []string{"GH-2"}, true
+	fx.f.Script("gh pr view GH-1 --json body", `{"body":"Closes #1\nCloses #2"}`)
+	fx.f.Absent = append(fx.f.Absent, "gh pr edit GH-1 --body-file ")
+
+	for _, id := range []string{"GH-1", "GH-2", "GH-9"} {
+		testkit.Raised(t, inbox, asks.Ask{Task: id, Root: fx.in.Storage.Path(), Drive: 3})
+	}
+
+	if _, err := fx.run(t); err != nil {
+		t.Fatal(err)
+	}
+
+	open, err := asks.Open(inbox)
+	if err != nil || len(open) != 1 || open[0].Task != "GH-9" {
+		t.Errorf("open after the finish = %+v, %v; want GH-9's alone", open, err)
 	}
 }

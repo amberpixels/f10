@@ -2,6 +2,8 @@ import { useState } from "preact/hooks";
 
 import { AgentList } from "../../agents/AgentList";
 import { AgentPanel } from "../../agents/AgentPanel";
+import { AnsweredAsk } from "../../agents/AnsweredAsk";
+import { AnsweredRows } from "../../agents/AnsweredRows";
 import { AskCard } from "../../agents/AskCard";
 import { agentRows, type AgentRow, groupsOf } from "../../agents/rows";
 import { Button } from "../../kit";
@@ -91,6 +93,14 @@ export function ChangeListUse() {
 
 export function AskCardUse() {
   return <AskCard ask={s.ask} />;
+}
+
+export function AnsweredAskUse() {
+  return <AnsweredAsk ask={s.answered} />;
+}
+
+export function AnsweredRowsUse() {
+  return <AnsweredRows asks={s.answeredList} named />;
 }
 
 const rows = agentRows(s.agents, s.workspaces, s.runs, [s.ask]);
@@ -263,6 +273,28 @@ export const widgets: Page[] = [
     use: { AskCardUse },
     sheets: ["agents/askcard.css", "kit/panel.css", "kit/optiongroup.css"],
     samples: [{ name: "One question", draw: () => <AskCard ask={s.oneQuestion} /> }],
+  },
+  {
+    slug: "answered-ask",
+    title: "AnsweredAsk",
+    text: "AnsweredAsk",
+    file: "agents/AnsweredAsk.tsx",
+    use: { AnsweredAskUse },
+    sheets: ["agents/answered.css", "kit/checkbox.css", "kit/optiongroup.css", "kit/facts.css"],
+    samples: [
+      { name: "Several questions", draw: () => <AnsweredAsk ask={s.answeredTwo} /> },
+      { name: "In your own words", draw: () => <AnsweredAsk ask={s.answeredInWords} /> },
+      { name: "Its batch was stopped", draw: () => <AnsweredAsk ask={s.closedAsk} /> },
+    ],
+  },
+  {
+    slug: "answered-rows",
+    title: "AnsweredRows",
+    text: "AnsweredRows",
+    file: "agents/AnsweredRows.tsx",
+    use: { AnsweredRowsUse },
+    sheets: ["agents/answered.css", "task/row.css"],
+    samples: [{ name: "On a task's page", draw: () => <AnsweredRows asks={[s.answered]} /> }],
   },
   {
     slug: "agent-list",

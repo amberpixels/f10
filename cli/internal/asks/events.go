@@ -43,11 +43,14 @@ func Message(a Ask) *agentsv1.Ask {
 		Labels:     Labels(a),
 	}
 
+	given := Given(a)
+
 	for _, q := range a.Questions {
 		out.Questions = append(out.Questions, &agentsv1.Question{
 			N:       int32(q.N), //nolint:gosec // a question number
 			Text:    q.Text,
 			Options: q.Options,
+			Answer:  given[q.N],
 		})
 	}
 
@@ -88,6 +91,8 @@ func Source(by string) agentsv1.AnswerSource {
 		return agentsv1.AnswerSource_ANSWER_SOURCE_DRIVE
 	case ByCancelled:
 		return agentsv1.AnswerSource_ANSWER_SOURCE_CANCELLED
+	case ByGone:
+		return agentsv1.AnswerSource_ANSWER_SOURCE_GONE
 	case ByAPI:
 		return agentsv1.AnswerSource_ANSWER_SOURCE_API
 	}

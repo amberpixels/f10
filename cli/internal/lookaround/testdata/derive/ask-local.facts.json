@@ -81,6 +81,13 @@
         "Label": "FT-1",
         "AgentStatus": "idle"
       }
+    },
+    "Asks": {
+      "FT-1": {
+        "At": "2026-10-20T10:00:00Z",
+        "Text": "1. Keep the old name? [yes | no]",
+        "Open": true
+      }
     }
   }
 }

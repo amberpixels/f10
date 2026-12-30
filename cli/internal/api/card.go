@@ -14,6 +14,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/archive"
+	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/board"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
@@ -24,7 +25,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/records"
 	"github.com/amberpixels/f10/cli/internal/scope"
-	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 )
@@ -71,8 +71,6 @@ func (s *artifactService) GetTaskCard(
 			return taskOf(r, doc)
 		},
 		ed:          edition.From(ctx),
-		live:        func() []*state.Run { return liveRuns(ctx) },
-		checkout:    main,
 		clickMerges: t.Effective.ClickMerges(),
 		services: func(id string) ([]*f10v1.ServiceRun, []*f10v1.OutsideServer) {
 			svc, err := servicesOf(ctx, t)
@@ -108,6 +106,9 @@ func (s *artifactService) GetTaskCard(
 
 			return recordsOf(ctx, main, recs)
 		},
+		questions: func(id string) []asks.Ask {
+			return asks.TaskHistory(asks.Dir(ctx), t.Layout.StorageRoot.Path(), id)
+		},
 		stopped: func(id string) bool {
 			return slices.ContainsFunc(drivestore.Stopped(t.Layout.StorageRoot.Path()), func(l drivestore.Live) bool {
 				return l.Holds(id)
@@ -127,10 +128,6 @@ type cardSources struct {
 	refs    func(ids []string) map[string]ledger.TaskRef
 	tracker func(id string) *f10v1.Task // nil for a task the tracker does not give
 	ed      edition.Edition             // names the commands a row's next move is matched against
-	// live is the machine's live runs, laid over the row's progress.
-	// checkout is the main checkout, which matches a run with no worktree
-	live     func() []*state.Run
-	checkout string
 	// clickMerges is the project letting a person's Finish in f10 web merge
 	clickMerges bool
 	// stopped reports a stopped batch that holds the task, nil for none
@@ -140,6 +137,8 @@ type cardSources struct {
 	services func(id string) ([]*f10v1.ServiceRun, []*f10v1.OutsideServer)
 	// explains is the saved explains about the task, nil for none read
 	explains func(id string) []*f10v1.Record
+	// questions is the task's answered asks, nil for none read
+	questions func(id string) []asks.Ask
 }
 
 // taskCard is everything root and src hold about task. A part that does
@@ -180,12 +179,7 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 		card.Review = reviewOf(r.Review)
 		card.PartOpen = r.Where.PR != nil && r.Where.PR.State == forge.Open
 
-		var runs []*state.Run
-		if src.live != nil {
-			runs = src.live()
-		}
-
-		card.Progress = progressOf(r, runs, src.project, src.checkout)
+		card.Progress = progressOf(r, src.project)
 
 		if r.Next.Command != "" || r.Next.Text != "" {
 			card.Next = &f10v1.Next{Command: r.Next.Command, Text: r.Next.Text}
@@ -279,6 +273,12 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 		card.Explains = src.explains(task)
 	}
 
+	if src.questions != nil {
+		for _, a := range src.questions(task) {
+			card.Questions = append(card.Questions, asks.Message(a))
+		}
+	}
+
 	return card
 }
 
@@ -296,7 +296,8 @@ func cardActions(r lookaround.Row, src cardSources) []*f10v1.CardAction {
 		out = append(out, &f10v1.CardAction{Kind: kind, Command: command})
 	}
 
-	if r.Stage == lookaround.StageAsksWaiting {
+	// findings a review left to a person wait on the request, not in the inbox
+	if r.Stage == lookaround.StageAsksWaiting && r.StageFrom == lookaround.FromLocal {
 		add(f10v1.CardActionKind_CARD_ACTION_KIND_ANSWER, "")
 	}
 

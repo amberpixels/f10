@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -106,6 +107,19 @@ func (in *DriveInput) takeInbox(tasks []DriveTask) {
 func (in *DriveInput) taken(key string) {
 	if err := asks.Update(in.InboxDir, key, func(a *asks.Ask) { a.TakenAt = in.Now() }); err != nil {
 		fmt.Fprintf(in.Out, "  marking %s's answer taken: %v\n", key, err)
+	}
+}
+
+// delivered records that the inbox answer a reached its agent, or finish. An
+// --answer names no ask, and claimSent marks the one it closes itself.
+func (in *DriveInput) delivered(id string, a answer) {
+	if in.InboxDir == "" || a.AskedAt.IsZero() {
+		return
+	}
+
+	err := asks.MarkDelivered(in.InboxDir, asks.Key(in.Root, id), a.AskedAt, in.Now())
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		fmt.Fprintf(in.Out, "  marking %s's answer delivered: %v\n", in.id(id), err)
 	}
 }
 
@@ -252,6 +266,7 @@ func (in *DriveInput) finishAnswer(r *DriveRun) (string, error) {
 	if a, ok := in.Answers.Keyed(id); ok && !in.agentsAnswer(r, a) {
 		in.Answers.takeKeyed(id)
 		in.took(id, "finish", a.Text)
+		in.delivered(id, a)
 
 		if c := finishChoice(a.Text); c != "" {
 			return c, nil

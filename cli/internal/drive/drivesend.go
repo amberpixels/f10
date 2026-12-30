@@ -149,6 +149,11 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 
 		in.unhold(r)
 		in.took(id, skill, reply)
+
+		if keyed {
+			in.delivered(id, held)
+		}
+
 		fmt.Fprintf(in.Out, "%s %s: answer sent\n", in.id(id), skill)
 	case run != nil && phaseDone(run, skill) && (skill != "ship" || in.readState(ctx, r, run).Has(skill)):
 		// the agent got there before a drive that stopped could see it; a

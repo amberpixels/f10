@@ -26,8 +26,8 @@ const (
 	ext         = ".yaml"
 	answeredDir = "answered"
 	claimDir    = "claims"
-	// keepAnswered is how long an answered ask stays, for every other way
-	// in to show it closed
+	// keepAnswered is how long a task's newest answered ask stays, for every
+	// other way in to show it closed. Its history stays for good
 	keepAnswered = 7 * 24 * time.Hour
 )
 
@@ -60,6 +60,8 @@ func Way(by string) string {
 		return "by stopping its batch"
 	case ByAPI:
 		return "through the f10 API"
+	case ByGone:
+		return "by its agent going on or ending"
 	}
 
 	return "by " + by
@@ -138,7 +140,7 @@ func Raise(dir string, a Ask, now time.Time) (Ask, bool, error) {
 			}
 
 			if changed {
-				if err := write(answeredPath(dir, key), prev); err != nil {
+				if err := writeAnswered(dir, key, prev); err != nil {
 					return Ask{}, false, err
 				}
 			}
@@ -289,6 +291,11 @@ func merge(prev *Ask, a Ask) bool {
 		prev.Pane, changed = a.Pane, true
 	}
 
+	// and so is its session
+	if a.Session != "" && a.Session != prev.Session {
+		prev.Session, changed = a.Session, true
+	}
+
 	if prev.Drive == 0 && a.Drive != 0 {
 		prev.Drive, changed = a.Drive, true
 	}
@@ -385,7 +392,7 @@ func Claim(dir, key, by, answer string, delivered bool, now time.Time) (Ask, err
 		}
 	}
 
-	if err := write(answeredPath(dir, key), a); err != nil {
+	if err := writeAnswered(dir, key, a); err != nil {
 		_ = os.Rename(held, openPath(dir, key))
 
 		return Ask{}, err
@@ -441,6 +448,9 @@ func Reopen(dir, key string) (Ask, error) {
 		return Ask{}, err
 	}
 
+	// that answer was never given, so it is no part of the history
+	_ = os.Remove(historyPath(dir, &answered))
+
 	recordRaised(editionOf(dir), *a)
 
 	return *a, nil
@@ -455,7 +465,7 @@ func Update(dir, key string, fn func(a *Ask)) error {
 
 	fn(a)
 
-	return write(answeredPath(dir, key), a)
+	return writeAnswered(dir, key, a)
 }
 
 // Get is the open ask key, else its answered one, with whether it is open.
@@ -501,7 +511,8 @@ func in(all []Ask, root string) []Ask {
 // Answered lists asks answered since, oldest answer first.
 func Answered(dir string, since time.Time) ([]Ask, error) { return AnsweredIn(dir, "", since) }
 
-// AnsweredIn is Answered for the project at root, every project when empty.
+// AnsweredIn is Answered for the project at root, every project when empty. It
+// holds each task's newest answer alone, and History holds them all.
 func AnsweredIn(dir, root string, since time.Time) ([]Ask, error) {
 	all, err := list(filepath.Join(dir, answeredDir))
 
@@ -533,13 +544,14 @@ func Untaken(dir, root string) ([]Ask, error) {
 	return out, err
 }
 
-// Prune drops answered asks older than a week, and open ones whose
-// worktree is gone: a task finished or removed has no agent left to ask.
+// Prune drops answered asks older than a week, and closes open ones whose
+// worktree is gone: a task finished or removed has no agent left to ask. The
+// history is never pruned.
 func Prune(dir string, now time.Time) {
 	open, _ := list(dir)
 	for _, a := range open {
 		if _, err := os.Stat(a.Worktree); a.Worktree != "" && errors.Is(err, fs.ErrNotExist) {
-			_ = os.Remove(openPath(dir, a.Key()))
+			CloseGone(dir, a, now)
 		}
 	}
 

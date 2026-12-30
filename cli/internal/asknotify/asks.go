@@ -240,6 +240,7 @@ func AskFromRun(ctx context.Context, r *state.Run, cwd string) (asks.Ask, bool) 
 		Project:  lay.Project,
 		Worktree: lay.CheckoutRoot,
 		Pane:     agenthost.Here().Slot,
+		Session:  r.Session,
 		Skill:    at,
 		Text:     r.Ask,
 		Context:  r.AskContext,

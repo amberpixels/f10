@@ -86,9 +86,16 @@ func TestCardActions(t *testing.T) {
 		},
 		{
 			"an ask waits, its batch stopped",
-			lookaround.Row{Stage: lookaround.StageAsksWaiting, Next: command(nextaction.Status)},
+			lookaround.Row{
+				Stage: lookaround.StageAsksWaiting, StageFrom: lookaround.FromLocal, Next: command(nextaction.Status),
+			},
 			merging, true,
 			[]f10v1.CardActionKind{answer, resume},
+		},
+		{
+			"a review's findings ask",
+			lookaround.Row{Stage: lookaround.StageAsksWaiting, StageFrom: lookaround.FromTrace},
+			merging, false, nil,
 		},
 		{
 			"a stopped batch",

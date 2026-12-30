@@ -26,6 +26,9 @@ export function clockTime(ts: Timestamp | undefined): string {
   return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }).format(timestampDate(ts));
 }
 
+/** dayAndTime is a moment in full, such as "18 Dec, 14:05". */
+export const dayAndTime = (ts: Timestamp | undefined) => (ts ? `${dayWord(ts)}, ${clockTime(ts)}` : "");
+
 /** phaseWord is a phase status as the status command prints it. */
 export function phaseWord(p: PhaseStatus): string {
   return PhaseStatus[p]?.toLowerCase() ?? "unknown";

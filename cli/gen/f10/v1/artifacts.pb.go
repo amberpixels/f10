@@ -7,6 +7,7 @@
 package f10v1
 
 import (
+	v1 "github.com/amberpixels/f10/cli/gen/agents/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -697,7 +698,11 @@ type TaskCard struct {
 	Outside []*OutsideServer `protobuf:"bytes,24,rep,name=outside,proto3" json:"outside,omitempty"`
 	// explains are the saved explains about the task, newest first.
 	// RecordService.GetRecord opens one.
-	Explains      []*Record `protobuf:"bytes,25,rep,name=explains,proto3" json:"explains,omitempty"`
+	Explains []*Record `protobuf:"bytes,25,rep,name=explains,proto3" json:"explains,omitempty"`
+	// questions are the task's answered asks, the newest answer first, with
+	// the ones closed because their batch was stopped. Open asks come from
+	// InboxService.ListAsks.
+	Questions     []*v1.Ask `protobuf:"bytes,26,rep,name=questions,proto3" json:"questions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -903,6 +908,13 @@ func (x *TaskCard) GetOutside() []*OutsideServer {
 func (x *TaskCard) GetExplains() []*Record {
 	if x != nil {
 		return x.Explains
+	}
+	return nil
+}
+
+func (x *TaskCard) GetQuestions() []*v1.Ask {
+	if x != nil {
+		return x.Questions
 	}
 	return nil
 }
@@ -1771,7 +1783,7 @@ var File_f10_v1_artifacts_proto protoreflect.FileDescriptor
 
 const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\n" +
-	"\x16f10/v1/artifacts.proto\x12\x06f10.v1\x1a\x12f10/v1/board.proto\x1a\x14f10/v1/records.proto\x1a\x15f10/v1/services.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x81\x02\n" +
+	"\x16f10/v1/artifacts.proto\x12\x06f10.v1\x1a\x14agents/v1/asks.proto\x1a\x12f10/v1/board.proto\x1a\x14f10/v1/records.proto\x1a\x15f10/v1/services.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x81\x02\n" +
 	"\bArtifact\x12(\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x14.f10.v1.ArtifactKindR\x04kind\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -1798,7 +1810,7 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\";\n" +
 	"\x13GetTaskCardResponse\x12$\n" +
-	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\xac\b\n" +
+	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\xda\b\n" +
 	"\bTaskCard\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x14\n" +
 	"\x05stage\x18\x02 \x01(\tR\x05stage\x12\x1d\n" +
@@ -1827,7 +1839,8 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\bsign_off\x18\x16 \x01(\v2\x0f.f10.v1.SignOffR\asignOff\x12.\n" +
 	"\bservices\x18\x17 \x03(\v2\x12.f10.v1.ServiceRunR\bservices\x12/\n" +
 	"\aoutside\x18\x18 \x03(\v2\x15.f10.v1.OutsideServerR\aoutside\x12*\n" +
-	"\bexplains\x18\x19 \x03(\v2\x0e.f10.v1.RecordR\bexplains\"R\n" +
+	"\bexplains\x18\x19 \x03(\v2\x0e.f10.v1.RecordR\bexplains\x12,\n" +
+	"\tquestions\x18\x1a \x03(\v2\x0e.agents.v1.AskR\tquestions\"R\n" +
 	"\n" +
 	"CardAction\x12*\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x16.f10.v1.CardActionKindR\x04kind\x12\x18\n" +
@@ -1975,6 +1988,7 @@ var file_f10_v1_artifacts_proto_goTypes = []any{
 	(*ServiceRun)(nil),            // 29: f10.v1.ServiceRun
 	(*OutsideServer)(nil),         // 30: f10.v1.OutsideServer
 	(*Record)(nil),                // 31: f10.v1.Record
+	(*v1.Ask)(nil),                // 32: agents.v1.Ask
 }
 var file_f10_v1_artifacts_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.Artifact.kind:type_name -> f10.v1.ArtifactKind
@@ -2006,28 +2020,29 @@ var file_f10_v1_artifacts_proto_depIdxs = []int32{
 	29, // 26: f10.v1.TaskCard.services:type_name -> f10.v1.ServiceRun
 	30, // 27: f10.v1.TaskCard.outside:type_name -> f10.v1.OutsideServer
 	31, // 28: f10.v1.TaskCard.explains:type_name -> f10.v1.Record
-	1,  // 29: f10.v1.CardAction.kind:type_name -> f10.v1.CardActionKind
-	3,  // 30: f10.v1.Demo.report:type_name -> f10.v1.Artifact
-	3,  // 31: f10.v1.CardVerdict.file:type_name -> f10.v1.Artifact
-	3,  // 32: f10.v1.FindingsRound.file:type_name -> f10.v1.Artifact
-	17, // 33: f10.v1.FindingsRound.findings:type_name -> f10.v1.CardFinding
-	15, // 34: f10.v1.FindingsRound.rules:type_name -> f10.v1.CardRule
-	16, // 35: f10.v1.FindingsRound.sections:type_name -> f10.v1.RoundSection
-	2,  // 36: f10.v1.GetFindingFixResponse.place:type_name -> f10.v1.FixPlace
-	20, // 37: f10.v1.GetFindingFixResponse.diff:type_name -> f10.v1.FixDiff
-	4,  // 38: f10.v1.ArtifactService.ListArtifacts:input_type -> f10.v1.ListArtifactsRequest
-	6,  // 39: f10.v1.ArtifactService.GetArtifact:input_type -> f10.v1.GetArtifactRequest
-	8,  // 40: f10.v1.ArtifactService.GetTaskCard:input_type -> f10.v1.GetTaskCardRequest
-	18, // 41: f10.v1.ArtifactService.GetFindingFix:input_type -> f10.v1.GetFindingFixRequest
-	5,  // 42: f10.v1.ArtifactService.ListArtifacts:output_type -> f10.v1.ListArtifactsResponse
-	7,  // 43: f10.v1.ArtifactService.GetArtifact:output_type -> f10.v1.GetArtifactResponse
-	9,  // 44: f10.v1.ArtifactService.GetTaskCard:output_type -> f10.v1.GetTaskCardResponse
-	19, // 45: f10.v1.ArtifactService.GetFindingFix:output_type -> f10.v1.GetFindingFixResponse
-	42, // [42:46] is the sub-list for method output_type
-	38, // [38:42] is the sub-list for method input_type
-	38, // [38:38] is the sub-list for extension type_name
-	38, // [38:38] is the sub-list for extension extendee
-	0,  // [0:38] is the sub-list for field type_name
+	32, // 29: f10.v1.TaskCard.questions:type_name -> agents.v1.Ask
+	1,  // 30: f10.v1.CardAction.kind:type_name -> f10.v1.CardActionKind
+	3,  // 31: f10.v1.Demo.report:type_name -> f10.v1.Artifact
+	3,  // 32: f10.v1.CardVerdict.file:type_name -> f10.v1.Artifact
+	3,  // 33: f10.v1.FindingsRound.file:type_name -> f10.v1.Artifact
+	17, // 34: f10.v1.FindingsRound.findings:type_name -> f10.v1.CardFinding
+	15, // 35: f10.v1.FindingsRound.rules:type_name -> f10.v1.CardRule
+	16, // 36: f10.v1.FindingsRound.sections:type_name -> f10.v1.RoundSection
+	2,  // 37: f10.v1.GetFindingFixResponse.place:type_name -> f10.v1.FixPlace
+	20, // 38: f10.v1.GetFindingFixResponse.diff:type_name -> f10.v1.FixDiff
+	4,  // 39: f10.v1.ArtifactService.ListArtifacts:input_type -> f10.v1.ListArtifactsRequest
+	6,  // 40: f10.v1.ArtifactService.GetArtifact:input_type -> f10.v1.GetArtifactRequest
+	8,  // 41: f10.v1.ArtifactService.GetTaskCard:input_type -> f10.v1.GetTaskCardRequest
+	18, // 42: f10.v1.ArtifactService.GetFindingFix:input_type -> f10.v1.GetFindingFixRequest
+	5,  // 43: f10.v1.ArtifactService.ListArtifacts:output_type -> f10.v1.ListArtifactsResponse
+	7,  // 44: f10.v1.ArtifactService.GetArtifact:output_type -> f10.v1.GetArtifactResponse
+	9,  // 45: f10.v1.ArtifactService.GetTaskCard:output_type -> f10.v1.GetTaskCardResponse
+	19, // 46: f10.v1.ArtifactService.GetFindingFix:output_type -> f10.v1.GetFindingFixResponse
+	43, // [43:47] is the sub-list for method output_type
+	39, // [39:43] is the sub-list for method input_type
+	39, // [39:39] is the sub-list for extension type_name
+	39, // [39:39] is the sub-list for extension extendee
+	0,  // [0:39] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_artifacts_proto_init() }
