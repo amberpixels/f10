@@ -50,9 +50,8 @@ import { drafts } from "../agents/drafts";
 import { P as procs } from "../api";
 import { landing, placeOf, switchHref, tabOf } from "../shell/pages";
 import { caller, forgetToken, loopback, takeCode } from "../session";
-import { api, homeOrder, nextTask, openAsks, projects, projectsRead, rememberTitles, runs, setProject } from "../store";
+import { api, homeOrder, nextTask, openAsks, projects, projectsRead, runs, setProject } from "../store";
 import { askTitle } from "../notify";
-import { PrLink, prNumber, TaskLink } from "./common";
 import { ArtifactView } from "./Artifact";
 import { DemoView, nextHref } from "./Demo";
 import { entries, HomeList, matches, orderOf, OTHERS_SHOWN, split } from "./Home";
@@ -164,38 +163,6 @@ afterEach(() => {
   setProject("");
   history.replaceState(null, "", "/");
   runs.value = null;
-});
-
-describe("TaskLink and PrLink", () => {
-  it("draw the name first and the id or number second", () => {
-    const t = mount(<TaskLink task={ref("FT-12", "Three quick repairs")} project={P} />);
-    expect(t.textContent).toBe("Three quick repairsFT-12");
-    expect(t.querySelector("a")!.getAttribute("href")).toBe(`/task?p=${encodeURIComponent(P)}&t=FT-12`);
-    expect(t.querySelector(".ref-name")!.textContent).toBe("Three quick repairs");
-    expect(t.querySelector(".ref-id")!.textContent).toBe("FT-12");
-
-    const pr = mount(<PrLink pr={{ number: 34, title: "Repair three things", url: "https://example.com/pull/34" }} project={P} />);
-    expect(pr.textContent).toBe("Repair three thingsPR #34");
-    expect(pr.querySelector("a")!.target).toBe("_blank");
-  });
-
-  it("show the id alone only while no title is known, and take one a board brought", () => {
-    let t = mount(<TaskLink task={{ id: "FT-77" }} project="/c/widgets.FT-77-x" />);
-    expect(t.textContent).toBe("FT-77");
-
-    rememberTitles(P, [{ id: "FT-77", title: "Known from the board" }], [{ number: 77, title: "Its request" }]);
-    t = mount(<TaskLink task={{ id: "ft-77" }} project="/c/widgets.FT-77-x" />);
-    expect(t.textContent).toBe("Known from the boardft-77");
-
-    // a run carries its request's address alone
-    expect(prNumber({ url: "https://github.com/acme/widgets/pull/77" })).toBe(77);
-    expect(prNumber({ url: "https://gitlab.com/acme/widgets/-/merge_requests/8" })).toBe(8);
-    const pr = mount(<PrLink pr={{ url: "https://github.com/acme/widgets/pull/77" }} project="/c/widgets" />);
-    expect(pr.textContent).toBe("Its requestPR #77");
-
-    // another project's title is not borrowed
-    expect(mount(<TaskLink task={{ id: "FT-77" }} project="/c/gadgets" />).textContent).toBe("FT-77");
-  });
 });
 
 describe("Home", () => {
@@ -771,7 +738,6 @@ describe("a task's page", () => {
 
 describe("no bare number", () => {
   it("is shown by any page while the title is known", async () => {
-    rememberTitles(P, [], [{ number: 34, title: "Repair three things" }]);
     caller.value = create(CallerSchema, { local: true });
 
     vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({ card: fullCard } as never);

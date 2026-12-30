@@ -189,34 +189,23 @@ export function setEveryone(on: boolean) {
  */
 const titles = signal(new Map<string, string>());
 
-const titleKey = (proj: string, kind: string, id: string | number) =>
-  `${projectLabel(proj)}|${kind}|${String(id).toUpperCase()}`;
+const titleKey = (proj: string, id: string) => `${projectLabel(proj)}|${id.toUpperCase()}`;
 
-export function rememberTitles(
-  proj: string,
-  tasks: { id?: string; title?: string }[],
-  prs: { number?: number; title?: string }[] = [],
-) {
+export function rememberTitles(proj: string, tasks: { id?: string; title?: string }[]) {
   const next = new Map(titles.value);
   let changed = false;
-  const put = (kind: string, id: string | number | undefined, title: string | undefined) => {
-    if (!id || !title) return;
-    const k = titleKey(proj, kind, id);
-    if (next.get(k) === title) return;
+  for (const { id, title } of tasks) {
+    if (!id || !title) continue;
+    const k = titleKey(proj, id);
+    if (next.get(k) === title) continue;
     next.set(k, title);
     changed = true;
-  };
-  for (const t of tasks) put("task", t.id, t.title);
-  for (const p of prs) put("pr", p.number, p.title);
+  }
   if (changed) titles.value = next;
 }
 
 export function taskTitle(proj: string, id: string): string {
-  return titles.value.get(titleKey(proj, "task", id)) ?? "";
-}
-
-export function prTitle(proj: string, n: number): string {
-  return n ? (titles.value.get(titleKey(proj, "pr", n)) ?? "") : "";
+  return titles.value.get(titleKey(proj, id)) ?? "";
 }
 
 /** The home's rows in the order it last drew them, which a demo's next link follows. */

@@ -282,7 +282,6 @@ function TaskPage({ root, task }: { root: string; task: string }) {
             [card.task, card.after, card.inBundle, ...card.blockedBy, ...(card.bundle?.members ?? []).map((m) => m.task)].flatMap(
               (t) => (t ? [t] : []),
             ),
-            [card.pr, ...card.earlierPrs].flatMap((p) => (p ? [p] : [])),
           );
         }
         setGot({ card, error: "" });

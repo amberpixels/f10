@@ -5,7 +5,6 @@ import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "@fontsource-variable/atkinson-hyperlegible-mono/wght.css";
 import "../../../../docs/design-system/tokens.css";
 import "../base.css";
-import "../style.css";
 import "./gallery.css";
 import { followScheme } from "../scheme";
 import {

@@ -6,7 +6,6 @@ import {
   BoardView,
   type Board as BoardMsg,
   type FeedRow,
-  type Next,
   type Source,
   type Window,
 } from "../../../gen/f10/v1/board_pb";
@@ -22,19 +21,6 @@ import { cap } from "../task/progress";
 import "../task/row.css";
 import "./changes.css";
 import "./home.css";
-
-/** NextLine is a row's next move: its sentence, else the command a row
- * such as a task not started yet carries alone. */
-export function NextLine({ next }: { next?: Next }) {
-  if (next?.text) return <p class="muted small">Next: {next.text}</p>;
-  if (next?.command)
-    return (
-      <p class="muted small">
-        Next: <code>{next.command}</code>
-      </p>
-    );
-  return null;
-}
 
 type GetBoard = (req: {
   project: string;
@@ -60,9 +46,13 @@ export async function loadBoard(
   show((await get({ project, view })).board ?? null, false);
 }
 
+/** The board's third source is the project's checkout on this machine. */
+const SOURCE_NAME: Record<string, string> = { local: "checkout" };
+
 /** staleLine says a failed source still shows what it read earlier. */
 export function staleLine(s: Source): string {
-  return `${s.name} failed: ${s.error}` + (s.stale && s.readAt ? ` · showing what it read ${ago(s.readAt)}` : "");
+  const now = s.stale && s.readAt ? ` Showing what it said ${ago(s.readAt)}.` : "";
+  return `The ${SOURCE_NAME[s.name] ?? s.name} was not read: ${s.error.replace(/\.$/, "")}.${now}`;
 }
 
 /** The kinds of change that are not their group's own word. */
@@ -187,7 +177,6 @@ export function Board({ project }: { project: string }) {
             rememberTitles(
               project,
               (b?.feed?.rows ?? []).flatMap((r) => (r.task?.ref ? [r.task.ref] : [])),
-              (b?.feed?.rows ?? []).flatMap((r) => (r.pr ? [r.pr] : [])),
             );
             setBoard(b);
             setError("");
@@ -209,7 +198,7 @@ export function Board({ project }: { project: string }) {
 
   return (
     <PageFrame title="Changes" lead={board && spanLine(project, board.window)} end={<Whose board={board} />}>
-      {error && <Notice tone="bad">{error}</Notice>}
+      {error && <Notice tone="bad">The changes were not read: {error}</Notice>}
       {failed.map((s) => (
         <Notice key={s.name} tone="warn">
           {staleLine(s)}

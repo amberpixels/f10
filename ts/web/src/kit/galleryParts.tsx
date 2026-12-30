@@ -2,7 +2,7 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { useState } from "preact/hooks";
 
-import { BundleMemberSchema, PartSchema, ProgressSchema, SignOffSchema } from "../../../gen/f10/v1/board_pb";
+import { BundleMemberSchema, ProgressSchema, SignOffSchema } from "../../../gen/f10/v1/board_pb";
 import { OutsideServerSchema, ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { OutsideRow, ServerRow } from "../services/ServerRow";
@@ -11,7 +11,6 @@ import { ExternalLink, PrLink, TaskLink, TrackerLink } from "../task/links";
 import { Mover } from "../task/Mover";
 import { SignOff } from "../task/SignOff";
 import { TaskList } from "../task/TaskList";
-import { TaskProgress } from "../task/TaskProgress";
 import { type TaskItem, TaskRow } from "../task/TaskRow";
 import { Steps } from "../task/Steps";
 import { Button, Count, EmptyState, Facts, Log, Notice, Panel, Table, Tag } from ".";
@@ -111,12 +110,6 @@ export function Parts() {
         {tasks.slice(0, 5).map((t) => (
           <Mover key={t.task!.id} progress={t.progress!} project={P} />
         ))}
-        <TaskProgress
-          progress={p({ ...you("reviewed", "start the second half"), guessed: true, part: 2, left: "the phone layout", parts: [create(PartSchema, { number: 380, url: hub(380) })] })}
-          project={P}
-          parts
-          wide
-        />
       </section>
       <section>
         <h2>Tasks</h2>

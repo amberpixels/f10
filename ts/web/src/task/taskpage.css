@@ -52,6 +52,11 @@
   min-width: 0;
 }
 
+/* a task nothing is known of has no details */
+.f-taskpage .part:has(> h2:only-child) {
+  display: none;
+}
+
 .f-taskpage .part-one {
   justify-items: start;
 }

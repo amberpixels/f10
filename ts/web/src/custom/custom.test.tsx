@@ -593,7 +593,7 @@ describe("the built-in page around a template", () => {
     const { root, frame } = host();
     expect(root.textContent).toContain("Loading the project's page");
     await settle();
-    const el = root.querySelector("iframe.template");
+    const el = root.querySelector("iframe.f-template");
     expect(el?.getAttribute("src")).toBe(FRAME_PATH);
     // beside the daemon's policy on the frame's document, so a document the frame goes to next is held too
     expect(el?.getAttribute("sandbox")).toBe("allow-scripts");
@@ -744,7 +744,7 @@ describe("the Day page with a template", () => {
     const frame = fakeLink();
     const root = mount(<DayView project={P} date="" link={frame.link} />);
     await settle();
-    expect(root.querySelector("iframe.template")).not.toBeNull();
+    expect(root.querySelector("iframe.f-template")).not.toBeNull();
     expect(root.querySelector(".f-line")).toBeNull();
     expect(root.querySelector(".f-viewkey")).toBeNull();
     expect(keysNow().some((k) => k.key === "V")).toBe(false);

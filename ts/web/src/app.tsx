@@ -64,7 +64,7 @@ function Page() {
 }
 
 function NoProject() {
-  if (projectsRead.value === "loading") return <p class="muted">Loading…</p>;
+  if (projectsRead.value === "loading") return <p class="f-muted">Loading</p>;
   return (
     <EmptyState title="No project is open" action={<TypedProject />}>
       <p>Run f10 dashboard in a project, or open one here.</p>

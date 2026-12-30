@@ -324,7 +324,6 @@ export function CandidatesView({ project }: { project: string }) {
       rememberTitles(
         project,
         all.flatMap((x) => (x.task ? [x.task] : [])),
-        all.flatMap((x) => (x.pr ? [x.pr] : [])),
       );
       const listed = new Set(all.map(idOf));
       // back in the pool, so it was taken out of Today since
@@ -338,7 +337,7 @@ export function CandidatesView({ project }: { project: string }) {
       setError("");
       return res;
     } catch (e) {
-      if (mine === reads.current) setError(message(e));
+      if (mine === reads.current) setError(`The candidates were not read: ${message(e)}`);
     }
   };
 
@@ -354,7 +353,7 @@ export function CandidatesView({ project }: { project: string }) {
       await api.board.getBoard({ project, view: BoardView.STATE });
       await read();
     } catch (e) {
-      setError(message(e));
+      setError(`The tracker was not read: ${message(e)}`);
     } finally {
       setRefreshing(false);
     }
@@ -534,7 +533,7 @@ export function CandidatesView({ project }: { project: string }) {
       setJoined(new Set());
       setError("");
     } catch (e) {
-      setError(message(e));
+      setError(`The tracker was not searched: ${message(e)}`);
     } finally {
       setAsking(false);
     }

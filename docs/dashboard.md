@@ -42,7 +42,7 @@ dashboard:
 | `theme.colors` | a colour token to a colour, for the light scheme |
 | `theme.dark` | the same, for the dark scheme |
 | `theme.fonts` | `body`, `heading` or `mono` to a font file (`.woff2`, `.woff`, `.ttf`, `.otf`) |
-| `theme.logo` | an image file (`.svg`, `.png`, `.jpg`, `.webp`, `.gif`), drawn in place of the F10 key at the start of the band |
+| `theme.logo` | an image file (`.svg`, `.png`, `.jpg`, `.webp`, `.gif`), drawn in place of the F10 key at the start of the band, so it has to read on `frame` |
 | `pages.<page>.blocks` | the blocks the page shows, in order |
 | `pages.<page>.template` | the HTML file that replaces the page; the Day only |
 
@@ -85,21 +85,19 @@ The colour tokens are the ones the client draws everything from:
 |---|---|
 | `frame`, `frame-text` | the band of page tabs and the key bar, and the text on them |
 | `bg` | the page |
-| `surface` | cards, forms and inputs, and the text on a filled `ok`, `warn`, `bad` or `agent` |
+| `surface` | panels, keys, menus and inputs |
 | `stripe` | every second row of a list |
-| `raised` | a list's head, and the tab or row that is picked |
+| `raised` | a list's head, the row or choice that is picked, and a key's lower edge |
 | `text` | text and links |
 | `muted` | secondary text |
 | `line` | hairlines |
-| `line-strong` | the edges of inputs and quiet buttons |
+| `line-strong` | the edges of keys, inputs and panels |
 | `accent` | what is yours to do: the main button, the inbox count, your move. Always a fill, never the colour of words |
 | `accent-text` | text on `accent` |
 | `agent` | what an agent is doing |
 | `ok`, `warn`, `bad` | green checks, warnings, errors |
 | `merged` | a merged request |
 | `focus` | the ring around the control that has the keyboard |
-
-`stripe` and `merged` can be set and a template can use them, but no built-in page draws them yet.
 
 `colors` applies under the light scheme and `dark` under the dark one.
 A token a scheme does not set keeps the built-in colour, unless that would not read beside the ones it sets:
@@ -135,7 +133,7 @@ It changes when the project switcher picks another project.
   The other tasks can also be listed in merge order, under View. Each task's editing opens under it, one at a time. The merged tasks are folded under their count.
 - `moved` is the tasks put off, and `candidates` one line that counts the tasks that could join the Day and links to them.
   `left_out` is the candidates' older name: a layout that names it still loads and draws the candidates.
-- `runs` is gone with the Runs page: each row and card now draws the task's bar, which says what an agent is doing on it.
+- `runs` is gone with the Runs page: each row now draws the task's bar, which says what an agent is doing on it.
   A layout that still names `runs` loads, draws its other blocks, and is told so in one line on the Candidates page.
   A page whose list named only `runs` shows its default blocks.
 
@@ -181,7 +179,7 @@ A template's scripts get one global, `f10`:
 | `f10.data` | the Day, as [below](#the-days-data-version-1) |
 | `f10.onData(fn)` | calls `fn(data)` with each new copy of the Day |
 | `f10.act(name, args)` | asks for one change; a promise that resolves when it is saved and rejects with the reason when it is refused |
-| `f10.open(task)` | opens the built-in card of a task in the Day, by its id |
+| `f10.open(task)` | opens the page of a task in the Day, by its id |
 | `f10.theme.colors` | the colour tokens as the page draws them now |
 | `f10.theme.scheme` | `light` or `dark`, the scheme the page is in |
 
@@ -224,7 +222,7 @@ None asks for a confirmation, because each is one recorded change to the day's p
 The project and the date are the page's own: a template cannot name another.
 
 A template cannot finish, start, steer or answer.
-For those it opens the task's built-in card with `f10.open`, where built-in code draws them.
+For those it opens the task's page with `f10.open`, where built-in code draws them.
 
 ### The Day's data, version 1
 
@@ -334,7 +332,7 @@ The open log is in the page's address, so Back closes it on a phone and a link t
 A server started outside has its address, its pid and its folder, and no log and no action.
 A coding agent listens on a port too, and is left out. It is told by the program it runs, and a server that an agent started is listed.
 A server and its workers on one port are one line.
-A task's own page shows its servers with the same actions, and each Log there opens this page. A card of Today links to each server that is ready, names one that is still starting, and marks one started outside f10.
+A task's own page shows its servers with the same actions, and each Log there opens this page. A task's row on Today links to each server that is ready, names one that is still starting, and marks one started outside f10.
 
 The page reads the list when a service changes state, and every five seconds while it is visible, which is how a server started outside appears.
 An address uses the host the page was loaded from, so on another device it names this machine. A server that listens on loopback alone does not answer there.

@@ -160,7 +160,7 @@ f10 status [id] [--all] [--json | --plain] | --batches [--all] [--json] | --foll
 f10 standup [--since <time> | --week] [-C <checkout>]... [--group <name>]... [--all] [--json]   # your commits and PRs since your last standup, grouped by project and task
 f10 standup mark --since <time> [--at <time>]      # record a standup as reported: the next one starts where it ended
 f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... [--group <name>]... [--all] [--detail] [--by person] [--json | --html] [--out <path>]   # what changed today (else the last working day); --state: where every task stands; one project or several
-f10 dashboard [-C <checkout>] [--link] [--today]   # open the project's home in the browser, signed in: its tasks, each opening a card with its plan, verdicts, findings, demo and PR; --today (or --day) opens at Today, the project's plan for the date, instead; --link prints the link and opens nothing
+f10 dashboard [-C <checkout>] [--link] [--today]   # open the project's home in the browser, signed in: its tasks, each opening a page with its plan, verdicts, findings, demo and PR; --today (or --day) opens at Today, the project's plan for the date, instead; --link prints the link and opens nothing
 f10 day [--date <date>] [--json] | inputs --json | propose <file | -> | add <task> [--must] | candidates [<query>] [--hidden] [--json] | hide <task> | unhide <task> | move <task> [--date <date>] [--to <date>] [--reason <text>] [--before <time> | --window <from>-<to>] [--zone <name>]   # the Day: the project's plan for a date, its open tasks ordered by what is closest to done, with the count of the finished ones, what was put off and the candidates to add, each task with its bar on a line of its own, such as `[■■■■□□] Reviewed · review 2 · ana: settle 1 open finding` (a blocked step is `▣`, and the line says `blocked:`), and its merged parts under it; inputs: what a proposal is made from, your own rows and the ones you took over, each with its step, mover, move, part and holds; add: put a task in today's Day as your own choice; candidates: the tasks that could join the Day, each with why it is there; hide and unhide: mark a task as not a candidate, or bring it back; propose: save a proposal, keeping what a person changed; move: put a task off to the next working day, or to a later date
 f10 bundle [--of <task>]   # the tasks one request delivers, a line each: its id, how far it is by itself, who has to accept it and its title; --of names the bundle by its lead or any member, else it is the bundle of the branch checked out here
 f10 bundle add <task> [--of <task>]   # record a task as shipping with the bundle: run by the agent that brings its work into the branch, or by a person
@@ -1909,12 +1909,11 @@ Then it prints each watched project: the pass running now and since when, else i
     While a run holds the task, the page also shows that run's own read of the PR's checks, its flow, and a box that sends its agent a command or a note, as `f10 forward` does (`Forward`).
   - **A file** (`/artifact`): one of a task's files under a link back to the task, 68 characters a line. A picture from another site is a link, because the page loads none.
   - **A demo report** (`/demo`): the report inside the page, in a frame that runs no script and shares nothing with the page around it. Above it are a link back to the task and one on to the next task in the home's order, to its demo when it has one. A report that was only published opens on its own site.
-  - **Runs** (`/runs`): the live runs that hold a task, or that ask you something, grouped by project. A run shows its PR's checks and, if it stopped, why. In a project, runs waiting on you come first, then running ones, then stopped ones. Finished runs fold into a "done" row, opened with a tap. Projects with live runs come first, the most recently updated first.
   - **Agents** (`/agents`): the project's agents, in the groups Needs you, Working, Done, Idle and No answer. An agent needs you while an open ask waits on it. The No answer group holds an agent whose state the agent host does not tell, such as one at a permission prompt. Agents of no listed project follow under their directory's name. Each shows its task and the step it is at, or why it stopped. The agent in a project's main checkout is the main session.
     Choosing one shows its panel, and the address keeps the choice as `a`. The panel has the agent's task and the steps of its flow, with the current one marked. With the `steer` scope it also has a box that sends the agent a prompt (`SendText`). An agent that asks shows its question in place of the box. On a phone the panel takes the whole screen.
   - **Inbox** (`/inbox`): a card per open ask, its defaults picked. An option written as `merge now - what happens then` shows its second half as a hint, and is sent whole. A live update never clears an answer being written.
     An answer is sent only while the question it was written for is still the open one. If it was answered elsewhere meanwhile, the page says where, and that yours was not sent. Below the cards is each task's last answer since midnight, with where it was given.
-  - **Changes** (`/board`): what changed in the project today, the newest first. While today has nothing, it shows the last working day. Each row names its task and says what happened, the kind of change, the request and when. It opens the task's card. A request that names no task goes by its own title.
+  - **Changes** (`/board`): what changed in the project today, the newest first. While today has nothing, it shows the last working day. Each row names its task and says what happened, the kind of change, the request and when. It opens the task's page. A request that names no task goes by its own title.
     It shows your own tasks and the requests you took over, by the rule Today uses, and says how many more "Everyone" shows. "Everyone" names each one's person, and the browser keeps the choice. With no host login and no git email to know you by, it shows everyone's and says so.
     A request's title is shown only where it says something the task's name does not. `f10 board` in a terminal always shows everyone's.
   - **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The addresses `/capture` and `/start` open them over Today.
@@ -1922,7 +1921,7 @@ Then it prints each watched project: the pass running now and since when, else i
     Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes. It opens with the tasks ticked on Candidates filled in.
     Each panel shows what the daemon answered, its warnings included. Closing one with text not sent, or while a call runs, asks first. The browser's Back closes the panel and keeps the page.
 
-  Every page draws a task or a PR name first and number second, through one pair of components, so none shows a bare number while its title is known. A page that holds an id alone, such as a run, takes the title from a board or a card already read.
+  Every page draws a task as its id, then its title, and a request as its number with its checks. A page that holds an id alone, such as a run, takes the title from a board or a task already read. It shows the id alone only while no title is known.
   On this machine, `f10 dashboard` opens the same app on `127.0.0.1` with no device token (**Dashboard** below).
 
   A screen or button that the token's scopes do not allow is hidden.
@@ -2441,7 +2440,7 @@ It needs no Tailscale and no device token.
   The bar at the foot has the shortcuts, each a button too: `N` new task, `S` start tasks, `P` project, `/` find and `?` every key. They work while you are not typing. A page or a key the token cannot use is not shown.
   The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
   The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
-  Each task opens its card (**Remote**, **The web client**).
+  Each task opens its page (**Remote**, **The web client**).
   The Today tab is the project's plan for the date (**Day** below), and `f10 dashboard --today` opens the page there. `--day` is its older name and still works.
 - **One project.** Every page is about one project, which the browser tab holds, so two tabs can hold two. The address names it as `p`, and a new tab starts on the project last opened.
   The switcher lists the projects the daemon knows, each a link with the number of its agents waiting for an answer. It keeps the page, and goes to Today from a task, a file or a past day, and from Servers when the new project has none.
@@ -2457,14 +2456,14 @@ It needs no Tailscale and no device token.
   A tracker that cannot say is read whole every five minutes.
   On GitLab, whose query names ten requests, a board with more open requests than that is read every three minutes outside the Day.
   What moved is recorded as `request_changed` and `task_status_changed` rows ([ledger.md](ledger.md)).
-  The page follows those rows, so a card shows a merge, red checks, a review or a new status with no reload.
+  The page follows those rows, so a task in a list shows a merge, red checks, a review or a new status with no reload.
   A request that merged, closed or turned red also starts the project's watch pass at once, where the project is watched.
   With no page open the daemon makes none of these reads, and a hidden tab stops counting as open within 75 seconds.
 - **When a source fails.** A failed read is tried again after twice the wait each time, up to five minutes, and goes back to normal at the first answer.
   A rate limit holds every read of the host until the time the host says it resets.
   Where the host names no such time, the wait doubles up to fifteen minutes.
-  The page says so once at its top, with when reading resumes.
-  Each card whose request or status came from that source says how long ago it was read.
+  Today, Candidates and a task's page say so once at the top, with when the source last answered. For a rate limit they also say when reading resumes. The rows stay as last read.
+  The bar at the foot of every page says when each source was last read, or that it was not.
 
 ## Day
 
@@ -2510,9 +2509,9 @@ It also holds what was put off, and lists the candidates to add.
 
 - **A bundle is one task.** A PR that delivers several tasks is one task of the Day, named by its lead.
   It is one key or block on the timeline and one row, which opens to its members ([board.md](board.md#bundles)).
-  Each member has its own bar and its own sign-off, and the card's line counts them, such as `11 tasks ship together: 9 accepted, 2 waiting`.
+  Each member has its own bar and its own sign-off, and the row's line counts them, such as `11 tasks ship together: 9 accepted, 2 waiting`.
   A bundle is as far as its least advanced member, so with a sign-off missing it is in `waiting` and its move names the task and the person.
-  The card records a sign-off with a tick, names who has to accept a task, and adds a task to the bundle.
+  A sign-off is recorded with a tick, in the bundle's opened row on Today or on the lead's page. The same two places name who has to accept a task. A task is added to the bundle there too.
   A proposal names a bundle by its lead. One that names a member, or several, reads the same.
   The lead's own entry stands for the bundle, else the first member's.
   That entry keeps its note, its window and what it lands after.

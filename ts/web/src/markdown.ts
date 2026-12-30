@@ -12,6 +12,13 @@ md.renderer.rules.link_open = (tokens, i, opts, env, self) => {
   return defaultLink(tokens, i, opts, env, self);
 };
 
+for (const rule of ["heading_open", "heading_close"]) {
+  md.renderer.rules[rule] = (tokens, i, opts, env, self) => {
+    if (env?.titled && tokens[i].tag === "h1") tokens[i].tag = "h2";
+    return self.renderToken(tokens, i, opts);
+  };
+}
+
 const defaultImage = md.renderer.rules.image!;
 
 // The page's policy loads no picture from another site, so one is a link that
@@ -25,6 +32,7 @@ md.renderer.rules.image = (tokens, i, opts, env, self) => {
   return `<a href="${md.utils.escapeHtml(src)}" target="_blank" rel="noopener noreferrer">${words}</a>`;
 };
 
-export function renderMarkdown(src: string): string {
-  return md.render(src);
+/** renderMarkdown is src as HTML. On a page with a title of its own, titled puts the text's title a step below it. */
+export function renderMarkdown(src: string, titled = false): string {
+  return md.render(src, { titled });
 }

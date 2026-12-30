@@ -4,11 +4,8 @@
   gap: 6px;
   min-height: 30px;
   padding: 0 4px;
-  border: 0;
-  background: none;
-  color: inherit;
+  border-radius: var(--radius-m);
   font: var(--text-small);
-  font-weight: 400;
 }
 
 .f-live:hover {

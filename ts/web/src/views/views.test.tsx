@@ -1,21 +1,13 @@
 import { create } from "@bufbuild/protobuf";
-import { render } from "preact";
 import { describe, expect, it, vi } from "vitest";
 
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
-import { BoardFreshness, BoardSchema, BoardView, NextSchema, SourceSchema } from "../../../gen/f10/v1/board_pb";
+import { BoardFreshness, BoardSchema, BoardView, SourceSchema } from "../../../gen/f10/v1/board_pb";
 import { PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
 import { startOfToday } from "../format";
-import { loadBoard, NextLine, staleLine } from "./Board";
+import { loadBoard, staleLine } from "./Board";
 import { runState } from "./runs";
-
-function mount(node: preact.ComponentChild) {
-  const root = document.createElement("div");
-  document.body.append(root);
-  render(node, root);
-  return root;
-}
 
 type RunInit = { task?: string; root: string; ask?: string; skill?: string; at?: number; ship?: PhaseStatus; note?: string };
 
@@ -42,15 +34,6 @@ describe("runState", () => {
     expect(runState(run({ task: "A", root: "/c/p", note: "waiting on review" }))).toBe("stopped");
     expect(runState(run({ task: "A", root: "/c/p" }))).toBe("running");
     expect(runState(run({ task: "A", root: "/c/p", ship: PhaseStatus.DONE }))).toBe("done");
-  });
-});
-
-describe("NextLine", () => {
-  it("shows the command when a next has no text", () => {
-    const root = mount(<NextLine next={create(NextSchema, { command: "f10 start FT-820" })} />);
-    expect(root.textContent).toBe("Next: f10 start FT-820");
-    const both = mount(<NextLine next={create(NextSchema, { command: "x", text: "start it" })} />);
-    expect(both.textContent).toBe("Next: start it");
   });
 });
 
@@ -114,8 +97,9 @@ describe("loadBoard", () => {
       stale: true,
       readAt: timestampFromDate(new Date(Date.now() - 5 * 60_000)),
     });
-    expect(staleLine(s)).toBe("host failed: HTTP 502 · showing what it read 5 min ago");
-    expect(staleLine(create(SourceSchema, { name: "host", error: "HTTP 502" }))).toBe("host failed: HTTP 502");
+    expect(staleLine(s)).toBe("The host was not read: HTTP 502. Showing what it said 5 min ago.");
+    expect(staleLine(create(SourceSchema, { name: "host", error: "HTTP 502" }))).toBe("The host was not read: HTTP 502.");
+    expect(staleLine(create(SourceSchema, { name: "local", error: "no git" }))).toBe("The checkout was not read: no git.");
   });
 });
 

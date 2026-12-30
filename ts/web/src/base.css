@@ -1,10 +1,12 @@
-/* What the design's tokens leave open. Loaded after docs/design-system/tokens.css. */
+/* What the design's tokens leave open, and what a bare element looks like. Loaded after docs/design-system/tokens.css. */
 :root {
   /* the packages name their families with "Variable" at the end */
   --font-body: "Atkinson Hyperlegible Next Variable", Verdana, system-ui, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, Menlo, monospace;
   /* until the attribute is set, the browser paints the page for the system's setting */
   color-scheme: light dark;
+  /* the ground of a document that brings its own styles: one with no dark set is read on white */
+  --paper: #fff;
 }
 
 [data-theme] {
@@ -15,8 +17,92 @@
 
 [data-theme="light"] {
   color-scheme: light;
+  --veil: rgb(12 35 36 / 0.45);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
+  --veil: rgb(20 21 28 / 0.55);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+/* the root keeps the browser's 16px, which the rem lengths are measured in */
+body {
+  color: var(--text);
+  font: var(--text-body);
+}
+
+a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+}
+
+h2 {
+  font: var(--text-title-section);
+}
+
+h3 {
+  font: var(--text-row-title);
+  color: var(--muted);
+  margin: 12px 0 6px;
+}
+
+/* after the shorthands above, which name the body font: a project's theme may set --font-heading apart from it */
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading, var(--font-body));
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+  font-size: max(0.9em, 13px);
+}
+
+/* a control has no look of its own: each part of the kit gives its own */
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+input,
+textarea {
+  color: inherit;
+  font: inherit;
+  /* a phone zooms into a field under 16px */
+  font-size: 16px;
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }

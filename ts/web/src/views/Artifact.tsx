@@ -24,7 +24,7 @@ export function kindOf(word: string): ArtifactKind {
 /** ReportFrame shows a demo report with no scripts and no same-origin
  * access: the report is a document to read, apart from the page around it. */
 export function ReportFrame({ html, title }: { html: string; title: string }) {
-  return <iframe class="report" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc={html} title={title} />;
+  return <iframe class="f-report" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc={html} title={title} />;
 }
 
 /** useTaskTitle learns the name of a task whose page was not opened first, for the link back to it. */

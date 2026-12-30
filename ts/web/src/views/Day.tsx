@@ -626,7 +626,6 @@ export function remember(proj: string, d: Day) {
   rememberTitles(
     proj,
     [...d.tasks.flatMap((t) => (t.task ? [t.task, ...t.after] : t.after)), ...d.teammates.flatMap((t) => (t.task ? [t.task] : [])), ...d.candidates.flatMap((c) => (c.task ? [c.task] : []))],
-    [...d.tasks.flatMap((t) => (t.pr ? [t.pr] : [])), ...d.candidates.flatMap((c) => (c.pr ? [c.pr] : []))],
   );
 }
 
@@ -864,9 +863,9 @@ function OneDay(props: { project: string; date: string; builtin?: boolean; link?
       </header>
       <SourceNotice />
       {day?.checkError && !failing(sourceOf("host")) && <Notice tone="warn">The host was not read: {day.checkError}</Notice>}
-      {error && <Notice tone="bad">{error}</Notice>}
+      {error && <Notice tone="bad">The day was not read: {error}</Notice>}
       {!props.date && <PickLine />}
-      {!day && !error && <p class="f-muted">Loading…</p>}
+      {!day && !error && <p class="f-muted">Loading</p>}
       {day && template ? (
         <DayTemplate
           project={project}
