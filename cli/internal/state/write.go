@@ -178,6 +178,11 @@ func (r *Run) Save(ctx context.Context, dir string, now time.Time) error {
 		signal = append(signal, [2]string{"turn", r.Turn})
 	}
 
+	// and the part a phaseless skill is at, which only a started audit writes
+	if r.Step != "" {
+		signal = append(signal, [2]string{"step", r.Step})
+	}
+
 	// so is a wait, which only a driven ship on an empty base writes, and a
 	// stop kind, which only ship's catchup guard writes
 	if r.Stop != "" {
@@ -481,6 +486,22 @@ func (r *Run) SetAsk(text, background string, now time.Time) error {
 
 	return nil
 }
+
+// SetStep records the part a skill with no phases is at. Going on to a part
+// ends the ask the one before stopped on.
+func (r *Run) SetStep(name string) error {
+	if name == "" {
+		return usagef("step needs the part's name")
+	}
+
+	r.Step = oneLine(name)
+	r.LeaveAsk()
+
+	return nil
+}
+
+// LeaveAsk drops the ask, answered.
+func (r *Run) LeaveAsk() { r.Ask, r.AskContext, r.AskAt = "", "", time.Time{} }
 
 // SetWait records the base task a driven ship stopped for, its branch
 // without code yet. Not an ask: no one is asked, and a drive waits on it.

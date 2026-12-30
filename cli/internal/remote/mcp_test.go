@@ -103,6 +103,7 @@ func TestListenerServesMCPByTokenScope(t *testing.T) {
 		"follow",
 		"get_agent_status",
 		"get_artifact",
+		"get_audit_window",
 		"get_board",
 		"get_candidates",
 		"get_daemon_status",
@@ -126,6 +127,7 @@ func TestListenerServesMCPByTokenScope(t *testing.T) {
 		"list_projects",
 		"list_records",
 		"list_services",
+		"list_skill_runs",
 		"list_workspaces",
 	}
 	if !slices.Equal(names, want) {

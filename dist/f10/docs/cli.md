@@ -130,6 +130,8 @@ f10 pane run --label L [--below] [--replace] -- <cmd...>   # run a long command 
 f10 pane wait L [--until RE] [--timeout 9m]   # exit with the command's code after `L: exit N`; --until returns 0 once its output matches RE (never the typed line), or the exit code if it ends first; exit 124 with `L: still running` at the timeout, so wait again; a command whose own code is 124 prints `L: exit 124` instead, so read the line, not the code
 f10 pane read L [--lines 200]   # the pane's recent output, from its scrollback: a long log is cut to it, and a closed pane has none
 f10 pane close L | f10 pane list   # close the pane and forget the label; the labels beside this agent with running, exit N or gone
+f10 skill start audit [since <ref | yyyy-mm-dd> | all]   # open an agent for a skill that needs no task, in a worktree of its own; its questions come to the inbox, and one run of a skill goes at a time
+f10 skill list [--json] | f10 skill close <skill>   # where each started skill stands, and why it stopped; close ends one that is over
 f10 service start [name...] [--task ID] [--wait] [--timeout 2m] [--no-pane]   # start the project's declared services for the task: the named ones, else every service of the task and every shared one; one that already runs is answered as it is, so a person, an agent and f10 web get the same entry, and each line ends in `started` or `already up`; --wait returns once each is ready, or refuses with its state and its log's end; a port something else holds is refused with what holds it
 f10 service stop [name...] [--task ID] | f10 service restart [name...] [--task ID] [--wait]   # stop the task's running services, or the named ones (a shared one only by name); restart starts each again on the port it had
 f10 service list [--task ID] [--json]   # every task's services with state, port and address, the shared ones, and the servers started outside, found by their listening port and folder, with no coding agent among them
@@ -182,6 +184,7 @@ f10 demo show <script.md>   # what the script pane runs: draw the script, then r
 f10 audit list [--subject <text>] [--limit <n>] [--json]   # the audit reports, newest first, each with how many findings it has and how far the code has moved since
 f10 audit show <name> [--json]                          # print one by the name list gives it
 f10 audit link <report> --task <id> --finding <id>...   # tie a task to the findings of a report it was made from, in the report's Tasks section
+f10 audit window [since <ref | yyyy-mm-dd> | all] [--json]   # where an audit's window starts and what it holds, with the range audit map takes; since the last audit, else the last tag, when none is given
 f10 audit map <range | all> [--json]                    # churn, tasks and pain per area over a range, for /f10:audit to partition from, and the process proposals the regressions support
 f10 audit accept <range | all> --key <key> --file <path> --instruction <text> [--report <file>]   # record an accepted process proposal on the ledger, with the rows behind it
 f10 audit changes [--json]                              # each recorded process change, with its regression rate before and after
@@ -1908,10 +1911,10 @@ Then it prints each watched project: the pass running now and since when, else i
   | scope | methods |
   |---|---|
   | any token | `Hello` |
-  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetNow`, `GetFinished`, `GetDay`, `ListDays`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `GetFindingFix`, `ListRecords`, `GetRecord`, `ListExplainRuns`, `ListProjects`, `GetDashboard`, `GetDashboardFile`, `GetSettings`, `ListBatches`, `ListServices` |
+  | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetNow`, `GetFinished`, `GetDay`, `ListDays`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `GetFindingFix`, `ListRecords`, `GetRecord`, `GetAuditWindow`, `ListSkillRuns`, `ListExplainRuns`, `ListProjects`, `GetDashboard`, `GetDashboardFile`, `GetSettings`, `ListBatches`, `ListServices` |
   | `answer` | `AnswerAsk` |
   | `steer` | `SendText`, `Forward` |
-  | `start` | `Start`, `StartBatch`, `Resume`, `StopBatch`, `CreateTask`, `StartExplain`, `AskExplain`, `StopExplain` |
+  | `start` | `Start`, `StartBatch`, `Resume`, `StopBatch`, `CreateTask`, `StartSkill`, `CloseSkill`, `StartExplain`, `AskExplain`, `StopExplain` |
   | `finish` | `Finish`, `CloseWorkspace` |
   | `day` | `ProposeNow`, `EditNow`, `PutOff` |
   | `servers` | `StartService`, `StopService`, `RestartService`, `WatchServiceLogs` |
@@ -1959,6 +1962,7 @@ A driven agent's ask (`f10 state ask`, `modes/driven.md`), and a batch's own fin
 `f10 asks` and `/f10:asks` were its names until v0.67.
 
 - **Where.** `~/.claude/f10/inbox/`, or `~/.claude/<edition>/inbox/` for another edition (`F10_INBOX_DIR` overrides), beside the run state and outside every project: one YAML file per open ask, `<root hash>-<TASK>.yaml`, naming its task, url, storage root, main checkout, worktree, herdr pane, batch number (none for an agent no batch holds), skill, the ask's text, its context and its parsed questions. The context is the background given as `f10 state ask`'s second argument, plus any prose before question 1. A project is its storage root, shared by every worktree of a repo, and the root hash at the front of the file name names it. The first answer moves it to `answered/` with the answer, the way in (`pane`, `asks`, `skill`, `drive` for `--answer` on a start or a resume, `cancelled`) and the time, through a rename only one caller wins; a later one is told who answered and when. At each session start, answered asks older than a week are pruned, and so is an open ask whose worktree is gone.
+- **With no task.** The ask of a started skill (**Started skills**) names the skill in the task's place, such as `audit`: in its file's name, the banner, the notification and `f10 inbox answer audit`. `f10 inbox list --json` gives it under `run`, with `task` empty.
 - **Raised.** `f10 state ask` records the ask in the run state. The `Stop` hook raises it when the agent's turn ends. The raise writes the inbox entry and sends the notification. Inside Herdr, it also shows the pane blocked. The raise waits for the turn's end because the agent prints the banner as its last message, so the user is never told before the question is on screen. A reply typed in the pane before that raise still answers the ask, because the prompt hook puts the ask in the inbox first, without notifying. The batch that sees the ask adds its number. The same text is one ask, so the user is told once.
 - **Shown.** `f10 state ask` prints the ask as a banner, and the asking agent prints it verbatim as its last message (`modes/driven.md`). It warns on stderr when a question lists its choices in its text, as "Options: 1) ... 2) ...", instead of in brackets. It still records the ask. `f10 inbox list` draws the same banner. The banner is plain text wrapped at 76 columns, so a code fence shows it as drawn. It draws an ask the way the inbox walk does. A header names the task, the step and the time asked. The context follows, one sentence per line. Each question comes next, with its options lettered and the default marked. A footer says what to type in the asking agent's pane. A reply typed there that picks options is stored as the options it names. The agent is then told those options as context on that prompt. A lone question takes a letter, a number or an option's text (`b`, `2`, `merge now`). Several questions take a numbered reply (`1. a 2. b`). In it, a free-text question takes its words, and a question with options that the reply leaves out takes its default. One letter per question (`b a`) works too, but only when every question has options. Any other reply is stored as typed. Inside Herdr, the `Stop` hook's raise reports the agent's pane blocked (`herdr pane report-agent --source f10:inbox`). The first answer from any way in releases the pane (`herdr pane release-agent`), which hands it back to Herdr's own detection.
 - **Told.** The status line shows the task id of the session project's first open ask and a count of the rest, after the F10 keycap: ` 󱊴 󰚇 FT-12 +2` (`docs/statusline.md`). The first ask is in file name order, and the segment shows with or without a run. The id links to its ask's file, and `+N` links to the inbox directory. So Ctrl+click opens the question without entering any conversation. Outside git it shows every project's. No session is told an ask in its conversation. The `SessionStart` hook (`f10 inbox hook`) only prunes the inbox and records the session's project for the status line. The desktop notification stays global, because it never enters an agent's context. And `notify` runs per new ask, and per halt and batch end the daemon notifies of ([Delivery](#delivery)): `~/.f10/inbox.md` frontmatter, `notify: ntfy publish f10 "{task} {event}: {question}" {url}`, run through `sh -c` for up to 10s, with `{task}`, `{event}` (`asks`, `halted` or `ended`), `{question}` (an ask's first question, a halt's reason, an end's one line) and `{url}` standing for the shell variables `${F10_ASK_TASK}`, `${F10_ASK_EVENT}`, `${F10_ASK_QUESTION}` and `${F10_ASK_URL}`, so an agent's text is never run as shell; quote them as any variable. A command that spells "asks" itself reads wrong for a halt, so use `{event}`. `notify: off` runs nothing, and absent it is Herdr's notification inside Herdr, else a desktop one (`osascript` on macOS, `notify-send` on Linux when installed). The same file holds your default `reports:` mode.
@@ -1970,6 +1974,32 @@ A driven agent's ask (`f10 state ask`, `modes/driven.md`), and a batch's own fin
 `--json` prints `{open: [...], answered: [...]}`, and an ask of a batch's task carries the batch's number under `batch`.
 The API's `ListAsks` takes the storage root as `project`, and MCP's `list_asks` passes it on.
 An empty `project`, which f10 web sends, lists every project.
+
+## Started skills
+
+`f10 skill start <skill>` and f10 web's **Run an audit** open an agent for a skill that needs no task.
+`audit` is the only one that can be started so far.
+The daemon refuses any other name, and it types only arguments that it parsed itself, so a caller cannot add a second command.
+
+- **Where it runs.** The agent gets a worktree beside the main checkout, on a branch such as `audit/20260102-1530`, made at the default branch as origin has it. The main checkout's workspace usually holds your own session, and its files can change under a long run.
+- **One at a time.** A run that works, asks or stopped refuses a second start of the same skill in the project. A finished one is closed first.
+- **Where it stands.** The record is under the storage root's `state/runs/`. The state is read each time from the agent host, the inbox, the agent's hooks and the saved report.
+
+  | state | meaning |
+  |---|---|
+  | starting | its agent is being opened |
+  | working | a turn runs, or its subagents do |
+  | asking | a question waits in the inbox |
+  | reported | the report is saved and the last turn ended normally |
+  | stopped | it ended before that, or waits in its terminal. `list` says at which part and why |
+  | unknown | the agent host cannot be reached |
+
+  A run is tied to its report by the report's `branch:` line. A run that stops during the capture has its report already, and stays `stopped`.
+  `f10 state step <name>`, which the skill's procedure prints, is how a run says which part it is at.
+- **Closing.** `f10 skill close <skill>` closes the workspace, then removes the worktree and the branch. A worktree with changes or commits of its own is kept and named.
+- **Process proposals** stay `undecided` in the report of a started audit, because a yes edits the instructions that every later agent follows.
+
+An audit typed in a session of your own is not a started skill: it is not listed, and it holds back no start.
 
 ## Watch
 
@@ -2880,6 +2910,12 @@ Nothing found prints `No history for these files.`
 A value never recorded is absent, never `0`.
 
 ## Audit
+
+`f10 audit window` settles which commits an audit covers, for the skill and for f10 web alike.
+With no argument the window starts at the `head:` of the newest report, else at the last tag.
+`since <ref>` starts at that commit, `since <yyyy-mm-dd>` at the last commit before that day, and `all` takes everything.
+A last audit whose commit is not on the branch, as after a squash merge, starts the window where the two part, and a `note:` line says so.
+`range:` is what `f10 audit map` takes, and `commits: 0` means that nothing was committed since.
 
 `f10 audit map <range | all>` is the map the `/f10:audit` skill partitions its reviewers from: churn, tasks and pain per area over a range.
 It also lists the process proposals the recorded regressions support, which the skill words as edits to the instruction files ([Proposals](#proposals)).

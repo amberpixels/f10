@@ -4,7 +4,7 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import type { Agent, Workspace } from "../../gen/agents/v1/agents_pb";
 import type { Ask } from "../../gen/agents/v1/asks_pb";
 import type { KnownProject } from "../../gen/f10/v1/projects_pb";
-import type { RunStatus } from "../../gen/f10/v1/runs_pb";
+import type { ListSkillRunsResponse, RunStatus } from "../../gen/f10/v1/runs_pb";
 import type { ListServicesResponse } from "../../gen/f10/v1/services_pb";
 import type { Event, FollowedSource } from "../../gen/f10/v1/events_pb";
 import { clients, message, P, type Clients } from "./api";
@@ -158,6 +158,28 @@ export function serversOf(): ListServicesResponse | null {
 export function hasServers(): boolean {
   const res = serversOf();
   return !!res && (res.declared.length > 0 || res.runs.length > 0 || res.shared.length > 0);
+}
+
+/** The skills started on the project last read, such as an audit, and what can be started. */
+export const skills = signal<{ project: string; res: ListSkillRunsResponse } | null>(null);
+
+let skillsAsked = 0;
+
+/** refreshSkills reads proj's started skills. A failed read keeps what is shown: the next one is seconds away. */
+export async function refreshSkills(proj = project.value) {
+  if (!proj.trim() || !can(caller.value, P.skillRuns)) return;
+  const mine = ++skillsAsked;
+  try {
+    const res = await api.runs.listSkillRuns({ project: proj });
+    if (mine === skillsAsked) skills.value = { project: proj, res };
+  } catch {
+    // an older daemon has no such call
+  }
+}
+
+/** skillsOf is the tab's project's started skills, null until they are read. */
+export function skillsOf(): ListSkillRunsResponse | null {
+  return skills.value?.project === project.value ? skills.value.res : null;
 }
 
 /** Whether the changes page shows everyone's entries or the reader's own, kept across visits. */

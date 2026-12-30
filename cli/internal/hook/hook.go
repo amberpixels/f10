@@ -101,6 +101,10 @@ type Env struct {
 	// raises quietly, so a reply typed before that Stop still finds its ask.
 	RaiseAsk func(ctx context.Context, cwd string, r state.Run, tell bool)
 
+	// StartedSkill is the skill f10 started in the checkout at cwd with no
+	// task, "" for any other checkout.
+	StartedSkill func(ctx context.Context, cwd string) string
+
 	// Nudge tells the daemon that the run at cwd, under the storage root,
 	// moved, asking for a watch pass when pass is set. It must return
 	// quickly and never fail the hook: polling covers a lost nudge.
@@ -206,6 +210,7 @@ func Dispatch(ctx context.Context, raw []byte, env *Env) []byte {
 		handArgs(env, sid, p.CommandName, p.CommandArgs)
 		seed(ctx, env, sid, skillOf(p.CommandName), p.CommandArgs, p.Cwd, p.Transcript)
 		beginTurn(ctx, env, sid, p.CommandName)
+		seedStarted(ctx, env, sid, p.CommandName, p.Cwd)
 		notify(ctx, env, sid, p.Cwd, started(ctx, env, sid, p, p.CommandName, p.CommandArgs)...)
 	case "PreToolUse":
 		// the model calling the skill itself, which the expansion never sees
@@ -466,8 +471,15 @@ func answered(ctx context.Context, env *Env, sid string) {
 
 	_ = state.Update(ctx, env.StateDir, sid, hookLockWait, env.now(), func(r *state.Run, loaded bool) (bool, error) {
 		phase, stopped := r.StoppedPhase()
-		if !loaded || !stopped || r.Ask == "" || r.Turn != "" {
+		if !loaded || r.Ask == "" || r.Turn != "" {
 			return false, nil
+		}
+
+		// an audit has no phase to move
+		if !stopped {
+			r.LeaveAsk()
+
+			return true, nil
 		}
 
 		return true, r.Set(phase, "running", r.Leaf)
@@ -493,6 +505,26 @@ func seed(ctx context.Context, env *Env, sid, skill, args, cwd, transcriptPath s
 		}
 
 		return seeded, nil
+	})
+}
+
+// seedStarted opens a run for the session of a skill f10 started with no
+// task. waits and background record only a session that has a run, and an
+// audit's own skill opens none.
+func seedStarted(ctx context.Context, env *Env, sid, name, cwd string) {
+	skill, ok := strings.CutPrefix(name, edition.Process().Prefix())
+	if !ok || sid == "" || cwd == "" || env.StartedSkill == nil || env.StartedSkill(ctx, cwd) != skill {
+		return
+	}
+
+	_ = state.Update(ctx, env.StateDir, sid, hookLockWait, env.now(), func(r *state.Run, loaded bool) (bool, error) {
+		if loaded {
+			return false, nil
+		}
+
+		r.Skill, r.Root = skill, state.RootOf(ctx, cwd)
+
+		return true, nil
 	})
 }
 

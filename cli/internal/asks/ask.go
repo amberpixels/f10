@@ -1,6 +1,7 @@
 package asks
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -10,7 +11,8 @@ import (
 
 // An Ask is one question set a driven agent, or a drive's finish, stopped on.
 type Ask struct {
-	Task      string     `yaml:"task"              json:"task"`
+	Task      string     `yaml:"task"              json:"task"`          // "" for a skill run that has no task
+	Run       string     `yaml:"run,omitempty"     json:"run,omitempty"` // that run's skill, such as audit
 	URL       string     `yaml:"url,omitempty"     json:"url,omitempty"`
 	Root      string     `yaml:"root"              json:"root"`              // the storage root
 	Main      string     `yaml:"main,omitempty"    json:"main,omitempty"`    // the main checkout, where a drive is resumed from
@@ -38,6 +40,10 @@ type Ask struct {
 	// acts again
 	TakenAt time.Time `yaml:"taken_at,omitempty" json:"taken_at,omitzero"`
 }
+
+// Subject is what the ask is about, as every way in names it: its task, or
+// the skill of a run that has none. It also keys the ask and names its agent.
+func (a *Ask) Subject() string { return cmp.Or(a.Task, a.Run) }
 
 // An Inbox is the asks a list shows, open then answered, with the task
 // urls known for them by display project and task id, so a terminal's list

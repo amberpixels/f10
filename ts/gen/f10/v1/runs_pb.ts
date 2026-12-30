@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/runs.proto.
  */
 export const file_f10_v1_runs: GenFile = /*@__PURE__*/
-  fileDesc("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GAUgASgIEiUKBmNhbGxlchgGIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0EgsKA3llcxgHIAEoCBIRCgVlbXB0eRgIIAEoCEICGAESDQoFY2xvc2UYCSABKAkSDwoHZGlzY2FyZBgKIAEoCBIiCgZwYXJlbnQYCyABKA4yEi5mMTAudjEuUGFyZW50TW9kZRIQCgRkcm9wGAwgASgIQgIYARIPCgd3b250X2RvGA0gASgJEhIKCndvbnRfZG9fb2YYDiABKAkSEwoLaWdub3JlX3RleHQYDyABKAgSDwoHcHJldmlldxgQIAEoCBIUCgxjb25maXJtX2hlYWQYESABKAkSFwoPaWdub3JlX3NpZ25vZmZzGBIgASgIIn8KDUZpbmlzaFByZXZpZXcSDAoEZG9lcxgBIAEoCRIKCgJwchgCIAEoCRIRCglwcl9udW1iZXIYAyABKAUSDAoEaGVhZBgEIAEoCRIiCgZjaGVja3MYBSABKAsyEi5mMTAudjEuSGVhZENoZWNrcxIPCgdjaG9pY2VzGAYgAygJIogCCg5GaW5pc2hSZXNwb25zZRIMCgR0YXNrGAEgASgJEgoKAnByGAIgASgJEg4KBmNvbW1pdBgDIAEoCRIYChByZW1vdmVkX3dvcmt0cmVlGAQgASgIEhYKDnJlbW92ZWRfYnJhbmNoGAUgASgIEhgKEGNsb3NlZF93b3Jrc3BhY2UYBiABKAgSIAoHcHJpbnRlZBgHIAEoCzIPLmYxMC52MS5QcmludGVkEhoKEmNsb3NlX3dvcmtzcGFjZV9pZBgIIAEoCRIaChJmb2N1c193b3Jrc3BhY2VfaWQYCSABKAkSJgoHcHJldmlldxgKIAEoCzIVLmYxMC52MS5GaW5pc2hQcmV2aWV3ImQKDkZvcndhcmRSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEdGFzaxgCIAEoCRIMCgR0ZXh0GAMgASgJEiUKBmNhbGxlchgEIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0ImIKD0ZvcndhcmRSZXNwb25zZRIRCgl3b3Jrc3BhY2UYASABKAkSDAoEc2VudBgCIAEoCRIMCgRub3RlGAMgASgJEiAKB3ByaW50ZWQYBCABKAsyDy5mMTAudjEuUHJpbnRlZCJYChFMaXN0RHJpdmVzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgsKA2FsbBgCIAEoCBIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCJnCgtEcml2ZVJlY29yZBIOCgZudW1iZXIYASABKAUSDAoEYXJncxgCIAMoCRINCgVzdGF0ZRgDIAEoCRIrCgdzdGFydGVkGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJbChJMaXN0RHJpdmVzUmVzcG9uc2USIwoGZHJpdmVzGAEgAygLMhMuZjEwLnYxLkRyaXZlUmVjb3JkEiAKB3ByaW50ZWQYAiABKAsyDy5mMTAudjEuUHJpbnRlZCJpChJDYW5jZWxEcml2ZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRINCgVkcml2ZRgCIAEoBRIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dBIMCgR0YXNrGAQgASgJIjcKE0NhbmNlbERyaXZlUmVzcG9uc2USIAoHcHJpbnRlZBgBIAEoCzIPLmYxMC52MS5QcmludGVkIlkKEkxpc3RCYXRjaGVzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgsKA2FsbBgCIAEoCBIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCKCAQoFQmF0Y2gSDgoGbnVtYmVyGAEgASgFEgwKBGFyZ3MYAiADKAkSDQoFc3RhdGUYAyABKAkSKwoHc3RhcnRlZBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFdGFza3MYBSADKAkSEAoIZm9sbG93ZWQYBiABKAgiVwoTTGlzdEJhdGNoZXNSZXNwb25zZRIeCgdiYXRjaGVzGAEgAygLMg0uZjEwLnYxLkJhdGNoEiAKB3ByaW50ZWQYAiABKAsyDy5mMTAudjEuUHJpbnRlZCJYChBTdG9wQmF0Y2hSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEdGFzaxgCIAEoCRIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCI1ChFTdG9wQmF0Y2hSZXNwb25zZRIgCgdwcmludGVkGAEgASgLMg8uZjEwLnYxLlByaW50ZWQq9gEKC1BoYXNlU3RhdHVzEhwKGFBIQVNFX1NUQVRVU19VTlNQRUNJRklFRBAAEhgKFFBIQVNFX1NUQVRVU19SVU5OSU5HEAESFQoRUEhBU0VfU1RBVFVTX0RPTkUQAhIXChNQSEFTRV9TVEFUVVNfRkFJTEVEEAMSGAoUUEhBU0VfU1RBVFVTX1BBUlRJQUwQBBIWChJQSEFTRV9TVEFUVVNfUFJJT1IQBRIYChRQSEFTRV9TVEFUVVNfQkxPQ0tFRBAGEhgKFFBIQVNFX1NUQVRVU19TS0lQUEVEEAcSGQoVUEhBU0VfU1RBVFVTX1VQQ09NSU5HEAgqaQoJU3RhcnRNb2RlEhoKFlNUQVJUX01PREVfVU5TUEVDSUZJRUQQABITCg9TVEFSVF9NT0RFX1NISVAQARITCg9TVEFSVF9NT0RFX1BMQU4QAhIWChJTVEFSVF9NT0RFX0RJU0NVU1MQAyqAAQoJTWVyZ2VNb2RlEhoKFk1FUkdFX01PREVfVU5TUEVDSUZJRUQQABIRCg1NRVJHRV9NT0RFX1BSEAESFAoQTUVSR0VfTU9ERV9GT1JDRRACEhgKEE1FUkdFX01PREVfTE9DQUwQAxoCCAESFAoQTUVSR0VfTU9ERV9DTE9TRRAEKlYKClBhcmVudE1vZGUSGwoXUEFSRU5UX01PREVfVU5TUEVDSUZJRUQQABIVChFQQVJFTlRfTU9ERV9DTE9TRRABEhQKEFBBUkVOVF9NT0RFX0tFRVAQAjKkBgoKUnVuU2VydmljZRJJCgxHZXRSdW5TdGF0dXMSGy5mMTAudjEuR2V0UnVuU3RhdHVzUmVxdWVzdBocLmYxMC52MS5HZXRSdW5TdGF0dXNSZXNwb25zZRI0CgVTdGFydBIULmYxMC52MS5TdGFydFJlcXVlc3QaFS5mMTAudjEuU3RhcnRSZXNwb25zZRI5CgVEcml2ZRIULmYxMC52MS5Ecml2ZVJlcXVlc3QaFS5mMTAudjEuRHJpdmVSZXNwb25zZSIDiAIBEkMKClN0YXJ0QmF0Y2gSGS5mMTAudjEuU3RhcnRCYXRjaFJlcXVlc3QaGi5mMTAudjEuU3RhcnRCYXRjaFJlc3BvbnNlEjcKBlJlc3VtZRIVLmYxMC52MS5SZXN1bWVSZXF1ZXN0GhYuZjEwLnYxLlJlc3VtZVJlc3BvbnNlEjcKBkZpbmlzaBIVLmYxMC52MS5GaW5pc2hSZXF1ZXN0GhYuZjEwLnYxLkZpbmlzaFJlc3BvbnNlEjoKB0ZvcndhcmQSFi5mMTAudjEuRm9yd2FyZFJlcXVlc3QaFy5mMTAudjEuRm9yd2FyZFJlc3BvbnNlEkYKC0RlY2xhcmVQYXJ0EhouZjEwLnYxLkRlY2xhcmVQYXJ0UmVxdWVzdBobLmYxMC52MS5EZWNsYXJlUGFydFJlc3BvbnNlEkgKCkxpc3REcml2ZXMSGS5mMTAudjEuTGlzdERyaXZlc1JlcXVlc3QaGi5mMTAudjEuTGlzdERyaXZlc1Jlc3BvbnNlIgOIAgESSwoLQ2FuY2VsRHJpdmUSGi5mMTAudjEuQ2FuY2VsRHJpdmVSZXF1ZXN0GhsuZjEwLnYxLkNhbmNlbERyaXZlUmVzcG9uc2UiA4gCARJGCgtMaXN0QmF0Y2hlcxIaLmYxMC52MS5MaXN0QmF0Y2hlc1JlcXVlc3QaGy5mMTAudjEuTGlzdEJhdGNoZXNSZXNwb25zZRJACglTdG9wQmF0Y2gSGC5mMTAudjEuU3RvcEJhdGNoUmVxdWVzdBoZLmYxMC52MS5TdG9wQmF0Y2hSZXNwb25zZUKBAQoKY29tLmYxMC52MUIJUnVuc1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_caller, file_google_protobuf_duration, file_google_protobuf_timestamp]);
+  fileDesc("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GAUgASgIEiUKBmNhbGxlchgGIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0EgsKA3llcxgHIAEoCBIRCgVlbXB0eRgIIAEoCEICGAESDQoFY2xvc2UYCSABKAkSDwoHZGlzY2FyZBgKIAEoCBIiCgZwYXJlbnQYCyABKA4yEi5mMTAudjEuUGFyZW50TW9kZRIQCgRkcm9wGAwgASgIQgIYARIPCgd3b250X2RvGA0gASgJEhIKCndvbnRfZG9fb2YYDiABKAkSEwoLaWdub3JlX3RleHQYDyABKAgSDwoHcHJldmlldxgQIAEoCBIUCgxjb25maXJtX2hlYWQYESABKAkSFwoPaWdub3JlX3NpZ25vZmZzGBIgASgIIn8KDUZpbmlzaFByZXZpZXcSDAoEZG9lcxgBIAEoCRIKCgJwchgCIAEoCRIRCglwcl9udW1iZXIYAyABKAUSDAoEaGVhZBgEIAEoCRIiCgZjaGVja3MYBSABKAsyEi5mMTAudjEuSGVhZENoZWNrcxIPCgdjaG9pY2VzGAYgAygJIogCCg5GaW5pc2hSZXNwb25zZRIMCgR0YXNrGAEgASgJEgoKAnByGAIgASgJEg4KBmNvbW1pdBgDIAEoCRIYChByZW1vdmVkX3dvcmt0cmVlGAQgASgIEhYKDnJlbW92ZWRfYnJhbmNoGAUgASgIEhgKEGNsb3NlZF93b3Jrc3BhY2UYBiABKAgSIAoHcHJpbnRlZBgHIAEoCzIPLmYxMC52MS5QcmludGVkEhoKEmNsb3NlX3dvcmtzcGFjZV9pZBgIIAEoCRIaChJmb2N1c193b3Jrc3BhY2VfaWQYCSABKAkSJgoHcHJldmlldxgKIAEoCzIVLmYxMC52MS5GaW5pc2hQcmV2aWV3ImQKDkZvcndhcmRSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEdGFzaxgCIAEoCRIMCgR0ZXh0GAMgASgJEiUKBmNhbGxlchgEIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0ImIKD0ZvcndhcmRSZXNwb25zZRIRCgl3b3Jrc3BhY2UYASABKAkSDAoEc2VudBgCIAEoCRIMCgRub3RlGAMgASgJEiAKB3ByaW50ZWQYBCABKAsyDy5mMTAudjEuUHJpbnRlZCJYChFMaXN0RHJpdmVzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgsKA2FsbBgCIAEoCBIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCJnCgtEcml2ZVJlY29yZBIOCgZudW1iZXIYASABKAUSDAoEYXJncxgCIAMoCRINCgVzdGF0ZRgDIAEoCRIrCgdzdGFydGVkGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJbChJMaXN0RHJpdmVzUmVzcG9uc2USIwoGZHJpdmVzGAEgAygLMhMuZjEwLnYxLkRyaXZlUmVjb3JkEiAKB3ByaW50ZWQYAiABKAsyDy5mMTAudjEuUHJpbnRlZCJpChJDYW5jZWxEcml2ZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRINCgVkcml2ZRgCIAEoBRIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dBIMCgR0YXNrGAQgASgJIjcKE0NhbmNlbERyaXZlUmVzcG9uc2USIAoHcHJpbnRlZBgBIAEoCzIPLmYxMC52MS5QcmludGVkIlkKEkxpc3RCYXRjaGVzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgsKA2FsbBgCIAEoCBIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCKCAQoFQmF0Y2gSDgoGbnVtYmVyGAEgASgFEgwKBGFyZ3MYAiADKAkSDQoFc3RhdGUYAyABKAkSKwoHc3RhcnRlZBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFdGFza3MYBSADKAkSEAoIZm9sbG93ZWQYBiABKAgiVwoTTGlzdEJhdGNoZXNSZXNwb25zZRIeCgdiYXRjaGVzGAEgAygLMg0uZjEwLnYxLkJhdGNoEiAKB3ByaW50ZWQYAiABKAsyDy5mMTAudjEuUHJpbnRlZCJYChBTdG9wQmF0Y2hSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEdGFzaxgCIAEoCRIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCI1ChFTdG9wQmF0Y2hSZXNwb25zZRIgCgdwcmludGVkGAEgASgLMg8uZjEwLnYxLlByaW50ZWQijQIKCFNraWxsUnVuEg0KBXNraWxsGAEgASgJEgwKBGFyZ3MYAiABKAkSJAoFc3RhdGUYAyABKA4yFS5mMTAudjEuU2tpbGxSdW5TdGF0ZRIMCgRzdGVwGAQgASgJEgsKA3doeRgFIAEoCRILCgNhc2sYBiABKAkSDgoGcmVwb3J0GAcgASgJEisKB3N0YXJ0ZWQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhIKCnN0YXJ0ZWRfYnkYCSABKAkSDgoGYnJhbmNoGAogASgJEhAKCHdvcmt0cmVlGAsgASgJEhQKDHdvcmtzcGFjZV9pZBgMIAEoCRINCgVhZ2VudBgNIAEoCSJoChFTdGFydFNraWxsUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEg0KBXNraWxsGAIgASgJEgwKBGFyZ3MYAyABKAkSJQoGY2FsbGVyGAQgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiQgoSU3RhcnRTa2lsbFJlc3BvbnNlEh0KA3J1bhgBIAEoCzIQLmYxMC52MS5Ta2lsbFJ1bhINCgVub3RlcxgCIAMoCSJOChRMaXN0U2tpbGxSdW5zUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEiUKBmNhbGxlchgCIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0IlgKFUxpc3RTa2lsbFJ1bnNSZXNwb25zZRIeCgRydW5zGAEgAygLMhAuZjEwLnYxLlNraWxsUnVuEg4KBnNraWxscxgCIAMoCRIPCgdibG9ja2VkGAMgASgJIloKEUNsb3NlU2tpbGxSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDQoFc2tpbGwYAiABKAkSJQoGY2FsbGVyGAMgASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQiIgoSQ2xvc2VTa2lsbFJlc3BvbnNlEgwKBGtlcHQYASABKAkq9gEKC1BoYXNlU3RhdHVzEhwKGFBIQVNFX1NUQVRVU19VTlNQRUNJRklFRBAAEhgKFFBIQVNFX1NUQVRVU19SVU5OSU5HEAESFQoRUEhBU0VfU1RBVFVTX0RPTkUQAhIXChNQSEFTRV9TVEFUVVNfRkFJTEVEEAMSGAoUUEhBU0VfU1RBVFVTX1BBUlRJQUwQBBIWChJQSEFTRV9TVEFUVVNfUFJJT1IQBRIYChRQSEFTRV9TVEFUVVNfQkxPQ0tFRBAGEhgKFFBIQVNFX1NUQVRVU19TS0lQUEVEEAcSGQoVUEhBU0VfU1RBVFVTX1VQQ09NSU5HEAgqaQoJU3RhcnRNb2RlEhoKFlNUQVJUX01PREVfVU5TUEVDSUZJRUQQABITCg9TVEFSVF9NT0RFX1NISVAQARITCg9TVEFSVF9NT0RFX1BMQU4QAhIWChJTVEFSVF9NT0RFX0RJU0NVU1MQAyqAAQoJTWVyZ2VNb2RlEhoKFk1FUkdFX01PREVfVU5TUEVDSUZJRUQQABIRCg1NRVJHRV9NT0RFX1BSEAESFAoQTUVSR0VfTU9ERV9GT1JDRRACEhgKEE1FUkdFX01PREVfTE9DQUwQAxoCCAESFAoQTUVSR0VfTU9ERV9DTE9TRRAEKlYKClBhcmVudE1vZGUSGwoXUEFSRU5UX01PREVfVU5TUEVDSUZJRUQQABIVChFQQVJFTlRfTU9ERV9DTE9TRRABEhQKEFBBUkVOVF9NT0RFX0tFRVAQAirfAQoNU2tpbGxSdW5TdGF0ZRIfChtTS0lMTF9SVU5fU1RBVEVfVU5TUEVDSUZJRUQQABIcChhTS0lMTF9SVU5fU1RBVEVfU1RBUlRJTkcQARIbChdTS0lMTF9SVU5fU1RBVEVfV09SS0lORxACEhoKFlNLSUxMX1JVTl9TVEFURV9BU0tJTkcQAxIcChhTS0lMTF9SVU5fU1RBVEVfUkVQT1JURUQQBBIbChdTS0lMTF9SVU5fU1RBVEVfU1RPUFBFRBAFEhsKF1NLSUxMX1JVTl9TVEFURV9VTktOT1dOEAYy/AcKClJ1blNlcnZpY2USSQoMR2V0UnVuU3RhdHVzEhsuZjEwLnYxLkdldFJ1blN0YXR1c1JlcXVlc3QaHC5mMTAudjEuR2V0UnVuU3RhdHVzUmVzcG9uc2USNAoFU3RhcnQSFC5mMTAudjEuU3RhcnRSZXF1ZXN0GhUuZjEwLnYxLlN0YXJ0UmVzcG9uc2USOQoFRHJpdmUSFC5mMTAudjEuRHJpdmVSZXF1ZXN0GhUuZjEwLnYxLkRyaXZlUmVzcG9uc2UiA4gCARJDCgpTdGFydEJhdGNoEhkuZjEwLnYxLlN0YXJ0QmF0Y2hSZXF1ZXN0GhouZjEwLnYxLlN0YXJ0QmF0Y2hSZXNwb25zZRI3CgZSZXN1bWUSFS5mMTAudjEuUmVzdW1lUmVxdWVzdBoWLmYxMC52MS5SZXN1bWVSZXNwb25zZRI3CgZGaW5pc2gSFS5mMTAudjEuRmluaXNoUmVxdWVzdBoWLmYxMC52MS5GaW5pc2hSZXNwb25zZRI6CgdGb3J3YXJkEhYuZjEwLnYxLkZvcndhcmRSZXF1ZXN0GhcuZjEwLnYxLkZvcndhcmRSZXNwb25zZRJGCgtEZWNsYXJlUGFydBIaLmYxMC52MS5EZWNsYXJlUGFydFJlcXVlc3QaGy5mMTAudjEuRGVjbGFyZVBhcnRSZXNwb25zZRJICgpMaXN0RHJpdmVzEhkuZjEwLnYxLkxpc3REcml2ZXNSZXF1ZXN0GhouZjEwLnYxLkxpc3REcml2ZXNSZXNwb25zZSIDiAIBEksKC0NhbmNlbERyaXZlEhouZjEwLnYxLkNhbmNlbERyaXZlUmVxdWVzdBobLmYxMC52MS5DYW5jZWxEcml2ZVJlc3BvbnNlIgOIAgESRgoLTGlzdEJhdGNoZXMSGi5mMTAudjEuTGlzdEJhdGNoZXNSZXF1ZXN0GhsuZjEwLnYxLkxpc3RCYXRjaGVzUmVzcG9uc2USQAoJU3RvcEJhdGNoEhguZjEwLnYxLlN0b3BCYXRjaFJlcXVlc3QaGS5mMTAudjEuU3RvcEJhdGNoUmVzcG9uc2USQwoKU3RhcnRTa2lsbBIZLmYxMC52MS5TdGFydFNraWxsUmVxdWVzdBoaLmYxMC52MS5TdGFydFNraWxsUmVzcG9uc2USTAoNTGlzdFNraWxsUnVucxIcLmYxMC52MS5MaXN0U2tpbGxSdW5zUmVxdWVzdBodLmYxMC52MS5MaXN0U2tpbGxSdW5zUmVzcG9uc2USQwoKQ2xvc2VTa2lsbBIZLmYxMC52MS5DbG9zZVNraWxsUmVxdWVzdBoaLmYxMC52MS5DbG9zZVNraWxsUmVzcG9uc2VCgQEKCmNvbS5mMTAudjFCCVJ1bnNQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_f10_v1_caller, file_google_protobuf_duration, file_google_protobuf_timestamp]);
 
 /**
  * A Run is one session's run: its three phases and the ship pipeline.
@@ -1986,6 +1986,265 @@ export const StopBatchResponseSchema: GenMessage<StopBatchResponse> = /*@__PURE_
   messageDesc(file_f10_v1_runs, 38);
 
 /**
+ * A SkillRun is a skill started on a project with no task.
+ *
+ * @generated from message f10.v1.SkillRun
+ */
+export type SkillRun = Message<"f10.v1.SkillRun"> & {
+  /**
+   * @generated from field: string skill = 1;
+   */
+  skill: string;
+
+  /**
+   * args are the skill's arguments, such as an audit's window; empty for its
+   * default.
+   *
+   * @generated from field: string args = 2;
+   */
+  args: string;
+
+  /**
+   * @generated from field: f10.v1.SkillRunState state = 3;
+   */
+  state: SkillRunState;
+
+  /**
+   * step is the part of the skill it is at, or stopped at.
+   *
+   * @generated from field: string step = 4;
+   */
+  step: string;
+
+  /**
+   * why is why it stopped, or cannot be read.
+   *
+   * @generated from field: string why = 5;
+   */
+  why: string;
+
+  /**
+   * ask is the open ask's id, as InboxService names it.
+   *
+   * @generated from field: string ask = 6;
+   */
+  ask: string;
+
+  /**
+   * report is the saved report's name, as RecordService opens it. A stopped
+   * run may have one, since an audit offers its capture after the report.
+   *
+   * @generated from field: string report = 7;
+   */
+  report: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp started = 8;
+   */
+  started?: Timestamp | undefined;
+
+  /**
+   * @generated from field: string started_by = 9;
+   */
+  startedBy: string;
+
+  /**
+   * @generated from field: string branch = 10;
+   */
+  branch: string;
+
+  /**
+   * @generated from field: string worktree = 11;
+   */
+  worktree: string;
+
+  /**
+   * @generated from field: string workspace_id = 12;
+   */
+  workspaceId: string;
+
+  /**
+   * agent is the agent's name, empty while it is being opened.
+   *
+   * @generated from field: string agent = 13;
+   */
+  agent: string;
+};
+
+/**
+ * Describes the message f10.v1.SkillRun.
+ * Use `create(SkillRunSchema)` to create a new message.
+ */
+export const SkillRunSchema: GenMessage<SkillRun> = /*@__PURE__*/
+  messageDesc(file_f10_v1_runs, 39);
+
+/**
+ * @generated from message f10.v1.StartSkillRequest
+ */
+export type StartSkillRequest = Message<"f10.v1.StartSkillRequest"> & {
+  /**
+   * project is a project id or the path of its checkout.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string skill = 2;
+   */
+  skill: string;
+
+  /**
+   * args are the skill's arguments as it takes them. An audit's are its
+   * window: empty for since the last audit, `since <ref | yyyy-mm-dd>`, or
+   * `all`. Anything else is refused.
+   *
+   * @generated from field: string args = 3;
+   */
+  args: string;
+
+  /**
+   * @generated from field: f10.v1.CallerContext caller = 4;
+   */
+  caller?: CallerContext | undefined;
+};
+
+/**
+ * Describes the message f10.v1.StartSkillRequest.
+ * Use `create(StartSkillRequestSchema)` to create a new message.
+ */
+export const StartSkillRequestSchema: GenMessage<StartSkillRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_runs, 40);
+
+/**
+ * @generated from message f10.v1.StartSkillResponse
+ */
+export type StartSkillResponse = Message<"f10.v1.StartSkillResponse"> & {
+  /**
+   * @generated from field: f10.v1.SkillRun run = 1;
+   */
+  run?: SkillRun | undefined;
+
+  /**
+   * notes say what the start did beside opening the agent.
+   *
+   * @generated from field: repeated string notes = 2;
+   */
+  notes: string[];
+};
+
+/**
+ * Describes the message f10.v1.StartSkillResponse.
+ * Use `create(StartSkillResponseSchema)` to create a new message.
+ */
+export const StartSkillResponseSchema: GenMessage<StartSkillResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_runs, 41);
+
+/**
+ * @generated from message f10.v1.ListSkillRunsRequest
+ */
+export type ListSkillRunsRequest = Message<"f10.v1.ListSkillRunsRequest"> & {
+  /**
+   * project is a project id or the path of its checkout.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: f10.v1.CallerContext caller = 2;
+   */
+  caller?: CallerContext | undefined;
+};
+
+/**
+ * Describes the message f10.v1.ListSkillRunsRequest.
+ * Use `create(ListSkillRunsRequestSchema)` to create a new message.
+ */
+export const ListSkillRunsRequestSchema: GenMessage<ListSkillRunsRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_runs, 42);
+
+/**
+ * @generated from message f10.v1.ListSkillRunsResponse
+ */
+export type ListSkillRunsResponse = Message<"f10.v1.ListSkillRunsResponse"> & {
+  /**
+   * @generated from field: repeated f10.v1.SkillRun runs = 1;
+   */
+  runs: SkillRun[];
+
+  /**
+   * skills can be started on the project.
+   *
+   * @generated from field: repeated string skills = 2;
+   */
+  skills: string[];
+
+  /**
+   * blocked is why none can be now, such as no agent host running, with what
+   * to do. Empty when one can.
+   *
+   * @generated from field: string blocked = 3;
+   */
+  blocked: string;
+};
+
+/**
+ * Describes the message f10.v1.ListSkillRunsResponse.
+ * Use `create(ListSkillRunsResponseSchema)` to create a new message.
+ */
+export const ListSkillRunsResponseSchema: GenMessage<ListSkillRunsResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_runs, 43);
+
+/**
+ * @generated from message f10.v1.CloseSkillRequest
+ */
+export type CloseSkillRequest = Message<"f10.v1.CloseSkillRequest"> & {
+  /**
+   * project is a project id or the path of its checkout.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string skill = 2;
+   */
+  skill: string;
+
+  /**
+   * @generated from field: f10.v1.CallerContext caller = 3;
+   */
+  caller?: CallerContext | undefined;
+};
+
+/**
+ * Describes the message f10.v1.CloseSkillRequest.
+ * Use `create(CloseSkillRequestSchema)` to create a new message.
+ */
+export const CloseSkillRequestSchema: GenMessage<CloseSkillRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_runs, 44);
+
+/**
+ * @generated from message f10.v1.CloseSkillResponse
+ */
+export type CloseSkillResponse = Message<"f10.v1.CloseSkillResponse"> & {
+  /**
+   * kept names a worktree that was left, and what it holds.
+   *
+   * @generated from field: string kept = 1;
+   */
+  kept: string;
+};
+
+/**
+ * Describes the message f10.v1.CloseSkillResponse.
+ * Use `create(CloseSkillResponseSchema)` to create a new message.
+ */
+export const CloseSkillResponseSchema: GenMessage<CloseSkillResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_runs, 45);
+
+/**
  * PhaseStatus is where one phase of a run stands.
  *
  * @generated from enum f10.v1.PhaseStatus
@@ -2174,6 +2433,64 @@ export const ParentModeSchema: GenEnum<ParentMode> = /*@__PURE__*/
   enumDesc(file_f10_v1_runs, 3);
 
 /**
+ * SkillRunState is where a started skill stands.
+ *
+ * @generated from enum f10.v1.SkillRunState
+ */
+export enum SkillRunState {
+  /**
+   * @generated from enum value: SKILL_RUN_STATE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * its agent is being opened
+   *
+   * @generated from enum value: SKILL_RUN_STATE_STARTING = 1;
+   */
+  STARTING = 1,
+
+  /**
+   * @generated from enum value: SKILL_RUN_STATE_WORKING = 2;
+   */
+  WORKING = 2,
+
+  /**
+   * it waits for the answer to ask
+   *
+   * @generated from enum value: SKILL_RUN_STATE_ASKING = 3;
+   */
+  ASKING = 3,
+
+  /**
+   * it saved its report and ended
+   *
+   * @generated from enum value: SKILL_RUN_STATE_REPORTED = 4;
+   */
+  REPORTED = 4,
+
+  /**
+   * it ended before that, or waits in its terminal; why says which
+   *
+   * @generated from enum value: SKILL_RUN_STATE_STOPPED = 5;
+   */
+  STOPPED = 5,
+
+  /**
+   * the agent host cannot be reached
+   *
+   * @generated from enum value: SKILL_RUN_STATE_UNKNOWN = 6;
+   */
+  UNKNOWN = 6,
+}
+
+/**
+ * Describes the enum f10.v1.SkillRunState.
+ */
+export const SkillRunStateSchema: GenEnum<SkillRunState> = /*@__PURE__*/
+  enumDesc(file_f10_v1_runs, 4);
+
+/**
  * RunService starts, resumes and finishes tasks, and reports where each run is.
  *
  * @generated from service f10.v1.RunService
@@ -2313,6 +2630,39 @@ export const RunService: GenService<{
     methodKind: "unary";
     input: typeof StopBatchRequestSchema;
     output: typeof StopBatchResponseSchema;
+  },
+  /**
+   * StartSkill opens an agent on a project for a skill that needs no task,
+   * such as audit, in a worktree of its own. Only the skills ListSkillRuns
+   * names can be started, and one run of each at a time.
+   *
+   * @generated from rpc f10.v1.RunService.StartSkill
+   */
+  startSkill: {
+    methodKind: "unary";
+    input: typeof StartSkillRequestSchema;
+    output: typeof StartSkillResponseSchema;
+  },
+  /**
+   * ListSkillRuns lists the skills started on a project with where each
+   * stands, and the skills that can be started.
+   *
+   * @generated from rpc f10.v1.RunService.ListSkillRuns
+   */
+  listSkillRuns: {
+    methodKind: "unary";
+    input: typeof ListSkillRunsRequestSchema;
+    output: typeof ListSkillRunsResponseSchema;
+  },
+  /**
+   * CloseSkill ends a run that is over: its workspace, worktree and branch.
+   *
+   * @generated from rpc f10.v1.RunService.CloseSkill
+   */
+  closeSkill: {
+    methodKind: "unary";
+    input: typeof CloseSkillRequestSchema;
+    output: typeof CloseSkillResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_runs, 0);

@@ -101,14 +101,14 @@ func ProjectHash(root string) string {
 	return hex.EncodeToString(sum[:4])
 }
 
-// Key names a task's ask: the project's hash, so two projects' FT-1 differ,
-// and the task id.
+// Key names an ask: the project's hash, so two projects' FT-1 differ, and
+// its subject, the task id of all but a run with no task.
 func Key(root, task string) string {
 	return ProjectHash(root) + "-" + strings.ToUpper(task)
 }
 
 // Key is the ask's own key.
-func (a *Ask) Key() string { return Key(a.Root, a.Task) }
+func (a *Ask) Key() string { return Key(a.Root, a.Subject()) }
 
 func openPath(dir, key string) string { return filepath.Join(dir, key+ext) }
 
@@ -417,7 +417,7 @@ func Reopen(dir, key string) (Ask, error) {
 
 	// a raise since the answer is a newer ask, which stands
 	if _, err := os.Stat(openPath(dir, key)); err == nil || heldElsewhere(dir, key) {
-		return Ask{}, fmt.Errorf("%s asked again since: %w", a.Task, fs.ErrExist)
+		return Ask{}, fmt.Errorf("%s asked again since: %w", a.Subject(), fs.ErrExist)
 	}
 
 	held, err := holdFrom(dir, key, answeredPath(dir, key))

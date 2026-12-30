@@ -38,6 +38,9 @@ const (
 	RecordServiceListRecordsProcedure = "/f10.v1.RecordService/ListRecords"
 	// RecordServiceGetRecordProcedure is the fully-qualified name of the RecordService's GetRecord RPC.
 	RecordServiceGetRecordProcedure = "/f10.v1.RecordService/GetRecord"
+	// RecordServiceGetAuditWindowProcedure is the fully-qualified name of the RecordService's
+	// GetAuditWindow RPC.
+	RecordServiceGetAuditWindowProcedure = "/f10.v1.RecordService/GetAuditWindow"
 )
 
 // RecordServiceClient is a client for the f10.v1.RecordService service.
@@ -47,6 +50,8 @@ type RecordServiceClient interface {
 	ListRecords(context.Context, *connect.Request[v1.ListRecordsRequest]) (*connect.Response[v1.ListRecordsResponse], error)
 	// GetRecord opens one record by the kind and name ListRecords gave it.
 	GetRecord(context.Context, *connect.Request[v1.GetRecordRequest]) (*connect.Response[v1.GetRecordResponse], error)
+	// GetAuditWindow says what an audit started now would cover, before one is.
+	GetAuditWindow(context.Context, *connect.Request[v1.GetAuditWindowRequest]) (*connect.Response[v1.GetAuditWindowResponse], error)
 }
 
 // NewRecordServiceClient constructs a client for the f10.v1.RecordService service. By default, it
@@ -72,13 +77,20 @@ func NewRecordServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(recordServiceMethods.ByName("GetRecord")),
 			connect.WithClientOptions(opts...),
 		),
+		getAuditWindow: connect.NewClient[v1.GetAuditWindowRequest, v1.GetAuditWindowResponse](
+			httpClient,
+			baseURL+RecordServiceGetAuditWindowProcedure,
+			connect.WithSchema(recordServiceMethods.ByName("GetAuditWindow")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // recordServiceClient implements RecordServiceClient.
 type recordServiceClient struct {
-	listRecords *connect.Client[v1.ListRecordsRequest, v1.ListRecordsResponse]
-	getRecord   *connect.Client[v1.GetRecordRequest, v1.GetRecordResponse]
+	listRecords    *connect.Client[v1.ListRecordsRequest, v1.ListRecordsResponse]
+	getRecord      *connect.Client[v1.GetRecordRequest, v1.GetRecordResponse]
+	getAuditWindow *connect.Client[v1.GetAuditWindowRequest, v1.GetAuditWindowResponse]
 }
 
 // ListRecords calls f10.v1.RecordService.ListRecords.
@@ -91,6 +103,11 @@ func (c *recordServiceClient) GetRecord(ctx context.Context, req *connect.Reques
 	return c.getRecord.CallUnary(ctx, req)
 }
 
+// GetAuditWindow calls f10.v1.RecordService.GetAuditWindow.
+func (c *recordServiceClient) GetAuditWindow(ctx context.Context, req *connect.Request[v1.GetAuditWindowRequest]) (*connect.Response[v1.GetAuditWindowResponse], error) {
+	return c.getAuditWindow.CallUnary(ctx, req)
+}
+
 // RecordServiceHandler is an implementation of the f10.v1.RecordService service.
 type RecordServiceHandler interface {
 	// ListRecords lists a project's saved explains and audit reports, newest
@@ -98,6 +115,8 @@ type RecordServiceHandler interface {
 	ListRecords(context.Context, *connect.Request[v1.ListRecordsRequest]) (*connect.Response[v1.ListRecordsResponse], error)
 	// GetRecord opens one record by the kind and name ListRecords gave it.
 	GetRecord(context.Context, *connect.Request[v1.GetRecordRequest]) (*connect.Response[v1.GetRecordResponse], error)
+	// GetAuditWindow says what an audit started now would cover, before one is.
+	GetAuditWindow(context.Context, *connect.Request[v1.GetAuditWindowRequest]) (*connect.Response[v1.GetAuditWindowResponse], error)
 }
 
 // NewRecordServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -119,12 +138,20 @@ func NewRecordServiceHandler(svc RecordServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(recordServiceMethods.ByName("GetRecord")),
 		connect.WithHandlerOptions(opts...),
 	)
+	recordServiceGetAuditWindowHandler := connect.NewUnaryHandler(
+		RecordServiceGetAuditWindowProcedure,
+		svc.GetAuditWindow,
+		connect.WithSchema(recordServiceMethods.ByName("GetAuditWindow")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.RecordService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case RecordServiceListRecordsProcedure:
 			recordServiceListRecordsHandler.ServeHTTP(w, r)
 		case RecordServiceGetRecordProcedure:
 			recordServiceGetRecordHandler.ServeHTTP(w, r)
+		case RecordServiceGetAuditWindowProcedure:
+			recordServiceGetAuditWindowHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -140,4 +167,8 @@ func (UnimplementedRecordServiceHandler) ListRecords(context.Context, *connect.R
 
 func (UnimplementedRecordServiceHandler) GetRecord(context.Context, *connect.Request[v1.GetRecordRequest]) (*connect.Response[v1.GetRecordResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.RecordService.GetRecord is not implemented"))
+}
+
+func (UnimplementedRecordServiceHandler) GetAuditWindow(context.Context, *connect.Request[v1.GetAuditWindowRequest]) (*connect.Response[v1.GetAuditWindowResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.RecordService.GetAuditWindow is not implemented"))
 }

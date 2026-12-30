@@ -22,6 +22,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/skillargs"
+	"github.com/amberpixels/f10/cli/internal/skillrun"
 	"github.com/amberpixels/f10/cli/internal/state"
 )
 
@@ -36,7 +37,7 @@ func AskLink(links *render.TaskLinks, a asks.Ask) string {
 		links.Known(a.Project, a.Task, a.URL)
 	}
 
-	name := links.ID(a.Project, a.Task)
+	name := links.ID(a.Project, a.Subject())
 	if a.Project == "" {
 		return name
 	}
@@ -106,7 +107,7 @@ func EventOf(a asks.Ask) Event {
 		text = a.Questions[0].Text
 	}
 
-	return Event{Task: a.Task, What: Asks, Text: text, URL: a.URL}
+	return Event{Task: a.Subject(), What: Asks, Text: text, URL: a.URL}
 }
 
 // Notify tells the user of a new ask, from a process inside the agent host
@@ -206,9 +207,11 @@ func appleQuote(s string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) + `"`
 }
 
-// AskFromRun is the ask a driven agent's run records, placed by its cwd.
+// AskFromRun is the ask a driven agent's run records, placed by its cwd. In a
+// started skill's worktree the ask is that skill's, whatever task the
+// session's run came to hold.
 func AskFromRun(ctx context.Context, r *state.Run, cwd string) (asks.Ask, bool) {
-	if r.Ask == "" || r.Task == "" {
+	if r.Ask == "" {
 		return asks.Ask{}, false
 	}
 
@@ -218,16 +221,26 @@ func AskFromRun(ctx context.Context, r *state.Run, cwd string) (asks.Ask, bool) 
 	}
 
 	task, _, _ := strings.Cut(r.Task, "+")
+	task, url, skill, at := strings.ToUpper(task), r.URL, "", r.Leaf
+
+	if run, ok := skillrun.In(lay.StorageRoot).At(lay.CheckoutRoot); ok {
+		task, url, skill, at = "", "", run.Skill, r.Step
+	}
+
+	if task == "" && skill == "" {
+		return asks.Ask{}, false
+	}
 
 	return asks.Ask{
-		Task:     strings.ToUpper(task),
-		URL:      r.URL,
+		Task:     task,
+		Run:      skill,
+		URL:      url,
 		Root:     lay.StorageRoot.Path(),
 		Main:     cmp.Or(lay.MainRoot, lay.CheckoutRoot),
 		Project:  lay.Project,
 		Worktree: lay.CheckoutRoot,
 		Pane:     agenthost.Here().Slot,
-		Skill:    r.Leaf,
+		Skill:    at,
 		Text:     r.Ask,
 		Context:  r.AskContext,
 		AskedAt:  r.AskAt,

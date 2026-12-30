@@ -37,6 +37,9 @@ export const P = {
   status: proc(RunService, "getRunStatus"),
   forward: proc(RunService, "forward"),
   start: proc(RunService, "start"),
+  startSkill: proc(RunService, "startSkill"),
+  closeSkill: proc(RunService, "closeSkill"),
+  skillRuns: proc(RunService, "listSkillRuns"),
   resume: proc(RunService, "resume"),
   finish: proc(RunService, "finish"),
   declarePart: proc(RunService, "declarePart"),
@@ -79,6 +82,7 @@ export const P = {
   askExplain: proc(ExplainService, "askExplain"),
   stopExplain: proc(ExplainService, "stopExplain"),
   explainRuns: proc(ExplainService, "listExplainRuns"),
+  auditWindow: proc(RecordService, "getAuditWindow"),
   serviceLogs: proc(ServiceService, "watchServiceLogs"),
 };
 

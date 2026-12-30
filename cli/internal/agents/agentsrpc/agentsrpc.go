@@ -331,7 +331,7 @@ func (s inboxService) AnswerAsk(
 	)
 
 	switch {
-	case err != nil && claimed.Task != "":
+	case err != nil && claimed.Subject() != "":
 		// a failed send reopens an ask no drive takes. Any other ask keeps
 		// its answer, and only moving it on failed
 		if _, open, _ := asks.Get(dir, claimed.Key()); open {

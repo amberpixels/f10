@@ -28,6 +28,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/lore"
 	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/runplan"
+	"github.com/amberpixels/f10/cli/internal/skillrun"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/statusview"
@@ -143,6 +144,16 @@ func runHook(ctx context.Context, cmd *cli.Command) error {
 		PromptNote: AdditionNote,
 		Profile:    hookProfile,
 		RaiseAsk:   raiseRunAsk,
+		StartedSkill: func(ctx context.Context, cwd string) string {
+			lay := layout.Locate(ctx, cwd)
+			if lay.StorageRoot == "" {
+				return ""
+			}
+
+			r, _ := skillrun.In(lay.StorageRoot).At(lay.CheckoutRoot)
+
+			return r.Skill
+		},
 		Nudge: func(ctx context.Context, root, cwd, event string, pass bool) {
 			_ = daemon.Nudge(ctx, daemon.RunDir(), root, cwd, event, pass)
 		},

@@ -8,14 +8,17 @@ import { Field } from "../kit/Field";
 import { Notice } from "../kit/Notice";
 import { OptionGroup } from "../kit/OptionGroup";
 import { Panel } from "../kit/Panel";
+import { href } from "../router";
 import { caller, can } from "../session";
+import { AUDIT } from "../skills";
 import { askProject } from "../store";
 import { TaskLink } from "../task/links";
+import { cap } from "../task/progress";
 import "./askcard.css";
 import { draftOf, sendAnswer, setAnswer } from "./drafts";
 import { choice } from "./words";
 
-/** AskTask names the task an ask is about, else the agent that raised it. */
+/** AskTask names the task an ask is about, or the skill a run with no task was started for, else the agent that raised it. */
 export function AskTask({ ask, children }: { ask: Ask; children?: preact.ComponentChildren }) {
   if (ask.labels.task)
     return (
@@ -23,9 +26,10 @@ export function AskTask({ ask, children }: { ask: Ask; children?: preact.Compone
         {children}
       </TaskLink>
     );
+  const run = ask.labels.run;
   return (
     <span class="f-task">
-      <b class="alone">{ask.agent}</b>
+      <b class="alone">{run === AUDIT ? <a href={href("/audits", { p: askProject(ask) })}>Audit</a> : run ? cap(run) : ask.agent}</b>
       {children && <span class="m">{children}</span>}
     </span>
   );

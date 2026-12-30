@@ -4,6 +4,7 @@ import type { Ask } from "../../../gen/agents/v1/asks_pb";
 import { Button } from "../kit/Button";
 import { Notice } from "../kit/Notice";
 import { openAsks } from "../store";
+import { cap } from "../task/progress";
 import { AskCard } from "./AskCard";
 import { askKey, forget, lostDrafts, useDrafts } from "./drafts";
 
@@ -18,7 +19,7 @@ export function LostDrafts({ of }: { of: (a: Ask) => boolean }) {
           fix={wrote && `You wrote: ${wrote}`}
           action={<Button onClick={() => forget(ask)}>Dismiss</Button>}
         >
-          {ask.labels.task || ask.agent}: {text}
+          {ask.labels.task || cap(ask.labels.run ?? "") || ask.agent}: {text}
         </Notice>
       ))}
     </>

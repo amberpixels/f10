@@ -67,6 +67,8 @@ func Command() *cli.Command {
 				"the question a driven run stopped on, options included, and its background",
 				func(r *state.Run, a cli.Args) error { return r.SetAsk(a.Get(0), a.Get(1), time.Now()) },
 			),
+			verb("step", "<name>", "the part a skill with no phases, such as audit, is at",
+				func(r *state.Run, a cli.Args) error { return r.SetStep(a.Get(0)) }),
 			verb("wait", "<base-task>", "the base task a driven ship stopped for, its branch without code yet",
 				func(r *state.Run, a cli.Args) error { return r.SetWait(a.Get(0)) }),
 			verb("stop", "guard", "the kind of stop ship left: guard for its catchup guard",

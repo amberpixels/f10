@@ -72,8 +72,10 @@ var Table = []Rule{
 	{Prefix: "internal/stack", Rank: 2, Peers: true},
 	{Prefix: "internal/worktree", Rank: 2, Peers: true},
 	{Prefix: "internal/archive", Rank: 2, Peers: true},
-	{Prefix: "internal/explain", Rank: 2, Peers: true}, // the file an explain is saved in
-	{Prefix: "internal/records", Rank: 2, Peers: true}, // the saved explains and audits, listed and opened
+	{Prefix: "internal/explain", Rank: 2, Peers: true},  // the file an explain is saved in
+	{Prefix: "internal/records", Rank: 2, Peers: true},  // the saved explains and audits, listed and opened
+	{Prefix: "internal/auditmap", Rank: 2, Peers: true}, // an audit's window and what it holds
+	{Prefix: "internal/skillrun", Rank: 2, Peers: true}, // a skill started with no task: its record and where it stands
 	{Prefix: "internal/runplan", Rank: 2, Peers: true},
 	{Prefix: "internal/reviews", Rank: 2, Peers: true},
 	{Prefix: "internal/scope", Rank: 2, Peers: true},
@@ -110,6 +112,7 @@ var Table = []Rule{
 	{Prefix: "internal/command/history", Rank: 3},
 	{Prefix: "internal/command/pane", Rank: 3},
 	{Prefix: "internal/command/service", Rank: 3},
+	{Prefix: "internal/command/skill", Rank: 3},
 	{Prefix: "internal/command/lab", Rank: 3},
 	{Prefix: "internal/command/workbook", Rank: 3},
 	{Prefix: "internal/command/explain", Rank: 3},

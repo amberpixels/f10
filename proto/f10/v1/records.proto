@@ -3,6 +3,7 @@ syntax = "proto3";
 package f10.v1;
 
 import "f10/v1/caller.proto";
+import "f10/v1/tasks.proto";
 import "google/protobuf/timestamp.proto";
 
 // RecordService reads what f10 saved about a project outside any one task's
@@ -14,6 +15,8 @@ service RecordService {
   rpc ListRecords(ListRecordsRequest) returns (ListRecordsResponse);
   // GetRecord opens one record by the kind and name ListRecords gave it.
   rpc GetRecord(GetRecordRequest) returns (GetRecordResponse);
+  // GetAuditWindow says what an audit started now would cover, before one is.
+  rpc GetAuditWindow(GetAuditWindowRequest) returns (GetAuditWindowResponse);
 }
 
 // RecordKind is what a record is.
@@ -184,4 +187,58 @@ message Beat {
 message BeatQuestion {
   string question = 1;
   string answer = 2;
+}
+
+message GetAuditWindowRequest {
+  // project is a project id or the path of its checkout.
+  string project = 1;
+  // window is as the audit takes it: empty for since the last audit,
+  // `since <ref | yyyy-mm-dd>`, or `all`.
+  string window = 2;
+  CallerContext caller = 3;
+}
+
+// AuditFrom is how a window's start was found.
+enum AuditFrom {
+  AUDIT_FROM_UNSPECIFIED = 0;
+  AUDIT_FROM_LAST_AUDIT = 1;
+  // there was no audit to start from
+  AUDIT_FROM_LAST_TAG = 2;
+  AUDIT_FROM_REF = 3;
+  AUDIT_FROM_DATE = 4;
+  // everything
+  AUDIT_FROM_START = 5;
+}
+
+message GetAuditWindowResponse {
+  AuditFrom from = 1;
+  // start is what the start was found as: a tag, a ref, a date or an audit's
+  // name.
+  string start = 2;
+  // base is the start's commit, empty for everything, and head the commit
+  // the audit would work at.
+  string base = 3;
+  string head = 4;
+  // note says why the start is not the one asked for.
+  string note = 5;
+  // commits is how many the window holds; 0 leaves nothing to audit.
+  int32 commits = 6;
+  // tasks are the newest few of the window's tasks, of tasks_total.
+  repeated TaskRef tasks = 7;
+  int32 tasks_total = 8;
+  // upkeep is how many commits name no task.
+  int32 upkeep = 9;
+  // areas are the busiest few directories, of areas_total.
+  repeated AuditArea areas = 10;
+  int32 areas_total = 11;
+  // pain is a line per area that was costlier to change than the project.
+  repeated string pain = 12;
+}
+
+// An AuditArea is a directory and what changed in it over a window.
+message AuditArea {
+  string dir = 1;
+  int32 added = 2;
+  int32 deleted = 3;
+  int32 commits = 4;
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/auditmap"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/proposal"
@@ -35,7 +36,7 @@ func runAccept(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	m, err := mapOf(ctx, t, cmd.Args().First())
+	m, err := auditmap.Of(ctx, auditmap.SourceOf(t), cmd.Args().First())
 	if err != nil {
 		return err
 	}
@@ -241,12 +242,18 @@ func measured(
 
 		since := changes[i].At.Add(-proposal.Lookback)
 
-		commits, err := commitsOf(ctx, top, t.Effective.IDPrefix, "--since="+since.Format(time.RFC3339), "HEAD")
+		commits, err := auditmap.CommitsOf(
+			ctx,
+			top,
+			t.Effective.IDPrefix,
+			"--since="+since.Format(time.RFC3339),
+			"HEAD",
+		)
 		if err != nil {
 			return nil, err
 		}
 
-		tasks = primaryAreas(commits, t.Effective.UpkeepPaths)
+		tasks = auditmap.PrimaryAreas(commits, t.Effective.UpkeepPaths)
 	}
 
 	return proposal.Measured(

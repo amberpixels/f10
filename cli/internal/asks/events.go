@@ -35,7 +35,7 @@ func recordAnswered(ed edition.Edition, a Ask) {
 func Message(a Ask) *agentsv1.Ask {
 	out := &agentsv1.Ask{
 		Id:         a.Key(),
-		Agent:      agentctl.AgentName(a.Task, a.Suffix, a.Worktree),
+		Agent:      agentctl.AgentName(a.Subject(), a.Suffix, a.Worktree),
 		Text:       a.Text,
 		AskedAt:    timestamppb.New(a.AskedAt),
 		Answer:     a.Answer,
@@ -100,7 +100,7 @@ func Labels(a Ask) map[string]string {
 	out := map[string]string{}
 
 	for k, v := range map[string]string{
-		"task": a.Task, "url": a.URL, "project": a.Project, "root": a.Root, "main": a.Main,
+		"task": a.Task, "run": a.Run, "url": a.URL, "project": a.Project, "root": a.Root, "main": a.Main,
 		"worktree": a.Worktree, "skill": a.Skill,
 	} {
 		if v != "" {

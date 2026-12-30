@@ -117,10 +117,24 @@ func verifyAction(f Facts) Action {
 
 // askAction is how a question travels: AskUserQuestion, or a driven ask.
 // Inside a ship run the stop and the answer name the flow entry, never the
-// step, because a leaf that is no entry loses the place in the walk.
+// step, because a leaf that is no entry loses the place in the walk. With no
+// phase, leaf is the part of the skill the answer goes on to.
 func askAction(a Args, phase, leaf, what string) Action {
 	if !a.Driven {
 		return Action{Text: "Ask " + what + " in one AskUserQuestion, the default first and recommended."}
+	}
+
+	// a skill with no phase of its own has no badge to stop
+	if phase == "" {
+		return Action{
+			Text: "Ask " + what + " as one driven ask: numbered questions, options in brackets with the default first; " +
+				"print the banner it prints, verbatim, in a code fence, and end the turn. " +
+				"When the answer arrives, the second line is the first call.",
+			Run: []Line{
+				line(state("ask", `"1. <question> [<default> | <other>]"`, `"<context>"`)),
+				line(state("step", leaf)),
+			},
+		}
 	}
 
 	if phase == "ship" {

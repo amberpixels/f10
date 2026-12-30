@@ -180,6 +180,9 @@ func exists(path string) bool {
 	return err == nil
 }
 
+// SkillRuns holds a record per skill started on the project with no task.
+func (r Root) SkillRuns() string { return r.statePath("runs") }
+
 // Services holds the runs of the project's declared services: their specs,
 // states, locks and logs.
 func (r Root) Services() string { return r.statePath("services") }

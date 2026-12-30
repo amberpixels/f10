@@ -232,11 +232,8 @@ func (o *OpenedTask) Deliver(ctx context.Context, id, suffix, text string) (stri
 		return name, true, err
 	}
 
-	// the prompt goes first: --add-dir takes every argument after it
-	first, argv := l.profile.PromptArgs(text)
-
-	args := slices.Concat(first, l.args)
-	if err := agents.Agents(o.Path).StartAgent(ctx, o.Ws, l.agent, l.profile.Kind, args, l.waiting); err != nil {
+	argv, err := l.start(ctx, o.Path, o.Ws, text)
+	if err != nil {
 		return "", false, leftoverError(err, o, id, suffix)
 	}
 
@@ -297,6 +294,17 @@ type pendingLaunch struct {
 	profile agentctl.Profile
 	args    []string
 	waiting func(waited, limit time.Duration)
+}
+
+// start starts the agent in ws, the workspace on path. It reports whether
+// text went on its command line; else the caller types it (promptStarted).
+func (l *pendingLaunch) start(ctx context.Context, path string, ws agentctl.Opened, text string) (bool, error) {
+	// the prompt goes first: --add-dir takes every argument after it
+	first, argv := l.profile.PromptArgs(text)
+
+	args := slices.Concat(first, l.args)
+
+	return argv, agents.Agents(path).StartAgent(ctx, ws, l.agent, l.profile.Kind, args, l.waiting)
 }
 
 // OpenTask runs everything start does short of starting and prompting the

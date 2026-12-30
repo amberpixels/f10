@@ -21,6 +21,7 @@ var groupOf = map[string]string{
 	"demo":    command.Workflow,
 	"pane":    command.Workflow,
 	"service": command.Workflow,
+	"skill":   command.Workflow,
 	"pr":      command.Workflow,
 	"refs":    command.Workflow,
 	"review":  command.Workflow,

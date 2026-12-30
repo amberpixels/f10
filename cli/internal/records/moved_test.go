@@ -145,3 +145,30 @@ func TestMoved(t *testing.T) {
 	check(t, none, "no repository", Record{Branch: "main", Commit: first},
 		Moved{State: Unknown, Reason: "could not read the branches"})
 }
+
+// Nobody commits to a started audit's branch, so it is the default branch
+// that says how far the code moved, before the worktree goes and after.
+func TestAStartedAuditIsComparedWithTheDefaultBranch(t *testing.T) {
+	t.Parallel()
+
+	r := gitxtest.Clone(t, "widgets")
+	r.Commit(at, "a.txt", "a", "first")
+	r.Git("push", "-q", "-u", "origin", "main")
+	r.Git("remote", "set-head", "origin", "main")
+	r.Git("branch", "audit/20260101-1200")
+
+	rec := Record{Kind: Audit, Branch: "audit/20260101-1200", Commit: head(r, "HEAD")}
+
+	r.Commit(at, "a.txt", "b", "second")
+
+	want := Moved{State: Counted, Commits: 1, Against: "main"}
+	if got := NewMover(t.Context(), r.Dir).Of(t.Context(), rec); got != want {
+		t.Errorf("with its branch = %+v, want %+v", got, want)
+	}
+
+	r.Git("branch", "-D", rec.Branch)
+
+	if got := NewMover(t.Context(), r.Dir).Of(t.Context(), rec); got != want {
+		t.Errorf("once closed = %+v, want %+v", got, want)
+	}
+}

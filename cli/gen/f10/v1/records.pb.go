@@ -135,6 +135,67 @@ func (MovedState) EnumDescriptor() ([]byte, []int) {
 	return file_f10_v1_records_proto_rawDescGZIP(), []int{1}
 }
 
+// AuditFrom is how a window's start was found.
+type AuditFrom int32
+
+const (
+	AuditFrom_AUDIT_FROM_UNSPECIFIED AuditFrom = 0
+	AuditFrom_AUDIT_FROM_LAST_AUDIT  AuditFrom = 1
+	// there was no audit to start from
+	AuditFrom_AUDIT_FROM_LAST_TAG AuditFrom = 2
+	AuditFrom_AUDIT_FROM_REF      AuditFrom = 3
+	AuditFrom_AUDIT_FROM_DATE     AuditFrom = 4
+	// everything
+	AuditFrom_AUDIT_FROM_START AuditFrom = 5
+)
+
+// Enum value maps for AuditFrom.
+var (
+	AuditFrom_name = map[int32]string{
+		0: "AUDIT_FROM_UNSPECIFIED",
+		1: "AUDIT_FROM_LAST_AUDIT",
+		2: "AUDIT_FROM_LAST_TAG",
+		3: "AUDIT_FROM_REF",
+		4: "AUDIT_FROM_DATE",
+		5: "AUDIT_FROM_START",
+	}
+	AuditFrom_value = map[string]int32{
+		"AUDIT_FROM_UNSPECIFIED": 0,
+		"AUDIT_FROM_LAST_AUDIT":  1,
+		"AUDIT_FROM_LAST_TAG":    2,
+		"AUDIT_FROM_REF":         3,
+		"AUDIT_FROM_DATE":        4,
+		"AUDIT_FROM_START":       5,
+	}
+)
+
+func (x AuditFrom) Enum() *AuditFrom {
+	p := new(AuditFrom)
+	*p = x
+	return p
+}
+
+func (x AuditFrom) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AuditFrom) Descriptor() protoreflect.EnumDescriptor {
+	return file_f10_v1_records_proto_enumTypes[2].Descriptor()
+}
+
+func (AuditFrom) Type() protoreflect.EnumType {
+	return &file_f10_v1_records_proto_enumTypes[2]
+}
+
+func (x AuditFrom) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AuditFrom.Descriptor instead.
+func (AuditFrom) EnumDescriptor() ([]byte, []int) {
+	return file_f10_v1_records_proto_rawDescGZIP(), []int{2}
+}
+
 // Moved is how far the code has moved since a record was written. For a
 // record with paths, only the commits that touched them count.
 type Moved struct {
@@ -1072,11 +1133,285 @@ func (x *BeatQuestion) GetAnswer() string {
 	return ""
 }
 
+type GetAuditWindowRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// project is a project id or the path of its checkout.
+	Project string `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	// window is as the audit takes it: empty for since the last audit,
+	// `since <ref | yyyy-mm-dd>`, or `all`.
+	Window        string         `protobuf:"bytes,2,opt,name=window,proto3" json:"window,omitempty"`
+	Caller        *CallerContext `protobuf:"bytes,3,opt,name=caller,proto3" json:"caller,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAuditWindowRequest) Reset() {
+	*x = GetAuditWindowRequest{}
+	mi := &file_f10_v1_records_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAuditWindowRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAuditWindowRequest) ProtoMessage() {}
+
+func (x *GetAuditWindowRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_records_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAuditWindowRequest.ProtoReflect.Descriptor instead.
+func (*GetAuditWindowRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_records_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GetAuditWindowRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *GetAuditWindowRequest) GetWindow() string {
+	if x != nil {
+		return x.Window
+	}
+	return ""
+}
+
+func (x *GetAuditWindowRequest) GetCaller() *CallerContext {
+	if x != nil {
+		return x.Caller
+	}
+	return nil
+}
+
+type GetAuditWindowResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	From  AuditFrom              `protobuf:"varint,1,opt,name=from,proto3,enum=f10.v1.AuditFrom" json:"from,omitempty"`
+	// start is what the start was found as: a tag, a ref, a date or an audit's
+	// name.
+	Start string `protobuf:"bytes,2,opt,name=start,proto3" json:"start,omitempty"`
+	// base is the start's commit, empty for everything, and head the commit
+	// the audit would work at.
+	Base string `protobuf:"bytes,3,opt,name=base,proto3" json:"base,omitempty"`
+	Head string `protobuf:"bytes,4,opt,name=head,proto3" json:"head,omitempty"`
+	// note says why the start is not the one asked for.
+	Note string `protobuf:"bytes,5,opt,name=note,proto3" json:"note,omitempty"`
+	// commits is how many the window holds; 0 leaves nothing to audit.
+	Commits int32 `protobuf:"varint,6,opt,name=commits,proto3" json:"commits,omitempty"`
+	// tasks are the newest few of the window's tasks, of tasks_total.
+	Tasks      []*TaskRef `protobuf:"bytes,7,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	TasksTotal int32      `protobuf:"varint,8,opt,name=tasks_total,json=tasksTotal,proto3" json:"tasks_total,omitempty"`
+	// upkeep is how many commits name no task.
+	Upkeep int32 `protobuf:"varint,9,opt,name=upkeep,proto3" json:"upkeep,omitempty"`
+	// areas are the busiest few directories, of areas_total.
+	Areas      []*AuditArea `protobuf:"bytes,10,rep,name=areas,proto3" json:"areas,omitempty"`
+	AreasTotal int32        `protobuf:"varint,11,opt,name=areas_total,json=areasTotal,proto3" json:"areas_total,omitempty"`
+	// pain is a line per area that was costlier to change than the project.
+	Pain          []string `protobuf:"bytes,12,rep,name=pain,proto3" json:"pain,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAuditWindowResponse) Reset() {
+	*x = GetAuditWindowResponse{}
+	mi := &file_f10_v1_records_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAuditWindowResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAuditWindowResponse) ProtoMessage() {}
+
+func (x *GetAuditWindowResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_records_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAuditWindowResponse.ProtoReflect.Descriptor instead.
+func (*GetAuditWindowResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_records_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GetAuditWindowResponse) GetFrom() AuditFrom {
+	if x != nil {
+		return x.From
+	}
+	return AuditFrom_AUDIT_FROM_UNSPECIFIED
+}
+
+func (x *GetAuditWindowResponse) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *GetAuditWindowResponse) GetBase() string {
+	if x != nil {
+		return x.Base
+	}
+	return ""
+}
+
+func (x *GetAuditWindowResponse) GetHead() string {
+	if x != nil {
+		return x.Head
+	}
+	return ""
+}
+
+func (x *GetAuditWindowResponse) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+func (x *GetAuditWindowResponse) GetCommits() int32 {
+	if x != nil {
+		return x.Commits
+	}
+	return 0
+}
+
+func (x *GetAuditWindowResponse) GetTasks() []*TaskRef {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+func (x *GetAuditWindowResponse) GetTasksTotal() int32 {
+	if x != nil {
+		return x.TasksTotal
+	}
+	return 0
+}
+
+func (x *GetAuditWindowResponse) GetUpkeep() int32 {
+	if x != nil {
+		return x.Upkeep
+	}
+	return 0
+}
+
+func (x *GetAuditWindowResponse) GetAreas() []*AuditArea {
+	if x != nil {
+		return x.Areas
+	}
+	return nil
+}
+
+func (x *GetAuditWindowResponse) GetAreasTotal() int32 {
+	if x != nil {
+		return x.AreasTotal
+	}
+	return 0
+}
+
+func (x *GetAuditWindowResponse) GetPain() []string {
+	if x != nil {
+		return x.Pain
+	}
+	return nil
+}
+
+// An AuditArea is a directory and what changed in it over a window.
+type AuditArea struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Dir           string                 `protobuf:"bytes,1,opt,name=dir,proto3" json:"dir,omitempty"`
+	Added         int32                  `protobuf:"varint,2,opt,name=added,proto3" json:"added,omitempty"`
+	Deleted       int32                  `protobuf:"varint,3,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	Commits       int32                  `protobuf:"varint,4,opt,name=commits,proto3" json:"commits,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuditArea) Reset() {
+	*x = AuditArea{}
+	mi := &file_f10_v1_records_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuditArea) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuditArea) ProtoMessage() {}
+
+func (x *AuditArea) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_records_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuditArea.ProtoReflect.Descriptor instead.
+func (*AuditArea) Descriptor() ([]byte, []int) {
+	return file_f10_v1_records_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *AuditArea) GetDir() string {
+	if x != nil {
+		return x.Dir
+	}
+	return ""
+}
+
+func (x *AuditArea) GetAdded() int32 {
+	if x != nil {
+		return x.Added
+	}
+	return 0
+}
+
+func (x *AuditArea) GetDeleted() int32 {
+	if x != nil {
+		return x.Deleted
+	}
+	return 0
+}
+
+func (x *AuditArea) GetCommits() int32 {
+	if x != nil {
+		return x.Commits
+	}
+	return 0
+}
+
 var File_f10_v1_records_proto protoreflect.FileDescriptor
 
 const file_f10_v1_records_proto_rawDesc = "" +
 	"\n" +
-	"\x14f10/v1/records.proto\x12\x06f10.v1\x1a\x13f10/v1/caller.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9e\x01\n" +
+	"\x14f10/v1/records.proto\x12\x06f10.v1\x1a\x13f10/v1/caller.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9e\x01\n" +
 	"\x05Moved\x12(\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x12.f10.v1.MovedStateR\x05state\x12\x18\n" +
 	"\acommits\x18\x02 \x01(\x05R\acommits\x12\x1f\n" +
@@ -1153,7 +1488,32 @@ const file_f10_v1_records_proto_rawDesc = "" +
 	"\tquestions\x18\x02 \x03(\v2\x14.f10.v1.BeatQuestionR\tquestions\"B\n" +
 	"\fBeatQuestion\x12\x1a\n" +
 	"\bquestion\x18\x01 \x01(\tR\bquestion\x12\x16\n" +
-	"\x06answer\x18\x02 \x01(\tR\x06answer*Y\n" +
+	"\x06answer\x18\x02 \x01(\tR\x06answer\"x\n" +
+	"\x15GetAuditWindowRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x16\n" +
+	"\x06window\x18\x02 \x01(\tR\x06window\x12-\n" +
+	"\x06caller\x18\x03 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\xe9\x02\n" +
+	"\x16GetAuditWindowResponse\x12%\n" +
+	"\x04from\x18\x01 \x01(\x0e2\x11.f10.v1.AuditFromR\x04from\x12\x14\n" +
+	"\x05start\x18\x02 \x01(\tR\x05start\x12\x12\n" +
+	"\x04base\x18\x03 \x01(\tR\x04base\x12\x12\n" +
+	"\x04head\x18\x04 \x01(\tR\x04head\x12\x12\n" +
+	"\x04note\x18\x05 \x01(\tR\x04note\x12\x18\n" +
+	"\acommits\x18\x06 \x01(\x05R\acommits\x12%\n" +
+	"\x05tasks\x18\a \x03(\v2\x0f.f10.v1.TaskRefR\x05tasks\x12\x1f\n" +
+	"\vtasks_total\x18\b \x01(\x05R\n" +
+	"tasksTotal\x12\x16\n" +
+	"\x06upkeep\x18\t \x01(\x05R\x06upkeep\x12'\n" +
+	"\x05areas\x18\n" +
+	" \x03(\v2\x11.f10.v1.AuditAreaR\x05areas\x12\x1f\n" +
+	"\vareas_total\x18\v \x01(\x05R\n" +
+	"areasTotal\x12\x12\n" +
+	"\x04pain\x18\f \x03(\tR\x04pain\"g\n" +
+	"\tAuditArea\x12\x10\n" +
+	"\x03dir\x18\x01 \x01(\tR\x03dir\x12\x14\n" +
+	"\x05added\x18\x02 \x01(\x05R\x05added\x12\x18\n" +
+	"\adeleted\x18\x03 \x01(\x05R\adeleted\x12\x18\n" +
+	"\acommits\x18\x04 \x01(\x05R\acommits*Y\n" +
 	"\n" +
 	"RecordKind\x12\x1b\n" +
 	"\x17RECORD_KIND_UNSPECIFIED\x10\x00\x12\x17\n" +
@@ -1165,10 +1525,18 @@ const file_f10_v1_records_proto_rawDesc = "" +
 	"\x13MOVED_STATE_COUNTED\x10\x01\x12\x1b\n" +
 	"\x17MOVED_STATE_BRANCH_GONE\x10\x02\x12\x19\n" +
 	"\x15MOVED_STATE_REWRITTEN\x10\x03\x12\x17\n" +
-	"\x13MOVED_STATE_UNKNOWN\x10\x042\x99\x01\n" +
+	"\x13MOVED_STATE_UNKNOWN\x10\x04*\x9a\x01\n" +
+	"\tAuditFrom\x12\x1a\n" +
+	"\x16AUDIT_FROM_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15AUDIT_FROM_LAST_AUDIT\x10\x01\x12\x17\n" +
+	"\x13AUDIT_FROM_LAST_TAG\x10\x02\x12\x12\n" +
+	"\x0eAUDIT_FROM_REF\x10\x03\x12\x13\n" +
+	"\x0fAUDIT_FROM_DATE\x10\x04\x12\x14\n" +
+	"\x10AUDIT_FROM_START\x10\x052\xea\x01\n" +
 	"\rRecordService\x12F\n" +
 	"\vListRecords\x12\x1a.f10.v1.ListRecordsRequest\x1a\x1b.f10.v1.ListRecordsResponse\x12@\n" +
-	"\tGetRecord\x12\x18.f10.v1.GetRecordRequest\x1a\x19.f10.v1.GetRecordResponseB\x84\x01\n" +
+	"\tGetRecord\x12\x18.f10.v1.GetRecordRequest\x1a\x19.f10.v1.GetRecordResponse\x12O\n" +
+	"\x0eGetAuditWindow\x12\x1d.f10.v1.GetAuditWindowRequest\x1a\x1e.f10.v1.GetAuditWindowResponseB\x84\x01\n" +
 	"\n" +
 	"com.f10.v1B\fRecordsProtoP\x01Z/github.com/amberpixels/f10/cli/gen/f10/v1;f10v1\xa2\x02\x03FXX\xaa\x02\x06F10.V1\xca\x02\x06F10\\V1\xe2\x02\x12F10\\V1\\GPBMetadata\xea\x02\aF10::V1b\x06proto3"
 
@@ -1184,50 +1552,61 @@ func file_f10_v1_records_proto_rawDescGZIP() []byte {
 	return file_f10_v1_records_proto_rawDescData
 }
 
-var file_f10_v1_records_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_f10_v1_records_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_f10_v1_records_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_f10_v1_records_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_f10_v1_records_proto_goTypes = []any{
-	(RecordKind)(0),               // 0: f10.v1.RecordKind
-	(MovedState)(0),               // 1: f10.v1.MovedState
-	(*Moved)(nil),                 // 2: f10.v1.Moved
-	(*Record)(nil),                // 3: f10.v1.Record
-	(*ListRecordsRequest)(nil),    // 4: f10.v1.ListRecordsRequest
-	(*ListRecordsResponse)(nil),   // 5: f10.v1.ListRecordsResponse
-	(*GetRecordRequest)(nil),      // 6: f10.v1.GetRecordRequest
-	(*GetRecordResponse)(nil),     // 7: f10.v1.GetRecordResponse
-	(*AuditSection)(nil),          // 8: f10.v1.AuditSection
-	(*AuditBlock)(nil),            // 9: f10.v1.AuditBlock
-	(*AuditFinding)(nil),          // 10: f10.v1.AuditFinding
-	(*Beat)(nil),                  // 11: f10.v1.Beat
-	(*BeatQuestion)(nil),          // 12: f10.v1.BeatQuestion
-	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
-	(*CallerContext)(nil),         // 14: f10.v1.CallerContext
+	(RecordKind)(0),                // 0: f10.v1.RecordKind
+	(MovedState)(0),                // 1: f10.v1.MovedState
+	(AuditFrom)(0),                 // 2: f10.v1.AuditFrom
+	(*Moved)(nil),                  // 3: f10.v1.Moved
+	(*Record)(nil),                 // 4: f10.v1.Record
+	(*ListRecordsRequest)(nil),     // 5: f10.v1.ListRecordsRequest
+	(*ListRecordsResponse)(nil),    // 6: f10.v1.ListRecordsResponse
+	(*GetRecordRequest)(nil),       // 7: f10.v1.GetRecordRequest
+	(*GetRecordResponse)(nil),      // 8: f10.v1.GetRecordResponse
+	(*AuditSection)(nil),           // 9: f10.v1.AuditSection
+	(*AuditBlock)(nil),             // 10: f10.v1.AuditBlock
+	(*AuditFinding)(nil),           // 11: f10.v1.AuditFinding
+	(*Beat)(nil),                   // 12: f10.v1.Beat
+	(*BeatQuestion)(nil),           // 13: f10.v1.BeatQuestion
+	(*GetAuditWindowRequest)(nil),  // 14: f10.v1.GetAuditWindowRequest
+	(*GetAuditWindowResponse)(nil), // 15: f10.v1.GetAuditWindowResponse
+	(*AuditArea)(nil),              // 16: f10.v1.AuditArea
+	(*timestamppb.Timestamp)(nil),  // 17: google.protobuf.Timestamp
+	(*CallerContext)(nil),          // 18: f10.v1.CallerContext
+	(*TaskRef)(nil),                // 19: f10.v1.TaskRef
 }
 var file_f10_v1_records_proto_depIdxs = []int32{
 	1,  // 0: f10.v1.Moved.state:type_name -> f10.v1.MovedState
 	0,  // 1: f10.v1.Record.kind:type_name -> f10.v1.RecordKind
-	13, // 2: f10.v1.Record.written:type_name -> google.protobuf.Timestamp
-	2,  // 3: f10.v1.Record.moved:type_name -> f10.v1.Moved
+	17, // 2: f10.v1.Record.written:type_name -> google.protobuf.Timestamp
+	3,  // 3: f10.v1.Record.moved:type_name -> f10.v1.Moved
 	0,  // 4: f10.v1.ListRecordsRequest.kind:type_name -> f10.v1.RecordKind
-	14, // 5: f10.v1.ListRecordsRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 6: f10.v1.ListRecordsResponse.records:type_name -> f10.v1.Record
+	18, // 5: f10.v1.ListRecordsRequest.caller:type_name -> f10.v1.CallerContext
+	4,  // 6: f10.v1.ListRecordsResponse.records:type_name -> f10.v1.Record
 	0,  // 7: f10.v1.GetRecordRequest.kind:type_name -> f10.v1.RecordKind
-	14, // 8: f10.v1.GetRecordRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 9: f10.v1.GetRecordResponse.record:type_name -> f10.v1.Record
-	11, // 10: f10.v1.GetRecordResponse.beats:type_name -> f10.v1.Beat
-	8,  // 11: f10.v1.GetRecordResponse.sections:type_name -> f10.v1.AuditSection
-	9,  // 12: f10.v1.AuditSection.blocks:type_name -> f10.v1.AuditBlock
-	10, // 13: f10.v1.AuditBlock.finding:type_name -> f10.v1.AuditFinding
-	12, // 14: f10.v1.Beat.questions:type_name -> f10.v1.BeatQuestion
-	4,  // 15: f10.v1.RecordService.ListRecords:input_type -> f10.v1.ListRecordsRequest
-	6,  // 16: f10.v1.RecordService.GetRecord:input_type -> f10.v1.GetRecordRequest
-	5,  // 17: f10.v1.RecordService.ListRecords:output_type -> f10.v1.ListRecordsResponse
-	7,  // 18: f10.v1.RecordService.GetRecord:output_type -> f10.v1.GetRecordResponse
-	17, // [17:19] is the sub-list for method output_type
-	15, // [15:17] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	18, // 8: f10.v1.GetRecordRequest.caller:type_name -> f10.v1.CallerContext
+	4,  // 9: f10.v1.GetRecordResponse.record:type_name -> f10.v1.Record
+	12, // 10: f10.v1.GetRecordResponse.beats:type_name -> f10.v1.Beat
+	9,  // 11: f10.v1.GetRecordResponse.sections:type_name -> f10.v1.AuditSection
+	10, // 12: f10.v1.AuditSection.blocks:type_name -> f10.v1.AuditBlock
+	11, // 13: f10.v1.AuditBlock.finding:type_name -> f10.v1.AuditFinding
+	13, // 14: f10.v1.Beat.questions:type_name -> f10.v1.BeatQuestion
+	18, // 15: f10.v1.GetAuditWindowRequest.caller:type_name -> f10.v1.CallerContext
+	2,  // 16: f10.v1.GetAuditWindowResponse.from:type_name -> f10.v1.AuditFrom
+	19, // 17: f10.v1.GetAuditWindowResponse.tasks:type_name -> f10.v1.TaskRef
+	16, // 18: f10.v1.GetAuditWindowResponse.areas:type_name -> f10.v1.AuditArea
+	5,  // 19: f10.v1.RecordService.ListRecords:input_type -> f10.v1.ListRecordsRequest
+	7,  // 20: f10.v1.RecordService.GetRecord:input_type -> f10.v1.GetRecordRequest
+	14, // 21: f10.v1.RecordService.GetAuditWindow:input_type -> f10.v1.GetAuditWindowRequest
+	6,  // 22: f10.v1.RecordService.ListRecords:output_type -> f10.v1.ListRecordsResponse
+	8,  // 23: f10.v1.RecordService.GetRecord:output_type -> f10.v1.GetRecordResponse
+	15, // 24: f10.v1.RecordService.GetAuditWindow:output_type -> f10.v1.GetAuditWindowResponse
+	22, // [22:25] is the sub-list for method output_type
+	19, // [19:22] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_records_proto_init() }
@@ -1236,14 +1615,15 @@ func file_f10_v1_records_proto_init() {
 		return
 	}
 	file_f10_v1_caller_proto_init()
+	file_f10_v1_tasks_proto_init()
 	file_f10_v1_records_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_records_proto_rawDesc), len(file_f10_v1_records_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   11,
+			NumEnums:      3,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

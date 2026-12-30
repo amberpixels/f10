@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/forge"
@@ -304,21 +305,35 @@ func startProfile(ctx context.Context, t *target.Target, in *StartInput, req Req
 		return err
 	}
 
-	run, err := runplan.ResolveRun(ctx, t.Effective, runplan.RunInput{Pace: req.Pace, Profile: flag})
+	profile, lines, err := defaultProfile(ctx, t, runplan.RunInput{Pace: req.Pace, Profile: flag})
 	if err != nil {
 		return err
+	}
+
+	in.Profile, in.ProfileFlagged = profile, flag != ""
+	in.Notes = append(lines, in.Notes...)
+
+	return nil
+}
+
+// defaultProfile is the profile a task's agent starts on under in, with the
+// lines a report says about it.
+func defaultProfile(
+	ctx context.Context, t *target.Target, in runplan.RunInput,
+) (agentctl.Profile, []string, error) {
+	run, err := runplan.ResolveRun(ctx, t.Effective, in)
+	if err != nil {
+		return agentctl.Profile{}, nil, err
 	}
 
 	layers, err := run.Agents(ctx)
 	if err != nil {
-		return err
+		return agentctl.Profile{}, nil, err
 	}
 
 	resolved := layers.ProfileFor(facts.AgentKeyDefault, "")
-	in.Profile, in.ProfileFlagged = resolved.Profile, flag != ""
-	in.Notes = append(resolved.Lines(runplan.ClaudeSettingsPath()), in.Notes...)
 
-	return nil
+	return resolved.Profile, resolved.Lines(runplan.ClaudeSettingsPath()), nil
 }
 
 // RefuseNote stops a note no prompt can carry: only the prompts that stop

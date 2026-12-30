@@ -6,6 +6,8 @@ import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobu
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { CallerContext } from "./caller_pb";
 import { file_f10_v1_caller } from "./caller_pb";
+import type { TaskRef } from "./tasks_pb";
+import { file_f10_v1_tasks } from "./tasks_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
@@ -14,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/records.proto.
  */
 export const file_f10_v1_records: GenFile = /*@__PURE__*/
-  fileDesc("ChRmMTAvdjEvcmVjb3Jkcy5wcm90bxIGZjEwLnYxInEKBU1vdmVkEiEKBXN0YXRlGAEgASgOMhIuZjEwLnYxLk1vdmVkU3RhdGUSDwoHY29tbWl0cxgCIAEoBRITCgticmFuY2hfZ29uZRgDIAEoCBIPCgdhZ2FpbnN0GAQgASgJEg4KBnJlYXNvbhgFIAEoCSK/AwoGUmVjb3JkEiAKBGtpbmQYASABKA4yEi5mMTAudjEuUmVjb3JkS2luZBIMCgRuYW1lGAIgASgJEg8KB3N1YmplY3QYAyABKAkSDQoFdGl0bGUYBCABKAkSKwoHd3JpdHRlbhgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEc2l6ZRgGIAEoBRIMCgR0YXNrGAcgASgJEg0KBXBhdGhzGAggAygJEg4KBmJyYW5jaBgJIAEoCRIOCgZjb21taXQYCiABKAkSEwoLdW5jb21taXR0ZWQYCyABKAgSHAoFbW92ZWQYDCABKAsyDS5mMTAudjEuTW92ZWQSDQoFYXNrZWQYDSABKAkSDwoHc2Vzc2lvbhgOIAEoCRINCgVhZ2VudBgPIAEoCRINCgVwYWNlZBgQIAEoCBIMCgRyZWFkGBEgASgFEg0KBWJlYXRzGBIgASgFEgwKBGJhc2UYEyABKAkSEQoJcmV2aWV3ZXJzGBQgASgJEhEKBGJ1Z3MYFSABKAVIAIgBARIVCghmaW5kaW5ncxgWIAEoBUgBiAEBQgcKBV9idWdzQgsKCV9maW5kaW5ncyKcAQoSTGlzdFJlY29yZHNSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSIAoEa2luZBgCIAEoDjISLmYxMC52MS5SZWNvcmRLaW5kEgwKBHRhc2sYAyABKAkSDwoHc3ViamVjdBgEIAEoCRINCgVsaW1pdBgFIAEoBRIlCgZjYWxsZXIYBiABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCJFChNMaXN0UmVjb3Jkc1Jlc3BvbnNlEh8KB3JlY29yZHMYASADKAsyDi5mMTAudjEuUmVjb3JkEg0KBXRvdGFsGAIgASgFInoKEEdldFJlY29yZFJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIgCgRraW5kGAIgASgOMhIuZjEwLnYxLlJlY29yZEtpbmQSDAoEbmFtZRgDIAEoCRIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCKmAQoRR2V0UmVjb3JkUmVzcG9uc2USHgoGcmVjb3JkGAEgASgLMg4uZjEwLnYxLlJlY29yZBIMCgR0ZXh0GAIgASgJEg0KBWludHJvGAMgASgJEhsKBWJlYXRzGAQgAygLMgwuZjEwLnYxLkJlYXQSDwoHc2V0dGxlZBgFIAEoCRImCghzZWN0aW9ucxgGIAMoCzIULmYxMC52MS5BdWRpdFNlY3Rpb24iQQoMQXVkaXRTZWN0aW9uEg0KBXRpdGxlGAEgASgJEiIKBmJsb2NrcxgCIAMoCzISLmYxMC52MS5BdWRpdEJsb2NrIkEKCkF1ZGl0QmxvY2sSDAoEdGV4dBgBIAEoCRIlCgdmaW5kaW5nGAIgASgLMhQuZjEwLnYxLkF1ZGl0RmluZGluZyKKAQoMQXVkaXRGaW5kaW5nEg4KBm51bWJlchgBIAEoCRILCgNpZHMYAiADKAkSDQoFdGl0bGUYAyABKAkSDQoFc3RhdGUYBCABKAkSEAoIc2V2ZXJpdHkYBSABKAkSDQoFd2hlcmUYBiABKAkSDQoFdGFza3MYByADKAkSDwoHc2FtZV9hcxgIIAEoBSI9CgRCZWF0EgwKBHRleHQYASABKAkSJwoJcXVlc3Rpb25zGAIgAygLMhQuZjEwLnYxLkJlYXRRdWVzdGlvbiIwCgxCZWF0UXVlc3Rpb24SEAoIcXVlc3Rpb24YASABKAkSDgoGYW5zd2VyGAIgASgJKlkKClJlY29yZEtpbmQSGwoXUkVDT1JEX0tJTkRfVU5TUEVDSUZJRUQQABIXChNSRUNPUkRfS0lORF9FWFBMQUlOEAESFQoRUkVDT1JEX0tJTkRfQVVESVQQAiqTAQoKTW92ZWRTdGF0ZRIbChdNT1ZFRF9TVEFURV9VTlNQRUNJRklFRBAAEhcKE01PVkVEX1NUQVRFX0NPVU5URUQQARIbChdNT1ZFRF9TVEFURV9CUkFOQ0hfR09ORRACEhkKFU1PVkVEX1NUQVRFX1JFV1JJVFRFThADEhcKE01PVkVEX1NUQVRFX1VOS05PV04QBDKZAQoNUmVjb3JkU2VydmljZRJGCgtMaXN0UmVjb3JkcxIaLmYxMC52MS5MaXN0UmVjb3Jkc1JlcXVlc3QaGy5mMTAudjEuTGlzdFJlY29yZHNSZXNwb25zZRJACglHZXRSZWNvcmQSGC5mMTAudjEuR2V0UmVjb3JkUmVxdWVzdBoZLmYxMC52MS5HZXRSZWNvcmRSZXNwb25zZUKEAQoKY29tLmYxMC52MUIMUmVjb3Jkc1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_caller, file_google_protobuf_timestamp]);
+  fileDesc("ChRmMTAvdjEvcmVjb3Jkcy5wcm90bxIGZjEwLnYxInEKBU1vdmVkEiEKBXN0YXRlGAEgASgOMhIuZjEwLnYxLk1vdmVkU3RhdGUSDwoHY29tbWl0cxgCIAEoBRITCgticmFuY2hfZ29uZRgDIAEoCBIPCgdhZ2FpbnN0GAQgASgJEg4KBnJlYXNvbhgFIAEoCSK/AwoGUmVjb3JkEiAKBGtpbmQYASABKA4yEi5mMTAudjEuUmVjb3JkS2luZBIMCgRuYW1lGAIgASgJEg8KB3N1YmplY3QYAyABKAkSDQoFdGl0bGUYBCABKAkSKwoHd3JpdHRlbhgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEc2l6ZRgGIAEoBRIMCgR0YXNrGAcgASgJEg0KBXBhdGhzGAggAygJEg4KBmJyYW5jaBgJIAEoCRIOCgZjb21taXQYCiABKAkSEwoLdW5jb21taXR0ZWQYCyABKAgSHAoFbW92ZWQYDCABKAsyDS5mMTAudjEuTW92ZWQSDQoFYXNrZWQYDSABKAkSDwoHc2Vzc2lvbhgOIAEoCRINCgVhZ2VudBgPIAEoCRINCgVwYWNlZBgQIAEoCBIMCgRyZWFkGBEgASgFEg0KBWJlYXRzGBIgASgFEgwKBGJhc2UYEyABKAkSEQoJcmV2aWV3ZXJzGBQgASgJEhEKBGJ1Z3MYFSABKAVIAIgBARIVCghmaW5kaW5ncxgWIAEoBUgBiAEBQgcKBV9idWdzQgsKCV9maW5kaW5ncyKcAQoSTGlzdFJlY29yZHNSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSIAoEa2luZBgCIAEoDjISLmYxMC52MS5SZWNvcmRLaW5kEgwKBHRhc2sYAyABKAkSDwoHc3ViamVjdBgEIAEoCRINCgVsaW1pdBgFIAEoBRIlCgZjYWxsZXIYBiABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCJFChNMaXN0UmVjb3Jkc1Jlc3BvbnNlEh8KB3JlY29yZHMYASADKAsyDi5mMTAudjEuUmVjb3JkEg0KBXRvdGFsGAIgASgFInoKEEdldFJlY29yZFJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIgCgRraW5kGAIgASgOMhIuZjEwLnYxLlJlY29yZEtpbmQSDAoEbmFtZRgDIAEoCRIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCKmAQoRR2V0UmVjb3JkUmVzcG9uc2USHgoGcmVjb3JkGAEgASgLMg4uZjEwLnYxLlJlY29yZBIMCgR0ZXh0GAIgASgJEg0KBWludHJvGAMgASgJEhsKBWJlYXRzGAQgAygLMgwuZjEwLnYxLkJlYXQSDwoHc2V0dGxlZBgFIAEoCRImCghzZWN0aW9ucxgGIAMoCzIULmYxMC52MS5BdWRpdFNlY3Rpb24iQQoMQXVkaXRTZWN0aW9uEg0KBXRpdGxlGAEgASgJEiIKBmJsb2NrcxgCIAMoCzISLmYxMC52MS5BdWRpdEJsb2NrIkEKCkF1ZGl0QmxvY2sSDAoEdGV4dBgBIAEoCRIlCgdmaW5kaW5nGAIgASgLMhQuZjEwLnYxLkF1ZGl0RmluZGluZyKKAQoMQXVkaXRGaW5kaW5nEg4KBm51bWJlchgBIAEoCRILCgNpZHMYAiADKAkSDQoFdGl0bGUYAyABKAkSDQoFc3RhdGUYBCABKAkSEAoIc2V2ZXJpdHkYBSABKAkSDQoFd2hlcmUYBiABKAkSDQoFdGFza3MYByADKAkSDwoHc2FtZV9hcxgIIAEoBSI9CgRCZWF0EgwKBHRleHQYASABKAkSJwoJcXVlc3Rpb25zGAIgAygLMhQuZjEwLnYxLkJlYXRRdWVzdGlvbiIwCgxCZWF0UXVlc3Rpb24SEAoIcXVlc3Rpb24YASABKAkSDgoGYW5zd2VyGAIgASgJIl8KFUdldEF1ZGl0V2luZG93UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEg4KBndpbmRvdxgCIAEoCRIlCgZjYWxsZXIYAyABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCKNAgoWR2V0QXVkaXRXaW5kb3dSZXNwb25zZRIfCgRmcm9tGAEgASgOMhEuZjEwLnYxLkF1ZGl0RnJvbRINCgVzdGFydBgCIAEoCRIMCgRiYXNlGAMgASgJEgwKBGhlYWQYBCABKAkSDAoEbm90ZRgFIAEoCRIPCgdjb21taXRzGAYgASgFEh4KBXRhc2tzGAcgAygLMg8uZjEwLnYxLlRhc2tSZWYSEwoLdGFza3NfdG90YWwYCCABKAUSDgoGdXBrZWVwGAkgASgFEiAKBWFyZWFzGAogAygLMhEuZjEwLnYxLkF1ZGl0QXJlYRITCgthcmVhc190b3RhbBgLIAEoBRIMCgRwYWluGAwgAygJIkkKCUF1ZGl0QXJlYRILCgNkaXIYASABKAkSDQoFYWRkZWQYAiABKAUSDwoHZGVsZXRlZBgDIAEoBRIPCgdjb21taXRzGAQgASgFKlkKClJlY29yZEtpbmQSGwoXUkVDT1JEX0tJTkRfVU5TUEVDSUZJRUQQABIXChNSRUNPUkRfS0lORF9FWFBMQUlOEAESFQoRUkVDT1JEX0tJTkRfQVVESVQQAiqTAQoKTW92ZWRTdGF0ZRIbChdNT1ZFRF9TVEFURV9VTlNQRUNJRklFRBAAEhcKE01PVkVEX1NUQVRFX0NPVU5URUQQARIbChdNT1ZFRF9TVEFURV9CUkFOQ0hfR09ORRACEhkKFU1PVkVEX1NUQVRFX1JFV1JJVFRFThADEhcKE01PVkVEX1NUQVRFX1VOS05PV04QBCqaAQoJQXVkaXRGcm9tEhoKFkFVRElUX0ZST01fVU5TUEVDSUZJRUQQABIZChVBVURJVF9GUk9NX0xBU1RfQVVESVQQARIXChNBVURJVF9GUk9NX0xBU1RfVEFHEAISEgoOQVVESVRfRlJPTV9SRUYQAxITCg9BVURJVF9GUk9NX0RBVEUQBBIUChBBVURJVF9GUk9NX1NUQVJUEAUy6gEKDVJlY29yZFNlcnZpY2USRgoLTGlzdFJlY29yZHMSGi5mMTAudjEuTGlzdFJlY29yZHNSZXF1ZXN0GhsuZjEwLnYxLkxpc3RSZWNvcmRzUmVzcG9uc2USQAoJR2V0UmVjb3JkEhguZjEwLnYxLkdldFJlY29yZFJlcXVlc3QaGS5mMTAudjEuR2V0UmVjb3JkUmVzcG9uc2USTwoOR2V0QXVkaXRXaW5kb3cSHS5mMTAudjEuR2V0QXVkaXRXaW5kb3dSZXF1ZXN0Gh4uZjEwLnYxLkdldEF1ZGl0V2luZG93UmVzcG9uc2VChAEKCmNvbS5mMTAudjFCDFJlY29yZHNQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_f10_v1_caller, file_f10_v1_tasks, file_google_protobuf_timestamp]);
 
 /**
  * Moved is how far the code has moved since a record was written. For a
@@ -548,6 +550,162 @@ export const BeatQuestionSchema: GenMessage<BeatQuestion> = /*@__PURE__*/
   messageDesc(file_f10_v1_records, 10);
 
 /**
+ * @generated from message f10.v1.GetAuditWindowRequest
+ */
+export type GetAuditWindowRequest = Message<"f10.v1.GetAuditWindowRequest"> & {
+  /**
+   * project is a project id or the path of its checkout.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * window is as the audit takes it: empty for since the last audit,
+   * `since <ref | yyyy-mm-dd>`, or `all`.
+   *
+   * @generated from field: string window = 2;
+   */
+  window: string;
+
+  /**
+   * @generated from field: f10.v1.CallerContext caller = 3;
+   */
+  caller?: CallerContext | undefined;
+};
+
+/**
+ * Describes the message f10.v1.GetAuditWindowRequest.
+ * Use `create(GetAuditWindowRequestSchema)` to create a new message.
+ */
+export const GetAuditWindowRequestSchema: GenMessage<GetAuditWindowRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_records, 11);
+
+/**
+ * @generated from message f10.v1.GetAuditWindowResponse
+ */
+export type GetAuditWindowResponse = Message<"f10.v1.GetAuditWindowResponse"> & {
+  /**
+   * @generated from field: f10.v1.AuditFrom from = 1;
+   */
+  from: AuditFrom;
+
+  /**
+   * start is what the start was found as: a tag, a ref, a date or an audit's
+   * name.
+   *
+   * @generated from field: string start = 2;
+   */
+  start: string;
+
+  /**
+   * base is the start's commit, empty for everything, and head the commit
+   * the audit would work at.
+   *
+   * @generated from field: string base = 3;
+   */
+  base: string;
+
+  /**
+   * @generated from field: string head = 4;
+   */
+  head: string;
+
+  /**
+   * note says why the start is not the one asked for.
+   *
+   * @generated from field: string note = 5;
+   */
+  note: string;
+
+  /**
+   * commits is how many the window holds; 0 leaves nothing to audit.
+   *
+   * @generated from field: int32 commits = 6;
+   */
+  commits: number;
+
+  /**
+   * tasks are the newest few of the window's tasks, of tasks_total.
+   *
+   * @generated from field: repeated f10.v1.TaskRef tasks = 7;
+   */
+  tasks: TaskRef[];
+
+  /**
+   * @generated from field: int32 tasks_total = 8;
+   */
+  tasksTotal: number;
+
+  /**
+   * upkeep is how many commits name no task.
+   *
+   * @generated from field: int32 upkeep = 9;
+   */
+  upkeep: number;
+
+  /**
+   * areas are the busiest few directories, of areas_total.
+   *
+   * @generated from field: repeated f10.v1.AuditArea areas = 10;
+   */
+  areas: AuditArea[];
+
+  /**
+   * @generated from field: int32 areas_total = 11;
+   */
+  areasTotal: number;
+
+  /**
+   * pain is a line per area that was costlier to change than the project.
+   *
+   * @generated from field: repeated string pain = 12;
+   */
+  pain: string[];
+};
+
+/**
+ * Describes the message f10.v1.GetAuditWindowResponse.
+ * Use `create(GetAuditWindowResponseSchema)` to create a new message.
+ */
+export const GetAuditWindowResponseSchema: GenMessage<GetAuditWindowResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_records, 12);
+
+/**
+ * An AuditArea is a directory and what changed in it over a window.
+ *
+ * @generated from message f10.v1.AuditArea
+ */
+export type AuditArea = Message<"f10.v1.AuditArea"> & {
+  /**
+   * @generated from field: string dir = 1;
+   */
+  dir: string;
+
+  /**
+   * @generated from field: int32 added = 2;
+   */
+  added: number;
+
+  /**
+   * @generated from field: int32 deleted = 3;
+   */
+  deleted: number;
+
+  /**
+   * @generated from field: int32 commits = 4;
+   */
+  commits: number;
+};
+
+/**
+ * Describes the message f10.v1.AuditArea.
+ * Use `create(AuditAreaSchema)` to create a new message.
+ */
+export const AuditAreaSchema: GenMessage<AuditArea> = /*@__PURE__*/
+  messageDesc(file_f10_v1_records, 13);
+
+/**
  * RecordKind is what a record is.
  *
  * @generated from enum f10.v1.RecordKind
@@ -627,6 +785,53 @@ export const MovedStateSchema: GenEnum<MovedState> = /*@__PURE__*/
   enumDesc(file_f10_v1_records, 1);
 
 /**
+ * AuditFrom is how a window's start was found.
+ *
+ * @generated from enum f10.v1.AuditFrom
+ */
+export enum AuditFrom {
+  /**
+   * @generated from enum value: AUDIT_FROM_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: AUDIT_FROM_LAST_AUDIT = 1;
+   */
+  LAST_AUDIT = 1,
+
+  /**
+   * there was no audit to start from
+   *
+   * @generated from enum value: AUDIT_FROM_LAST_TAG = 2;
+   */
+  LAST_TAG = 2,
+
+  /**
+   * @generated from enum value: AUDIT_FROM_REF = 3;
+   */
+  REF = 3,
+
+  /**
+   * @generated from enum value: AUDIT_FROM_DATE = 4;
+   */
+  DATE = 4,
+
+  /**
+   * everything
+   *
+   * @generated from enum value: AUDIT_FROM_START = 5;
+   */
+  START = 5,
+}
+
+/**
+ * Describes the enum f10.v1.AuditFrom.
+ */
+export const AuditFromSchema: GenEnum<AuditFrom> = /*@__PURE__*/
+  enumDesc(file_f10_v1_records, 2);
+
+/**
  * RecordService reads what f10 saved about a project outside any one task's
  * files: its explains and its audit reports. A record is named by kind and
  * name, never by path. Reading one calls no model, so it costs nothing.
@@ -654,6 +859,16 @@ export const RecordService: GenService<{
     methodKind: "unary";
     input: typeof GetRecordRequestSchema;
     output: typeof GetRecordResponseSchema;
+  },
+  /**
+   * GetAuditWindow says what an audit started now would cover, before one is.
+   *
+   * @generated from rpc f10.v1.RecordService.GetAuditWindow
+   */
+  getAuditWindow: {
+    methodKind: "unary";
+    input: typeof GetAuditWindowRequestSchema;
+    output: typeof GetAuditWindowResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_records, 0);

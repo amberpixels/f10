@@ -90,6 +90,7 @@ func init() {
 		StateNote,
 		StateAsk,
 		StateWait,
+		StateStep,
 		StateStop,
 		StateDone,
 		StateFinal,
