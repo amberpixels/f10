@@ -30,8 +30,9 @@ fix:
     go tool -modfile=tools/go.mod standardgo ./... --fix
 # <<< justx:fix
 
-# run tests, over the pages the binaries embed; unfenced so building those survives `j @upgrade`.
-# F10_WEB_BUILT makes a missing page a failure, where a plain `go test` skips the tests that read one
+# Unfenced, so the page build survives `j @upgrade`. F10_WEB_BUILT makes a missing page a failure,
+# where a plain `go test` skips the tests that read one.
+# run tests, after building the pages they read
 test:
     ../scripts/build-web.sh
     F10_WEB_BUILT=1 go test ./...

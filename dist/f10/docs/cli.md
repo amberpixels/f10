@@ -42,7 +42,8 @@ just install    # dev: rebuild this checkout's f10 web and cli/ into the cache s
 `just install` fails when f10 web cannot be built from a changed source, because the binary would carry the old pages.
 An unstamped build prints the module version for `go install ...@vX.Y.Z`, or the commit and its date for a plain checkout build.
 A binary from `go install ...@vX.Y.Z` has no f10 web, because the built pages are not committed.
-Pushing a `cli/vX.Y.Z` tag runs `.github/workflows/release.yml`, which builds f10 web, compiles with a tag that fails when one of its pages is missing, and attaches the four binaries and `checksums.txt` to a GitHub Release; `just release` pushes that tag beside `f10--vX.Y.Z`.
+Pushing a `cli/vX.Y.Z` tag runs `.github/workflows/release.yml`, which attaches the four binaries and `checksums.txt` to a GitHub Release. `just release` pushes that tag beside `f10--vX.Y.Z`.
+The workflow builds f10 web first, and compiles with a build tag under which a missing page is an error.
 A `flag provided but not defined` from `f10` means some other `f10` ran in place of the shim: `f10 doctor` names it.
 
 ### Edition
