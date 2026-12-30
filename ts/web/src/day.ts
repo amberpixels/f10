@@ -72,6 +72,19 @@ export function windowLine(w: DayWindow | undefined, now: number): { text: strin
   return { text: warning ? `${cap(warning)}: ${must}` : cap(must), warn: !!warning };
 }
 
+/** missedLine is a window of an earlier day, which closed with its task open. */
+export function missedLine(w: DayWindow | undefined): string {
+  if (!w?.end) return "";
+  const date = shortDate(dateIn(w.zone, timestampDate(w.end).getTime()));
+  return `Missed its time: before ${clock(w.end, w.zone)} on ${date}${w.zone && `, ${zoneWords(w.zone)}`}`;
+}
+
+/** backWord is when a task put off is back, "" with no date. The next working day is never given one, because a holiday can move it. */
+export function backWord(h: { backOn: string; dayNamed: boolean }): string {
+  if (!h.backOn) return "";
+  return h.dayNamed ? shortDate(h.backOn) : "the next working day";
+}
+
 const noon = (date: string) => new Date(`${date}T12:00:00Z`);
 
 function written(date: string, opts: Intl.DateTimeFormatOptions): string {

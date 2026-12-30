@@ -51,7 +51,7 @@ func runConfig(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	v := settings.Of(t)
+	v := settings.Of(ctx, t)
 
 	if cmd.Bool("json") {
 		return ui.JSON(cmd.Writer, v)

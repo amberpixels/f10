@@ -29,7 +29,8 @@ export function byDate(tasks: FinishedTask[], zone: string): { date: string; tas
   const out = new Map<string, FinishedTask[]>();
   for (const t of tasks) {
     if (!t.landedAt) continue;
-    const date = dateIn(zone, timestampDate(t.landedAt).getTime());
+    // the daemon counts work past midnight for the day before, where the project has working days
+    const date = t.date || dateIn(zone, timestampDate(t.landedAt).getTime());
     out.set(date, [t, ...(out.get(date) ?? [])]);
   }
   return [...out].map(([date, list]) => ({ date, tasks: list })).sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -67,7 +68,9 @@ function Landed({ tasks, project }: { tasks: FinishedTask[]; project: string }) 
 export function FinishedView(props: { project: string; date: string; until: string; builtin?: boolean; link?: Link }) {
   const { project, date } = props;
   const [zone] = useState(zoneHere);
-  const today = dateIn(zone, Date.now());
+  // the daemon's word, once it answered: past midnight a project with working days is still on the day before
+  const [answered, setAnswered] = useState("");
+  const today = answered || dateIn(zone, Date.now());
   const to = date || props.until || today;
   const from = date || addDays(to, 1 - SPAN);
   const [landed, setLanded] = useState<FinishedTask[] | null>(null);
@@ -93,6 +96,7 @@ export function FinishedView(props: { project: string; date: string; until: stri
           res.tasks.flatMap((t) => (t.task ? [t.task] : [])),
         );
         setLanded(res.tasks);
+        setAnswered(res.today);
         setError("");
       } catch (e) {
         if (!gone && mine === asked) setError(message(e));

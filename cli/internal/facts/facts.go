@@ -128,6 +128,9 @@ type Effective struct {
 	// tracker's defaults where the pool is built.
 	Candidates Candidates `json:"candidates,omitzero"`
 
+	// Calendar is workdays and day_starts, as declared.
+	Calendar Calendar `json:"calendar,omitzero"`
+
 	// Services are the declared services, by name, nil when the project
 	// declares none.
 	Services []Service `json:"services,omitempty"`

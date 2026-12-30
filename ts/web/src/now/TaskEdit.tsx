@@ -2,12 +2,15 @@ import type { ComponentChildren } from "preact";
 import { useId } from "preact/hooks";
 
 import type { DayTask } from "../../../gen/f10/v1/day_pb";
-import { taskId } from "../day";
+import { addDays, taskId, zoneWords } from "../day";
 import { Button } from "../kit/Button";
+import { Checkbox } from "../kit/Checkbox";
+import { DateField } from "../kit/DateField";
 import { Field } from "../kit/Field";
 import { Fold } from "../kit/Fold";
 import { cap } from "../task/progress";
 import { useUnsent } from "../unsent";
+import type { Off } from "./read";
 import "./taskedit.css";
 
 /** What is typed in an open edit and not saved. The page holds it, so a row that is drawn anew keeps it. */
@@ -17,6 +20,10 @@ export type Draft = {
   /** Putting it off was opened. */
   off?: boolean;
   reason?: string;
+  /** The date it is back and the times to land in, with a calendar. */
+  to?: string;
+  from?: string;
+  before?: string;
   /** Sending it back to the candidates was asked for, with this reason so far. */
   back?: string;
 };
@@ -28,7 +35,9 @@ export type Edits = {
   group: (name: string) => void;
   note: (text: string) => void;
   /** putOff is unset where the person may not put a task off. */
-  putOff?: (reason: string) => void;
+  putOff?: (off: Off) => void;
+  /** must is unset with no calendar. */
+  must?: (on: boolean) => void;
   remove: (reason: string) => void;
 };
 
@@ -42,6 +51,8 @@ export function TaskEdit(props: {
   place: number;
   of: number;
   groups: { name: string; reason: string }[];
+  /** calendar is the working day, unset for a project with none. */
+  calendar?: { date: string; zone: string };
   draft: Draft;
   patch: (d: Draft) => void;
   edits: Edits;
@@ -51,9 +62,9 @@ export function TaskEdit(props: {
   refused?: ComponentChildren;
   onClose: () => void;
 }) {
-  const { task: t, place, of, groups, draft: d, patch: set, edits, busy, onClose } = props;
+  const { task: t, place, of, groups, calendar, draft: d, patch: set, edits, busy, onClose } = props;
   const list = useId();
-  useUnsent(!!(d.reason || d.back));
+  useUnsent(!!(d.reason || d.back || d.to || d.from || d.before));
   const reason = cap(groups.find((g) => g.name === t.group)?.reason ?? "");
 
   const save = (what: "group" | "note", typed: string) => {
@@ -86,6 +97,7 @@ export function TaskEdit(props: {
         <Button busy={busy("order")} disabled={place >= of} onClick={edits.later}>
           Later
         </Button>
+        {edits.must && <Checkbox label="Must be done today" checked={t.yours.includes("must") && t.must} disabled={busy("must")} onChange={edits.must} />}
       </div>
       <div class="cols">
         <Field
@@ -115,14 +127,39 @@ export function TaskEdit(props: {
             data-form="put-off"
             onSubmit={(e) => {
               e.preventDefault();
-              edits.putOff!((d.reason ?? "").trim());
+              // read from the form: a date typed and sent with Enter has not reached the draft yet
+              const f = new FormData(e.currentTarget);
+              const text = (k: string) => String(f.get(k) ?? "").trim();
+              edits.putOff!(calendar ? { reason: text("reason"), to: text("to"), from: text("from"), before: text("before") } : { reason: text("reason") });
             }}
           >
+            {calendar && (
+              <div class="cols">
+                <DateField
+                  label="Day"
+                  name="to"
+                  value={d.to ?? ""}
+                  min={addDays(calendar.date, 1)}
+                  zone={calendar.zone}
+                  hint="Empty is the next working day."
+                  onCommit={(to) => set({ to })}
+                />
+                <Field label="Not before" name="from" type="time" value={d.from ?? ""} onInput={(from) => set({ from })} />
+                <Field
+                  label="Must land by"
+                  name="before"
+                  type="time"
+                  value={d.before ?? ""}
+                  hint={`Times are ${zoneWords(calendar.zone)}.`}
+                  onInput={(before) => set({ before })}
+                />
+              </div>
+            )}
             <Field
               label="Reason, if any"
               name="reason"
               value={d.reason ?? ""}
-              hint="It goes to the top of the candidates."
+              hint={calendar ? undefined : "It goes to the top of the candidates."}
               onInput={(v) => set({ reason: v })}
             />
             <div>

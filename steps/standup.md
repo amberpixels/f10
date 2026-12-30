@@ -118,6 +118,9 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    Offer each with both in plain words, such as "put off: users are on. Ready, only the merge is left".
    They are offered and not taken as next, because only the person brings one back.
    A task put off that has an empty `title` gets its title as point 3 resolves one.
+   In a project with working days an entry also has the date it is back, as `back_on`.
+   One with `back: true` is on the table again by the person's own word: list it under Next as in Now already, and do not offer it.
+   One without it says when it is back: "on the next working day", or the date where `day_named` says the person gave one.
 6. **The page** asks the same question in the browser, and its answer also puts the ticked tasks into Now (`steps/now.md`).
    The question it opens is a **pick**: the tasks offered, the report, and one answer.
    The page and the chat can both answer it, and the first answer wins.
@@ -134,6 +137,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
        A task to start takes the candidate's own `why`, such as "backlog" or "follow-up of Three quick repairs".
      - `line`: the task's line of the Next section, as point 4 would render it, link included.
      The tasks are the ones put off, then the carry-over, then the tasks to start.
+     One with `back: true` is left out of the offer, and its line stands in the report's Next section already.
      The `why` and the `line` of one put off carry its reason and how ready it was.
    - **Open the pick**: `f10 now pick open <file>`.
      It prints `pick: <id>` and `link: <url>`, and opens the link in the browser.

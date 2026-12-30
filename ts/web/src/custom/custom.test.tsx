@@ -17,7 +17,7 @@ import {
   KnownProjectSchema,
   type Dashboard,
 } from "../../../gen/f10/v1/projects_pb";
-import { NowHeldSchema } from "../../../gen/f10/v1/now_pb";
+import { NowCalendarSchema, NowHeldSchema } from "../../../gen/f10/v1/now_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { P as procs } from "../api";
 import { build, contentHeight, Refused, start, type Runner } from "../frame/page";
@@ -333,13 +333,13 @@ describe("the Day's data for a template", () => {
 });
 
 describe("Now's data for a template", () => {
-  it("is version 2, field by field, with no date in it", () => {
+  it("is version 2, field by field, with no date in a project that has no working days", () => {
     const now = nowOf(day({ leftOut: [], candidates: [create(DayCandidateSchema, { task: ref("FT-8", "Rename the flag"), putOff: true, putOffAt: timestampFromDate(seven), reason: "users are on" })] }), {
       finishedSince: timestampFromDate(seven),
       many: true,
       held: [create(NowHeldSchema, { task: ref("FT-8", "Rename the flag"), putOff: true, at: timestampFromDate(seven), reason: "users are on" })],
     });
-    Object.assign(now.tasks[0], { label: "repairs", joinedAt: timestampFromDate(seven), movedAt: timestampFromDate(seven), untouched: true, must: true });
+    Object.assign(now.tasks[0], { label: "repairs", joinedAt: timestampFromDate(seven), movedAt: timestampFromDate(seven), untouched: true, window: undefined, carried: undefined });
     // this object is the published shape: a field that goes is a new version
     const { tasks, ...rest } = nowData(P, listingOf(now), ["reorder"]);
     expect(rest).toEqual({
@@ -355,9 +355,9 @@ describe("Now's data for a template", () => {
       finishedCount: 1,
       finishedSince: "2026-12-29T05:00:00.000Z",
       many: true,
-      held: [{ id: "FT-8", title: "Rename the flag", reason: "users are on", putOff: true, at: "2026-12-29T05:00:00.000Z" }],
+      held: [{ id: "FT-8", title: "Rename the flag", reason: "users are on", putOff: true, at: "2026-12-29T05:00:00.000Z", backOn: null, dayNamed: false, window: null }],
       candidates: [
-        { id: "FT-8", title: "Rename the flag", putOff: true, putOffAt: "2026-12-29T05:00:00.000Z", removed: false, reason: "users are on", progress: null, why: "", priority: "", status: "" },
+        { id: "FT-8", title: "Rename the flag", putOff: true, putOffAt: "2026-12-29T05:00:00.000Z", backOn: null, dayNamed: false, removed: false, reason: "users are on", progress: null, why: "", priority: "", status: "" },
       ],
       candidatesMore: 0,
       checkedAt: null,
@@ -381,6 +381,12 @@ describe("Now's data for a template", () => {
       joinedAt: "2026-12-29T05:00:00.000Z",
       movedAt: "2026-12-29T05:00:00.000Z",
       untouched: true,
+      window: null,
+      must: false,
+      leftOverSince: null,
+      mustSince: null,
+      windowMissed: false,
+      back: null,
       yours: ["note"],
       stage: "in review",
       next: "",
@@ -391,6 +397,23 @@ describe("Now's data for a template", () => {
       members: [],
     });
     expect(structuredClone(tasks)).toEqual(tasks);
+  });
+
+  it("has the working day of a project that has them, in both versions", () => {
+    const now = nowOf(day(), {
+      calendar: create(NowCalendarSchema, { date: "2026-12-28", zone: "Europe/Berlin", working: true, startsAt: timestampFromDate(new Date(seven.getTime() - 3600_000)) }),
+      held: [create(NowHeldSchema, { task: ref("FT-8", "Rename the flag"), putOff: true, at: timestampFromDate(seven), reason: "users are on", backOn: "2026-12-29", stage: "ready" })],
+    });
+    Object.assign(now.tasks[0], { must: true, mustSince: "2026-12-27", leftOverSince: "2026-12-24", windowMissed: true, carried: { from: "2026-12-24", reason: "late", stage: "ready", next: "" } });
+    const l = listingOf(now);
+    const two = nowData(P, l, []);
+    expect(two.calendar).toEqual({ date: "2026-12-28", zone: "Europe/Berlin", working: true });
+    expect(two.tasks[1]).toMatchObject({ must: true, mustSince: "2026-12-27", leftOverSince: "2026-12-24", windowMissed: true, back: { putOffOn: "2026-12-24", reason: "late", stage: "ready", next: "" } });
+    expect(two.held[0]).toMatchObject({ backOn: "2026-12-29", dayNamed: false });
+    // the clock is on the next date, and the work still on this one
+    const one = dayData(P, dayOf(l, Date.UTC(2026, 11, 29, 1)), []);
+    expect(one).toMatchObject({ date: "2026-12-28", zone: "Europe/Berlin", moved: [{ id: "FT-8", to: "2026-12-29", reason: "users are on", stage: "ready" }] });
+    expect(one.tasks[1]).toMatchObject({ must: true, carried: { from: "2026-12-24" } });
   });
 
   it("is, for version 1, a Day of the date the clock is at", () => {
@@ -439,6 +462,18 @@ describe("a template's actions", () => {
     expect(actionsOf(2).sort()).toEqual(["add", "after", "group", "note", "putOff", "remove", "reorder"]);
     expect(templateCall(2, "putOff", { task: "FT-2" })).toEqual({ kind: "putOff", task: "FT-2", reason: "" });
     expect(templateCall(2, "move", { task: "FT-2" })).toBeTypeOf("string");
+    // what needs a date is there in a project with working days alone
+    expect(actionsOf(1, true)).toContain("window");
+    expect(actionsOf(1, true)).not.toContain("must");
+    expect(actionsOf(2, true)).toEqual(expect.arrayContaining(["window", "must"]));
+    expect(templateCall(2, "must", { task: "FT-2", must: true })).toBeTypeOf("string");
+    expect(templateCall(2, "must", { task: "FT-2", must: true }, true)).toEqual({ kind: "edit", task: "FT-2", change: { case: "must", value: true } });
+    expect(templateCall(2, "must", { task: "FT-2" }, true)).toBeTypeOf("string");
+    expect(templateCall(2, "window", { task: "FT-2", end: seven.toISOString() }, true)).toMatchObject({ kind: "edit", change: { case: "window", value: { end: timestampFromDate(seven) } } });
+    expect(templateCall(2, "window", { task: "FT-2", end: "late" }, true)).toBeTypeOf("string");
+    expect(templateCall(2, "putOff", { task: "FT-2", to: "2027-01-04" })).toContain("no working days");
+    expect(templateCall(2, "putOff", { task: "FT-2", to: "2027-01-04", landBy: "07:00" }, true)).toEqual({ kind: "putOff", task: "FT-2", reason: "", to: "2027-01-04", from: "", before: "07:00" });
+    expect(templateCall(1, "move", { task: "FT-2", landBy: "7" }, true)).toBeTypeOf("string");
   });
 
   it("refuse arguments of another shape", () => {

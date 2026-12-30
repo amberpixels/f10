@@ -443,8 +443,12 @@ type DayCandidate struct {
 	Hidden bool `protobuf:"varint,9,opt,name=hidden,proto3" json:"hidden,omitempty"`
 	// put_off marks a task the person put off, with their reason, and
 	// put_off_at is when. Such tasks come first.
-	PutOff        bool                   `protobuf:"varint,10,opt,name=put_off,json=putOff,proto3" json:"put_off,omitempty"`
-	PutOffAt      *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=put_off_at,json=putOffAt,proto3" json:"put_off_at,omitempty"`
+	PutOff   bool                   `protobuf:"varint,10,opt,name=put_off,json=putOff,proto3" json:"put_off,omitempty"`
+	PutOffAt *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=put_off_at,json=putOffAt,proto3" json:"put_off_at,omitempty"`
+	// back_on is the date it is back on the table by itself, and day_named
+	// says the person named it. Both are empty in a project with no calendar.
+	BackOn        string `protobuf:"bytes,12,opt,name=back_on,json=backOn,proto3" json:"back_on,omitempty"`
+	DayNamed      bool   `protobuf:"varint,13,opt,name=day_named,json=dayNamed,proto3" json:"day_named,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -554,6 +558,20 @@ func (x *DayCandidate) GetPutOffAt() *timestamppb.Timestamp {
 		return x.PutOffAt
 	}
 	return nil
+}
+
+func (x *DayCandidate) GetBackOn() string {
+	if x != nil {
+		return x.BackOn
+	}
+	return ""
+}
+
+func (x *DayCandidate) GetDayNamed() bool {
+	if x != nil {
+		return x.DayNamed
+	}
+	return false
 }
 
 // A CandidateWhy is the reason a task is in the pool.
@@ -941,9 +959,17 @@ type DayTask struct {
 	// joined_at is when the task joined Now, and moved_at when anything last
 	// happened to it. untouched says that was a week ago or more. All three
 	// are set for an open task of Now alone.
-	JoinedAt      *timestamppb.Timestamp `protobuf:"bytes,23,opt,name=joined_at,json=joinedAt,proto3" json:"joined_at,omitempty"`
-	MovedAt       *timestamppb.Timestamp `protobuf:"bytes,24,opt,name=moved_at,json=movedAt,proto3" json:"moved_at,omitempty"`
-	Untouched     bool                   `protobuf:"varint,25,opt,name=untouched,proto3" json:"untouched,omitempty"`
+	JoinedAt  *timestamppb.Timestamp `protobuf:"bytes,23,opt,name=joined_at,json=joinedAt,proto3" json:"joined_at,omitempty"`
+	MovedAt   *timestamppb.Timestamp `protobuf:"bytes,24,opt,name=moved_at,json=movedAt,proto3" json:"moved_at,omitempty"`
+	Untouched bool                   `protobuf:"varint,25,opt,name=untouched,proto3" json:"untouched,omitempty"`
+	// The last three are for a task of Now in a project with a calendar.
+	// left_over_since is the date an unfinished task joined on, empty for one
+	// that joined today or was put off since. must_since is the date must was
+	// set, when that was an earlier one. window_missed says the window closed
+	// on an earlier day.
+	LeftOverSince string `protobuf:"bytes,26,opt,name=left_over_since,json=leftOverSince,proto3" json:"left_over_since,omitempty"`
+	MustSince     string `protobuf:"bytes,27,opt,name=must_since,json=mustSince,proto3" json:"must_since,omitempty"`
+	WindowMissed  bool   `protobuf:"varint,28,opt,name=window_missed,json=windowMissed,proto3" json:"window_missed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1149,6 +1175,27 @@ func (x *DayTask) GetMovedAt() *timestamppb.Timestamp {
 func (x *DayTask) GetUntouched() bool {
 	if x != nil {
 		return x.Untouched
+	}
+	return false
+}
+
+func (x *DayTask) GetLeftOverSince() string {
+	if x != nil {
+		return x.LeftOverSince
+	}
+	return ""
+}
+
+func (x *DayTask) GetMustSince() string {
+	if x != nil {
+		return x.MustSince
+	}
+	return ""
+}
+
+func (x *DayTask) GetWindowMissed() bool {
+	if x != nil {
+		return x.WindowMissed
 	}
 	return false
 }
@@ -3173,7 +3220,7 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\tteammates\x18\x11 \x03(\v2\x13.f10.v1.DayTeammateR\tteammates\"D\n" +
 	"\vDayTeammate\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x10\n" +
-	"\x03who\x18\x02 \x01(\tR\x03who\"\xf9\x02\n" +
+	"\x03who\x18\x02 \x01(\tR\x03who\"\xaf\x03\n" +
 	"\fDayCandidate\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x1d\n" +
 	"\x02pr\x18\x02 \x01(\v2\r.f10.v1.PrRefR\x02pr\x12,\n" +
@@ -3187,7 +3234,9 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\aput_off\x18\n" +
 	" \x01(\bR\x06putOff\x128\n" +
 	"\n" +
-	"put_off_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\bputOffAt\"a\n" +
+	"put_off_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\bputOffAt\x12\x17\n" +
+	"\aback_on\x18\f \x01(\tR\x06backOn\x12\x1b\n" +
+	"\tday_named\x18\r \x01(\bR\bdayNamed\"a\n" +
 	"\fCandidateWhy\x12\x12\n" +
 	"\x04rule\x18\x01 \x01(\tR\x04rule\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12)\n" +
@@ -3211,7 +3260,7 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x16\n" +
 	"\x06hidden\x18\x03 \x01(\bR\x06hidden\x12-\n" +
 	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\x17\n" +
-	"\x15MarkCandidateResponse\"\xee\x06\n" +
+	"\x15MarkCandidateResponse\"\xda\a\n" +
 	"\aDayTask\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x1d\n" +
 	"\x02pr\x18\x02 \x01(\v2\r.f10.v1.PrRefR\x02pr\x12\x14\n" +
@@ -3239,7 +3288,11 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\amembers\x18\x16 \x03(\v2\x14.f10.v1.BundleMemberR\amembers\x127\n" +
 	"\tjoined_at\x18\x17 \x01(\v2\x1a.google.protobuf.TimestampR\bjoinedAt\x125\n" +
 	"\bmoved_at\x18\x18 \x01(\v2\x1a.google.protobuf.TimestampR\amovedAt\x12\x1c\n" +
-	"\tuntouched\x18\x19 \x01(\bR\tuntouched\"b\n" +
+	"\tuntouched\x18\x19 \x01(\bR\tuntouched\x12&\n" +
+	"\x0fleft_over_since\x18\x1a \x01(\tR\rleftOverSince\x12\x1d\n" +
+	"\n" +
+	"must_since\x18\x1b \x01(\tR\tmustSince\x12#\n" +
+	"\rwindow_missed\x18\x1c \x01(\bR\fwindowMissed\"b\n" +
 	"\n" +
 	"DayCarried\x12\x12\n" +
 	"\x04from\x18\x01 \x01(\tR\x04from\x12\x16\n" +

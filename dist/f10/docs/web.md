@@ -393,10 +393,12 @@ It is empty for a device that may only read, and for a saved Day.
 | `after` | `task`, `after`: task ids | sets what must land before a task |
 | `add` | `task` | puts a task on the list, or back on it |
 | `remove` | `task`, `reason` | takes a task out |
-| `putOff` | `task`, `reason` | puts a task off, to the top of the candidates. Version 1 calls it `move` |
+| `putOff` | `task`, `reason`, and with working days `to`, `notBefore`, `landBy` | puts a task off, to the top of the candidates. Version 1 calls it `move`, and it takes no `to` |
+| `window` | `task`, `start`, `end`, `zone` | sets when a task should land, as ISO times; with neither, it clears it. Only with working days |
+| `must` | `task`, `must`: true or false | says a task has to be done today, or not. Only with working days, and only in version 2 |
 
-`reason` is optional.
-The list has no date, so there is no `window` action, and version 1's `move` is refused with `notBefore` or `landBy`.
+`reason` is optional, and so are `to` (a date, the next working day without it), `notBefore` and `landBy` (times such as `07:00`).
+A project with no [working days](project-setup.md#working-days) has no date, so `window` and `must` are not among its actions, and a date or a time is refused.
 
 These are the changes the built-in page makes, saved by the same calls.
 None asks for a confirmation, because each is one recorded change that a person can change back.
@@ -407,28 +409,28 @@ For those it opens the task's page with `f10.open`, where built-in code draws th
 
 #### The data, version 2
 
-Now has no date, so version 2 has none.
+Now has no date, so in version 2 a field that needs one is null or false, unless the project has [working days](project-setup.md#working-days).
 
 ```
 version    2
 project    the project's id
-calendar   the working day, for a project that has them; always null for now
+calendar   { date, zone, working }, the working day, or null for a project that has none; working is false on a day off
 groups     [{ name, reason }]
 tasks      [task], the ones finished since finishedSince first, then the open ones in order
 next       the id of the first open task nothing holds back, or ""
 handOrder  true while the person's own order stands, so no fact moves a task
 finishedCount  how many finished; it can be more than the finished tasks listed
-finishedSince  when the newest proposal was saved, an ISO time or null
+finishedSince  when the newest proposal was saved, or when the working day started, an ISO time or null
 many       true when so many tasks are open that the list is no longer a few
-held       [{ id, title, reason, putOff, at }], what the person put off (putOff true) or sent back
-candidates [{ id, title, putOff, putOffAt, removed, reason, progress, why, priority, status }], the first tasks of the pool that could join, the ones put off first
+held       [{ id, title, reason, putOff, at, backOn, dayNamed, window }], what the person put off (putOff true) or sent back; backOn is the date it is back, or null, and dayNamed is false for the next working day
+candidates [{ id, title, putOff, putOffAt, backOn, dayNamed, removed, reason, progress, why, priority, status }], the first tasks of the pool that could join, the ones put off first
 candidatesMore  how many more candidates are not listed
 checkedAt  when the host was last asked, an ISO time or null
 checkError why the last ask failed, or ""
 actions    the actions this person may take
 ```
 
-A task is as in version 1, except for what needs a date: it has no `window`, `must` or `carried`.
+A task is as in version 1, except that it has no `carried`.
 It also has:
 
 ```
@@ -436,13 +438,17 @@ label      the short name the proposal gave it, or ""
 joinedAt   when it joined Now, an ISO time or null
 movedAt    when something last happened to it, an ISO time or null
 untouched  true when that was a week ago or more
+leftOverSince  the date it joined on, when that was an earlier working day, or null
+mustSince  the date it had to be done on, when that was an earlier one, or null
+windowMissed   true when its window closed on an earlier day
+back       { putOffOn, reason, stage, next } or null, for a task that was put off and is back
 ```
 
 A template of version 2 does not draw a saved Day, because that has a date. The built-in page draws it.
 
 #### The Day's data, version 1
 
-A template written for version 1 keeps getting it. For Now its `date` is the date it is, and it is sent again when that changes.
+A template written for version 1 keeps getting it. For Now its `date` is the date it is, or the working day in a project that has them, and it is sent again when that changes.
 It draws a saved Day too, in What was finished.
 
 ```
@@ -459,7 +465,7 @@ leftOut    [{ id, title, reason, yours }], only what the person removed
 candidates [{ id, title, removed, reason, progress, why, priority, status }], the first tasks of the pool that could join
 candidatesMore  how many more candidates are not listed
 handOrder  true while the person's own order stands, so no fact moves a task
-moved      [{ id, title, to, reason, window, stage, next }], in a saved Day alone
+moved      [{ id, title, to, reason, window, stage, next }], in a saved Day, and what was put off today with working days
 checkedAt  when the host was last asked, an ISO time or null
 checkError why the last ask failed, or ""
 earlier    the nearest saved Day before this one, or the last one of all, or ""
@@ -474,11 +480,11 @@ id, title, url
 pr         { number, title, url, state, checks } or null
 group, note
 after      [{ id, title }], the tasks that must land before it
-window     { start, end, zone } or null, in a saved Day alone; start and end are ISO times or null
+window     { start, end, zone } or null, in a saved Day and with working days; start and end are ISO times or null
 additions, deletions
 state      "planned", "finished" or "closed"
 landedAt   an ISO time or null
-carried    { from, reason, stage, next } or null, for a task put off from an earlier Day; in a saved Day alone
+carried    { from, reason, stage, next } or null, for a task put off from an earlier day; in a saved Day and with working days
 yours      what a person set, which no proposal overwrites: group, note, after, window, added, must
 must       true for a task that must be done on this date, in a saved Day alone
 alone      true for a change that deploys by itself

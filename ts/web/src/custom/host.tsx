@@ -180,7 +180,7 @@ export function NowTemplate(props: {
   };
   const data = (version: number) => {
     const { listing: l, now: at, perform: may } = live.current;
-    const actions = may ? actionsOf(version) : [];
+    const actions = may ? actionsOf(version, !!l.calendar) : [];
     return version === 1 ? dayData(project, dayOf(l, at), actions) : nowData(project, l, actions);
   };
   const dateless = !!listing.saved && bundle?.version !== 1;
@@ -238,7 +238,7 @@ export function NowTemplate(props: {
         case "act": {
           const id = Number(m.id);
           const answer = (error?: string) => link.post({ kind: "result", id, ok: !error, error });
-          const call = templateCall(bundle.version, String(m.name), m.args);
+          const call = templateCall(bundle.version, String(m.name), m.args, !!live.current.listing.calendar);
           if (typeof call === "string") return answer(call);
           const run = live.current.perform;
           if (!run) return answer("Nothing can be changed from here.");
@@ -272,7 +272,7 @@ export function NowTemplate(props: {
   }, [bundle]);
 
   // a change made here, on another device or on the host reaches the template as new data
-  const date = bundle?.version === 1 && !listing.saved ? dateIn("", now) : "";
+  const date = bundle?.version === 1 && !listing.saved && !listing.calendar ? dateIn("", now) : "";
   useEffect(() => {
     if (bundle && phase.is === "running") post.current?.({ kind: "data", data: data(bundle.version) });
   }, [listing, date, !!perform, phase.is]);

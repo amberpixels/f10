@@ -56,7 +56,10 @@ type Now struct {
 	LastDay string `protobuf:"bytes,14,opt,name=last_day,json=lastDay,proto3" json:"last_day,omitempty"`
 	// held are the tasks the person put off or sent back. A proposal that
 	// places one is refused until the person adds it again.
-	Held          []*NowHeld `protobuf:"bytes,15,rep,name=held,proto3" json:"held,omitempty"`
+	Held []*NowHeld `protobuf:"bytes,15,rep,name=held,proto3" json:"held,omitempty"`
+	// calendar is the working day the list is read on, unset for a project
+	// with none. With it, finished_since is when that day started.
+	Calendar      *NowCalendar `protobuf:"bytes,16,opt,name=calendar,proto3" json:"calendar,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -196,21 +199,119 @@ func (x *Now) GetHeld() []*NowHeld {
 	return nil
 }
 
+func (x *Now) GetCalendar() *NowCalendar {
+	if x != nil {
+		return x.Calendar
+	}
+	return nil
+}
+
+// A NowCalendar is the day the reader's work belongs to. Work past midnight
+// belongs to the day before, until the project's day starts.
+type NowCalendar struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// date is YYYY-MM-DD in zone, an IANA name.
+	Date string `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"`
+	Zone string `protobuf:"bytes,2,opt,name=zone,proto3" json:"zone,omitempty"`
+	// working is false on a day off.
+	Working  bool                   `protobuf:"varint,3,opt,name=working,proto3" json:"working,omitempty"`
+	StartsAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	// changes_at is when Now reads differently with nothing done: the next day
+	// starts, or a task put off is back.
+	ChangesAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=changes_at,json=changesAt,proto3" json:"changes_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NowCalendar) Reset() {
+	*x = NowCalendar{}
+	mi := &file_f10_v1_now_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NowCalendar) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NowCalendar) ProtoMessage() {}
+
+func (x *NowCalendar) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_now_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NowCalendar.ProtoReflect.Descriptor instead.
+func (*NowCalendar) Descriptor() ([]byte, []int) {
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *NowCalendar) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *NowCalendar) GetZone() string {
+	if x != nil {
+		return x.Zone
+	}
+	return ""
+}
+
+func (x *NowCalendar) GetWorking() bool {
+	if x != nil {
+		return x.Working
+	}
+	return false
+}
+
+func (x *NowCalendar) GetStartsAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartsAt
+	}
+	return nil
+}
+
+func (x *NowCalendar) GetChangesAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ChangesAt
+	}
+	return nil
+}
+
 // A NowHeld is a task a person took off Now.
 type NowHeld struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Task   *TaskRef               `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
 	Reason string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
 	// put_off is false for a task sent back.
-	PutOff        bool                   `protobuf:"varint,3,opt,name=put_off,json=putOff,proto3" json:"put_off,omitempty"`
-	At            *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=at,proto3" json:"at,omitempty"`
+	PutOff bool                   `protobuf:"varint,3,opt,name=put_off,json=putOff,proto3" json:"put_off,omitempty"`
+	At     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=at,proto3" json:"at,omitempty"`
+	// back_on is the date a task put off is back, and day_named says the
+	// person named it. Both are empty with no calendar, and for a task put off
+	// with none.
+	BackOn   string     `protobuf:"bytes,5,opt,name=back_on,json=backOn,proto3" json:"back_on,omitempty"`
+	DayNamed bool       `protobuf:"varint,6,opt,name=day_named,json=dayNamed,proto3" json:"day_named,omitempty"`
+	Window   *DayWindow `protobuf:"bytes,7,opt,name=window,proto3" json:"window,omitempty"`
+	// stage and next are how ready it was then.
+	Stage         string `protobuf:"bytes,8,opt,name=stage,proto3" json:"stage,omitempty"`
+	Next          string `protobuf:"bytes,9,opt,name=next,proto3" json:"next,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *NowHeld) Reset() {
 	*x = NowHeld{}
-	mi := &file_f10_v1_now_proto_msgTypes[1]
+	mi := &file_f10_v1_now_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -222,7 +323,7 @@ func (x *NowHeld) String() string {
 func (*NowHeld) ProtoMessage() {}
 
 func (x *NowHeld) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_now_proto_msgTypes[1]
+	mi := &file_f10_v1_now_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -235,7 +336,7 @@ func (x *NowHeld) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NowHeld.ProtoReflect.Descriptor instead.
 func (*NowHeld) Descriptor() ([]byte, []int) {
-	return file_f10_v1_now_proto_rawDescGZIP(), []int{1}
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *NowHeld) GetTask() *TaskRef {
@@ -266,6 +367,41 @@ func (x *NowHeld) GetAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *NowHeld) GetBackOn() string {
+	if x != nil {
+		return x.BackOn
+	}
+	return ""
+}
+
+func (x *NowHeld) GetDayNamed() bool {
+	if x != nil {
+		return x.DayNamed
+	}
+	return false
+}
+
+func (x *NowHeld) GetWindow() *DayWindow {
+	if x != nil {
+		return x.Window
+	}
+	return nil
+}
+
+func (x *NowHeld) GetStage() string {
+	if x != nil {
+		return x.Stage
+	}
+	return ""
+}
+
+func (x *NowHeld) GetNext() string {
+	if x != nil {
+		return x.Next
+	}
+	return ""
+}
+
 type GetNowRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// project is the main checkout's path.
@@ -279,7 +415,7 @@ type GetNowRequest struct {
 
 func (x *GetNowRequest) Reset() {
 	*x = GetNowRequest{}
-	mi := &file_f10_v1_now_proto_msgTypes[2]
+	mi := &file_f10_v1_now_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -291,7 +427,7 @@ func (x *GetNowRequest) String() string {
 func (*GetNowRequest) ProtoMessage() {}
 
 func (x *GetNowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_now_proto_msgTypes[2]
+	mi := &file_f10_v1_now_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -304,7 +440,7 @@ func (x *GetNowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetNowRequest.ProtoReflect.Descriptor instead.
 func (*GetNowRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_now_proto_rawDescGZIP(), []int{2}
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetNowRequest) GetProject() string {
@@ -337,7 +473,7 @@ type GetNowResponse struct {
 
 func (x *GetNowResponse) Reset() {
 	*x = GetNowResponse{}
-	mi := &file_f10_v1_now_proto_msgTypes[3]
+	mi := &file_f10_v1_now_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -349,7 +485,7 @@ func (x *GetNowResponse) String() string {
 func (*GetNowResponse) ProtoMessage() {}
 
 func (x *GetNowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_now_proto_msgTypes[3]
+	mi := &file_f10_v1_now_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -362,7 +498,7 @@ func (x *GetNowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetNowResponse.ProtoReflect.Descriptor instead.
 func (*GetNowResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_now_proto_rawDescGZIP(), []int{3}
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetNowResponse) GetNow() *Now {
@@ -376,7 +512,8 @@ type ProposeNowRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
 	// proposal names its tasks by id. The server fills each task's request
-	// and the size of its change. A window and must are refused.
+	// and the size of its change. A window and must are refused in a project
+	// with no calendar.
 	Proposal      *NowProposed   `protobuf:"bytes,2,opt,name=proposal,proto3" json:"proposal,omitempty"`
 	Caller        *CallerContext `protobuf:"bytes,3,opt,name=caller,proto3" json:"caller,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -385,7 +522,7 @@ type ProposeNowRequest struct {
 
 func (x *ProposeNowRequest) Reset() {
 	*x = ProposeNowRequest{}
-	mi := &file_f10_v1_now_proto_msgTypes[4]
+	mi := &file_f10_v1_now_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -397,7 +534,7 @@ func (x *ProposeNowRequest) String() string {
 func (*ProposeNowRequest) ProtoMessage() {}
 
 func (x *ProposeNowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_now_proto_msgTypes[4]
+	mi := &file_f10_v1_now_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -410,7 +547,7 @@ func (x *ProposeNowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposeNowRequest.ProtoReflect.Descriptor instead.
 func (*ProposeNowRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_now_proto_rawDescGZIP(), []int{4}
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ProposeNowRequest) GetProject() string {
@@ -443,7 +580,7 @@ type ProposeNowResponse struct {
 
 func (x *ProposeNowResponse) Reset() {
 	*x = ProposeNowResponse{}
-	mi := &file_f10_v1_now_proto_msgTypes[5]
+	mi := &file_f10_v1_now_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -455,7 +592,7 @@ func (x *ProposeNowResponse) String() string {
 func (*ProposeNowResponse) ProtoMessage() {}
 
 func (x *ProposeNowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_now_proto_msgTypes[5]
+	mi := &file_f10_v1_now_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -468,7 +605,7 @@ func (x *ProposeNowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposeNowResponse.ProtoReflect.Descriptor instead.
 func (*ProposeNowResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_now_proto_rawDescGZIP(), []int{5}
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ProposeNowResponse) GetNow() *Now {
@@ -489,7 +626,7 @@ type EditNowRequest struct {
 
 func (x *EditNowRequest) Reset() {
 	*x = EditNowRequest{}
-	mi := &file_f10_v1_now_proto_msgTypes[6]
+	mi := &file_f10_v1_now_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -501,7 +638,7 @@ func (x *EditNowRequest) String() string {
 func (*EditNowRequest) ProtoMessage() {}
 
 func (x *EditNowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_now_proto_msgTypes[6]
+	mi := &file_f10_v1_now_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -514,7 +651,7 @@ func (x *EditNowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EditNowRequest.ProtoReflect.Descriptor instead.
 func (*EditNowRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_now_proto_rawDescGZIP(), []int{6}
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *EditNowRequest) GetProject() string {
@@ -547,7 +684,7 @@ type EditNowResponse struct {
 
 func (x *EditNowResponse) Reset() {
 	*x = EditNowResponse{}
-	mi := &file_f10_v1_now_proto_msgTypes[7]
+	mi := &file_f10_v1_now_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -559,7 +696,7 @@ func (x *EditNowResponse) String() string {
 func (*EditNowResponse) ProtoMessage() {}
 
 func (x *EditNowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_now_proto_msgTypes[7]
+	mi := &file_f10_v1_now_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -572,7 +709,7 @@ func (x *EditNowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EditNowResponse.ProtoReflect.Descriptor instead.
 func (*EditNowResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_now_proto_rawDescGZIP(), []int{7}
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *EditNowResponse) GetNow() *Now {
@@ -583,18 +720,26 @@ func (x *EditNowResponse) GetNow() *Now {
 }
 
 type PutOffRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
-	Task          string                 `protobuf:"bytes,2,opt,name=task,proto3" json:"task,omitempty"`
-	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
-	Caller        *CallerContext         `protobuf:"bytes,4,opt,name=caller,proto3" json:"caller,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Task    string                 `protobuf:"bytes,2,opt,name=task,proto3" json:"task,omitempty"`
+	Reason  string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	Caller  *CallerContext         `protobuf:"bytes,4,opt,name=caller,proto3" json:"caller,omitempty"`
+	// to is the date the task is back, after the working day it is now. Empty
+	// is the next working day. start_clock and end_clock are when it should
+	// land on that date, as HH:MM in zone, the machine's when empty. All four
+	// are refused in a project with no calendar.
+	To            string `protobuf:"bytes,5,opt,name=to,proto3" json:"to,omitempty"`
+	StartClock    string `protobuf:"bytes,6,opt,name=start_clock,json=startClock,proto3" json:"start_clock,omitempty"`
+	EndClock      string `protobuf:"bytes,7,opt,name=end_clock,json=endClock,proto3" json:"end_clock,omitempty"`
+	Zone          string `protobuf:"bytes,8,opt,name=zone,proto3" json:"zone,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PutOffRequest) Reset() {
 	*x = PutOffRequest{}
-	mi := &file_f10_v1_now_proto_msgTypes[8]
+	mi := &file_f10_v1_now_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -606,7 +751,7 @@ func (x *PutOffRequest) String() string {
 func (*PutOffRequest) ProtoMessage() {}
 
 func (x *PutOffRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_now_proto_msgTypes[8]
+	mi := &file_f10_v1_now_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -619,7 +764,7 @@ func (x *PutOffRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutOffRequest.ProtoReflect.Descriptor instead.
 func (*PutOffRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_now_proto_rawDescGZIP(), []int{8}
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *PutOffRequest) GetProject() string {
@@ -650,16 +795,48 @@ func (x *PutOffRequest) GetCaller() *CallerContext {
 	return nil
 }
 
+func (x *PutOffRequest) GetTo() string {
+	if x != nil {
+		return x.To
+	}
+	return ""
+}
+
+func (x *PutOffRequest) GetStartClock() string {
+	if x != nil {
+		return x.StartClock
+	}
+	return ""
+}
+
+func (x *PutOffRequest) GetEndClock() string {
+	if x != nil {
+		return x.EndClock
+	}
+	return ""
+}
+
+func (x *PutOffRequest) GetZone() string {
+	if x != nil {
+		return x.Zone
+	}
+	return ""
+}
+
 type PutOffResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Now           *Now                   `protobuf:"bytes,1,opt,name=now,proto3" json:"now,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Now   *Now                   `protobuf:"bytes,1,opt,name=now,proto3" json:"now,omitempty"`
+	// back_on is the date the task is back, empty with no calendar. day_named
+	// is false for the next working day, which a holiday can move.
+	BackOn        string `protobuf:"bytes,2,opt,name=back_on,json=backOn,proto3" json:"back_on,omitempty"`
+	DayNamed      bool   `protobuf:"varint,3,opt,name=day_named,json=dayNamed,proto3" json:"day_named,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PutOffResponse) Reset() {
 	*x = PutOffResponse{}
-	mi := &file_f10_v1_now_proto_msgTypes[9]
+	mi := &file_f10_v1_now_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -671,7 +848,7 @@ func (x *PutOffResponse) String() string {
 func (*PutOffResponse) ProtoMessage() {}
 
 func (x *PutOffResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_now_proto_msgTypes[9]
+	mi := &file_f10_v1_now_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -684,7 +861,7 @@ func (x *PutOffResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutOffResponse.ProtoReflect.Descriptor instead.
 func (*PutOffResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_now_proto_rawDescGZIP(), []int{9}
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PutOffResponse) GetNow() *Now {
@@ -694,6 +871,20 @@ func (x *PutOffResponse) GetNow() *Now {
 	return nil
 }
 
+func (x *PutOffResponse) GetBackOn() string {
+	if x != nil {
+		return x.BackOn
+	}
+	return ""
+}
+
+func (x *PutOffResponse) GetDayNamed() bool {
+	if x != nil {
+		return x.DayNamed
+	}
+	return false
+}
+
 type GetFinishedRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
@@ -701,7 +892,9 @@ type GetFinishedRequest struct {
 	// empty from is today, and an empty to is from.
 	From string `protobuf:"bytes,2,opt,name=from,proto3" json:"from,omitempty"`
 	To   string `protobuf:"bytes,3,opt,name=to,proto3" json:"to,omitempty"`
-	// zone is an IANA name; empty is the zone of the machine that answers.
+	// zone is an IANA name; empty is the zone of the machine that answers. In
+	// a project with a calendar the dates are its working days, and zone is
+	// not used.
 	Zone          string         `protobuf:"bytes,4,opt,name=zone,proto3" json:"zone,omitempty"`
 	Caller        *CallerContext `protobuf:"bytes,5,opt,name=caller,proto3" json:"caller,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -710,7 +903,7 @@ type GetFinishedRequest struct {
 
 func (x *GetFinishedRequest) Reset() {
 	*x = GetFinishedRequest{}
-	mi := &file_f10_v1_now_proto_msgTypes[10]
+	mi := &file_f10_v1_now_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -722,7 +915,7 @@ func (x *GetFinishedRequest) String() string {
 func (*GetFinishedRequest) ProtoMessage() {}
 
 func (x *GetFinishedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_now_proto_msgTypes[10]
+	mi := &file_f10_v1_now_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -735,7 +928,7 @@ func (x *GetFinishedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFinishedRequest.ProtoReflect.Descriptor instead.
 func (*GetFinishedRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_now_proto_rawDescGZIP(), []int{10}
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetFinishedRequest) GetProject() string {
@@ -779,14 +972,16 @@ type GetFinishedResponse struct {
 	To    string                 `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
 	Zone  string                 `protobuf:"bytes,3,opt,name=zone,proto3" json:"zone,omitempty"`
 	// tasks are the ones that landed, oldest first.
-	Tasks         []*FinishedTask `protobuf:"bytes,4,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	Tasks []*FinishedTask `protobuf:"bytes,4,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	// today is the date it is now, by the same rule as the tasks' dates.
+	Today         string `protobuf:"bytes,5,opt,name=today,proto3" json:"today,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetFinishedResponse) Reset() {
 	*x = GetFinishedResponse{}
-	mi := &file_f10_v1_now_proto_msgTypes[11]
+	mi := &file_f10_v1_now_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -798,7 +993,7 @@ func (x *GetFinishedResponse) String() string {
 func (*GetFinishedResponse) ProtoMessage() {}
 
 func (x *GetFinishedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_now_proto_msgTypes[11]
+	mi := &file_f10_v1_now_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -811,7 +1006,7 @@ func (x *GetFinishedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFinishedResponse.ProtoReflect.Descriptor instead.
 func (*GetFinishedResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_now_proto_rawDescGZIP(), []int{11}
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetFinishedResponse) GetFrom() string {
@@ -842,20 +1037,30 @@ func (x *GetFinishedResponse) GetTasks() []*FinishedTask {
 	return nil
 }
 
+func (x *GetFinishedResponse) GetToday() string {
+	if x != nil {
+		return x.Today
+	}
+	return ""
+}
+
 // A FinishedTask is one landing: a task with two merged requests has two.
 type FinishedTask struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Task  *TaskRef               `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
 	// pr is unset for a task that finished with no request.
-	Pr            *PrRef                 `protobuf:"bytes,2,opt,name=pr,proto3" json:"pr,omitempty"`
-	LandedAt      *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=landed_at,json=landedAt,proto3" json:"landed_at,omitempty"`
+	Pr       *PrRef                 `protobuf:"bytes,2,opt,name=pr,proto3" json:"pr,omitempty"`
+	LandedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=landed_at,json=landedAt,proto3" json:"landed_at,omitempty"`
+	// date is the date it counts for, in the response's zone: a project with a
+	// calendar counts a merge past midnight for the day before.
+	Date          string `protobuf:"bytes,4,opt,name=date,proto3" json:"date,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *FinishedTask) Reset() {
 	*x = FinishedTask{}
-	mi := &file_f10_v1_now_proto_msgTypes[12]
+	mi := &file_f10_v1_now_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -867,7 +1072,7 @@ func (x *FinishedTask) String() string {
 func (*FinishedTask) ProtoMessage() {}
 
 func (x *FinishedTask) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_now_proto_msgTypes[12]
+	mi := &file_f10_v1_now_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -880,7 +1085,7 @@ func (x *FinishedTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishedTask.ProtoReflect.Descriptor instead.
 func (*FinishedTask) Descriptor() ([]byte, []int) {
-	return file_f10_v1_now_proto_rawDescGZIP(), []int{12}
+	return file_f10_v1_now_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *FinishedTask) GetTask() *TaskRef {
@@ -904,11 +1109,18 @@ func (x *FinishedTask) GetLandedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *FinishedTask) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
 var File_f10_v1_now_proto protoreflect.FileDescriptor
 
 const file_f10_v1_now_proto_rawDesc = "" +
 	"\n" +
-	"\x10f10/v1/now.proto\x12\x06f10.v1\x1a\x12f10/v1/board.proto\x1a\x13f10/v1/caller.proto\x1a\x10f10/v1/day.proto\x1a\x13f10/v1/events.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe2\x04\n" +
+	"\x10f10/v1/now.proto\x12\x06f10.v1\x1a\x12f10/v1/board.proto\x1a\x13f10/v1/caller.proto\x1a\x10f10/v1/day.proto\x1a\x13f10/v1/events.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x93\x05\n" +
 	"\x03Now\x12(\n" +
 	"\x06groups\x18\x01 \x03(\v2\x10.f10.v1.DayGroupR\x06groups\x12%\n" +
 	"\x05tasks\x18\x02 \x03(\v2\x0f.f10.v1.DayTaskR\x05tasks\x12\x12\n" +
@@ -930,12 +1142,25 @@ const file_f10_v1_now_proto_rawDesc = "" +
 	"\tteammates\x18\f \x03(\v2\x13.f10.v1.DayTeammateR\tteammates\x12\x12\n" +
 	"\x04many\x18\r \x01(\bR\x04many\x12\x19\n" +
 	"\blast_day\x18\x0e \x01(\tR\alastDay\x12#\n" +
-	"\x04held\x18\x0f \x03(\v2\x0f.f10.v1.NowHeldR\x04held\"\x8b\x01\n" +
+	"\x04held\x18\x0f \x03(\v2\x0f.f10.v1.NowHeldR\x04held\x12/\n" +
+	"\bcalendar\x18\x10 \x01(\v2\x13.f10.v1.NowCalendarR\bcalendar\"\xc3\x01\n" +
+	"\vNowCalendar\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\x12\x12\n" +
+	"\x04zone\x18\x02 \x01(\tR\x04zone\x12\x18\n" +
+	"\aworking\x18\x03 \x01(\bR\aworking\x127\n" +
+	"\tstarts_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bstartsAt\x129\n" +
+	"\n" +
+	"changes_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tchangesAt\"\x96\x02\n" +
 	"\aNowHeld\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x17\n" +
 	"\aput_off\x18\x03 \x01(\bR\x06putOff\x12*\n" +
-	"\x02at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"n\n" +
+	"\x02at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12\x17\n" +
+	"\aback_on\x18\x05 \x01(\tR\x06backOn\x12\x1b\n" +
+	"\tday_named\x18\x06 \x01(\bR\bdayNamed\x12)\n" +
+	"\x06window\x18\a \x01(\v2\x11.f10.v1.DayWindowR\x06window\x12\x14\n" +
+	"\x05stage\x18\b \x01(\tR\x05stage\x12\x12\n" +
+	"\x04next\x18\t \x01(\tR\x04next\"n\n" +
 	"\rGetNowRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
 	"\x05check\x18\x02 \x01(\bR\x05check\x12-\n" +
@@ -953,29 +1178,38 @@ const file_f10_v1_now_proto_rawDesc = "" +
 	"\x04edit\x18\x02 \x01(\v2\x11.f10.v1.NowEditedR\x04edit\x12-\n" +
 	"\x06caller\x18\x03 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"0\n" +
 	"\x0fEditNowResponse\x12\x1d\n" +
-	"\x03now\x18\x01 \x01(\v2\v.f10.v1.NowR\x03now\"\x84\x01\n" +
+	"\x03now\x18\x01 \x01(\v2\v.f10.v1.NowR\x03now\"\xe6\x01\n" +
 	"\rPutOffRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x16\n" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12-\n" +
-	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"/\n" +
+	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\x12\x0e\n" +
+	"\x02to\x18\x05 \x01(\tR\x02to\x12\x1f\n" +
+	"\vstart_clock\x18\x06 \x01(\tR\n" +
+	"startClock\x12\x1b\n" +
+	"\tend_clock\x18\a \x01(\tR\bendClock\x12\x12\n" +
+	"\x04zone\x18\b \x01(\tR\x04zone\"e\n" +
 	"\x0ePutOffResponse\x12\x1d\n" +
-	"\x03now\x18\x01 \x01(\v2\v.f10.v1.NowR\x03now\"\x95\x01\n" +
+	"\x03now\x18\x01 \x01(\v2\v.f10.v1.NowR\x03now\x12\x17\n" +
+	"\aback_on\x18\x02 \x01(\tR\x06backOn\x12\x1b\n" +
+	"\tday_named\x18\x03 \x01(\bR\bdayNamed\"\x95\x01\n" +
 	"\x12GetFinishedRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x0e\n" +
 	"\x02to\x18\x03 \x01(\tR\x02to\x12\x12\n" +
 	"\x04zone\x18\x04 \x01(\tR\x04zone\x12-\n" +
-	"\x06caller\x18\x05 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"y\n" +
+	"\x06caller\x18\x05 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\x8f\x01\n" +
 	"\x13GetFinishedResponse\x12\x12\n" +
 	"\x04from\x18\x01 \x01(\tR\x04from\x12\x0e\n" +
 	"\x02to\x18\x02 \x01(\tR\x02to\x12\x12\n" +
 	"\x04zone\x18\x03 \x01(\tR\x04zone\x12*\n" +
-	"\x05tasks\x18\x04 \x03(\v2\x14.f10.v1.FinishedTaskR\x05tasks\"\x8b\x01\n" +
+	"\x05tasks\x18\x04 \x03(\v2\x14.f10.v1.FinishedTaskR\x05tasks\x12\x14\n" +
+	"\x05today\x18\x05 \x01(\tR\x05today\"\x9f\x01\n" +
 	"\fFinishedTask\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x1d\n" +
 	"\x02pr\x18\x02 \x01(\v2\r.f10.v1.PrRefR\x02pr\x127\n" +
-	"\tlanded_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\blandedAt2\xc7\x02\n" +
+	"\tlanded_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\blandedAt\x12\x12\n" +
+	"\x04date\x18\x04 \x01(\tR\x04date2\xc7\x02\n" +
 	"\n" +
 	"NowService\x127\n" +
 	"\x06GetNow\x12\x15.f10.v1.GetNowRequest\x1a\x16.f10.v1.GetNowResponse\x12C\n" +
@@ -999,73 +1233,79 @@ func file_f10_v1_now_proto_rawDescGZIP() []byte {
 	return file_f10_v1_now_proto_rawDescData
 }
 
-var file_f10_v1_now_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_f10_v1_now_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_f10_v1_now_proto_goTypes = []any{
 	(*Now)(nil),                   // 0: f10.v1.Now
-	(*NowHeld)(nil),               // 1: f10.v1.NowHeld
-	(*GetNowRequest)(nil),         // 2: f10.v1.GetNowRequest
-	(*GetNowResponse)(nil),        // 3: f10.v1.GetNowResponse
-	(*ProposeNowRequest)(nil),     // 4: f10.v1.ProposeNowRequest
-	(*ProposeNowResponse)(nil),    // 5: f10.v1.ProposeNowResponse
-	(*EditNowRequest)(nil),        // 6: f10.v1.EditNowRequest
-	(*EditNowResponse)(nil),       // 7: f10.v1.EditNowResponse
-	(*PutOffRequest)(nil),         // 8: f10.v1.PutOffRequest
-	(*PutOffResponse)(nil),        // 9: f10.v1.PutOffResponse
-	(*GetFinishedRequest)(nil),    // 10: f10.v1.GetFinishedRequest
-	(*GetFinishedResponse)(nil),   // 11: f10.v1.GetFinishedResponse
-	(*FinishedTask)(nil),          // 12: f10.v1.FinishedTask
-	(*DayGroup)(nil),              // 13: f10.v1.DayGroup
-	(*DayTask)(nil),               // 14: f10.v1.DayTask
-	(*timestamppb.Timestamp)(nil), // 15: google.protobuf.Timestamp
-	(*DayCandidate)(nil),          // 16: f10.v1.DayCandidate
-	(*DayTeammate)(nil),           // 17: f10.v1.DayTeammate
-	(*TaskRef)(nil),               // 18: f10.v1.TaskRef
-	(*CallerContext)(nil),         // 19: f10.v1.CallerContext
-	(*NowProposed)(nil),           // 20: f10.v1.NowProposed
-	(*NowEdited)(nil),             // 21: f10.v1.NowEdited
-	(*PrRef)(nil),                 // 22: f10.v1.PrRef
+	(*NowCalendar)(nil),           // 1: f10.v1.NowCalendar
+	(*NowHeld)(nil),               // 2: f10.v1.NowHeld
+	(*GetNowRequest)(nil),         // 3: f10.v1.GetNowRequest
+	(*GetNowResponse)(nil),        // 4: f10.v1.GetNowResponse
+	(*ProposeNowRequest)(nil),     // 5: f10.v1.ProposeNowRequest
+	(*ProposeNowResponse)(nil),    // 6: f10.v1.ProposeNowResponse
+	(*EditNowRequest)(nil),        // 7: f10.v1.EditNowRequest
+	(*EditNowResponse)(nil),       // 8: f10.v1.EditNowResponse
+	(*PutOffRequest)(nil),         // 9: f10.v1.PutOffRequest
+	(*PutOffResponse)(nil),        // 10: f10.v1.PutOffResponse
+	(*GetFinishedRequest)(nil),    // 11: f10.v1.GetFinishedRequest
+	(*GetFinishedResponse)(nil),   // 12: f10.v1.GetFinishedResponse
+	(*FinishedTask)(nil),          // 13: f10.v1.FinishedTask
+	(*DayGroup)(nil),              // 14: f10.v1.DayGroup
+	(*DayTask)(nil),               // 15: f10.v1.DayTask
+	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
+	(*DayCandidate)(nil),          // 17: f10.v1.DayCandidate
+	(*DayTeammate)(nil),           // 18: f10.v1.DayTeammate
+	(*TaskRef)(nil),               // 19: f10.v1.TaskRef
+	(*DayWindow)(nil),             // 20: f10.v1.DayWindow
+	(*CallerContext)(nil),         // 21: f10.v1.CallerContext
+	(*NowProposed)(nil),           // 22: f10.v1.NowProposed
+	(*NowEdited)(nil),             // 23: f10.v1.NowEdited
+	(*PrRef)(nil),                 // 24: f10.v1.PrRef
 }
 var file_f10_v1_now_proto_depIdxs = []int32{
-	13, // 0: f10.v1.Now.groups:type_name -> f10.v1.DayGroup
-	14, // 1: f10.v1.Now.tasks:type_name -> f10.v1.DayTask
-	14, // 2: f10.v1.Now.finished:type_name -> f10.v1.DayTask
-	15, // 3: f10.v1.Now.finished_since:type_name -> google.protobuf.Timestamp
-	15, // 4: f10.v1.Now.checked_at:type_name -> google.protobuf.Timestamp
-	16, // 5: f10.v1.Now.candidates:type_name -> f10.v1.DayCandidate
-	17, // 6: f10.v1.Now.teammates:type_name -> f10.v1.DayTeammate
-	1,  // 7: f10.v1.Now.held:type_name -> f10.v1.NowHeld
-	18, // 8: f10.v1.NowHeld.task:type_name -> f10.v1.TaskRef
-	15, // 9: f10.v1.NowHeld.at:type_name -> google.protobuf.Timestamp
-	19, // 10: f10.v1.GetNowRequest.caller:type_name -> f10.v1.CallerContext
-	0,  // 11: f10.v1.GetNowResponse.now:type_name -> f10.v1.Now
-	20, // 12: f10.v1.ProposeNowRequest.proposal:type_name -> f10.v1.NowProposed
-	19, // 13: f10.v1.ProposeNowRequest.caller:type_name -> f10.v1.CallerContext
-	0,  // 14: f10.v1.ProposeNowResponse.now:type_name -> f10.v1.Now
-	21, // 15: f10.v1.EditNowRequest.edit:type_name -> f10.v1.NowEdited
-	19, // 16: f10.v1.EditNowRequest.caller:type_name -> f10.v1.CallerContext
-	0,  // 17: f10.v1.EditNowResponse.now:type_name -> f10.v1.Now
-	19, // 18: f10.v1.PutOffRequest.caller:type_name -> f10.v1.CallerContext
-	0,  // 19: f10.v1.PutOffResponse.now:type_name -> f10.v1.Now
-	19, // 20: f10.v1.GetFinishedRequest.caller:type_name -> f10.v1.CallerContext
-	12, // 21: f10.v1.GetFinishedResponse.tasks:type_name -> f10.v1.FinishedTask
-	18, // 22: f10.v1.FinishedTask.task:type_name -> f10.v1.TaskRef
-	22, // 23: f10.v1.FinishedTask.pr:type_name -> f10.v1.PrRef
-	15, // 24: f10.v1.FinishedTask.landed_at:type_name -> google.protobuf.Timestamp
-	2,  // 25: f10.v1.NowService.GetNow:input_type -> f10.v1.GetNowRequest
-	4,  // 26: f10.v1.NowService.ProposeNow:input_type -> f10.v1.ProposeNowRequest
-	6,  // 27: f10.v1.NowService.EditNow:input_type -> f10.v1.EditNowRequest
-	8,  // 28: f10.v1.NowService.PutOff:input_type -> f10.v1.PutOffRequest
-	10, // 29: f10.v1.NowService.GetFinished:input_type -> f10.v1.GetFinishedRequest
-	3,  // 30: f10.v1.NowService.GetNow:output_type -> f10.v1.GetNowResponse
-	5,  // 31: f10.v1.NowService.ProposeNow:output_type -> f10.v1.ProposeNowResponse
-	7,  // 32: f10.v1.NowService.EditNow:output_type -> f10.v1.EditNowResponse
-	9,  // 33: f10.v1.NowService.PutOff:output_type -> f10.v1.PutOffResponse
-	11, // 34: f10.v1.NowService.GetFinished:output_type -> f10.v1.GetFinishedResponse
-	30, // [30:35] is the sub-list for method output_type
-	25, // [25:30] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	14, // 0: f10.v1.Now.groups:type_name -> f10.v1.DayGroup
+	15, // 1: f10.v1.Now.tasks:type_name -> f10.v1.DayTask
+	15, // 2: f10.v1.Now.finished:type_name -> f10.v1.DayTask
+	16, // 3: f10.v1.Now.finished_since:type_name -> google.protobuf.Timestamp
+	16, // 4: f10.v1.Now.checked_at:type_name -> google.protobuf.Timestamp
+	17, // 5: f10.v1.Now.candidates:type_name -> f10.v1.DayCandidate
+	18, // 6: f10.v1.Now.teammates:type_name -> f10.v1.DayTeammate
+	2,  // 7: f10.v1.Now.held:type_name -> f10.v1.NowHeld
+	1,  // 8: f10.v1.Now.calendar:type_name -> f10.v1.NowCalendar
+	16, // 9: f10.v1.NowCalendar.starts_at:type_name -> google.protobuf.Timestamp
+	16, // 10: f10.v1.NowCalendar.changes_at:type_name -> google.protobuf.Timestamp
+	19, // 11: f10.v1.NowHeld.task:type_name -> f10.v1.TaskRef
+	16, // 12: f10.v1.NowHeld.at:type_name -> google.protobuf.Timestamp
+	20, // 13: f10.v1.NowHeld.window:type_name -> f10.v1.DayWindow
+	21, // 14: f10.v1.GetNowRequest.caller:type_name -> f10.v1.CallerContext
+	0,  // 15: f10.v1.GetNowResponse.now:type_name -> f10.v1.Now
+	22, // 16: f10.v1.ProposeNowRequest.proposal:type_name -> f10.v1.NowProposed
+	21, // 17: f10.v1.ProposeNowRequest.caller:type_name -> f10.v1.CallerContext
+	0,  // 18: f10.v1.ProposeNowResponse.now:type_name -> f10.v1.Now
+	23, // 19: f10.v1.EditNowRequest.edit:type_name -> f10.v1.NowEdited
+	21, // 20: f10.v1.EditNowRequest.caller:type_name -> f10.v1.CallerContext
+	0,  // 21: f10.v1.EditNowResponse.now:type_name -> f10.v1.Now
+	21, // 22: f10.v1.PutOffRequest.caller:type_name -> f10.v1.CallerContext
+	0,  // 23: f10.v1.PutOffResponse.now:type_name -> f10.v1.Now
+	21, // 24: f10.v1.GetFinishedRequest.caller:type_name -> f10.v1.CallerContext
+	13, // 25: f10.v1.GetFinishedResponse.tasks:type_name -> f10.v1.FinishedTask
+	19, // 26: f10.v1.FinishedTask.task:type_name -> f10.v1.TaskRef
+	24, // 27: f10.v1.FinishedTask.pr:type_name -> f10.v1.PrRef
+	16, // 28: f10.v1.FinishedTask.landed_at:type_name -> google.protobuf.Timestamp
+	3,  // 29: f10.v1.NowService.GetNow:input_type -> f10.v1.GetNowRequest
+	5,  // 30: f10.v1.NowService.ProposeNow:input_type -> f10.v1.ProposeNowRequest
+	7,  // 31: f10.v1.NowService.EditNow:input_type -> f10.v1.EditNowRequest
+	9,  // 32: f10.v1.NowService.PutOff:input_type -> f10.v1.PutOffRequest
+	11, // 33: f10.v1.NowService.GetFinished:input_type -> f10.v1.GetFinishedRequest
+	4,  // 34: f10.v1.NowService.GetNow:output_type -> f10.v1.GetNowResponse
+	6,  // 35: f10.v1.NowService.ProposeNow:output_type -> f10.v1.ProposeNowResponse
+	8,  // 36: f10.v1.NowService.EditNow:output_type -> f10.v1.EditNowResponse
+	10, // 37: f10.v1.NowService.PutOff:output_type -> f10.v1.PutOffResponse
+	12, // 38: f10.v1.NowService.GetFinished:output_type -> f10.v1.GetFinishedResponse
+	34, // [34:39] is the sub-list for method output_type
+	29, // [29:34] is the sub-list for method input_type
+	29, // [29:29] is the sub-list for extension type_name
+	29, // [29:29] is the sub-list for extension extendee
+	0,  // [0:29] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_now_proto_init() }
@@ -1084,7 +1324,7 @@ func file_f10_v1_now_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_now_proto_rawDesc), len(file_f10_v1_now_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

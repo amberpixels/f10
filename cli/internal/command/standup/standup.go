@@ -107,15 +107,18 @@ func runStandup(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	// only the fallback reads the working days, so a broken standup.md
-	// fails no run that would not use it; the day is the person's, so it is
-	// found over every repository at once
+	// only the fallback reads the machine's working days, and only for a
+	// project with none of its own, so a broken standup.md fails no run that
+	// would not use it
 	if period != standup.PeriodLastWorkingDay {
 		detailAll(ctx, ins, start)
 	} else {
-		workdays, err := scope.ReadWorkdays()
-		if err != nil {
-			return err
+		var workdays calendar.Workdays
+
+		if slices.ContainsFunc(ins, func(in standup.Input) bool { return in.Week == nil }) {
+			if workdays, err = scope.ReadWorkdays(); err != nil {
+				return err
+			}
 		}
 
 		start = fallbackStart(ins, now, from, workdays, func(at time.Time) { detailAll(ctx, ins, at) })
@@ -232,20 +235,41 @@ func fallbackStart(
 	return start
 }
 
-// lastActive is the last active working day over every checkout, and whether
-// it held activity rather than being the last working day by default.
+// lastActive is when the last active working day started, each checkout read
+// on its project's own days and w standing in where it has none, and whether
+// that day held activity rather than being the last working day by default.
+// The latest day wins, because one report has one start.
 func lastActive(ins []standup.Input, now time.Time, w calendar.Workdays) (time.Time, bool) {
-	var activity []time.Time
+	var (
+		start time.Time
+		date  string
+		found bool
+	)
+
 	for _, in := range ins {
-		activity = append(activity, standup.ActivityTimes(standup.Group(in))...)
+		week := calendar.Week{Days: w}
+		if in.Week != nil {
+			week = *in.Week
+		}
+
+		today := week.At(now)
+
+		// every time as the midnight of the day it belongs to
+		var activity []time.Time
+		for _, t := range standup.ActivityTimes(standup.Group(in)) {
+			activity = append(activity, today.Midnight(today.DateOf(t)))
+		}
+
+		day := calendar.LastActiveWorkday(today.Start, week.Days, activity)
+		held := slices.ContainsFunc(activity, day.Equal)
+		at, on := today.StartOf(day.Format(time.DateOnly)), day.Format(time.DateOnly)
+
+		switch {
+		case found && !held:
+		case held && !found, on > date, on == date && at.Before(start):
+			start, date, found = at, on, held
+		}
 	}
 
-	day := calendar.LastActiveWorkday(now, w, activity)
-	next := day.AddDate(0, 0, 1)
-
-	return day, slices.ContainsFunc(activity, func(t time.Time) bool {
-		t = t.In(now.Location())
-
-		return !t.Before(day) && t.Before(next)
-	})
+	return start, found
 }

@@ -19,8 +19,8 @@ import { BoardSchema, BundleMemberSchema, FeedRowSchema, NextSchema, PrRefSchema
 import {
   CandidateWhySchema,
   DayCandidateSchema,
-  DayCarriedSchema,
   DayMovedSchema,
+  DayCarriedSchema,
   DaySchema,
   DayTaskSchema,
   DayTaskState,
@@ -38,7 +38,8 @@ import { GetRecordResponseSchema, MovedState, RecordKind } from "../../../gen/f1
 import { CheckSchema, FinishPreviewSchema, GateSchema, HeadChecksSchema, PhaseStatus, RunSchema, RunStatusSchema, ShipmentSchema } from "../../../gen/f10/v1/runs_pb";
 import { ListServicesResponseSchema, OutsideServerSchema, ServiceDeclSchema, ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb";
 import { TaskRefSchema, TaskSchema } from "../../../gen/f10/v1/tasks_pb";
-import { dateIn } from "../day";
+import { type Now, NowCalendarSchema, NowHeldSchema } from "../../../gen/f10/v1/now_pb";
+import { addDays, dateIn } from "../day";
 import { nowOf } from "../nowOf";
 import { type Listing, listingOf } from "../now/read";
 import type { TaskItem } from "../task/TaskRow";
@@ -208,6 +209,17 @@ export const day = create(DaySchema, {
 /** A Now that has every kind of task. */
 export const nowFrom = (d: Partial<Day>) => nowOf(d, { finishedSince: d.tasks?.length ? min(180) : undefined, many: !!d.tasks?.length });
 export const listing = listingOf(nowFrom(day));
+/** onWorkday is a Now read on a working day: a task left over, one that is back, one due today, and one put off since the morning. */
+export function onWorkday(n: Now): Now {
+  const marks: Partial<Now["tasks"][number]>[] = [
+    { must: true, yours: ["must"], window: create(DayWindowSchema, { end: min(-45), zone: ZONE }) },
+    { leftOverSince: addDays(today, -1) },
+    { carried: create(DayCarriedSchema, { from: addDays(today, -1), reason: "crews were on", stage: "ready", next: "only the merge is left" }) },
+  ];
+  const tasks = n.tasks.map((t, i) => ({ ...t, ...marks[i] }));
+  const held = [create(NowHeldSchema, { task: ref("HB-240", "Crew rosters by port"), putOff: true, at: min(30), reason: "it deploys alone", backOn: addDays(today, 1) })];
+  return { ...n, tasks, held, calendar: create(NowCalendarSchema, { date: today, zone: ZONE, working: true, startsAt: min(400), changesAt: min(-600) }) };
+}
 
 /** What landed, for the page of what was finished. */
 export const landed = [

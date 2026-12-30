@@ -37,7 +37,7 @@ const opened = (which: Panel) => () => {
 const signIn = (name: string, props: Parameters<typeof SignIn>[0]): Sample => ({ name, at: "/", height: 560, draw: () => <SignIn {...props} /> });
 
 export const screens: Page[] = [
-  { slug: "now", title: "Now", frames: "one", samples: moods(at("/now")) },
+  { slug: "now", title: "Now", frames: "one", samples: [...moods(at("/now")), { name: "With working days", mood: "workday", at: at("/now"), height: HEIGHT, draw: Screen }] },
   { slug: "finished", title: "What was finished", frames: "one", samples: [...moods(at("/finished")), { name: "One date, with its saved Day", at: at("/finished", { d: s.pastDay.date }), height: HEIGHT, draw: Screen }] },
   { slug: "candidates", title: "Candidates", frames: "one", samples: moods(at("/candidates")) },
   { slug: "changes", title: "Changes", frames: "one", samples: moods(at("/board"), ["Full", "Loading", "Empty", "Failed"]) },

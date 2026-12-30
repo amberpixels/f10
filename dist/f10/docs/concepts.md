@@ -427,6 +427,7 @@ It is one standing list with no date. A task stays until it is finished, put off
 Each task is in a group such as "merge now" or "read closely", and names what must land before it.
 `/f10:now` proposes tasks for Now, and f10 web's Now page shows them as a timeline and a list.
 A proposal adds and refreshes, and takes nothing off.
+A project with working days reads the same list by the day: it has a date, says what is left over, and brings back what was put off (`docs/project-setup.md`, **Working days**).
 Now is folded from a record of every change, so what a person changed outlasts any later proposal.
 A task finishes when the host says its request merged or when `f10 finish` closes it, never by a click.
 The **Day** is what Now replaced: a plan for one date. Saved Days can still be read, under What was finished in f10 web.

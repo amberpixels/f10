@@ -73,6 +73,8 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `catchup_stacked` | `merge` or `rebase`: how a branch is brought up to date with a base that is another task's branch, the stacked PR's target. `rebase` replays that base's old commits into the branch if the base later rebases or squash-merges; `merge` never does. Once the base is rewritten, a branch holding its recorded tip catches up by `onto` instead, whichever is declared | `merge` |
 | `traces` | `on` or `off`: what f10 leaves on the host. `Task:`, `Step:` and `Review:` trailers on every commit a step makes, `Task:` on the squash commit `f10 finish` lands, a hidden state block in the PR body rewritten by each step after the PR, and a local review's or a judge's commit status and PR comment after the PR; off, nothing, and `f10 pr status` declines | `off` |
 | `candidates` | `backlog` and `deeper`, each a tracker status or a list of them, and `limit`, how many candidates the pool lists ([Candidates](#candidates)) | the tracker's own backlog statuses, and 50 |
+| `workdays` | the days the project is worked on, such as `[mon, tue, wed, thu, fri]`, or `on` for this machine's days, or `off`. It puts a date on Now ([Working days](#working-days)) | `off`, and `on` where a Day was saved before Now replaced it |
+| `day_starts` | a time from `"00:00"` to `"12:00"`: when a working day starts. Work before it belongs to the day before | `"05:00"` |
 | `stale_after` | a number of days or weeks (`10d`, `3w`): a task created longer ago than this goes to `/f10:judge` before it is planned, from the created date the tracker shows; anything but proceed stops the run blocked, and `anyway` in the steering overrides it | off |
 | `bundle_max_lines` | a positive number of changed lines: the most a bundle `f10 start --propose` proposes may hold, because review quality falls as a diff grows and a bad rider holds the whole PR ([docs/cli.md](cli.md#proposal)) | `300` |
 | `driver_timeout` | a positive Go duration (`45s`, `2m`): how long f10 waits on one verb of the project's [driver](driver-contract.md) before it kills the driver and fails the command with `no answer within <limit>` | `30s` |
@@ -119,6 +121,35 @@ Every other fact is described where it is acted on:
 - `catchup` and `catchup_stacked`: the catchup step
 - `stale_after`: the preamble, and the judge step's **Before planning**
 - `traces`: the commit, resolve, judge and catchup steps
+
+## Working days
+
+Now is a list with no date, which suits a project worked on at any hour.
+A job has days: work starts and stops, and "tomorrow" is the next working day.
+`workdays` turns that on for one project, so a job and a personal project on one machine each have their own week:
+
+```yaml
+# the job's project.md
+workdays: [mon, tue, wed, thu]
+day_starts: "06:00"
+```
+
+A project that declares nothing has no calendar.
+`workdays: on` takes this machine's days, the `workdays` in `~/.f10/standup.md`, which are Monday to Friday unless that file names others.
+
+With it on:
+
+- **Now has the date.** It says since when an unfinished task is left over, and counts what was finished today.
+- **Put off means the next working day**, or a later date you name. The task is on the table again on that date, or on the first day after it that somebody works. So a holiday needs no declaring.
+- **A task can have to be done today, or have a time to land in.** The page warns before the time is over, and says so when it was missed.
+- **A day ends when the next one starts**, at `day_starts` in this machine's zone, and not at midnight. At 02:00 on Tuesday it is still Monday.
+- **The standup** puts work past midnight under the day before, and starts a first report from the project's own last working day.
+
+The list itself holds no date, so turning the key on or off changes no task.
+With it off, a task you put off waits among the candidates until you add it.
+
+A project that saved a Day before Now replaced it has working days on with no key, so that its dates and times stay.
+`f10 config` says so, and `workdays: off` turns them off.
 
 ## Verify by path
 

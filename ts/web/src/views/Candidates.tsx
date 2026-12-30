@@ -6,6 +6,7 @@ import type { DayCandidate, GetCandidatesResponse } from "../../../gen/f10/v1/da
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message, P, refusal, type Refusal } from "../api";
 import { problems } from "../custom/theme";
+import { backWord } from "../day";
 import { ago } from "../format";
 import { addToNow } from "../now/read";
 import { Button } from "../kit/Button";
@@ -117,6 +118,7 @@ function Second({ c, project }: { c: DayCandidate; project: string }) {
       {c.putOff && (
         <span class="f-muted" data-why>
           Put off {ago(c.putOffAt)}
+          {c.backOn && `, back on ${backWord(c)}`}
           {c.reason && `: ${c.reason}`}
         </span>
       )}

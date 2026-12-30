@@ -197,7 +197,12 @@ func offered(srcOf pickSources, in *f10v1.Pick, from string) (*f10v1.Pick, error
 				repos[t.GetCheckout()] = r
 
 				// the pick is for the day of the first repo it names
-				p.Date, p.Zone = cmp.Or(p.GetDate(), src.today()), cmp.Or(p.GetZone(), src.zone)
+				date := src.today()
+				if n.day != nil {
+					date = n.day.Date
+				}
+
+				p.Date, p.Zone = cmp.Or(p.GetDate(), date), cmp.Or(p.GetZone(), src.zone)
 			}
 
 			rows := r.rows

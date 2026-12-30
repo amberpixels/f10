@@ -2,10 +2,10 @@ import { create } from "@bufbuild/protobuf";
 import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
 
 import type { Progress } from "../../../gen/f10/v1/board_pb";
-import { DayOutSchema, DaySchema, DayTaskState, type Day, type DayTask } from "../../../gen/f10/v1/day_pb";
+import { DayMovedSchema, DayOutSchema, DaySchema, DayTaskState, type Day, type DayTask } from "../../../gen/f10/v1/day_pb";
 import type { DayWindow } from "../../../gen/f10/v1/events_pb";
 import { dateIn } from "../day";
-import type { Listing } from "../now/read";
+import { offToday, type Listing } from "../now/read";
 
 /**
  * The Day as a project's template reads it, version 1 of the data. This shape is published: a
@@ -114,7 +114,7 @@ export type DayDataV1 = {
 
 const iso = (ts: Timestamp | undefined): string | null => (ts ? timestampDate(ts).toISOString() : null);
 
-const windowOf = (w: DayWindow | undefined): WindowV1 | null =>
+export const windowOf = (w: DayWindow | undefined): WindowV1 | null =>
   w && (w.start || w.end) ? { start: iso(w.start), end: iso(w.end), zone: w.zone } : null;
 
 const stateOf = (s: DayTaskState): DayTaskV1["state"] =>
@@ -142,15 +142,16 @@ export const progressOf = (p: Progress | undefined): ProgressV1 | null =>
  */
 export function dayOf(l: Listing, at: number): Day {
   if (l.saved) return l.saved;
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zone = l.calendar?.zone || Intl.DateTimeFormat().resolvedOptions().timeZone;
   return create(DaySchema, {
-    date: dateIn(zone, at),
+    date: l.calendar?.date || dateIn(zone, at),
     zone,
     saved: l.tasks.length + l.held.length > 0,
     editable: true,
     groups: l.groups,
     tasks: l.tasks,
     leftOut: l.held.filter((h) => !h.putOff).map((h) => create(DayOutSchema, { task: h.task, reason: h.reason, yours: true })),
+    moved: offToday(l).map((h) => create(DayMovedSchema, { task: h.task, to: h.backOn, reason: h.reason, window: h.window, stage: h.stage, next: h.next })),
     next: l.next,
     checkedAt: l.checkedAt,
     checkError: l.checkError,

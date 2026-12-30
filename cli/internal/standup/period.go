@@ -73,34 +73,38 @@ type Day struct {
 // and reviewed PR, from the same times, so a task's day is always one of the
 // report's. It runs after Merge, so a merged task gets every repository's days.
 func SetDays(s *Standup, loc *time.Location) {
-	var all []time.Time
+	s.Days = []string{}
 
 	for i := range s.Projects {
 		p := &s.Projects[i]
-		all = append(all, activityTimes(p.Tasks, p.Other, p.Reviewed, s.Since)...)
+		// days that start at midnight are the dates of a project with no calendar
+		week := calendar.Week{}
+		if p.Week != nil {
+			week = *p.Week
+		}
+
+		s.Days = append(s.Days, Days(activityTimes(p.Tasks, p.Other, p.Reviewed, s.Since), week, loc)...)
 
 		for j := range p.Tasks {
-			setTaskDays(&p.Tasks[j], s.Since, loc)
+			setTaskDays(&p.Tasks[j], s.Since, week, loc)
 		}
 
 		for j := range p.Reviewed {
-			p.Reviewed[j].Days = Days(actionTimes(p.Reviewed[j], s.Since), loc)
+			p.Reviewed[j].Days = Days(actionTimes(p.Reviewed[j], s.Since), week, loc)
 		}
 	}
 
-	s.Days = Days(all, loc)
+	slices.Sort(s.Days)
+	s.Days = slices.Compact(s.Days)
 }
 
-func setTaskDays(t *Task, since time.Time, loc *time.Location) {
+func setTaskDays(t *Task, since time.Time, week calendar.Week, loc *time.Location) {
 	t.Days = []Day{}
 
-	for _, d := range Days(taskTimes(*t, since), loc) {
-		from, err := time.ParseInLocation(time.DateOnly, d, loc)
-		if err != nil {
-			continue
-		}
-
-		to := from.AddDate(0, 0, 1)
+	for _, d := range Days(taskTimes(*t, since), week, loc) {
+		on := week.At(since.In(loc))
+		from := on.StartOf(d)
+		to := week.At(from).End
 		if from.Before(since) {
 			from = since
 		}
@@ -162,11 +166,12 @@ func inWindow(at, from, to time.Time) bool {
 	return !at.IsZero() && !at.Before(from) && (to.IsZero() || at.Before(to))
 }
 
-// Days is the dates in loc the times fall on, ascending, each once.
-func Days(times []time.Time, loc *time.Location) []string {
+// Days is the dates of week's days the times belong to in loc, ascending,
+// each once.
+func Days(times []time.Time, week calendar.Week, loc *time.Location) []string {
 	out := []string{}
 	for _, t := range times {
-		out = append(out, t.In(loc).Format(time.DateOnly))
+		out = append(out, week.At(t.In(loc)).Date)
 	}
 
 	slices.Sort(out)

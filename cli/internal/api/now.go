@@ -16,6 +16,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/board"
+	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/day"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -109,7 +110,8 @@ func (s *dayService) PutOff(
 		return nil, err
 	}
 
-	if err := putOff(src, m.GetTask(), m.GetReason()); err != nil {
+	backOn, named, err := takeOff(src, m)
+	if err != nil {
 		return nil, err
 	}
 
@@ -118,7 +120,7 @@ func (s *dayService) PutOff(
 		return nil, err
 	}
 
-	return connect.NewResponse(&f10v1.PutOffResponse{Now: n}), nil
+	return connect.NewResponse(&f10v1.PutOffResponse{Now: n, BackOn: backOn, DayNamed: named}), nil
 }
 
 func (s *dayService) GetFinished(
@@ -158,6 +160,10 @@ type onTable struct {
 	// bundled are the tasks that ended with their bundle's finish, which no
 	// row of their own says yet
 	bundled []bundledEnd
+	// day is the working day the list is read on, nil with no calendar, and
+	// changes when it reads differently with nothing done
+	day     *calendar.Workday
+	changes time.Time
 }
 
 // A bundledEnd is a member of a bundle that a finish of its lead ended.
@@ -308,18 +314,11 @@ func (src daySources) table(rows map[string]lookaround.Row) (onTable, error) {
 		}
 	}
 
-	for _, t := range n.fold.Tasks {
+	// a request that closed can be open again, or have a newer one
+	reopened := func(t day.Task) day.Task {
 		row := rows[strings.ToUpper(t.ID)]
 
-		if f, ended := endedInBundle(&n, rows, t.ID, t.JoinedAt); ended {
-			t.State, t.LandedAt = day.Finished, f.At
-			n.ended = append(n.ended, t)
-
-			continue
-		}
-
 		if pr := row.Where.PR; row.In == "" && pr != nil && pr.State == forge.Open {
-			// a request that closed can be open again, or have a newer one
 			if t.State = day.Planned; pr.Number != t.PR {
 				t.PR, t.Additions, t.Deletions = pr.Number, 0, 0
 			}
@@ -327,7 +326,18 @@ func (src daySources) table(rows map[string]lookaround.Row) (onTable, error) {
 			t.LandedAt = time.Time{}
 		}
 
-		n.entries = append(n.entries, t)
+		return t
+	}
+
+	for _, t := range n.fold.Tasks {
+		if f, ended := endedInBundle(&n, rows, t.ID, t.JoinedAt); ended {
+			t.State, t.LandedAt = day.Finished, f.At
+			n.ended = append(n.ended, t)
+
+			continue
+		}
+
+		n.entries = append(n.entries, reopened(t))
 	}
 
 	n.putOff = slices.DeleteFunc(slices.Clone(n.putOff), func(p day.PutOff) bool {
@@ -340,6 +350,27 @@ func (src daySources) table(rows map[string]lookaround.Row) (onTable, error) {
 
 		return ended
 	})
+
+	if n.day, err = src.workday(n.fold.LastDay != ""); err != nil {
+		return onTable{}, err
+	}
+
+	// after every put-off task is known: the board adds the ones with a later
+	// part above, and a bundle's end takes some away
+	if n.day != nil {
+		back, off := day.Back(n.putOff, *n.day, src.now)
+		for i, t := range back {
+			if n.fold.Known(t.ID, t.PR) {
+				t.PR, t.Additions, t.Deletions = 0, 0, 0
+			}
+
+			back[i] = reopened(t)
+		}
+
+		n.putOff = off
+		n.entries = day.ReadOn(slices.Concat(back, n.entries), *n.day)
+		n.changes = day.ChangesAt(n.entries, off, *n.day, src.now)
+	}
 
 	var pool board.SavedPool
 	if src.pool != nil {
@@ -417,7 +448,7 @@ func (s *dayService) now(src daySources) (*f10v1.Now, error) {
 	}
 
 	facts := src.factsOf(folded.Tasks, rows, check.States, runs)
-	d := day.ArrangeNow(folded.Tasks, n.fold.Groups, n.fold.HandOrder, facts)
+	d := day.ArrangeNow(folded.Tasks, n.fold.Groups, n.fold.HandOrder, facts, n.day, src.now)
 	done, count, since := n.finished(rows)
 
 	ids := slices.Concat(taskIDs(d.Tasks, rows), taskIDs(done, rows))
@@ -445,6 +476,13 @@ func (s *dayService) now(src daySources) (*f10v1.Now, error) {
 
 	if !since.IsZero() {
 		out.FinishedSince = timestamppb.New(since)
+	}
+
+	if n.day != nil {
+		out.Calendar = &f10v1.NowCalendar{
+			Date: n.day.Date, Zone: src.zone, Working: n.day.Working,
+			StartsAt: timestamppb.New(n.day.Start), ChangesAt: timestamppb.New(n.changes),
+		}
 	}
 
 	for _, g := range d.Groups {
@@ -487,6 +525,7 @@ func (s *dayService) now(src daySources) (*f10v1.Now, error) {
 	for _, p := range n.putOff {
 		out.Held = append(out.Held, &f10v1.NowHeld{
 			Task: ref(p.Task), Reason: p.Reason, PutOff: true, At: timestamppb.New(p.At),
+			BackOn: p.BackOn, DayNamed: p.DayNamed, Window: p.Window, Stage: p.Stage, Next: p.Next,
 		})
 	}
 
@@ -497,11 +536,15 @@ func (s *dayService) now(src daySources) (*f10v1.Now, error) {
 	return out, nil
 }
 
-// finished is the tasks that landed since the newest proposal, oldest first
+// finished is the tasks that landed since the newest proposal, or in the
+// working day of a project with a calendar, oldest first
 // and at most finishedMax, with how many there are and since when. A bundle
 // is one, by its lead.
 func (n onTable) finished(rows map[string]lookaround.Row) ([]day.Task, int, time.Time) {
 	since := n.fold.Since
+	if n.day != nil {
+		since = n.day.Start
+	}
 
 	open := map[string]bool{}
 	for _, t := range n.entries {
@@ -667,14 +710,24 @@ func (src daySources) reopened(n onTable, items []*f10v1.DayItem) ([]string, err
 	return out, nil
 }
 
-// dateless refuses what only a calendar gives a meaning: a time to land in
-// and a task that must be done on a date. at names the entry.
-func dateless(at string, it *f10v1.DayItem) error {
+// dated checks a time to land in and a task that must be done on a date,
+// which only a calendar gives a meaning. at names the entry.
+func (src daySources) dated(n onTable, at string, it *f10v1.DayItem) error {
 	switch {
+	case n.day != nil:
+		if err := validWindow(it.GetWindow(), src.zone); err != nil {
+			return fmt.Errorf("%s%w", at, err)
+		}
 	case it.GetWindow().GetStart() != nil || it.GetWindow().GetEnd() != nil:
-		return invalid(at + "a window needs a date, and Now has none: leave window out, and say the time in the note")
+		return invalid(
+			at + "a window needs working days, and this project has none: leave window out and say the time in " +
+				"the note, or declare `workdays` in project.md",
+		)
 	case it.GetMust():
-		return invalid(at + "must needs a date, and Now has none: leave must out, and say it in the note")
+		return invalid(
+			at + "must needs working days, and this project has none: leave must out and say it in the note, " +
+				"or declare `workdays` in project.md",
+		)
 	}
 
 	return nil
@@ -688,6 +741,13 @@ func propose(src daySources, in *f10v1.NowProposed) error {
 
 	p, _ := proto.Clone(in).(*f10v1.NowProposed)
 
+	rows := src.rows()
+
+	n, err := src.table(rows)
+	if err != nil {
+		return err
+	}
+
 	var ids []string
 
 	for i, it := range p.GetTasks() {
@@ -699,7 +759,7 @@ func propose(src daySources, in *f10v1.NowProposed) error {
 			return invalid(fmt.Sprintf("tasks[%d]: %s is in the proposal twice", i, it.GetTask()))
 		}
 
-		if err := dateless(fmt.Sprintf("tasks[%d] %s: ", i, it.GetTask()), it); err != nil {
+		if err := src.dated(n, fmt.Sprintf("tasks[%d] %s: ", i, it.GetTask()), it); err != nil {
 			return err
 		}
 
@@ -729,14 +789,8 @@ func propose(src daySources, in *f10v1.NowProposed) error {
 		ids = append(ids, it.GetTask())
 	}
 
-	rows := src.rows()
 	if unknown := src.unknown(rows, ids); len(unknown) > 0 {
 		return invalid("the project knows no task " + strings.Join(unknown, ", "))
-	}
-
-	n, err := src.table(rows)
-	if err != nil {
-		return err
 	}
 
 	if err := src.theirs(n, rows, p.GetTasks()); err != nil {
@@ -813,7 +867,7 @@ func edit(src daySources, in *f10v1.NowEdited) error {
 			return invalid("the project knows no task " + task)
 		}
 
-		if err := dateless("", c.Added); err != nil {
+		if err := src.dated(n, "", c.Added); err != nil {
 			return err
 		}
 
@@ -825,25 +879,140 @@ func edit(src daySources, in *f10v1.NowEdited) error {
 		if !slices.ContainsFunc(n.entries, func(t day.Task) bool { return strings.EqualFold(t.ID, e.GetTask()) }) {
 			return invalid("task " + strconv.Quote(e.GetTask()) + " is not in Now")
 		}
+
+		it := &f10v1.DayItem{Must: e.GetMust(), Window: e.GetWindow()}
+		if err := src.dated(n, "", it); err != nil {
+			return err
+		}
 	}
 
 	return src.write(ledger.NowEdited, ledger.Observed, e.GetTask(), e)
 }
 
-// putOff takes a task off the table, with how far it was.
-func putOff(src daySources, task, reason string) error {
+// validWindow checks a window and names the zone of one that names none.
+// nil and a window with neither end are both no window.
+func validWindow(w *f10v1.DayWindow, zone string) error {
+	if w.GetStart() == nil && w.GetEnd() == nil {
+		return nil
+	}
+
+	if w.GetZone() == "" {
+		w.Zone = zone
+	}
+
+	if _, err := time.LoadLocation(w.GetZone()); err != nil || w.GetZone() == "Local" {
+		return invalid("zone " + strconv.Quote(w.GetZone()) + " is not a zone like Europe/Berlin")
+	}
+
+	if w.GetStart() != nil && w.GetEnd() != nil && !w.GetEnd().AsTime().After(w.GetStart().AsTime()) {
+		return invalid("a window ends after it starts")
+	}
+
+	return nil
+}
+
+// clockWindow is a window given as times of day, read on date in zone. It
+// is nil when neither time is given.
+func clockWindow(start, end, zone, date string) (*f10v1.DayWindow, error) {
+	if start == "" && end == "" {
+		return nil, nil //nolint:nilnil // no window asked for
+	}
+
+	loc, err := time.LoadLocation(zone)
+	if err != nil || zone == "Local" {
+		return nil, invalid("zone " + strconv.Quote(zone) + " is not a zone like Europe/Berlin")
+	}
+
+	w := &f10v1.DayWindow{Zone: zone}
+
+	for _, c := range []struct {
+		clock string
+		into  **timestamppb.Timestamp
+	}{{start, &w.Start}, {end, &w.End}} {
+		if c.clock == "" {
+			continue
+		}
+
+		t, err := time.ParseInLocation(time.DateOnly+" 15:04", date+" "+c.clock, loc)
+		if err != nil {
+			return nil, invalid(strconv.Quote(c.clock) + " is not a time like 07:00")
+		}
+
+		*c.into = timestamppb.New(t)
+	}
+
+	return w, nil
+}
+
+// backOn is the date a task put off now is back, whether the person named
+// it, and when it should land. All are empty in a project with no calendar.
+func (src daySources) backOn(n onTable, m *f10v1.PutOffRequest) (string, bool, *f10v1.DayWindow, error) {
+	to := strings.TrimSpace(m.GetTo())
+
+	if n.day == nil {
+		if to != "" || m.GetStartClock() != "" || m.GetEndClock() != "" {
+			return "", false, nil, invalid(
+				"a date or a time to come back needs working days, and this project has none\n" +
+					"fix: put it off with a reason alone, or declare `workdays` in project.md",
+			)
+		}
+
+		return "", false, nil, nil
+	}
+
+	named := to != ""
+
+	switch {
+	case !named:
+		to = n.day.Next()
+	case !day.ValidDate(to):
+		return "", false, nil, invalid("date " + strconv.Quote(to) + " is not a date like 2026-12-28")
+	case to <= n.day.Date:
+		return "", false, nil, invalid(
+			"a task is put off to a later day, and " + to + " is not after " + n.day.Date,
+		)
+	}
+
+	w, err := clockWindow(m.GetStartClock(), m.GetEndClock(), cmp.Or(m.GetZone(), src.zone), to)
+	if err != nil {
+		return "", false, nil, err
+	}
+
+	if err := validWindow(w, src.zone); err != nil {
+		return "", false, nil, err
+	}
+
+	if !day.BackAt(to, w, *n.day).After(src.now) {
+		return "", false, nil, invalid(
+			"that time is before the next day starts, so the task would be back at once\n" +
+				"fix: leave it on the table, or give a later time or date",
+		)
+	}
+
+	return to, named, w, nil
+}
+
+// takeOff takes a task off the table, with how far it was. It returns the
+// date the task is back, and whether the person named it.
+func takeOff(src daySources, m *f10v1.PutOffRequest) (string, bool, error) {
+	task := m.GetTask()
 	rows := src.rows()
 
 	n, err := src.table(rows)
 	if err != nil {
-		return err
+		return "", false, err
 	}
 
-	named := standIn(n.entries, rows)(task)
+	backOn, named, w, err := src.backOn(n, m)
+	if err != nil {
+		return "", false, err
+	}
 
-	at := slices.IndexFunc(n.entries, func(t day.Task) bool { return strings.EqualFold(t.ID, named) })
+	entry := standIn(n.entries, rows)(task)
+
+	at := slices.IndexFunc(n.entries, func(t day.Task) bool { return strings.EqualFold(t.ID, entry) })
 	if at < 0 {
-		return invalid("task " + strconv.Quote(task) + " is not in Now")
+		return "", false, invalid("task " + strconv.Quote(task) + " is not in Now")
 	}
 
 	id := n.entries[at].ID
@@ -856,8 +1025,9 @@ func putOff(src daySources, task, reason string) error {
 		stage, next = stepText(p), cmp.Or(p.GetMove(), next)
 	}
 
-	return src.write(ledger.NowPutOff, ledger.Observed, id, &f10v1.NowPutOff{
-		Task: id, Reason: strings.TrimSpace(reason), Stage: stage, Next: next,
+	return backOn, named, src.write(ledger.NowPutOff, ledger.Observed, id, &f10v1.NowPutOff{
+		Task: id, Reason: strings.TrimSpace(m.GetReason()), Stage: stage, Next: next,
+		BackOn: backOn, DayNamed: named, Window: w,
 	})
 }
 
@@ -970,17 +1140,32 @@ func (src daySources) endBundled() error {
 	return err
 }
 
-// finished is what landed from one date to another, both included, as dates
-// of zone.
+// finished is what landed from one date to another, both included. They are
+// dates of zone, or the working days of a project with a calendar.
 func finished(src daySources, from, to, zone string) (*f10v1.GetFinishedResponse, error) {
+	rows := src.rows()
+
+	n, err := src.table(rows)
+	if err != nil {
+		return nil, err
+	}
+
 	zone = cmp.Or(zone, src.zone)
+	if n.day != nil {
+		zone = src.zone
+	}
 
 	loc, err := time.LoadLocation(zone)
 	if err != nil || zone == "Local" {
 		return nil, invalid("zone " + strconv.Quote(zone) + " is not a zone like Europe/Berlin")
 	}
 
-	from = cmp.Or(from, src.now.In(loc).Format(time.DateOnly))
+	dateOf := func(t time.Time) string { return t.In(loc).Format(time.DateOnly) }
+	if n.day != nil {
+		dateOf = n.day.DateOf
+	}
+
+	from = cmp.Or(from, dateOf(src.now))
 	to = cmp.Or(to, from)
 
 	for _, date := range []string{from, to} {
@@ -993,15 +1178,8 @@ func finished(src daySources, from, to, zone string) (*f10v1.GetFinishedResponse
 		return nil, invalid("a range ends on or after the date it starts, and " + to + " is before " + from)
 	}
 
-	rows := src.rows()
-
-	n, err := src.table(rows)
-	if err != nil {
-		return nil, err
-	}
-
 	landed := slices.DeleteFunc(slices.Clone(n.landed), func(l day.Landing) bool {
-		date := l.At.In(loc).Format(time.DateOnly)
+		date := dateOf(l.At)
 
 		return date < from || date > to
 	})
@@ -1013,10 +1191,10 @@ func finished(src daySources, from, to, zone string) (*f10v1.GetFinishedResponse
 	}
 
 	ref := src.namer(rows, ids)
-	out := &f10v1.GetFinishedResponse{From: from, To: to, Zone: zone}
+	out := &f10v1.GetFinishedResponse{From: from, To: to, Zone: zone, Today: dateOf(src.now)}
 
 	for _, l := range landed {
-		t := &f10v1.FinishedTask{Task: ref(l.Task), LandedAt: timestamppb.New(l.At)}
+		t := &f10v1.FinishedTask{Task: ref(l.Task), LandedAt: timestamppb.New(l.At), Date: dateOf(l.At)}
 
 		switch pr := rows[strings.ToUpper(l.Task)].Where.PR; {
 		case l.PR == 0:

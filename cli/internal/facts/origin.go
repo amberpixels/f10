@@ -21,6 +21,9 @@ const (
 	OriginDerived OriginKind = "derived"
 	// OriginBuiltin is a pace dial f10 ships
 	OriginBuiltin OriginKind = "built-in"
+	// OriginSavedDay is a calendar that is on because the project planned by
+	// the day before the key existed
+	OriginSavedDay OriginKind = "from a saved Day"
 )
 
 // An Origin is an effective value's provenance. Readers ask it what it

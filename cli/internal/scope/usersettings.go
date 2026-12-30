@@ -92,15 +92,7 @@ func StandupSettings() ([]facts.Fact, []string) {
 		origin = facts.DeclaredByUser(path)
 	}
 
-	var names []string
-
-	for _, name := range []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"} {
-		if days[weekdays[name]] {
-			names = append(names, name)
-		}
-	}
-
-	return append([]facts.Fact{{Key: "workdays", Value: strings.Join(names, ", "), Origin: origin}}, list...), problems
+	return append([]facts.Fact{{Key: "workdays", Value: days.String(), Origin: origin}}, list...), problems
 }
 
 func groupSettings(groups map[string][]string, path string) ([]facts.Fact, []string) {

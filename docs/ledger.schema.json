@@ -755,6 +755,9 @@
         "group": {
           "type": "string"
         },
+        "must": {
+          "type": "boolean"
+        },
         "note": {
           "type": "string"
         },
@@ -769,6 +772,9 @@
         },
         "v": {
           "const": 1
+        },
+        "window": {
+          "$ref": "#/$defs/f10.v1.DayWindow"
         }
       },
       "required": [],
@@ -861,6 +867,12 @@
     "now_put_off.v1": {
       "additionalProperties": false,
       "properties": {
+        "back_on": {
+          "type": "string"
+        },
+        "day_named": {
+          "type": "boolean"
+        },
         "next": {
           "type": "string"
         },
@@ -875,6 +887,9 @@
         },
         "v": {
           "const": 1
+        },
+        "window": {
+          "$ref": "#/$defs/f10.v1.DayWindow"
         }
       },
       "required": [],

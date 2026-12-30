@@ -77,6 +77,10 @@ type PutOff struct {
 	ID     string
 	Reason string
 	At     time.Time
+	// BackOn is the date it is back by itself, "" with none, and DayNamed
+	// says the person named it
+	BackOn   string
+	DayNamed bool
 }
 
 // Input is everything the rules read.
@@ -116,6 +120,8 @@ type Candidate struct {
 	Removed  bool
 	PutOff   bool
 	PutOffAt time.Time
+	BackOn   string
+	DayNamed bool
 	Reason   string
 }
 
@@ -174,7 +180,15 @@ func putOff(b *build) []Candidate {
 	var out []Candidate
 
 	for _, p := range b.in.PutOff {
-		c := Candidate{ID: p.ID, Why: "put off", PutOff: true, PutOffAt: p.At, Reason: p.Reason}
+		c := Candidate{
+			ID:       p.ID,
+			Why:      "put off",
+			PutOff:   true,
+			PutOffAt: p.At,
+			Reason:   p.Reason,
+			BackOn:   p.BackOn,
+			DayNamed: p.DayNamed,
+		}
 
 		for _, t := range b.in.Pool {
 			if upper(t.ID) == upper(p.ID) {

@@ -126,6 +126,10 @@ message DayCandidate {
   // put_off_at is when. Such tasks come first.
   bool put_off = 10;
   google.protobuf.Timestamp put_off_at = 11;
+  // back_on is the date it is back on the table by itself, and day_named
+  // says the person named it. Both are empty in a project with no calendar.
+  string back_on = 12;
+  bool day_named = 13;
 }
 
 // A CandidateWhy is the reason a task is in the pool.
@@ -227,6 +231,14 @@ message DayTask {
   google.protobuf.Timestamp joined_at = 23;
   google.protobuf.Timestamp moved_at = 24;
   bool untouched = 25;
+  // The last three are for a task of Now in a project with a calendar.
+  // left_over_since is the date an unfinished task joined on, empty for one
+  // that joined today or was put off since. must_since is the date must was
+  // set, when that was an earlier one. window_missed says the window closed
+  // on an earlier day.
+  string left_over_since = 26;
+  string must_since = 27;
+  bool window_missed = 28;
 }
 
 // DayCarried is where a carried task came from and how ready it was then.

@@ -3,6 +3,7 @@
 package settings
 
 import (
+	"context"
 	"maps"
 	"os"
 	"path/filepath"
@@ -44,6 +45,7 @@ type View struct {
 	TrackerKinds    map[string][]string  `json:"trackerKinds,omitempty"`     // each kind to the labels its new tasks get, from tracker.kinds
 	Candidates      facts.Candidates     `json:"candidates,omitzero"`        // the statuses the day's candidates come from, from candidates
 	Services        []facts.Service      `json:"services,omitempty"`         // the declared services, settled, from services
+	Calendar        *Calendar            `json:"calendar,omitempty"`         // the working days, from workdays and day_starts; none with no calendar
 	CreateStatus    string               `json:"createStatus,omitempty"`     // tracker.create's status for every new task
 	CreateLabels    []string             `json:"createLabels,omitempty"`     // tracker.create's labels for every new task
 	TitleTemplate   string               `json:"titleTemplate,omitempty"`    // tracker.title, the template task titles are written through
@@ -216,7 +218,7 @@ type PaceEntry struct {
 }
 
 // Of is the view of the project t names and of this machine, read now.
-func Of(t *target.Target) *View {
+func Of(ctx context.Context, t *target.Target) *View {
 	lay, pb, eff := t.Layout, t.Probes, t.Effective
 
 	v := &View{
@@ -289,6 +291,7 @@ func Of(t *target.Target) *View {
 	v.Machine = machineFiles(v.Facts, eff.Problems)
 	v.withAgents(eff)
 	v.withPaces(eff)
+	v.withCalendar(ctx, t)
 
 	return v
 }

@@ -85,11 +85,13 @@ None names a date, and the fold reads no clock and no time zone, so the same row
   A task can carry `alone` and the holds its note is about (`note_while`). `window` and `must` are never written here, because both need a date.
   A task's `pr`, `additions` and `deletions` are its request and the size of its change when the proposal was saved.
 - `now_edited` has the source `observed`.
-  It is one change a person made, held in one of its keys: `order`, `group`, `note`, `after`, `added` or `removed`.
+  It is one change a person made, held in one of its keys: `order`, `group`, `note`, `after`, `added`, `removed`, `must` or `window`.
+  `must` and `window` are written only in a project with working days.
   An `order` that names no task gives the order back to the facts, and its row names no task.
   `removed` sends the task back to the candidates, with the person's reason.
 - `now_put_off` has the source `observed`.
   It is a task a person put off, with the reason. `stage` and `next` say how ready it was.
+  In a project with working days `back_on` is the date it is on the table again, `day_named` says the person named that date, and `window` is when it should land then.
 - `now_landed` has the source `observed`.
   It is the host's word that a task's request merged or closed. `state` says which, and `at` is the host's time of it.
   A merge is written once per request.

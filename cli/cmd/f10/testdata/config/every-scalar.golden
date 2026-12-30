@@ -60,6 +60,14 @@
   "trackerKind": "Jira",
   "idPrefix": "AB",
   "idPrefixOrigin": "declared (main, frontmatter)",
+  "calendar": {
+    "workdays": [
+      "mon",
+      "tue",
+      "wed"
+    ],
+    "dayStarts": "06:00"
+  },
   "mergeMethod": "merge",
   "catchup": "merge",
   "catchupStacked": "rebase",
@@ -459,6 +467,22 @@
       "origin": "declared (main, frontmatter)",
       "group": "Flows and paces",
       "about": "The pace a run takes when it names none",
+      "file": "$REPO/.f10/instructions/project.md"
+    },
+    {
+      "key": "workdays",
+      "value": "mon, tue, wed",
+      "origin": "declared (main, frontmatter)",
+      "group": "Project",
+      "about": "The days the project is worked on, which put a date on Now",
+      "file": "$REPO/.f10/instructions/project.md"
+    },
+    {
+      "key": "day_starts",
+      "value": "06:00",
+      "origin": "declared (main, frontmatter)",
+      "group": "Project",
+      "about": "When a working day starts: work before it is the day before's",
       "file": "$REPO/.f10/instructions/project.md"
     }
   ],

@@ -56,7 +56,17 @@ func WindowText(w *f10v1.DayWindow) string {
 //
 //nolint:gocognit,cyclop // one print, a block per part of the list
 func Render(w io.Writer, n *f10v1.Now, now time.Time) {
-	fmt.Fprintf(w, "Now · %s\n", lookaround.Plural(len(n.GetTasks()), "open task"))
+	cal := n.GetCalendar()
+
+	head := "Now"
+	if cal != nil {
+		head += " · " + dateText(cal.GetDate(), "Monday, 2 January") + " · " + cal.GetZone()
+		if !cal.GetWorking() {
+			head += " · not a working day"
+		}
+	}
+
+	fmt.Fprintf(w, "%s · %s\n", head, lookaround.Plural(len(n.GetTasks()), "open task"))
 
 	if n.GetCheckError() != "" {
 		fmt.Fprintf(w, "host  failed  %s\n", n.GetCheckError())
@@ -68,20 +78,16 @@ func Render(w io.Writer, n *f10v1.Now, now time.Time) {
 			ids = append(ids, t.GetTask().GetId())
 		}
 
-		fmt.Fprintf(
-			w,
-			"finished since %s (%d): %s\n",
-			n.GetFinishedSince().
-				AsTime().
-				In(now.Location()).
-				Format("2006-01-02 15:04"),
-			n.GetFinishedCount(),
-			strings.Join(ids, ", "),
-		)
+		when := "since " + n.GetFinishedSince().AsTime().In(now.Location()).Format("2006-01-02 15:04")
+		if cal != nil {
+			when = "today"
+		}
+
+		fmt.Fprintf(w, "finished %s (%d): %s\n", when, n.GetFinishedCount(), strings.Join(ids, ", "))
 	}
 
 	for i, t := range n.GetTasks() {
-		renderTask(w, i+1, t, n.GetNext())
+		renderTask(w, i+1, t, n.GetNext(), cal != nil)
 	}
 
 	if n.GetHandOrder() {
@@ -132,6 +138,31 @@ func ago(now, t time.Time) string {
 	return t.Format("2 Jan")
 }
 
+// dateText is a YYYY-MM-DD in layout, as it is when it does not read.
+func dateText(date, layout string) string {
+	t, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		return date
+	}
+
+	return t.Format(layout)
+}
+
+const shortDate = "2 Jan"
+
+// backText is when a task put off is back. The next working day is never
+// given a date, because a holiday can move it.
+func backText(on string, named bool) string {
+	switch {
+	case on == "":
+		return ""
+	case named:
+		return "back on " + dateText(on, shortDate)
+	default:
+		return "back on the next working day"
+	}
+}
+
 // RenderDay prints a Day saved before Now, as it stood.
 func RenderDay(w io.Writer, d *f10v1.Day) {
 	fmt.Fprintf(w, "the Day · %s · %s\n", d.GetDate(), d.GetZone())
@@ -159,7 +190,7 @@ func RenderDay(w io.Writer, d *f10v1.Day) {
 	for _, t := range d.GetTasks() {
 		if t.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_FINISHED {
 			at++
-			renderTask(w, at, t, d.GetNext())
+			renderTask(w, at, t, d.GetNext(), false)
 		}
 	}
 
@@ -250,8 +281,11 @@ func renderGroups(w io.Writer, groups []*f10v1.DayGroup) {
 	}
 }
 
-// renderTask prints one open task, at its place in the list.
-func renderTask(w io.Writer, at int, t *f10v1.DayTask, next string) {
+// renderTask prints one open task, at its place in the list. today says the
+// list is a working day's and not a saved Day.
+//
+//nolint:gocognit,cyclop // one mark or one line per fact of the task
+func renderTask(w io.Writer, at int, t *f10v1.DayTask, next string, today bool) {
 	var marks []string
 
 	if t.GetState() == f10v1.DayTaskState_DAY_TASK_STATE_CLOSED {
@@ -260,7 +294,12 @@ func renderTask(w io.Writer, at int, t *f10v1.DayTask, next string) {
 		marks = append(marks, "next")
 	}
 
-	if t.GetMust() {
+	switch {
+	case t.GetMustSince() != "":
+		marks = append(marks, "had to be done on "+dateText(t.GetMustSince(), shortDate))
+	case t.GetMust() && today:
+		marks = append(marks, "must be done today")
+	case t.GetMust():
 		marks = append(marks, "must be done that day")
 	}
 
@@ -280,7 +319,14 @@ func renderTask(w io.Writer, at int, t *f10v1.DayTask, next string) {
 		}
 	}
 
-	if c := t.GetCarried(); c != nil {
+	if t.GetLeftOverSince() != "" {
+		fmt.Fprintf(w, "    left over since %s\n", dateText(t.GetLeftOverSince(), shortDate))
+	}
+
+	if c := t.GetCarried(); c != nil && today {
+		detail("put off on "+dateText(c.GetFrom(), shortDate), firstOf(c.GetReason(), "no reason given"))
+		detail("then", strings.Join(nonEmpty(c.GetStage(), c.GetNext()), ", "))
+	} else if c != nil {
 		detail("moved from "+c.GetFrom(), firstOf(c.GetReason(), "no reason given"))
 		detail("then", strings.Join(nonEmpty(c.GetStage(), c.GetNext()), ", "))
 	}
@@ -305,7 +351,12 @@ func renderTask(w io.Writer, at int, t *f10v1.DayTask, next string) {
 		}
 	}
 
-	detail("window", WindowText(t.GetWindow()))
+	if t.GetWindowMissed() {
+		end := t.GetWindow().GetEnd().AsTime().In(dayfold.Location(t.GetWindow().GetZone()))
+		detail("missed its window", WindowText(t.GetWindow())+" on "+end.Format(shortDate))
+	} else {
+		detail("window", WindowText(t.GetWindow()))
+	}
 
 	// a note about a fact that no longer holds is not printed as true
 	if !t.GetNoteOutdated() {
@@ -494,7 +545,9 @@ func CandidateLine(c *f10v1.DayCandidate, now time.Time) string {
 
 	switch bar := BarText(c.GetProgress()); {
 	case c.GetPutOff():
-		return line + ": " + strings.Join(nonEmpty("put off "+ago(now, c.GetPutOffAt().AsTime()), c.GetReason()), ", ")
+		return line + ": " + strings.Join(nonEmpty(
+			"put off "+ago(now, c.GetPutOffAt().AsTime()), backText(c.GetBackOn(), c.GetDayNamed()), c.GetReason(),
+		), ", ")
 	case c.GetRemoved():
 		return line + ": " + strings.Join(nonEmpty("sent back by you", c.GetReason()), ", ")
 	case bar != "":
