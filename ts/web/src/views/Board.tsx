@@ -46,10 +46,13 @@ export async function loadBoard(
   show((await get({ project, view })).board ?? null, false);
 }
 
+/** The board's third source is the project's checkout on this machine. */
+const SOURCE_NAME: Record<string, string> = { local: "checkout" };
+
 /** staleLine says a failed source still shows what it read earlier. */
 export function staleLine(s: Source): string {
   const now = s.stale && s.readAt ? ` Showing what it said ${ago(s.readAt)}.` : "";
-  return `The ${s.name} was not read: ${s.error.replace(/\.$/, "")}.${now}`;
+  return `The ${SOURCE_NAME[s.name] ?? s.name} was not read: ${s.error.replace(/\.$/, "")}.${now}`;
 }
 
 /** The kinds of change that are not their group's own word. */

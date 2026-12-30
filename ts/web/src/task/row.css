@@ -35,6 +35,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
+}
+
+/* a row of another list may hold its key with no menu beside it */
+.f-row > .keys,
+.f-row > .act {
   margin-left: auto;
 }
 

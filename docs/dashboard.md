@@ -133,7 +133,7 @@ It changes when the project switcher picks another project.
   The other tasks can also be listed in merge order, under View. Each task's editing opens under it, one at a time. The merged tasks are folded under their count.
 - `moved` is the tasks put off, and `candidates` one line that counts the tasks that could join the Day and links to them.
   `left_out` is the candidates' older name: a layout that names it still loads and draws the candidates.
-- `runs` is gone with the Runs page: each row and card now draws the task's bar, which says what an agent is doing on it.
+- `runs` is gone with the Runs page: each row now draws the task's bar, which says what an agent is doing on it.
   A layout that still names `runs` loads, draws its other blocks, and is told so in one line on the Candidates page.
   A page whose list named only `runs` shows its default blocks.
 

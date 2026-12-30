@@ -99,6 +99,7 @@ describe("loadBoard", () => {
     });
     expect(staleLine(s)).toBe("The host was not read: HTTP 502. Showing what it said 5 min ago.");
     expect(staleLine(create(SourceSchema, { name: "host", error: "HTTP 502" }))).toBe("The host was not read: HTTP 502.");
+    expect(staleLine(create(SourceSchema, { name: "local", error: "no git" }))).toBe("The checkout was not read: no git.");
   });
 });
 
