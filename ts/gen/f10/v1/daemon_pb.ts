@@ -394,7 +394,7 @@ export type RemoteListener = Message<"f10.v1.RemoteListener"> & {
   reason: string;
 
   /**
-   * url is the web client's address, empty while none is bound.
+   * url is f10 web's address, empty while none is bound.
    *
    * @generated from field: string url = 4;
    */
@@ -796,7 +796,7 @@ export const DaemonService: GenService<{
     output: typeof RetryCertificateResponseSchema;
   },
   /**
-   * OpenDashboard binds the loopback listener the web client is served on
+   * OpenDashboard binds the loopback listener f10 web is served on
    * for this machine's user, when it is not bound yet, and returns its
    * address with a code the browser exchanges for a session. It answers on
    * the unix socket only.

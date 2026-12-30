@@ -21,7 +21,7 @@ class Quiet {
 
 /**
  * inert puts stand-ins in place of the storages and the notifications, which
- * the stylebook shares with the dashboard because both are of one origin.
+ * the stylebook shares with f10 web because both are of one origin.
  * Without it a sample's project would be the one a new tab opens on.
  * It runs before any module of the app loads.
  */

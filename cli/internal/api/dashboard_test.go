@@ -70,7 +70,7 @@ func TestGetDashboardDeclared(t *testing.T) {
 	t.Parallel()
 
 	client, dir := dashboardProject(t,
-		"dashboard:\n  theme:\n    colors: {accent: \"#0055aa\", ok: \"green; x\"}\n    dark: {accent: \"#66aaff\"}\n"+
+		"web:\n  theme:\n    colors: {accent: \"#0055aa\", ok: \"green; x\"}\n    dark: {accent: \"#66aaff\"}\n"+
 			"    fonts: {body: fonts/body.woff2}\n    logo: logo.svg\n"+
 			"  pages:\n    day:\n      blocks: [cards, runs]\n      template: day.html\n    home:\n      blocks: [runs, mine]\n",
 		map[string]string{"logo.svg": "<svg/>", "fonts/body.woff2": "font", "day.html": "<p>day</p>"})
@@ -91,9 +91,9 @@ func TestGetDashboardDeclared(t *testing.T) {
 	// the runs block is gone: a layout that names it still loads, draws
 	// the rest, and is told so once per page
 	if _, kept := theme.GetColors()["ok"]; kept || len(d.GetProblems()) != 3 ||
-		!strings.Contains(d.GetProblems()[0], "dashboard.theme.colors.ok") ||
-		!strings.Contains(d.GetProblems()[1], `dashboard.pages.home.blocks: the "runs" block is gone`) ||
-		!strings.Contains(d.GetProblems()[2], `dashboard.pages.day.blocks: the "runs" block is gone`) {
+		!strings.Contains(d.GetProblems()[0], "web.theme.colors.ok") ||
+		!strings.Contains(d.GetProblems()[1], `web.pages.home.blocks: the "runs" block is gone`) ||
+		!strings.Contains(d.GetProblems()[2], `web.pages.day.blocks: the "runs" block is gone`) {
 		t.Errorf("problems %q, colors %v", d.GetProblems(), theme.GetColors())
 	}
 
@@ -107,7 +107,7 @@ func TestGetDashboardDeclared(t *testing.T) {
 	}
 }
 
-// A file is served by its name inside the dashboard directory, and nothing
+// A file is served by its name inside the web directory, and nothing
 // outside it, linked out of it, too large or of another kind is.
 func TestGetDashboardFile(t *testing.T) {
 	t.Parallel()

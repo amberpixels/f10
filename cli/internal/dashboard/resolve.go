@@ -15,10 +15,10 @@ import (
 	"strings"
 )
 
-// MaxFile is the largest dashboard file served, since one call carries it whole.
+// MaxFile is the largest web file served, since one call carries it whole.
 const MaxFile = 8 << 20
 
-// The kinds of file a dashboard holds, by extension, to the type each is
+// The kinds of file a web directory holds, by extension, to the type each is
 // served as. Nothing else in the directory is served.
 var types = map[string]string{
 	".html":  "text/html; charset=utf-8",
@@ -57,7 +57,7 @@ type Page struct {
 	Template string   // the HTML file that replaces the page, "" for the built-in one
 }
 
-// Resolved is a project's dashboard with every wrong value dropped for the
+// Resolved is a project's declared look with every wrong value dropped for the
 // built-in default and named in Problems.
 type Resolved struct {
 	Colors   map[string]string
@@ -70,7 +70,7 @@ type Resolved struct {
 	dirs []string
 }
 
-// A File is a dashboard file found on disk. Path never leaves the daemon.
+// A File is a web file found on disk. Path never leaves the daemon.
 type File struct {
 	Name string
 	Path string
@@ -78,7 +78,7 @@ type File struct {
 	Size int64
 }
 
-// Resolve reads d against the dashboard directories dirs, the winning
+// Resolve reads d against the web directories dirs, the winning
 // layer's first.
 func Resolve(d Decl, dirs []string) *Resolved {
 	r := &Resolved{Colors: map[string]string{}, Dark: map[string]string{}, Fonts: map[string]string{}, dirs: dirs}
@@ -87,7 +87,7 @@ func Resolve(d Decl, dirs []string) *Resolved {
 		for _, token := range slices.Sorted(maps.Keys(src)) {
 			value := strings.TrimSpace(src[token])
 			if !colorRE.MatchString(value) {
-				r.problem("dashboard.theme.%s.%s: %q is not a hex, rgb() or hsl() colour", key, token, src[token])
+				r.problem("web.theme.%s.%s: %q is not a hex, rgb() or hsl() colour", key, token, src[token])
 
 				continue
 			}
@@ -102,13 +102,13 @@ func Resolve(d Decl, dirs []string) *Resolved {
 	r.contrast("dark", darkDefaults, r.Dark)
 
 	for _, role := range slices.Sorted(maps.Keys(d.Theme.Fonts)) {
-		if name, ok := r.declared("dashboard.theme.fonts."+role, d.Theme.Fonts[role], fontExts, "a font"); ok {
+		if name, ok := r.declared("web.theme.fonts."+role, d.Theme.Fonts[role], fontExts, "a font"); ok {
 			r.Fonts[role] = name
 		}
 	}
 
 	if d.Theme.Logo != "" {
-		r.Logo, _ = r.declared("dashboard.theme.logo", d.Theme.Logo, imageExts, "an image")
+		r.Logo, _ = r.declared("web.theme.logo", d.Theme.Logo, imageExts, "an image")
 	}
 
 	for _, spec := range Pages {
@@ -120,7 +120,7 @@ func Resolve(d Decl, dirs []string) *Resolved {
 
 			for _, b := range decl.Blocks {
 				if slices.Contains(spec.Gone, b) {
-					r.problem("dashboard.pages.%s.blocks: the %q block is gone and draws nothing: "+
+					r.problem("web.pages.%s.blocks: the %q block is gone and draws nothing: "+
 						"what an agent does now shows on each task", spec.Name, b)
 
 					continue
@@ -137,7 +137,7 @@ func Resolve(d Decl, dirs []string) *Resolved {
 
 		if decl.Template != "" && spec.Template {
 			page.Template, _ = r.declared(
-				"dashboard.pages."+spec.Name+".template",
+				"web.pages."+spec.Name+".template",
 				decl.Template,
 				htmlExts,
 				"an HTML file",
@@ -150,7 +150,7 @@ func Resolve(d Decl, dirs []string) *Resolved {
 	return r
 }
 
-// File finds a dashboard file by its name relative to the dashboard
+// File finds a web file by its name relative to the web
 // directory, in the first layer that has it. Only a regular file inside
 // that directory, of a served kind and size, is found.
 func (r *Resolved) File(name string) (File, error) {
@@ -169,7 +169,7 @@ func (r *Resolved) File(name string) (File, error) {
 
 	ctype, ok := types[strings.ToLower(path.Ext(clean))]
 	if !ok {
-		return File{}, fmt.Errorf("%s is not a kind of file a dashboard serves", name)
+		return File{}, fmt.Errorf("%s is not a kind of file the web directory serves", name)
 	}
 
 	for _, dir := range r.dirs {
@@ -298,7 +298,7 @@ func (r *Resolved) contrast(key string, defaults, declared map[string]string) {
 
 		ratio := (math.Max(fg, bg) + 0.05) / (math.Min(fg, bg) + 0.05)
 		if ratio < minContrast {
-			r.problem("dashboard.theme.%s: %s on %s has a contrast of %.1f, under %d, and is hard to read",
+			r.problem("web.theme.%s: %s on %s has a contrast of %.1f, under %d, and is hard to read",
 				key, pair[0], pair[1], ratio, minContrast)
 		}
 	}

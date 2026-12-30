@@ -1,5 +1,5 @@
 ---
-dashboard:
+web:
   theme:
     colors:
       accent: "#0b5cad"

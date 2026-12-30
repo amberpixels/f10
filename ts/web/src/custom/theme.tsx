@@ -6,7 +6,7 @@ import { route } from "../router";
 import { scheme } from "../scheme";
 import { project } from "../store";
 import { contrast, mix } from "./contrast";
-import { dashboardOf, fileReader, loadDashboard, type ReadFile } from "./dashboard";
+import { dashboardOf, fileReader, loadDashboard, type ReadFile } from "./look";
 
 /** The colours of the stylesheet a project may set, in the design's order. */
 export const TOKENS = [
@@ -191,7 +191,7 @@ export function Theme() {
   return null;
 }
 
-/** problems are the declared values the project's dashboard did not use. */
+/** problems are the declared values f10 web did not use. */
 export function problems(project: string): string[] {
   return dashboardOf(project)?.problems ?? [];
 }

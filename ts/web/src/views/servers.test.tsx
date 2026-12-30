@@ -133,12 +133,12 @@ describe("the servers' rules", () => {
       whoWhen(run("web", "FT-9", state, { run: "r1", startedBy: "agent", startedAt: at(120), stateAt: at(4), ...o }), now);
     expect(say(ServiceState.READY)).toBe("By an agent, 2 h ago");
     expect(say(ServiceState.STARTING, { startedBy: "person" })).toBe("By you, 2 h ago");
-    expect(say(ServiceState.READY, { startedBy: "dashboard" })).toBe("From the dashboard, 2 h ago");
+    expect(say(ServiceState.READY, { startedBy: "dashboard" })).toBe("From f10 web, 2 h ago");
     expect(say(ServiceState.READY, { startedBy: "cron" })).toBe("By cron, 2 h ago");
     expect(say(ServiceState.READY, { startedBy: "" })).toBe("Started 2 h ago");
     expect(say(ServiceState.READY, { startedAt: undefined })).toBe("By an agent");
     expect(say(ServiceState.EXITED)).toBe("Started by an agent 2 h ago, ended 4 min ago");
-    expect(say(ServiceState.STOPPED, { startedBy: "dashboard" })).toBe("Started from the dashboard 2 h ago, ended 4 min ago");
+    expect(say(ServiceState.STOPPED, { startedBy: "dashboard" })).toBe("Started from f10 web 2 h ago, ended 4 min ago");
     expect(say(ServiceState.STOPPED, { startedBy: "" })).toBe("Started 2 h ago, ended 4 min ago");
     expect(say(ServiceState.EXITED, { stateAt: undefined })).toBe("Started by an agent 2 h ago");
     // its state's time is when it was last seen, not when it went
@@ -642,7 +642,7 @@ describe("a task's servers on its cards", () => {
 
     // a shared one has no group over it here, so the row says so
     const shared = mount(<CardServices runs={res.shared} outside={[]} project={P} changed={() => {}} />);
-    expect(shared.textContent).toContain("Shared by every task. From the dashboard");
+    expect(shared.textContent).toContain("Shared by every task. From f10 web");
 
     // the link is only for a token that may read both the list and the log
     for (const p of [[procs.listServices], [procs.serviceLogs]]) {

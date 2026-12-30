@@ -139,7 +139,7 @@ describe("the stylebook", () => {
     expect(location.pathname).toBe("/design/parts/task-link");
   });
 
-  it("loads the dashboard anew on the way back, and the stylebook on the way in", () => {
+  it("loads f10 web anew on the way back, and the stylebook on the way in", () => {
     history.replaceState(null, "", "/");
     const load = vi.spyOn(location, "assign").mockImplementation(() => {});
     navigate("/design/controls/button");

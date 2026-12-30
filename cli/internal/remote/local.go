@@ -10,25 +10,27 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // DefaultLocalPort is the local listener's port when the setting names none.
 const DefaultLocalPort = 7411
 
 // LocalToken names the local listener's session in a caller's Hello.
-const LocalToken = "dashboard"
+const LocalToken = "web"
 
 // codeLife is how long a code stands between the command that printed it
 // and the browser that spends it.
 const codeLife = time.Minute
 
-// A Local is the loopback listener the web client is served on for this
+// A Local is the loopback listener f10 web is served on for this
 // machine's user, as the daemon asks for it. Its session token lives in
 // memory alone, so it ends with the daemon and never reaches a file. The
 // token never travels in a url: a code does, and works once.
 type Local struct {
 	Dir string           // the setting's and the saved tokens' dir
-	App http.Handler     // the web client's files
+	App http.Handler     // f10 web's files
 	Now func() time.Time // time.Now by default
 
 	mu     sync.Mutex
@@ -114,7 +116,7 @@ func (l *Local) Exchange(code string) (string, bool) {
 	return l.secret, true
 }
 
-// Handler serves the web client's files and, behind the token check, the
+// Handler serves f10 web's files and, behind the token check, the
 // API, to a request named for this listener's own port. The code exchange
 // alone takes no token, since it is how a browser gets one.
 func (l *Local) Handler(api http.Handler, port int) http.Handler {
@@ -130,7 +132,7 @@ func (l *Local) Handler(api http.Handler, port int) http.Handler {
 		checked.ServeHTTP(w, r)
 	})
 
-	return LocalOnly(Route(calls, l.App), port, "the dashboard")
+	return LocalOnly(Route(calls, l.App), port, edition.CLI()+" web")
 }
 
 func (l *Local) now() time.Time {

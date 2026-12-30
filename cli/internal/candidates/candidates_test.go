@@ -74,7 +74,7 @@ func TestEachRuleAdmitsItsTasks(t *testing.T) {
 		t.Errorf("a removed backlog task = %+v", c)
 	}
 
-	// the dashboard's filters send these words (ts/web/src/views/pool.ts), so a
+	// f10 web's filters send these words (ts/web/src/views/pool.ts), so a
 	// reason worded anew has to change there too
 	for query, want := range map[string]string{"open PR": "A-1 A-2", "follow-up of": "A-10"} {
 		if got := ids(p.Find(query, in.Title)); got != want {

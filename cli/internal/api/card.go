@@ -124,7 +124,7 @@ type cardSources struct {
 	// checkout is the main checkout, which matches a run with no worktree
 	live     func() []*state.Run
 	checkout string
-	// clickMerges is the project letting a person's Finish in the dashboard merge
+	// clickMerges is the project letting a person's Finish in f10 web merge
 	clickMerges bool
 	// stopped reports a stopped batch that holds the task, nil for none
 	stopped func(id string) bool

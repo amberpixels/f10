@@ -1,5 +1,5 @@
 // Package daypick keeps the morning's pick: the question one standup run
-// asks about what comes next, answered once from the dashboard's page or
+// asks about what comes next, answered once from f10 web's page or
 // from the chat. A pick is a file: open while it waits, moved to closed/ by
 // the first answer from any way in, as an inbox ask is.
 package daypick

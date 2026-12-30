@@ -16,7 +16,7 @@ type callerKey struct{}
 type loopbackKey struct{}
 
 // withLoopback marks ctx as a call that arrived on the loopback listener,
-// the only place the dashboard's code exchange answers.
+// the only place f10 web's code exchange answers.
 func withLoopback(ctx context.Context) context.Context {
 	return context.WithValue(ctx, loopbackKey{}, true)
 }

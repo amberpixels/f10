@@ -1,6 +1,6 @@
-# The TypeScript half of f10: the web client in web/ and the stylebook of its
-# design, the eval report page and the lab page. The client is built on the
-# code `just proto::gen` writes to gen/.
+# The TypeScript half of f10: f10 web in web/ and the stylebook of its design,
+# the eval report page and the lab page. f10 web is built on the code
+# `just proto::gen` writes to gen/.
 # The root justfile loads this as the `web` module. The builds land in
 # cli/internal/webui/dist, cli/cmd/f10eval/page and cli/internal/labui/dist,
 # checked in, so a Go build needs no Node.
@@ -19,7 +19,7 @@ tools:
       npm ci --no-audit --no-fund --silent
     fi
 
-# build the web client, the eval report page and the lab page into the Go tree
+# build f10 web, the eval report page and the lab page into the Go tree
 build: tools
     npx vite build --config web/vite.config.ts --logLevel warn
     npx vite build --config web/frame.vite.config.ts --logLevel warn
@@ -47,7 +47,7 @@ lint: tools
       fi
     done
 
-# run the web client's tests
+# run f10 web's tests
 test: tools
     npx vitest run --config web/vite.config.ts
 

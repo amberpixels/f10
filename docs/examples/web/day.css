@@ -1,4 +1,4 @@
-/* The colour tokens are the dashboard's own, set on this page before it is drawn. */
+/* The colour tokens are f10 web's own, set on this page before it is drawn. */
 body {
   margin: 0;
   color: var(--text);

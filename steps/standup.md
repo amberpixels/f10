@@ -101,7 +101,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    - the tasks to start, per project, minus the carry-over
    - free text, through Other
 
-   A project's tasks to start come from its pool of candidates, which is the list the person sees on the dashboard's Candidates page: `candidates` in `f10 -C <its first checkout> day inputs --json`.
+   A project's tasks to start come from its pool of candidates, which is the list the person sees on f10 web's Candidates page: `candidates` in `f10 -C <its first checkout> day inputs --json`.
    Take the ones whose `rule` is `backlog` or `related`, in the pool's order, and use each one's `why` as the reason it is offered.
    A task the person marked as not a candidate is not in the pool, so it is never offered.
    A row with `not_candidate` is left out of the carry-over's offer the same way.
@@ -191,7 +191,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    It says what must land before what, and gives a note where a handoff calls for one. The binary orders them.
    A ticked task with no request goes in the group `start today`.
    An offered task the person left unticked is not proposed, unless the dashboard step's own rules put it in.
-   Then print each Day's link, from `f10 -C <its checkout> dashboard --today --link`, under the report.
+   Then print each Day's link, from `f10 -C <its checkout> web --today --link`, under the report.
    A Day that fails to save does not fail the run, because the report is already printed and delivered.
    Name the failure under the report, with the command to run again.
    A run that asked with the questionnaire writes no Day.

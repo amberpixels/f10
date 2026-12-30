@@ -97,7 +97,7 @@ The project chooses whether that page is kept locally, published as a private pa
 With `--hands-on`, it seeds the state and hands you the running app instead.
 
 The executor, which runs the app for the demo, is declared and never guessed.
-In a project that declares services, the app is started through them, so the demo, the person and the dashboard share one server.
+In a project that declares services, the app is started through them, so the demo, the person and f10 web share one server.
 For a project with no `demo` overlay, demo proposes one from the project's e2e config, dev-server recipe, seed task and test user.
 It writes that proposal to `.f10/instructions/demo.md`.
 The overlay also says where reports go: a local file, a private published page, or both.
@@ -381,9 +381,9 @@ A project whose flow has no git step still ships.
 A **task card** is one task with everything that hangs on it.
 It holds the task's tracker entry, its PR, its demo report and its plan.
 It also holds its verdicts, its findings with how each was settled, its handoff and the tasks it depends on.
-The web client draws one page per card and reaches it from the project's **home**, the list of the project's tasks with the person's own first.
+f10 web draws one page per card and reaches it from **Candidates**, whose foot lists the project's tasks with the person's own first.
 A card leaves out a part that does not exist, and still finds the files of a finished task in the archive.
-`f10 dashboard` opens the home (`docs/cli.md`, **Dashboard**).
+`f10 web` opens it at Candidates ([web.md](web.md)).
 
 ### Service
 
@@ -391,7 +391,7 @@ A **service** is a command a project declares to run while a task is worked on, 
 One started through f10 is a **run**, which has a state, a port, an address and a log.
 A run belongs to a task, or to the project when its service is shared.
 A **server started outside** is one f10 did not start, found by its listening port and its folder, and listed with an address and no log.
-`f10 service` and the dashboard's Servers page show both ([cli.md](cli.md#services)).
+`f10 service` and f10 web's Servers page show both ([cli.md](cli.md#services)).
 
 ### The Day
 
@@ -402,7 +402,7 @@ A task names what must land before it, and it can have a time window.
 The Day is folded from a record of every change, so what a person changed outlasts any later proposal and a past date reads as it stood.
 A task finishes when the host says its request merged, never by a click.
 
-While a page of the web client is open and visible, the daemon keeps what it shows current.
+While a page of f10 web is open and visible, the daemon keeps what it shows current.
 It reads the project's open requests in one batch every twenty seconds, and asks the tracker what changed every minute.
 What moved is recorded.
 For a request that is a merge, a close or a push, checks turned red or green, a review, or a conflict.
@@ -416,7 +416,7 @@ A task put off moves to the next working day with its reason, its window and how
 `f10 standup --json` carries it (`docs/cli.md`, **Day**).
 
 The **pick** is how a morning starts.
-`/f10:standup` offers the tasks close to done and the ones to start on one page of the dashboard, each with why, and waits.
+`/f10:standup` offers the tasks close to done and the ones to start on one page of f10 web, each with why, and waits.
 The person ticks tasks, edits the report's Next section filled from them and confirms, or answers in the chat instead, and the first answer wins.
 The standup then drafts the report and writes the Day, with each ticked task in it as the person's own choice (`docs/cli.md`, **The morning's pick**).
 

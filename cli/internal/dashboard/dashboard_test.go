@@ -88,6 +88,25 @@ func TestResolveLayers(t *testing.T) {
 	}
 }
 
+// A project that renamed the key and left its files in the old directory keeps
+// the built-in look, with each file listed as missing.
+func TestResolveFilesLeftInTheOldDirectory(t *testing.T) {
+	t.Parallel()
+
+	instructions := t.TempDir()
+	write(t, filepath.Join(instructions, "dashboard"), "logo.svg", "<svg/>")
+	write(t, filepath.Join(instructions, "dashboard"), "day.html", "day")
+
+	r := Resolve(Decl{
+		Theme: ThemeDecl{Logo: "logo.svg"},
+		Pages: map[string]PageDecl{"day": {Template: "day.html"}},
+	}, []string{filepath.Join(instructions, Dir)})
+
+	if len(r.Problems) != 2 || r.Logo != "" || r.Pages[1].Template != "" {
+		t.Errorf("problems = %q, logo = %q, day = %+v", r.Problems, r.Logo, r.Pages[1])
+	}
+}
+
 func mustReal(t *testing.T, dir string) string {
 	t.Helper()
 
@@ -118,16 +137,16 @@ func TestResolveProblems(t *testing.T) {
 		decl Decl
 		want string
 	}{
-		"colour grammar": {Decl{Theme: ThemeDecl{Colors: map[string]string{"accent": "red; background: url(//x)"}}}, "dashboard.theme.colors.accent"},
-		"colour name":    {Decl{Theme: ThemeDecl{Dark: map[string]string{"bg": "black"}}}, "dashboard.theme.dark.bg"},
-		"missing":        {Decl{Theme: ThemeDecl{Logo: "gone.svg"}}, "dashboard.theme.logo: gone.svg"},
+		"colour grammar": {Decl{Theme: ThemeDecl{Colors: map[string]string{"accent": "red; background: url(//x)"}}}, "web.theme.colors.accent"},
+		"colour name":    {Decl{Theme: ThemeDecl{Dark: map[string]string{"bg": "black"}}}, "web.theme.dark.bg"},
+		"missing":        {Decl{Theme: ThemeDecl{Logo: "gone.svg"}}, "web.theme.logo: gone.svg"},
 		"absolute":       {Decl{Theme: ThemeDecl{Logo: "/etc/passwd.svg"}}, "not a path inside"},
 		"leaves":         {Decl{Theme: ThemeDecl{Logo: "../x.svg"}}, "not a path inside"},
 		"symlink out":    {Decl{Theme: ThemeDecl{Logo: "link.svg"}}, "leads outside"},
 		"too large":      {Decl{Theme: ThemeDecl{Logo: "big.svg"}}, "over the"},
 		"wrong kind":     {Decl{Theme: ThemeDecl{Logo: "logo.html"}}, "is not an image"},
 		"unserved kind":  {Decl{Theme: ThemeDecl{Fonts: map[string]string{"body": "notes.txt"}}}, "not a kind of file"},
-		"template":       {Decl{Pages: map[string]PageDecl{"day": {Template: "gone.html"}}}, "dashboard.pages.day.template"},
+		"template":       {Decl{Pages: map[string]PageDecl{"day": {Template: "gone.html"}}}, "web.pages.day.template"},
 		"on a stripe":    {Decl{Theme: ThemeDecl{Colors: map[string]string{"stripe": "#333333"}}}, "text on stripe has a contrast"},
 		"on the frame":   {Decl{Theme: ThemeDecl{Dark: map[string]string{"frame-text": "#222222"}}}, "frame-text on frame has a contrast"},
 		"contrast":       {Decl{Theme: ThemeDecl{Colors: map[string]string{"text": "#eeeeee"}}}, "text on bg has a contrast"},

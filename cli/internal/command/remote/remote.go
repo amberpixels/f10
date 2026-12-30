@@ -174,7 +174,7 @@ func writeListener(ctx context.Context, w io.Writer, run string, c remote.Config
 	case st.Remote.Addr != "":
 		fmt.Fprintf(w, "tailnet listener on %s\n", st.Remote.Addr)
 		web := cmp.Or(st.Remote.URL, "http://"+st.Remote.Addr+"/")
-		fmt.Fprintf(w, "web client at %s\n", web)
+		fmt.Fprintf(w, "%s web at %s\n", edition.CLI(), web)
 
 		if st.Remote.HTTPSReason != "" {
 			fmt.Fprintf(w, "no HTTPS, so the page does not install or notify: %s\n", st.Remote.HTTPSReason)

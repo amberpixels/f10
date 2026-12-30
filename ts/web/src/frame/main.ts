@@ -5,7 +5,7 @@ import { start } from "./page";
 // built-in page hands it one end of a channel, and everything else arrives
 // over that.
 if (window.parent === window) {
-  document.body.textContent = "This page is shown inside the dashboard.";
+  document.body.textContent = "This page is shown inside f10 web.";
 } else {
   const onMessage = (e: MessageEvent) => {
     if (e.source !== window.parent || e.data !== HANDSHAKE || !e.ports[0]) return;

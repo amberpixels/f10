@@ -1,6 +1,6 @@
 ---
 name: dashboard
-description: "f10 dashboard skill - the Day: a plan for today's tasks, proposed from the board, the PRs and the handoffs, saved as data and opened as the Today page with a timeline, the tasks ordered by what is closest to done, what must land first and the candidates to add; run again it updates the Day and keeps what you changed. Use when the user says \"/f10:dashboard\", asks for today's plan, what to merge today and in what order, a dashboard of the day's merges, or to update the Day."
+description: "f10 dashboard skill - the Day: a plan for today's tasks, proposed from the board, the PRs and the handoffs, saved as data and opened as f10 web's Today page with a timeline, the tasks ordered by what is closest to done, what must land first and the candidates to add; run again it updates the Day and keeps what you changed. Use when the user says \"/f10:dashboard\", asks for today's plan, what to merge today and in what order, a dashboard of the day's merges, or to update the Day."
 allowed-tools: Bash, Read
 argument-hint: "[<steering>]"
 ---
@@ -29,7 +29,7 @@ argument-hint: "[<steering>]"
 2. Follow the **dashboard** step.
 
 **Exit**
-- Stop at the saved Day, printed, and its page opened.
+- Stop at the saved Day, printed, and opened in f10 web.
 
 <!-- edition: include conventions/core.md -->
 <!-- edition: include modes/driven.md -->

@@ -1,7 +1,7 @@
 {
   "name": "f10-web",
   "private": true,
-  "description": "The f10 web client, built on the TypeScript code generated from proto/ into gen/.",
+  "description": "f10 web, the UI in the browser, built on the TypeScript code generated from proto/ into gen/.",
   "type": "module",
   "scripts": {
     "build": "vite build --config web/vite.config.ts",

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { BoardFreshness, BoardView, type Board as BoardMsg, type Row } from "../../../gen/f10/v1/board_pb";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message, P } from "../api";
-import { blocksOf } from "../custom/dashboard";
+import { blocksOf } from "../custom/look";
 import { ago } from "../format";
 import { caller, can } from "../session";
 import { api, boardChanged, homeOrder, rememberTitles } from "../store";

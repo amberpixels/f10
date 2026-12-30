@@ -66,11 +66,11 @@ type Declared struct {
 	Pace         string            `yaml:"pace,omitempty"`    // the pace a run takes when it names none
 	Ceiling      *Ceiling          `yaml:"ceiling,omitempty"` // the cap on every pace but the ones it excepts
 	Edition      string            `yaml:"edition,omitempty"` // the edition this repo is worked with, which another edition warns about
-	// Dashboard is how the project's dashboard looks and what its pages show
-	Dashboard dashboard.Decl `yaml:"dashboard,omitempty"`
-	// DashboardFinish lets a person's confirmed Finish in the dashboard merge
+	// Dashboard is how f10 web looks in the project and what its pages show
+	Dashboard dashboard.Decl `yaml:"web,omitempty"`
+	// WebFinish lets a person's confirmed Finish in f10 web merge
 	// where the ceiling turns finish off
-	DashboardFinish string `yaml:"dashboard_finish,omitempty"`
+	WebFinish string `yaml:"web_finish,omitempty"`
 	// Candidates names the tracker statuses the day's candidates come from
 	Candidates CandidatesDecl `yaml:"candidates,omitempty"`
 	// Services are the commands the project runs while a task is worked on,
@@ -236,6 +236,8 @@ var retiredKeys = map[string]string{
 	"pipeline_by_area": "rename it to `flow_by_area`",
 	"drive_chain":      "fold its steps into `flows.default`, ending in `finish` if f10 start should merge",
 	"drive_env":        "rename it to `batch_env`",
+	"dashboard":        "rename it to `web`, and its dashboard/ directory to web/",
+	"dashboard_finish": "rename it to `web_finish`",
 }
 
 // decodeDeclared reads one frontmatter block with unknown keys refused, and
@@ -375,10 +377,10 @@ var scalarKeys = []scalarKey{
 		def:   "off",
 	},
 	// off unless declared: under a ceiling with finish off only a person
-	// merges, and the project says whether a dashboard click is that person
+	// merges, and the project says whether a click in f10 web is that person
 	{
-		key:   "dashboard_finish",
-		field: func(d *Declared) *string { return &d.DashboardFinish },
+		key:   "web_finish",
+		field: func(d *Declared) *string { return &d.WebFinish },
 		vocab: []string{"on", "off"},
 		def:   "off",
 	},
@@ -422,9 +424,9 @@ var scalarKeys = []scalarKey{
 		def:   PanePane,
 	},
 	// any value loads: a logo that is missing or of the wrong kind is a
-	// problem the dashboard reports, never a refused project.md
+	// problem f10 web reports, never a refused project.md
 	{
-		key:   "dashboard.theme.logo",
+		key:   "web.theme.logo",
 		field: func(d *Declared) *string { return &d.Dashboard.Theme.Logo },
 		parse: func(string) error { return nil },
 	},

@@ -26,7 +26,7 @@ service DaemonService {
   // RetryCertificate fetches the tailnet listener's HTTPS certificate now,
   // past the hourly retry, and rebinds the listener when one lands.
   rpc RetryCertificate(RetryCertificateRequest) returns (RetryCertificateResponse);
-  // OpenDashboard binds the loopback listener the web client is served on
+  // OpenDashboard binds the loopback listener f10 web is served on
   // for this machine's user, when it is not bound yet, and returns its
   // address with a code the browser exchanges for a session. It answers on
   // the unix socket only.
@@ -145,7 +145,7 @@ message RemoteListener {
   string addr = 2;
   // reason says why none is bound, when the setting is on or unreadable.
   string reason = 3;
-  // url is the web client's address, empty while none is bound.
+  // url is f10 web's address, empty while none is bound.
   string url = 4;
   // https is true when the listener serves TLS; https_reason says why not.
   bool https = 5;

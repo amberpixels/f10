@@ -97,7 +97,7 @@ describe("the asks of a tab", () => {
     expect(ourAsks(asks)!.map((a) => a.id)).toEqual(["a", "b"]);
   });
 
-  it("notify a tab the dashboard command opened of its own project alone, and any other tab of all", () => {
+  it("notify a tab the f10 web command opened of its own project alone, and any other tab of all", () => {
     const raise = (id: string, main: string) =>
       onEvent(create(EventSchema, { kind: "ask_raised", payload: { case: "askRaised", value: { ask: ask(id, main) } } }));
     const told = () => vi.mocked(notifyAsk).mock.calls.map((c) => [c[0].id, c[1]]);

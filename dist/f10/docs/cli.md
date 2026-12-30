@@ -130,7 +130,7 @@ f10 pane run --label L [--below] [--replace] -- <cmd...>   # run a long command 
 f10 pane wait L [--until RE] [--timeout 9m]   # exit with the command's code after `L: exit N`; --until returns 0 once its output matches RE (never the typed line), or the exit code if it ends first; exit 124 with `L: still running` at the timeout, so wait again; a command whose own code is 124 prints `L: exit 124` instead, so read the line, not the code
 f10 pane read L [--lines 200]   # the pane's recent output, from its scrollback: a long log is cut to it, and a closed pane has none
 f10 pane close L | f10 pane list   # close the pane and forget the label; the labels beside this agent with running, exit N or gone
-f10 service start [name...] [--task ID] [--wait] [--timeout 2m] [--no-pane]   # start the project's declared services for the task: the named ones, else every service of the task and every shared one; one that already runs is answered as it is, so a person, an agent and the dashboard get the same entry, and each line ends in `started` or `already up`; --wait returns once each is ready, or refuses with its state and its log's end; a port something else holds is refused with what holds it
+f10 service start [name...] [--task ID] [--wait] [--timeout 2m] [--no-pane]   # start the project's declared services for the task: the named ones, else every service of the task and every shared one; one that already runs is answered as it is, so a person, an agent and f10 web get the same entry, and each line ends in `started` or `already up`; --wait returns once each is ready, or refuses with its state and its log's end; a port something else holds is refused with what holds it
 f10 service stop [name...] [--task ID] | f10 service restart [name...] [--task ID] [--wait]   # stop the task's running services, or the named ones (a shared one only by name); restart starts each again on the port it had
 f10 service list [--task ID] [--json]   # every task's services with state, port and address, the shared ones, and the servers started outside, found by their listening port and folder, with no coding agent among them
 f10 service logs <name> [--task ID] [-f] [--lines 200] | f10 service show <name>   # print a service's log, -f through a restart too; show follows it in a pane beside the agent, where closing the pane stops nothing (exit 3: no pane here)
@@ -160,7 +160,7 @@ f10 status [id] [--all] [--json | --plain] | --batches [--all] [--json] | --foll
 f10 standup [--since <time> | --week] [-C <checkout>]... [--group <name>]... [--all] [--json]   # your commits and PRs since your last standup, grouped by project and task
 f10 standup mark --since <time> [--at <time>]      # record a standup as reported: the next one starts where it ended
 f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... [--group <name>]... [--all] [--detail] [--by person] [--json | --html] [--out <path>]   # what changed today (else the last working day); --state: where every task stands; one project or several
-f10 dashboard [-C <checkout>] [--link] [--today]   # open the project's home in the browser, signed in: its tasks, each opening a page with its plan, verdicts, findings, demo and PR; --today (or --day) opens at Today, the project's plan for the date, instead; --link prints the link and opens nothing
+f10 web [-C <checkout>] [--link] [--today]   # open f10 web in the browser at the project's Candidates page, signed in: its tasks, each opening a page with its plan, verdicts, findings, demo and PR; --today (or --day) opens at Today, the project's plan for the date, instead; --link prints the link and opens nothing
 f10 day [--date <date>] [--json] | inputs --json | propose <file | -> | add <task> [--must] | candidates [<query>] [--hidden] [--json] | hide <task> | unhide <task> | move <task> [--date <date>] [--to <date>] [--reason <text>] [--before <time> | --window <from>-<to>] [--zone <name>]   # the Day: the project's plan for a date, its open tasks ordered by what is closest to done, with the count of the finished ones, what was put off and the candidates to add, each task with its bar on a line of its own, such as `[■■■■□□] Reviewed · review 2 · ana: settle 1 open finding` (a blocked step is `▣`, and the line says `blocked:`), and its merged parts under it; inputs: what a proposal is made from, your own rows and the ones you took over, each with its step, mover, move, part and holds; add: put a task in today's Day as your own choice; candidates: the tasks that could join the Day, each with why it is there; hide and unhide: mark a task as not a candidate, or bring it back; propose: save a proposal, keeping what a person changed; move: put a task off to the next working day, or to a later date
 f10 bundle [--of <task>]   # the tasks one request delivers, a line each: its id, how far it is by itself, who has to accept it and its title; --of names the bundle by its lead or any member, else it is the bundle of the branch checked out here
 f10 bundle add <task> [--of <task>]   # record a task as shipping with the bundle: run by the agent that brings its work into the branch, or by a person
@@ -338,7 +338,7 @@ It changes nothing, so it is always safe to run; `-C` points it at another check
 | `hooks` | the plugin enabled in `settings.json` (a plugin loaded on the session's PATH counts as enabled) and its `hooks/hooks.json`; "registered but needs a restart" when the install changed after this session started (the `<session>.started` marker the SessionStart hook writes), or, outside a session, after the last session start anywhere | `claude plugin enable`, or restart Claude Code |
 | `statusline` | `statusLine` in `settings.json` runs `~/.claude/f10/statusline` (the edition's own link for another edition), and the link resolves; scoped to the status-line segment | add the segment from [the status line](statusline.md), or start a session to relink it |
 | `herdr` | `herdr` on PATH, with the `herdr --version` output (a fork build reads `-fork.<date>`) and whether the `amberpixels.f10` herdr plugin is linked, both information only; scoped to `start`, `forward` and `finish` | install Herdr |
-| `remote` | the tailnet listener's setting, this machine's Tailscale address, the address and web client URL the running daemon bound (asked of a running daemon, never starting one), whether it serves HTTPS, the MCP endpoint when `--mcp` turned it on, and the service file with the program it runs; `not needed here` while the listener is off and no service is installed; scoped to `remote` | `tailscale up`, `f10 daemon logs`, enabling HTTPS certificates in the tailnet's admin console, or `f10 remote install` again when the service's program is gone |
+| `remote` | the tailnet listener's setting, this machine's Tailscale address, the address and f10 web URL the running daemon bound (asked of a running daemon, never starting one), whether it serves HTTPS, the MCP endpoint when `--mcp` turned it on, and the service file with the program it runs; `not needed here` while the listener is off and no service is installed; scoped to `remote` | `tailscale up`, `f10 daemon logs`, enabling HTTPS certificates in the tailnet's admin console, or `f10 remote install` again when the service's program is gone |
 | `host` | the `gh` or `glab` the remote routes to, installed and `auth status` green for the host; `not needed here` without a remote | `<cli> auth login --hostname <host>` |
 | `driver` | the `f10-drivers` the `.f10/driver` shim runs (the shim itself, or the path or bare name its text gives): its `--version` against the oldest release this binary works with, v0.4.0, the first that takes `--set` on `task create`; a too-old one, or one that predates `--version`, is scoped to `task create --set`; a custom driver is not compared; a tracker that reads only through a driver (Notion, Jira) with no `.f10/driver` is a problem scoped to `task` and `start`, and a host-issues tracker without a driver gets no row | `go install github.com/amberpixels/f10-drivers/cmd/f10-drivers@latest`, or add the shim per [the driver contract](driver-contract.md) |
 | `project` | `project.md` frontmatter and the user's own files in `~/.f10` (`agents.md`, `paces.md`): no unknown keys or values; `not needed here` outside a project when the user's files are clean | edit the named file; `f10 config` shows every fact |
@@ -1882,55 +1882,11 @@ Then it prints each watched project: the pass running now and since when, else i
   `Finish` takes two fields for a client that confirms before it merges.
   `preview` reads what the finish would do and changes nothing. The reply holds the outcome in a word, the PR, its head and the questions the finish would still ask. It also holds that head's checks, from one read that never waits. A refusal is the error the finish itself would give.
   `confirm_head` pins the landing to the commit a person was shown. A head that moved is refused, and so is one whose checks failed or still run. Both are refused at once, where a finish without `confirm_head` waits on running checks.
-  In a project whose `ceiling` turns `finish` off, a finish that would merge is refused for every caller but this machine's unix socket, unless the project declares `dashboard_finish: on`. With the declaration it lands only for a call that carries a token, names a `confirm_head` and was not made by an MCP tool. Every MCP tool call carries the header `F10-Via: mcp`, set by the server on both transports, and the API reads it. A finish that merges nothing is never refused by this rule: a PR already merged, `MERGE_MODE_CLOSE` and a won't-do.
-- **The web client.** The listener also serves a web app at its address, `https://<machine>.<tailnet>.ts.net:7410/`, which `f10 remote on` and `f10 daemon status` print.
-  Its files load without a token, because they hold no data. Every API call still carries one.
-  You sign in once with a device token, and the browser keeps it. A refused token signs the page out, and the sign-in page says so. When the daemon does not answer, the page says that instead and offers "Try again".
-  Once the certificate is in place, the `http://` address redirects to the `https://` one. The browser keeps the token per address, so you sign in once more there.
-  The app has these screens:
-  - **Candidates** (`/candidates`, also `/project`): the tasks that could be done today, read from saved data (`GetCandidates`). Those already started come first, and their rows say how far each is and whose move it is. A row says why it is there only where that adds something, such as "Follow-up of" another task.
-    **Add** puts a task into Today, and its row stays in place as "In today". The row's menu adds it as a task that must be done today, or marks it as not a candidate. With several rows ticked, a bar at the foot adds or marks all of them, one call after another. It counts only the ticked rows on the screen, and names each task that was refused.
-    A search filters the pool as you type, and **Search the tracker too** asks the tracker for a task this machine has never seen (`FindTasks` with `tracker`). The filters are All, Has a PR, High priority and Follow-ups. Has a PR means an open one, and High priority includes urgent. Follow-ups leaves out a follow-up that its backlog status already brings in, because the pool gives each task one reason. A filter also shows the tasks past the pool's limit. The tasks marked as not candidates sit in a fold, each with "Bring back".
-    "Everything on the board" at its end is your own tasks, then everyone else's folded past the first dozen, then the finished ones. The first two lists are grouped by whose move it is. It reads the board only once opened.
-  - **A task** (`/task`): whose move it is first, then everything else that hangs on the task.
-    The top has its id, its title, and links to its tracker, its request and its servers that are up. Below them is how far it is, with a date only under a step the tracker dates.
-    The panel under it says what the move is and why. When the move is yours it has a yellow tab and one yellow key. A move of an agent or a teammate has neither, and what you may still do stays as plain keys. An open question of the task's agent is answered there, as in the inbox (`AnswerAsk`). While one is open, the page sends the agent nothing else, because it would take that as the answer.
-    The keys come from the card's actions (`TaskCard.actions`) and the board's next command, and the page hides the ones the token's scopes do not reach.
-    - **Merge and finish**, on a task that is ready. It is **Clean up** once the PR merged, and **Finish** with no PR. The page first asks the daemon what the finish would do now (`Finish` with `preview`), which changes nothing. It shows that outcome, the PR's head and its checks as just read, the tasks that must land first and a link to the handoff. **Confirm and merge** then sends the finish with the head that was shown (`confirm_head`). A head pushed since is refused, with nothing changed. Failed and running checks are named, and there is no confirmation until **Look again** finds them passed. A finish that would ask something, such as which riders to close, is shown with its question and is finished from a terminal.
-    - **Open PR to merge it**, in place of the finish, in a project whose ceiling turns finish off and that does not declare `dashboard_finish: on` ([project-setup.md](project-setup.md#paces)).
-    - **Start**, on a task not started (`Start`).
-    - **Resume**, on a task a stopped batch holds (`Resume`).
-    - **Review**, or **Review again** after new commits, where the move is a review. It sends the review command to the task's agent (`Forward`), and `R` presses it. With no branch of the task on this machine there is no agent, so the first key opens the PR.
-    - **Let agent fix it**, **Go on with the build** and **Plan it again** send the board's next command the same way.
-
-    What a key did is shown above the panel and stays there after the page is read again. A command just sent leaves a plain **Send it again** until the move changes. A refusal shows under the keys, with the fix the daemon names.
-    Below are the last review round with how each finding was settled, the last verdict, a parent's subtasks and what the task depends on. Earlier rounds and verdicts are folded, and a fold with a finding nobody settled starts open. Beside them are its details, its sign-off and its files, read through `GetArtifact`, by kind and name, never by path. A part that does not exist is left out, and a finished task's archived files are found.
-    The task's own text, its status and the date it was created come from the tracker (`GetTask`). The page asks once when it opens and again after an action or a new step, never on a live event.
-    While a run holds the task, the page also shows that run's own read of the PR's checks, its flow, and a box that sends its agent a command or a note, as `f10 forward` does (`Forward`).
-  - **A file** (`/artifact`): one of a task's files under a link back to the task, 68 characters a line. A picture from another site is a link, because the page loads none.
-  - **A demo report** (`/demo`): the report inside the page, in a frame that runs no script and shares nothing with the page around it. Above it are a link back to the task and one on to the next task in the home's order, to its demo when it has one. A report that was only published opens on its own site.
-  - **Agents** (`/agents`): the project's agents, in the groups Needs you, Working, Done, Idle and No answer. An agent needs you while an open ask waits on it. The No answer group holds an agent whose state the agent host does not tell, such as one at a permission prompt. Agents of no listed project follow under their directory's name. Each shows its task and the step it is at, or why it stopped. The agent in a project's main checkout is the main session.
-    Choosing one shows its panel, and the address keeps the choice as `a`. The panel has the agent's task and the steps of its flow, with the current one marked. With the `steer` scope it also has a box that sends the agent a prompt (`SendText`). An agent that asks shows its question in place of the box. On a phone the panel takes the whole screen.
-  - **Inbox** (`/inbox`): a card per open ask, its defaults picked. An option written as `merge now - what happens then` shows its second half as a hint, and is sent whole. A live update never clears an answer being written.
-    An answer is sent only while the question it was written for is still the open one. If it was answered elsewhere meanwhile, the page says where, and that yours was not sent. Below the cards is each task's last answer since midnight, with where it was given.
-  - **Changes** (`/board`): what changed in the project today, the newest first. While today has nothing, it shows the last working day. Each row names its task and says what happened, the kind of change, the request and when. It opens the task's page. A request that names no task goes by its own title.
-    It shows your own tasks and the requests you took over, by the rule Today uses, and says how many more "Everyone" shows. "Everyone" names each one's person, and the browser keeps the choice. With no host login and no git email to know you by, it shows everyone's and says so.
-    A request's title is shown only where it says something the task's name does not. `f10 board` in a terminal always shows everyone's.
-  - **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The addresses `/capture` and `/start` open them over Today.
-    New task creates a task (`CreateTask`). On demand it also adds the task to Today (`EditDay`) and starts it (`Start`). If one of these two is refused, it can be tried again alone, so the task is created only once.
-    Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes. It opens with the tasks ticked on Candidates filled in.
-    Each panel shows what the daemon answered, its warnings included. Closing one with text not sent, or while a call runs, asks first. The browser's Back closes the panel and keeps the page.
-
-  Every page draws a task as its id, then its title, and a request as its number with its checks. A page that holds an id alone, such as a run, takes the title from a board or a task already read. It shows the id alone only while no title is known.
-  On this machine, `f10 dashboard` opens the same app on `127.0.0.1` with no device token (**Dashboard** below).
-
-  A screen or button that the token's scopes do not allow is hidden.
-  Live updates come from `WatchEvents`.
-  Once you allow notifications (**Notify me**), a new ask shows a notification while the page or the installed app runs. Nothing is pushed to a closed app.
-  Over HTTPS, add the page to the home screen to install it.
-  The app's source is `ts/web`. `just web::build` rebuilds `cli/internal/webui/dist`, which the binary embeds.
-  Its design is a stylebook at `/design`, served with no sign-in and drawn from sample data ([the stylebook](dashboard.md#the-stylebook)). `just web::design` serves it alone.
-- **MCP.** `f10 remote on --mcp` also serves the API as MCP tools at `/mcp` on the listener's address, beside the web client (**MCP** below). A bare `f10 remote on` turns that off again. Each request carries a device token as above. The tools it lists are the ones that token's scopes reach, read again on every request. So a revoke or a narrower token applies at once. With the setting off, `/mcp` is not served.
+  In a project whose `ceiling` turns `finish` off, a finish that would merge is refused for every caller but this machine's unix socket, unless the project declares `web_finish: on`. With the declaration it lands only for a call that carries a token, names a `confirm_head` and was not made by an MCP tool. Every MCP tool call carries the header `F10-Via: mcp`, set by the server on both transports, and the API reads it. A finish that merges nothing is never refused by this rule: a PR already merged, `MERGE_MODE_CLOSE` and a won't-do.
+- **f10 web.** The listener also serves f10 web at its address, `https://<machine>.<tailnet>.ts.net:7410/`, which `f10 remote on` and `f10 daemon status` print.
+  Its files load without a token, because they hold no data. Every API call still carries one, and a screen or button that the token's scopes do not allow is hidden.
+  [f10 web](web.md) describes signing in and every page.
+- **MCP.** `f10 remote on --mcp` also serves the API as MCP tools at `/mcp` on the listener's address, beside f10 web (**MCP** below). A bare `f10 remote on` turns that off again. Each request carries a device token as above. The tools it lists are the ones that token's scopes reach, read again on every request. So a revoke or a narrower token applies at once. With the setting off, `/mcp` is not served.
 - **Always on.** With the listener on, the daemon does not exit when idle. `f10 remote install` writes and loads a launchd agent (`~/Library/LaunchAgents/io.github.amberpixels.f10.daemon.plist`) on macOS, or a systemd user unit (`~/.config/systemd/user/f10-daemon.service`) on Linux. That service runs `f10 daemon --service` at login and restarts it whenever it exits, `f10 daemon stop` included. So with the service installed, a stopped daemon comes back within seconds. `f10 remote uninstall` stops the service and removes it. Like `f10 daemon stop`, each batch stops at its next tick, and `f10 resume <task-id>` goes on with one. The service manager waits up to 11 minutes for that before killing what is left.
   The service runs the `f10` the installing shell's PATH finds, which is the plugin's shim in a session, else the running binary. It carries that shell's `PATH`, `HOME`, `F10_RUN_DIR`, `XDG_RUNTIME_DIR` and `F10_USER_DIR`. So it uses the same run dir and finds the same tools. A shim under a versioned plugin directory stays on that release after an upgrade, and `f10 doctor` flags it as older than the binary running doctor. Run `install` again after an upgrade like that, or after any of the others moves. Installing drains the running daemon as an upgrade does before the service restarts, so the restarted daemon resumes its batches.
   A `--service` daemon never idles out, and while another daemon holds the lease it waits and takes over when that one exits. A client that replaces an older daemon writes its version to `newest` in the run dir first, and again once the old daemon has drained. For two minutes after that, a service older than it keeps waiting. So the service manager restarting an old binary cannot take the drained batches from the daemon that client starts. Past those two minutes an old service serves again, and the next newer client replaces it as usual.
@@ -1967,7 +1923,7 @@ A driven agent's ask (`f10 state ask`, `modes/driven.md`), and a batch's own fin
 `--all` lists every project's asks, each banner naming its project, and so does a list outside git.
 `--json` prints `{open: [...], answered: [...]}`, and an ask of a batch's task carries the batch's number under `batch`.
 The API's `ListAsks` takes the storage root as `project`, and MCP's `list_asks` passes it on.
-An empty `project`, which the web client sends, lists every project.
+An empty `project`, which f10 web sends, lists every project.
 
 ## Watch
 
@@ -2418,53 +2374,12 @@ The next action is a command where one exists (`f10 finish FT-71`, `/f10:resolve
 Rows draw under `in progress`, `next` and `done`; a task waiting only on its unmerged base, with nothing of its own started, stays under `next`, after the tasks that can start now.
 Inside a session, `/f10:board` runs the command with the same flags and prints its output; with `--state` it offers the rows whose next action is a command: the in-progress ones one per line, the `next` group as one line for its first task (`f10 start <id> and <N> more`), running none.
 
-## Dashboard
+## Web
 
-`f10 dashboard` opens the web client in the browser at the project's home, signed in as this machine's user.
+`f10 web` opens the UI in the browser at the project's Candidates page, signed in as this machine's user.
+`--today` opens Today instead, and `--day` is its older name. `--link` prints the link and opens nothing.
 It needs no Tailscale and no device token.
-
-- **The listener.** The daemon serves the page on `127.0.0.1`, port 7411 by default, or `local_port` in `remote/config.json`.
-  It binds on the first `f10 dashboard` and stays up until the daemon stops, whether `f10 remote` is on or off. So a machine that never runs the command has no such listener.
-  When the port is taken, the daemon binds a free one, and the command prints the address it got.
-  When no port can be bound, the daemon keeps running and the command prints the reason and exits 1.
-  The listener answers only a request named for `127.0.0.1` or `localhost` on its own port, so a page on another site that points a name at this machine reads nothing.
-- **The link.** The command prints `http://127.0.0.1:<port>/project?p=<main checkout>#code=<code>` and opens it. `--link` prints it and opens nothing.
-  In a worktree the link names the project's main checkout, and outside a project it opens the page's own landing.
-  The code works once and for a minute. The page removes it from the address, exchanges it for the listener's token and keeps that token as it keeps a device token.
-  So what a process list, a terminal's scrollback or the browser's history holds is a spent code, never the token.
-- **The session.** The token carries every scope, because its holder is the machine's user, and it lives only in the daemon's memory.
-  A daemon restart ends it, which every f10 update causes. The page then says to run `f10 dashboard`, which signs the same tab's address in again.
-  A device token from `f10 remote token add` works on this listener too, with its own scopes.
-- **The pages.** The link opens at Candidates, and `/` opens Today.
-  The band over every page has a tab each for Today, Inbox, Agents, Candidates, Changes and Servers, and every tab but Changes shows a number. It also has the project's name, which opens the switcher.
-  A button at the end of the band says whether the page is live, and opens notifications and Sign out. On a phone these are under More.
-  The bar at the foot has the shortcuts, each a button too: `N` new task, `S` start tasks, `P` project, `/` find and `?` every key. They work while you are not typing. A page or a key the token cannot use is not shown.
-  The board, at the foot of Candidates, lists the project's tasks from the saved board and refreshes it, your own first. Its search covers titles, ids, stages and people.
-  The search also lists tasks this machine has read that the board no longer holds, such as one finished months ago.
-  Each task opens its page (**Remote**, **The web client**).
-  The Today tab is the project's plan for the date (**Day** below), and `f10 dashboard --today` opens the page there. `--day` is its older name and still works.
-- **One project.** Every page is about one project, which the browser tab holds, so two tabs can hold two. The address names it as `p`, and a new tab starts on the project last opened.
-  The switcher lists the projects the daemon knows, each a link with the number of its agents waiting for an answer. It keeps the page, and goes to Today from a task, a file or a past day, and from Servers when the new project has none.
-  A move that would lose text not yet sent asks first. That holds for the switcher, links, shortcuts, notifications and the browser's Back.
-  A session that cannot list projects types the project's id or its checkout's path there.
-  An ask or an agent is matched to a project by its checkout's directory name. One that matches no listed project shows in every tab, so nobody waits unseen.
-  A tab `f10 dashboard` opened notifies of its own project's asks, and any other session of every project's.
-  The page of every project's Day, with `--all` and `--group`, is gone. Its API call, `ListDays`, stays in the API and answers `unimplemented`.
-- **The project's own look.** A project can set the dashboard's colours, fonts and logo, and choose the blocks of its home and its Day.
-  It can also replace the Day with a page of its own ([a project's own dashboard](dashboard.md)).
-- **A page stays current while it is open.** A visible page, whichever it is, tells the daemon so about every twenty seconds. The daemon reads the host and the tracker for the tab's project only while a page keeps telling it.
-  It reads every open request on the board, and the Day's, in one batch every twenty seconds, and asks the tracker what changed every minute.
-  A tracker that cannot say is read whole every five minutes.
-  On GitLab, whose query names ten requests, a board with more open requests than that is read every three minutes outside the Day.
-  What moved is recorded as `request_changed` and `task_status_changed` rows ([ledger.md](ledger.md)).
-  The page follows those rows, so a task in a list shows a merge, red checks, a review or a new status with no reload.
-  A request that merged, closed or turned red also starts the project's watch pass at once, where the project is watched.
-  With no page open the daemon makes none of these reads, and a hidden tab stops counting as open within 75 seconds.
-- **When a source fails.** A failed read is tried again after twice the wait each time, up to five minutes, and goes back to normal at the first answer.
-  A rate limit holds every read of the host until the time the host says it resets.
-  Where the host names no such time, the wait doubles up to fifteen minutes.
-  Today, Candidates and a task's page say so once at the top, with when the source last answered. For a rate limit they also say when reading resumes. The rows stay as last read.
-  The bar at the foot of every page says when each source was last read, or that it was not.
+[f10 web](web.md) describes the listener, the link, the session and the pages.
 
 ## Day
 
@@ -2557,7 +2472,7 @@ It also holds what was put off, and lists the candidates to add.
   So a request merged after its day's last check finishes its task in that past Day.
   A request closed unmerged is shown as closed and stays asked about, because it can be reopened and merged.
   The daemon asks for one project at most once in 20 seconds, however many pages are open.
-  An open page needs no check of its own after the first, because the daemon reads the host for it (**Dashboard**, above).
+  An open page needs no check of its own after the first, because the daemon reads the host for it ([f10 web](web.md#how-it-stays-current)).
   The same read records what landed.
   A check asks about the Day's requests alone, so `f10 day` with no page open never reads the rest of the board.
   A task proposed before it had a request takes the one the board found since.
@@ -2595,7 +2510,7 @@ It also holds what was put off, and lists the candidates to add.
 ### The morning's pick
 
 A **pick** is the question one `/f10:standup` run asks about what comes next: the tasks it offers, each with why, and its report.
-It is answered once, on the dashboard's page or in the chat, and the first answer wins.
+It is answered once, in f10 web or in the chat, and the first answer wins.
 The answer fills the report's Next section, and each ticked task goes into today's Day of its repo as the person's own choice, so no later proposal drops it.
 
 - **Where it is kept.** A pick is a file under `~/.claude/f10/picks`, beside the inbox and outside every project, because one pick can span projects. `F10_PICKS_DIR` names another place.
@@ -2646,7 +2561,7 @@ The answer fills the report's Next section, and each ticked task goes into today
   `/pick` with no id opens the newest open pick and stays on it. Once that one is closed, a newer pick is offered as a link.
   When no standup has read an open pick for twenty seconds, the page says nobody is waiting. An answer given then is kept for the next `/f10:standup`.
   Once a standup has read the answer, the page says the standup has it, however long ago that was.
-  The Day page links an open pick.
+  The Today page links an open pick.
 - **Scopes.** Reading a pick needs `read`. Opening, answering and cancelling one need `day`.
 
 ## Bundle
@@ -2680,7 +2595,7 @@ The PR's state block carries it to other machines.
 A **service** is a command a project runs while a task is worked on, such as its web app, a worker or a renderer.
 The project declares its services in `project.md` ([project-setup.md](project-setup.md#services)).
 `f10 service` starts, stops, lists and reads them.
-Every start goes through the daemon, so a server started by a person, by an agent and from the dashboard is one entry with one address and one log.
+Every start goes through the daemon, so a server started by a person, by an agent and from f10 web is one entry with one address and one log.
 
 - **The task** is the branch's, or the one `--task` names. In the main checkout with no task, a start runs the shared services alone, and a service that runs once per task is refused until `--task` names one.
 - **The port** is the one the service declares: a fixed number, a free one, or `task`. A `task` port is the service's `port_base` plus the task's number, or the number itself under `port_base: 0`. A second task's server therefore runs beside the first on a port that can be guessed. The command reads its port as `$PORT`. It reads as `PORT_<NAME>` the port of each other service that is up or is started by the same command. The shared services start first.

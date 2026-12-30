@@ -20,7 +20,7 @@ type Config struct {
 	Port    int  `json:"port,omitempty"`
 	// MCP serves the API as MCP tools at MCPPath on the listener.
 	MCP bool `json:"mcp,omitempty"`
-	// LocalPort is the port of the loopback listener f10 dashboard opens,
+	// LocalPort is the port of the loopback listener f10 web opens,
 	// which runs whether Enabled is set or not. 0 means DefaultLocalPort.
 	LocalPort int `json:"local_port,omitempty"`
 }

@@ -655,7 +655,7 @@ type RemoteListener struct {
 	Addr string `protobuf:"bytes,2,opt,name=addr,proto3" json:"addr,omitempty"`
 	// reason says why none is bound, when the setting is on or unreadable.
 	Reason string `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
-	// url is the web client's address, empty while none is bound.
+	// url is f10 web's address, empty while none is bound.
 	Url string `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`
 	// https is true when the listener serves TLS; https_reason says why not.
 	Https         bool   `protobuf:"varint,5,opt,name=https,proto3" json:"https,omitempty"`

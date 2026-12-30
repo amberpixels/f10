@@ -95,7 +95,7 @@ const (
 	// with confirm_head.
 	CardActionKind_CARD_ACTION_KIND_FINISH CardActionKind = 1
 	// OPEN_PR stands in for FINISH where only a person merges and the
-	// project does not count a click in the dashboard as one: a link to the
+	// project does not count a click in f10 web as one: a link to the
 	// card's pr.
 	CardActionKind_CARD_ACTION_KIND_OPEN_PR CardActionKind = 2
 	// START is RunService.Start with the task's id.
