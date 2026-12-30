@@ -51,6 +51,11 @@ func TestReadHeader(t *testing.T) {
 			"a driver's status line, then its block", title + url + "\n\nOpen · created 2026-10-01\n\nTier: b\nZone: c\n\nWords.",
 			true, "Open|" + url + "||2026-10-01|Tier=b;Zone=c", "Words.",
 		},
+		{
+			"a driver's status line with items of its own",
+			title + url + "\n\nIn Progress · High · Mara · Tier: b · created 2026-10-01\n\nWords.",
+			true, "In Progress|" + url + "||2026-10-01|Tier=b;Other=High, Mara", "Words.",
+		},
 		{"a status alone", title + url + "\n\nStatus: Open\n\nWords.", true, "Open|" + url + "|||", "Words."},
 		{"one sentence with a colon", title + url + "\n\nNote: read this first.\n\nWords.", true, "|" + url + "|||", "Note: read this first.\n\nWords."},
 		{"the After: line is the text's", title + url + "\n\nStatus: Open\nTier: b\nAfter: FT-2\n", true, "Open|" + url + "|||Tier=b", "After: FT-2"},

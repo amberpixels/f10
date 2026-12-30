@@ -2,6 +2,7 @@ import type { Record } from "../../../gen/f10/v1/records_pb";
 import { Icon } from "../kit/Icon";
 import "../kit/tone.css";
 import { href } from "../router";
+import { LinkedText } from "../task/Document";
 import "../task/rows.css";
 import { changedWords, datesOf, titleOf } from "./words";
 
@@ -19,7 +20,11 @@ export function ExplainLinks({ records, project }: { records: Record[]; project:
               <a href={href("/explain", { p: project, n: r.name })}>
                 <b>{titleOf(r)}</b>
               </a>
-              {r.asked && <p class="f-muted">Asked: {r.asked}</p>}
+              {r.asked && (
+                <p class="f-muted">
+                  Asked: <LinkedText text={r.asked} />
+                </p>
+              )}
               {changed && <p class="f-muted">{changed}</p>}
             </div>
             <span class="f-small f-muted">{dates.get(r.name)}</span>

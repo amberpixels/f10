@@ -15,7 +15,7 @@ import { useRecord } from "../records/useRecord";
 import { movedWords, versionWords } from "../records/words";
 import { href } from "../router";
 import { useKeys } from "../shell/keys";
-import { Document } from "../task/Document";
+import { Document, LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
 import { useUnsent } from "../unsent";
 
@@ -47,7 +47,7 @@ function ExplainPage({ project, name }: { project: string; name: string }) {
       title={title}
       facts={[
         ["Task", r?.task && <TaskLink task={{ id: r.task }} project={project} inline />],
-        ["Asked", r?.asked],
+        ["Asked", r?.asked && <LinkedText text={r.asked} />],
         ["Written", ago(r?.written)],
         ["Branch", r?.branch],
         ["The code", r && movedWords(r.moved) + (r.uncommitted ? ". It read work that no commit held" : "")],
@@ -136,7 +136,7 @@ function BeatPart({ beat, n, paced, ask }: { beat: Beat; n: number; paced?: bool
         <div key={i} class="f-asked">
           <b>
             <span class="f-sr">Question: </span>
-            {q.question}
+            <LinkedText text={q.question} />
           </b>
           <Document text={q.answer} />
         </div>

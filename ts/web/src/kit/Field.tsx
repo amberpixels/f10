@@ -20,6 +20,8 @@ interface Native {
 
 export interface FieldProps extends Native {
   label: string;
+  /** The label as it is drawn, where its words hold a link. */
+  drawn?: ComponentChildren;
   hideLabel?: boolean;
   hint?: ComponentChildren;
   /** Takes the hint's place and says how to fix the value. */
@@ -41,7 +43,7 @@ export interface FieldProps extends Native {
 
 /** Field is a text input, or a text area with multiline. */
 export function Field(props: FieldProps) {
-  const { label, hideLabel, hint, error, mono, multiline, rows, grow, type, value, onInput, onCommit, ...native } = props;
+  const { label, drawn, hideLabel, hint, error, mono, multiline, rows, grow, type, value, onInput, onCommit, ...native } = props;
   const id = useId();
   // What is typed and not yet left. A caller that hears of commits alone still
   // passes the saved value, and any re-render would put that over the typing.
@@ -99,7 +101,7 @@ export function Field(props: FieldProps) {
     <div class={`f-field${error ? " bad" : ""}${mono ? " mono" : ""}`}>
       {!hideLabel && (
         <label class="name" for={id}>
-          {label}
+          {drawn ?? label}
         </label>
       )}
       {multiline ? (

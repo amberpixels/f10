@@ -19,6 +19,7 @@ import { useFind } from "../shell/keys";
 import { PageFrame } from "../shell/PageFrame";
 import { canOpen, openPanel } from "../shell/panels";
 import { api } from "../store";
+import { LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
 import "../task/rows.css";
 
@@ -148,7 +149,11 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
                   <b>{titleOf(r)}</b>
                 </a>
                 {kind === RecordKind.AUDIT && <p class="f-muted">{countWords(r)}</p>}
-                {r.asked && <p class="f-muted">Asked: {r.asked}</p>}
+                {r.asked && (
+                  <p class="f-muted">
+                    Asked: <LinkedText text={r.asked} />
+                  </p>
+                )}
                 {(r.task || changedWords(r)) && (
                   <p class="f-muted">
                     {r.task && <TaskLink task={{ id: r.task }} project={project} inline idOnly />}

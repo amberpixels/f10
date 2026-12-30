@@ -263,7 +263,8 @@ export const requestAt = (url: string): PrLike | undefined => requests.value.get
 
 /**
  * taskAt is the id of proj's task at url, "" for none known. words are the
- * link's own: f10 writes a link to a task with its id first.
+ * link's own: f10 writes a link to a task as its id, or as "ID: title". Any
+ * other words may name a page about the task, such as its design.
  */
 export function taskAt(proj: string, url: string, words = ""): string {
   // a place in a task, such as a comment, is only in its tracker
@@ -274,7 +275,7 @@ export function taskAt(proj: string, url: string, words = ""): string {
   const n = issueNumber(url);
   const prefix = n && addresses.value.get(titleKey(proj, at.slice(0, -n.length)));
   if (prefix) return prefix + n;
-  const id = /^[A-Z][A-Z0-9]*-(?=\d+\b)\d+/.exec(words)?.[0] ?? "";
+  const id = /^([A-Z][A-Z0-9]*-\d+)(?:: |$)/.exec(words)?.[1] ?? "";
   if (!id || (n ? !id.endsWith(`-${n}`) : !["Notion", "Linear"].includes(trackerOf(url).site))) return "";
   const start = titleKey(proj, id.replace(/\d+$/, ""));
   return [...titles.value.keys()].some((k) => k.startsWith(start)) ? id : "";

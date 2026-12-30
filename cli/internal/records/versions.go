@@ -39,38 +39,52 @@ func latest(recs []Record) []Record {
 	return out
 }
 
-// grouped is recs with the versions of one explain together. The groups come
-// in the order of their first record. An audit is a group of its own.
+// grouped is recs with the versions of one explain together, each group in the
+// order of recs and the groups in the order of their first record. A record can
+// share one key with one group and another with a second, which joins the two.
+// An audit is a group of its own.
 func grouped(recs []Record) [][]Record {
-	var out [][]Record
-
-	// by every key a record goes by, the place of its group
-	at := map[string]int{}
-
-	for _, r := range recs {
-		n := -1
-		keys := keysOf(r)
-
-		for _, key := range keys {
-			if i, ok := at[key]; ok {
-				n = i
-
-				break
-			}
+	// what each record is one with, down to the first record of its group
+	first := make([]int, len(recs))
+	root := func(i int) int {
+		for first[i] != i {
+			i = first[i]
 		}
 
-		if n < 0 {
+		return i
+	}
+
+	at := map[string]int{}
+
+	for i, r := range recs {
+		first[i] = i
+
+		for _, key := range keysOf(r) {
+			n, ok := at[key]
+			if !ok {
+				at[key] = i
+
+				continue
+			}
+
+			a, b := root(i), root(n)
+			first[max(a, b)] = min(a, b)
+		}
+	}
+
+	var out [][]Record
+
+	place := map[int]int{}
+
+	for i, r := range recs {
+		n, ok := place[root(i)]
+		if !ok {
 			n = len(out)
+			place[root(i)] = n
 			out = append(out, nil)
 		}
 
 		out[n] = append(out[n], r)
-
-		for _, key := range keys {
-			if _, ok := at[key]; !ok {
-				at[key] = n
-			}
-		}
 	}
 
 	return out

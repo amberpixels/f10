@@ -1,5 +1,9 @@
+import { create } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { AskSchema } from "../../../gen/agents/v1/asks_pb";
+import { AnsweredAsk } from "../agents/AnsweredAsk";
+import { AskCard } from "../agents/AskCard";
 import { mount, q, settled, unmountAll } from "../kit/testing";
 import { renderMarkdown } from "../markdown";
 import { rememberRequests, rememberTitles, setProject } from "../store";
@@ -58,6 +62,7 @@ describe("a link in a text", () => {
     expect(to(drawn("https://www.notion.so/key6"))).toEqual(["WG-6 Load", page("WG-6"), "", 0]);
     // f10 writes the id first, and the address may be one nobody read
     expect(to(drawn("[WG-9: Later](https://www.notion.so/x9)"))).toEqual(["WG-9: Later", page("WG-9"), "", 0]);
+    expect(drawn("[WG-9 design doc](https://www.notion.so/x10)").getAttribute("href")).toBe("https://www.notion.so/x10");
     // another project's id, a place in a task, and words that only look like it
     expect(drawn("[ZZ-9: Later](https://www.notion.so/x9)").target).toBe("_blank");
     expect(drawn(`${REPO}/issues/5#issuecomment-2`).target).toBe("_blank");
@@ -89,6 +94,15 @@ describe("a link in a text", () => {
   it("is drawn in a line of plain words too", () => {
     const root = mount(<LinkedText text={`<i> see ${REPO}/pull/12, then *wait*`} />);
     expect(said(root)).toBe("<i> see PR #12, then *wait*");
+  });
+
+  it("is drawn in an agent's question, whose own name keeps the words", () => {
+    const ask = (options: string[]) => create(AskSchema, { id: "1", labels: { task: "WG-1" }, questions: [{ n: 1, text: `Merge ${REPO}/pull/12?`, options }] });
+    const picked = mount(<AskCard ask={ask(["yes", "no"])} />);
+    expect(said(q("legend", picked))).toBe("Merge PR #12?");
+    const typed = mount(<AskCard ask={ask([])} />);
+    expect(said(q("label.name", typed))).toBe("Merge PR #12?");
+    expect(said(q("h3", mount(<AnsweredAsk ask={ask(["yes"])} />)))).toBe("Merge PR #12?");
   });
 
   it("stays as markdown draws it for a page that does not ask, such as the eval report", () => {

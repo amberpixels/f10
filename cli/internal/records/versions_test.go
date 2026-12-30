@@ -74,6 +74,40 @@ func TestVersions(t *testing.T) {
 	}
 }
 
+// The oldest has a key in common with each of the two after it, which have none
+// with each other.
+func TestAThirdVersionJoinsTwo(t *testing.T) {
+	t.Parallel()
+
+	root := storage.Root(t.TempDir())
+
+	for i, m := range []explain.Meta{
+		{Subject: "FT-1: Old", Task: "FT-1", About: "task FT-1"},
+		{Subject: "FT-1: Old", Task: "FT-1"},
+		{Subject: "FT-1: New", Task: "FT-1", About: "task FT-1"},
+		{Subject: "Grace", Task: "FT-1"},
+	} {
+		m.Written = time.Date(2026, 12, 30, 1, i, 0, 0, time.UTC)
+		if _, err := explain.Save(
+			root.Explains(),
+			explain.Draft{Meta: m, Beats: []explain.Beat{{Text: "one"}}},
+		); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	all, _ := List(root, Filter{})
+
+	rows, err := List(root, Filter{Latest: true})
+	if err != nil || names(rows) != names(all[:2]) {
+		t.Errorf("rows %s, %v, want the two newest", names(rows), err)
+	}
+
+	if got, err := Versions(root, all[2]); err != nil || names(got) != names(all[1:]) {
+		t.Errorf("the session's versions %s, %v, want %s", names(got), err, names(all[1:]))
+	}
+}
+
 // Before its name held a time, a record was archived under the name its
 // successor took, whatever the two were titled.
 func TestArchivedRecordsAreVersions(t *testing.T) {

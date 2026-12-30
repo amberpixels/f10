@@ -58,7 +58,7 @@ func ReadHeader(doc string, driver bool) Header {
 
 	skip()
 
-	if at < len(lines) && h.status(lines[at]) {
+	if at < len(lines) && h.status(lines[at], driver) {
 		at++
 	}
 
@@ -88,8 +88,10 @@ func bareAddress(line string) bool {
 }
 
 // status reads the line of facts joined by ` · `. It is one only with a date,
-// a kind or an address on it, since a sentence may hold the dot too.
-func (h *Header) status(line string) bool {
+// a kind or an address on it, since a sentence may hold the dot too. A host's
+// has the labels after the state. A driver may add any item of its own, and
+// one with no name is under Other.
+func (h *Header) status(line string, driver bool) bool {
 	var (
 		got   Header
 		known bool
@@ -111,12 +113,14 @@ func (h *Header) status(line string) bool {
 		case name == "kind" || name == "milestone":
 			got.Properties = append(got.Properties, Property{strings.ToUpper(name[:1]) + name[1:], value})
 			known = true
+		case driver && name != "" && value != "":
+			got.Properties = append(got.Properties, Property{name, value})
 		default:
 			words = append(words, item)
 		}
 	}
 
-	if !known || len(words) > 2 {
+	if !known || !driver && len(words) > 2 {
 		return false
 	}
 
@@ -125,7 +129,11 @@ func (h *Header) status(line string) bool {
 		h.State = words[0]
 	}
 
-	if len(words) > 1 {
+	switch {
+	case len(words) < 2:
+	case driver:
+		got.Properties = append(got.Properties, Property{"Other", strings.Join(words[1:], ", ")})
+	default:
 		h.Labels = strings.Split(words[1], ", ")
 	}
 
