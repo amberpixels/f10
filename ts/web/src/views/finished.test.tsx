@@ -67,6 +67,17 @@ describe("what was finished", () => {
     expect(links(root)[1]).toEqual(["Earlier", "until=2026-11-30"]);
   });
 
+  it("keeps both rows of a task finished twice on one date with no request, when the list is drawn again", async () => {
+    const twice = [landing("FT-2", new Date(2026, 11, 12, 9)), landing("FT-2", new Date(2026, 11, 12, 15))];
+    const { finished } = serve(twice);
+    const root = mount(<FinishedView project={P} date="" until="2026-12-14" />);
+    await settled();
+    finished.mockResolvedValue({ tasks: [...twice, landing("FT-3", new Date(2026, 11, 12, 16))] } as never);
+    dayChanged.value++;
+    await settled();
+    expect([...root.querySelectorAll("[data-task]")].map((r) => r.textContent!.match(/at (\d+:\d+)/)![1])).toEqual(["16:00", "15:00", "09:00"]);
+  });
+
   it("shows one date with the Day saved for it, which takes no change", async () => {
     const saved = create(DaySchema, {
       date: "2026-12-20",

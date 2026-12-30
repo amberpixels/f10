@@ -41,8 +41,8 @@ function Landed({ tasks, project }: { tasks: FinishedTask[]; project: string }) 
       {tasks.map(
         (t) =>
           t.task && (
-            // a task with two merged requests landed twice
-            <li key={`${t.task.id} ${t.pr?.number}`} class="f-row" data-task={t.task.id}>
+            // a task can land twice, with two requests or, reopened, with none
+            <li key={`${t.task.id} ${t.pr?.number} ${t.landedAt?.seconds}`} class="f-row" data-task={t.task.id}>
               <TaskLink task={t.task} project={project}>
                 <span class="f-muted">
                   {t.pr ? "Merged" : "Finished"} at {clockTime(t.landedAt)}
