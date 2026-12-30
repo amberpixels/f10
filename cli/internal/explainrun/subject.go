@@ -150,7 +150,24 @@ func gatherThing(ctx context.Context, t *target.Target, text string) (material, 
 		m.about, m.subject, m.meta.Paths = "path "+rel, rel, []string{rel}
 	}
 
-	return m, reviews.LocateHere(ctx, t.Dir, &m.meta)
+	if err := reviews.LocateHere(ctx, t.Dir, &m.meta); err != nil {
+		return m, err
+	}
+
+	m.meta.Uncommitted, err = dirty(ctx, t.Dir, nil)
+
+	return m, err
+}
+
+// FileOf is the task's file an explain's about names, not read, and false for
+// an about of anything else.
+func FileOf(about string) (File, bool) {
+	part := strings.SplitN(about, " ", 4)
+	if len(part) != 4 || part[0] != "file" {
+		return File{}, false
+	}
+
+	return File{Task: part[1], Kind: part[2], Name: part[3]}, true
 }
 
 func gatherFile(ctx context.Context, t *target.Target, f File) (material, error) {
@@ -260,10 +277,22 @@ func addPlan(m *material, root storage.Root, id string) {
 func addChange(m *material, c reviews.Change) {
 	m.dir, m.meta, m.tree = c.Dir, c.At, c.Local
 
+	// named in a file of their own, so a file's name is material and not prompt
+	if len(c.New) > 0 {
+		m.files["new-files.txt"] = strings.Join(c.New, "\n") + "\n"
+		m.notes = append(
+			m.notes,
+			"new-files.txt names files of this change that no diff shows, as git does not track them yet. "+
+				"Read the ones that matter in the checkout: they are part of the change.",
+		)
+	}
+
 	diff := c.Diff
 	m.given = hashOf(c.Head, m.files, map[string]string{"change.diff": diff})
 
 	switch {
+	case diff == "" && len(c.New) > 0:
+		return
 	case diff == "":
 		m.notes = append(m.notes, "The change is empty: it has no diff against its base. Say so.")
 
@@ -315,18 +344,15 @@ func titleOf(doc, id string) string {
 	return id + ": " + title
 }
 
-// dirty reports uncommitted work in dir, under paths when it names any.
+// dirty reports uncommitted work in dir, under paths when it names any. The
+// project's own records are not work: a public project's newest one waits for
+// a commit, and it says nothing of the code.
 func dirty(ctx context.Context, dir string, paths []string) (bool, error) {
-	var (
-		lines []string
-		err   error
-	)
-
-	if len(paths) > 0 {
-		lines, err = gitx.StatusPaths(ctx, dir, paths...)
-	} else {
-		lines, err = gitx.Status(ctx, dir)
+	if len(paths) == 0 {
+		paths = []string{"."}
 	}
+
+	lines, err := gitx.StatusPaths(ctx, dir, append(slices.Clone(paths), ":(exclude)"+storage.DirName)...)
 
 	return len(lines) > 0, err
 }

@@ -72,10 +72,10 @@ func (rn *Runner) Start(ctx context.Context, t *target.Target, q Request) (Run, 
 		return Run{}, nil, err
 	}
 
-	root, main := t.Layout.StorageRoot, mainOf(t)
+	root := t.Layout.StorageRoot
 
 	if !q.Again {
-		if rec, err := current(ctx, root, main, m, asked); err != nil || rec != nil {
+		if rec, err := current(ctx, root, m, asked); err != nil || rec != nil {
 			return Run{}, rec, err
 		}
 	}
@@ -94,6 +94,8 @@ type Question struct {
 	Beat   int
 	Text   string
 	Env    []string
+	// File reads one of a task's files again, nil for one that is gone
+	File func(File) *File
 }
 
 // Ask answers a question in a run of its own and saves the answer with the
@@ -115,7 +117,7 @@ func (rn *Runner) Ask(ctx context.Context, t *target.Target, q Question) (Run, e
 
 	r := Run{
 		About: "question " + rec.Name + " " + strconv.Itoa(at), Subject: rec.Subject, Asked: text, Task: rec.Task,
-		Record: rec.Name, Question: text, Beat: at,
+		Record: rec.Name, Question: text, Beat: at, Whole: q.Beat == 0,
 	}
 
 	run, _, err := rn.begin(ctx, t, r, explain.AskTimeout, func(ctx context.Context, c *liveRun) (string, error) {
@@ -166,9 +168,15 @@ func (rn *Runner) begin(
 ) (Run, *records.Record, error) {
 	root, main := t.Layout.StorageRoot, mainOf(t)
 
-	// a run may be the first thing f10 writes in a repository
-	if !t.OutOfTree() && t.Effective.Visibility == "stealth" {
-		_, _ = archive.ExcludeF10(ctx, main)
+	// a run may be the first thing written in a repository, and an untracked
+	// file of it would make every later explain read as over uncommitted work
+	if !t.OutOfTree() {
+		ignore := archive.ExcludeRuns
+		if t.Effective.Visibility == "stealth" {
+			ignore = archive.ExcludeF10
+		}
+
+		_, _ = ignore(ctx, main)
 	}
 
 	unlock, err := lock(root)
@@ -383,7 +391,7 @@ func (rn *Runner) answer(ctx context.Context, t *target.Target, q Question, at i
 		return err
 	}
 
-	m := behind(ctx, t, rec)
+	m := behind(ctx, t, rec, q.File)
 
 	dir, remove, err := inputs(m.files)
 	if err != nil {
@@ -427,7 +435,9 @@ func (rn *Runner) answer(ctx context.Context, t *target.Target, q Question, at i
 
 // behind is what the explain was made from, read again for a question about
 // it. A change that can no longer be read leaves the code alone to answer.
-func behind(ctx context.Context, t *target.Target, rec records.Record) material {
+func behind(
+	ctx context.Context, t *target.Target, rec records.Record, file func(File) *File,
+) material {
 	kind, what, _ := strings.Cut(rec.Explain.About, " ")
 
 	var s Subject
@@ -443,13 +453,27 @@ func behind(ctx context.Context, t *target.Target, rec records.Record) material 
 		s.Task = rec.Task
 	}
 
-	if s.Request > 0 || s.Task != "" {
+	gone := false
+
+	if named, ok := FileOf(rec.Explain.About); ok {
+		if file != nil {
+			s.File = file(named)
+		}
+
+		gone = s.File == nil
+	}
+
+	if s.Request > 0 || s.Task != "" || s.File != nil {
 		if m, err := gather(ctx, t, s); err == nil {
 			return m
 		}
 	}
 
 	m := material{dir: mainOf(t)}
+	if gone {
+		m.notes = append(m.notes, "The explanation is of a file that can no longer be read. "+
+			"Answer from the explanation, and say that the file is gone.")
+	}
 
 	if wts, err := gitx.Worktrees(ctx, m.dir); err == nil && rec.Branch != "" {
 		m.dir = cmp.Or(stack.WorktreeOf(wts, rec.Branch), m.dir)

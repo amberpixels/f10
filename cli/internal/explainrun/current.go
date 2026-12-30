@@ -19,13 +19,11 @@ func sameWords(a, b string) bool {
 
 // current is the newest saved explain that still answers this question about
 // m, nil for none. One it cannot be sure of is not offered.
-func current(ctx context.Context, root storage.Root, main string, m material, asked string) (*records.Record, error) {
+func current(ctx context.Context, root storage.Root, m material, asked string) (*records.Record, error) {
 	recs, err := records.List(root, records.Filter{Kind: records.Explain})
 	if err != nil {
 		return nil, err
 	}
-
-	var mover *records.Mover
 
 	for _, r := range recs {
 		if !m.isAbout(r) || !sameWords(r.Explain.Asked, asked) || r.Explain.Uncommitted {
@@ -46,11 +44,7 @@ func current(ctx context.Context, root storage.Root, main string, m material, as
 			continue
 		}
 
-		if mover == nil {
-			mover = records.NewMover(ctx, main)
-		}
-
-		if got := mover.Of(ctx, r); got.State == records.Counted && got.Commits == 0 {
+		if records.SameAt(ctx, m.dir, r, m.meta.Commit) {
 			return &r, nil
 		}
 	}

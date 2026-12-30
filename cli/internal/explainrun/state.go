@@ -55,6 +55,9 @@ type Run struct {
 	Record   string `json:"record,omitempty"`
 	Question string `json:"question,omitempty"`
 	Beat     int    `json:"beat,omitempty"`
+	// Whole says the question was about the whole explain, and Beat is only
+	// where it stands.
+	Whole bool `json:"whole,omitempty"`
 	// Slot is the machine's slot the run holds while it is alive.
 	Slot int `json:"slot"`
 }

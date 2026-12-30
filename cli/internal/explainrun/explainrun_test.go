@@ -403,6 +403,95 @@ func TestATaskIsReadWhereItsWorkIs(t *testing.T) {
 	}
 }
 
+// A file git does not track yet is in no diff, and may be all the work there is.
+func TestATasksNewFilesAreNamed(t *testing.T) {
+	p, c := newProject(t), useClaude(t)
+	p.write(t, ".f10/tasks/001-retry-uploads.md", task)
+
+	tree := filepath.Join(t.TempDir(), "tree")
+	p.Git("worktree", "add", "-q", "-b", "AB-1/retry-uploads", tree)
+
+	if err := os.WriteFile(filepath.Join(tree, "retry it.go"), []byte("package a\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	p.done(t, explainrun.Request{Subject: text("AB-1")})
+
+	s := c.last(t)
+	if s.inputs["new-files.txt"] != "retry it.go\n" || strings.Contains(s.prompt, "The change is empty") {
+		t.Errorf("inputs %v\nprompt:\n%s", s.inputs, s.prompt)
+	}
+}
+
+// A question about a file's explain needs the file: the explain may have left
+// out what is asked.
+func TestAQuestionAboutAFileReadsItAgain(t *testing.T) {
+	p, c := newProject(t), useClaude(t)
+	plan := &explainrun.File{Task: "AB-1", Kind: "plan", Name: "AB-1", Title: "Plan", Content: []byte("stage 9")}
+	name := p.done(t, explainrun.Request{Subject: explainrun.Subject{File: plan}}).Record
+
+	c.reply = func(context.Context, seen) (shell.Result, error) { return enveloped(`{"answer":"yes"}`), nil }
+
+	ask := func(q explainrun.Question) seen {
+		t.Helper()
+
+		q.Record, q.Text = name, "what is stage 9?"
+
+		r, err := runner().Ask(t.Context(), p.target(t), q)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		p.ended(t, r.ID)
+
+		return c.last(t)
+	}
+
+	var asked explainrun.File
+
+	s := ask(explainrun.Question{File: func(f explainrun.File) *explainrun.File {
+		asked = f
+
+		return plan
+	}})
+	if s.inputs["file.md"] != "stage 9" || asked.Task != "AB-1" || asked.Kind != "plan" || asked.Name != "AB-1" {
+		t.Errorf("asked for %+v, inputs %v", asked, s.inputs)
+	}
+
+	gone := func(explainrun.File) *explainrun.File { return nil }
+	if s = ask(explainrun.Question{File: gone}); !strings.Contains(s.prompt, "can no longer be read") {
+		t.Errorf("a file that is gone is not said to be:\n%s", s.prompt)
+	}
+}
+
+// The run's own files must not make the checkout dirty where records are committed.
+func TestARunLeavesAPublicCheckoutClean(t *testing.T) {
+	p := newProject(t)
+	useClaude(t)
+	p.write(t, ".git/info/exclude", "")
+	p.write(
+		t,
+		".f10/instructions/project.md",
+		"---\nvisibility: public\ntracker:\n  kind: files\n  id: AB-###\n---\n# shop\n",
+	)
+	p.Git("add", "-A")
+	p.Git("commit", "-qm", "records")
+
+	r := p.done(t, explainrun.Request{Subject: text("a.go")})
+
+	if got := strings.TrimSpace(
+		p.Git("status", "--porcelain", "--untracked-files=all"),
+	); got != "?? .f10/explains/"+r.Record+".md" {
+		t.Errorf("status\n%s", got)
+	}
+
+	// nor does the record itself, which waits there for a commit
+	again := p.done(t, explainrun.Request{Subject: text("other")})
+	if rec, _ := p.record(t, again.Record); rec.Explain.Uncommitted {
+		t.Error("a saved record reads as uncommitted work")
+	}
+}
+
 // A fork's request is read from the host alone: its branch was never here.
 func TestARequestIsReadFromTheHost(t *testing.T) {
 	p, c := newProject(t), useClaude(t)
@@ -530,6 +619,35 @@ func TestCurrent(t *testing.T) {
 
 		if offered(t, p, file("two")) {
 			t.Error("offered for a file written since")
+		}
+	})
+
+	t.Run("another branch's", func(t *testing.T) {
+		p := newProject(t)
+		useClaude(t)
+
+		tree := filepath.Join(t.TempDir(), "tree")
+		p.Git("worktree", "add", "-q", "-b", "feat", tree)
+
+		there := p
+		there.dir = tree
+		there.Dir = tree
+		p.done(t, ask("a.go"))
+
+		if !offered(t, there, ask("a.go")) {
+			t.Error("a branch that reads the same is not offered main's explain")
+		}
+
+		there.Commit("2026-12-02T10:00:00", "a.go", "package a // feat\n", "feat")
+
+		if offered(t, there, ask("a.go")) {
+			t.Error("main's explain is offered on a branch that changed the file")
+		}
+
+		there.done(t, explainrun.Request{Subject: text("a.go"), Asked: "on feat"})
+
+		if offered(t, p, explainrun.Request{Subject: text("a.go"), Asked: "on feat"}) {
+			t.Error("the branch's explain is offered on main")
 		}
 	})
 

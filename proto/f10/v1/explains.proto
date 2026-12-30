@@ -54,6 +54,8 @@ message ExplainRun {
   // stands under, from 1.
   string question = 10;
   int32 beat = 11;
+  // whole says the question was about the whole explain.
+  bool whole = 12;
 }
 
 // A TaskFile is one of a task's files, as ArtifactService lists it.

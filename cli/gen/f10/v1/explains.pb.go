@@ -102,8 +102,10 @@ type ExplainRun struct {
 	Record string `protobuf:"bytes,9,opt,name=record,proto3" json:"record,omitempty"`
 	// question is set for an answer, and beat is the place of the beat it
 	// stands under, from 1.
-	Question      string `protobuf:"bytes,10,opt,name=question,proto3" json:"question,omitempty"`
-	Beat          int32  `protobuf:"varint,11,opt,name=beat,proto3" json:"beat,omitempty"`
+	Question string `protobuf:"bytes,10,opt,name=question,proto3" json:"question,omitempty"`
+	Beat     int32  `protobuf:"varint,11,opt,name=beat,proto3" json:"beat,omitempty"`
+	// whole says the question was about the whole explain.
+	Whole         bool `protobuf:"varint,12,opt,name=whole,proto3" json:"whole,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -213,6 +215,13 @@ func (x *ExplainRun) GetBeat() int32 {
 		return x.Beat
 	}
 	return 0
+}
+
+func (x *ExplainRun) GetWhole() bool {
+	if x != nil {
+		return x.Whole
+	}
+	return false
 }
 
 // A TaskFile is one of a task's files, as ArtifactService lists it.
@@ -835,7 +844,7 @@ var File_f10_v1_explains_proto protoreflect.FileDescriptor
 
 const file_f10_v1_explains_proto_rawDesc = "" +
 	"\n" +
-	"\x15f10/v1/explains.proto\x12\x06f10.v1\x1a\x16f10/v1/artifacts.proto\x1a\x13f10/v1/caller.proto\x1a\x14f10/v1/records.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd4\x02\n" +
+	"\x15f10/v1/explains.proto\x12\x06f10.v1\x1a\x16f10/v1/artifacts.proto\x1a\x13f10/v1/caller.proto\x1a\x14f10/v1/records.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xea\x02\n" +
 	"\n" +
 	"ExplainRun\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
@@ -849,7 +858,8 @@ const file_f10_v1_explains_proto_rawDesc = "" +
 	"\x06record\x18\t \x01(\tR\x06record\x12\x1a\n" +
 	"\bquestion\x18\n" +
 	" \x01(\tR\bquestion\x12\x12\n" +
-	"\x04beat\x18\v \x01(\x05R\x04beat\"\\\n" +
+	"\x04beat\x18\v \x01(\x05R\x04beat\x12\x14\n" +
+	"\x05whole\x18\f \x01(\bR\x05whole\"\\\n" +
 	"\bTaskFile\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12(\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x14.f10.v1.ArtifactKindR\x04kind\x12\x12\n" +

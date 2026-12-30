@@ -73,6 +73,14 @@ func (s *explainService) AskExplain(
 
 	run, err := s.runner.Ask(ctx, t, explainrun.Question{
 		Record: m.GetName(), Beat: int(m.GetBeat()), Text: m.GetQuestion(), Env: s.env(c, t),
+		File: func(f explainrun.File) *explainrun.File {
+			got, err := fileSubject(t, taskFile(f))
+			if err != nil {
+				return nil
+			}
+
+			return got.File
+		},
 	})
 	if err != nil {
 		return nil, explainError(err)
@@ -190,17 +198,24 @@ func sameSubject(t *target.Target, m *f10v1.StartExplainRequest, id string) (exp
 
 		return explainrun.Subject{Request: n}, err
 	case "file":
-		if part := strings.SplitN(what, " ", 3); len(part) == 3 {
-			return fileSubject(t, &f10v1.TaskFile{
-				Task: part[0], Name: part[2],
-				Kind: f10v1.ArtifactKind(f10v1.ArtifactKind_value["ARTIFACT_KIND_"+strings.ToUpper(part[1])]),
-			})
+		if f, ok := explainrun.FileOf(run.About); ok {
+			return fileSubject(t, taskFile(f))
 		}
 	case "path", "text":
 		return explainrun.Subject{Text: run.Subject}, nil
 	}
 
 	return explainrun.Subject{}, invalid("that run answered a question: ask it again under its explain")
+}
+
+// taskFile names a file by the words an explain's about keeps.
+//
+//nolint:lostfield // it names the file, whose title and content are read later
+func taskFile(f explainrun.File) *f10v1.TaskFile {
+	return &f10v1.TaskFile{
+		Task: f.Task, Name: f.Name,
+		Kind: f10v1.ArtifactKind(f10v1.ArtifactKind_value["ARTIFACT_KIND_"+strings.ToUpper(f.Kind)]),
+	}
 }
 
 // fileSubject reads one of a task's files, found in its listing as
@@ -274,7 +289,7 @@ func explainRunOf(r explainrun.Run) *f10v1.ExplainRun {
 	out := &f10v1.ExplainRun{
 		Id: r.ID, Subject: r.Subject, Asked: r.Asked, Task: r.Task, State: explainStates[r.State], Reason: r.Reason,
 		Started: stamp(r.Started), Ended: stamp(r.Ended), Record: r.Record,
-		Question: r.Question, Beat: int32(r.Beat), //nolint:gosec // a beat's place
+		Question: r.Question, Beat: int32(r.Beat), Whole: r.Whole, //nolint:gosec // a beat's place
 	}
 
 	// a question's own words stand in question

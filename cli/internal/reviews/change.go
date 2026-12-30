@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"strconv"
+	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/explain"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -19,6 +20,9 @@ type Change struct {
 	// Local says Dir holds the change, its uncommitted work included.
 	Local bool
 	Diff  string
+	// New is the files git does not track yet, which a diff leaves out. Only a
+	// local change has any.
+	New []string
 	// Number, Title and Body are the request's, zero with none.
 	Number      int
 	Title, Body string
@@ -55,6 +59,13 @@ func ReadChange(ctx context.Context, t *target.Target, token string, warn io.Wri
 		}
 
 		c.Dir = s.Path
+
+		names, err := gitx.Exec(ctx, s.Path, "ls-files", "--others", "--exclude-standard", "-z")
+		if err != nil {
+			return Change{}, err
+		}
+
+		c.New = strings.FieldsFunc(names, func(r rune) bool { return r == 0 })
 	}
 
 	if c.Diff, err = s.Diff(ctx, t, warn, false); err != nil {

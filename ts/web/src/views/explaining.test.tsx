@@ -287,15 +287,50 @@ describe("asking about an explain", () => {
     expect(q("[data-beat='2'] [role=status]").textContent).toContain("and so?");
   });
 
-  it("gives the question back when its run fails", async () => {
+  it("keeps a question that failed under its beat, on a later visit too, and asks it again", async () => {
+    runs = [run({ id: "q1", question: "why?", beat: 1, record: "n", state: FAILED, ended: timestampFromDate(new Date()), reason: "a usage limit was reached: resets 3pm" })];
+    mount(<View />);
+    await settled();
+    expect(q("[data-beat='1'] [role=alert]").textContent).toContain("A usage limit was reached: resets 3pm");
+    expect(q("[data-beat='1'] .f-asked").textContent).toContain("why?");
+    const failed = runs[0];
+    await click("Ask again");
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ beat: 1, question: "why?" }));
+    runs = [...runs, failed];
+    await moved();
+    expect(document.querySelector("[data-beat='1'] [role=alert]")).toBeNull();
+    expect(page()).toContain("Answering since");
+  });
+
+  it("asks a failed question about the whole about the whole again", async () => {
+    runs = [run({ id: "q1", question: "and so?", beat: 2, whole: true, record: "n", state: INTERRUPTED, ended: timestampFromDate(new Date()), reason: "the daemon stopped while it ran" })];
+    mount(<View />);
+    await settled();
+    await click("Ask again");
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ beat: 0, question: "and so?" }));
+  });
+
+  it("gives a stopped question back to its box", async () => {
     mount(<View />);
     await settled();
     await click("Ask about this");
     await send(q("[data-beat='1'] .f-ask"), "why?");
-    runs = [run({ id: "q1", question: "why?", beat: 1, record: "n", state: FAILED, reason: "a usage limit was reached: resets 3pm" })];
-    await moved();
-    expect(q("[data-beat='1'] [role=alert]").textContent).toContain("A usage limit was reached: resets 3pm");
+    await click("Stop");
     expect(q<HTMLInputElement>("[data-beat='1'] input").value).toBe("why?");
+  });
+
+  it("keeps what is typed under a beat that Back takes away", async () => {
+    readingWay.set("beats");
+    mount(<View />);
+    await settled();
+    await click("Next");
+    [...document.querySelectorAll<HTMLButtonElement>("[data-beat='2'] button")].find((b) => b.textContent === "Ask about this")!.click();
+    await settled();
+    await type(q<HTMLInputElement>("[data-beat='2'] input"), "half");
+    await click("Back");
+    expect(document.querySelector("[data-beat='2']")).toBeNull();
+    await click("Next");
+    expect(q<HTMLInputElement>("[data-beat='2'] input").value).toBe("half");
   });
 
   it("keeps the reader's place when an answer lands from another device, and Enter in the box turns no beat", async () => {

@@ -62,6 +62,18 @@ export function shownRuns(runs: ExplainRun[] | null, now = Date.now()): ExplainR
   return (runs ?? []).filter((r) => !r.question && (isRunning(r) || (ranOut(r) && !!r.ended && now - timestampMs(r.ended) < DAY_MS)));
 }
 
+/** lostQuestions is the questions under an explain that failed in the last day and were not asked again since. The runs come newest first. */
+export function lostQuestions(runs: ExplainRun[] | null, record: string, now = Date.now()): ExplainRun[] {
+  const asked = (runs ?? []).filter((r) => r.record === record && r.question);
+  return asked.filter(
+    (r, i) =>
+      ranOut(r) &&
+      !!r.ended &&
+      now - timestampMs(r.ended) < DAY_MS &&
+      !asked.slice(0, i).some((later) => later.question === r.question && later.beat === r.beat),
+  );
+}
+
 /** doneCount changes when a run leaves something new to read. */
 export const doneCount = (runs: ExplainRun[] | null) => (runs ?? []).filter((r) => r.state === ExplainState.DONE).length;
 

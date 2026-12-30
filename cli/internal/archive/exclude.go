@@ -19,6 +19,20 @@ const ExcludeLine = storage.DirName + "/"
 // ExcludeF10 appends the entry to info/exclude rather than .gitignore, so the
 // ignore itself is never committed.
 func ExcludeF10(ctx context.Context, root string) (string, error) {
+	return exclude(ctx, root, ExcludeLine)
+}
+
+// RunsLine is where the daemon keeps the state of the explains it runs. It is
+// this machine's alone, so it is ignored in a repository that commits its
+// records too.
+const RunsLine = ExcludeLine + storage.ExplainsDir + "/runs/"
+
+// ExcludeRuns appends RunsLine, which an entry for the whole folder covers.
+func ExcludeRuns(ctx context.Context, root string) (string, error) {
+	return exclude(ctx, root, RunsLine)
+}
+
+func exclude(ctx context.Context, root, want string) (string, error) {
 	named := gitx.Out(ctx, root, "rev-parse", "--git-path", "info/exclude")
 	if named == "" {
 		return "", errors.New("git could not name info/exclude")
@@ -35,7 +49,7 @@ func ExcludeF10(ctx context.Context, root string) (string, error) {
 	}
 
 	for line := range strings.SplitSeq(string(data), "\n") {
-		if strings.TrimSpace(line) == ExcludeLine {
+		if line = strings.TrimSpace(line); line == want || line == ExcludeLine {
 			return "already in " + path, nil
 		}
 	}
@@ -50,7 +64,7 @@ func ExcludeF10(ctx context.Context, root string) (string, error) {
 	}
 	defer f.Close()
 
-	entry := ExcludeLine + "\n"
+	entry := want + "\n"
 	if len(data) > 0 && !strings.HasSuffix(string(data), "\n") {
 		entry = "\n" + entry
 	}
@@ -59,5 +73,5 @@ func ExcludeF10(ctx context.Context, root string) (string, error) {
 		return "", fmt.Errorf("appending to %s: %w", path, err)
 	}
 
-	return ExcludeLine + " in " + path, f.Close()
+	return want + " in " + path, f.Close()
 }

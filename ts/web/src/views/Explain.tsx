@@ -14,6 +14,7 @@ import { movedWords } from "../records/words";
 import { useKeys } from "../shell/keys";
 import { Document } from "../task/Document";
 import { TaskLink } from "../task/links";
+import { useUnsent } from "../unsent";
 
 /** How an explain is read, kept for the next one. */
 export const readingWay = choice("f10.explain.way", [
@@ -29,6 +30,9 @@ export function ExplainView({ run, ...props }: { project: string; name: string; 
 
 function ExplainPage({ project, name }: { project: string; name: string }) {
   const runs = useExplainRuns(project);
+  const [typed, setTyped] = useState<Record<number, string>>({});
+  useUnsent(Object.values(typed).some((t) => t.trim()));
+  const type = (n: number, text: string) => setTyped((was) => ({ ...was, [n]: text }));
   const read = useRecord(project, RecordKind.EXPLAIN, name, doneCount((runs.runs ?? []).filter((r) => r.question && r.record === name)));
   const r = read.got?.record;
   const title = r?.subject || name;
@@ -46,7 +50,7 @@ function ExplainPage({ project, name }: { project: string; name: string }) {
         ["The code", r && movedWords(r.moved) + (r.uncommitted ? ". It read work that no commit held" : "")],
       ]}
     >
-      {read.got && <Reading got={read.got} title={title} ask={{ project, name, runs }} />}
+      {read.got && <Reading got={read.got} title={title} ask={{ project, name, runs, typed, type }} />}
     </RecordPage>
   );
 }
