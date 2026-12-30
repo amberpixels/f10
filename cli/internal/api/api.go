@@ -32,6 +32,9 @@ type Supervisor interface {
 	// Working counts work done for no call as one in flight until the func
 	// it returns runs, so a drain waits for it
 	Working() func()
+	// Background is a context for work that outlives its call, ended with the
+	// daemon. A daemon that is draining refuses with daemon.ErrStopping
+	Background() (context.Context, func(), error)
 	SessionEnv() []string
 	Remember(env []string)
 }
@@ -50,6 +53,7 @@ func Handler(sup Supervisor) http.Handler {
 	mux.Handle(f10v1connect.NewEventServiceHandler(&eventService{days: days}, opts...))
 	mux.Handle(f10v1connect.NewArtifactServiceHandler(&artifactService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewRecordServiceHandler(&recordService{sup: sup}, opts...))
+	mux.Handle(f10v1connect.NewExplainServiceHandler(newExplainService(sup), opts...))
 	mux.Handle(f10v1connect.NewProjectServiceHandler(&projectService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewDayServiceHandler(days, opts...))
 	mux.Handle(f10v1connect.NewNowServiceHandler(days, opts...))

@@ -64,6 +64,9 @@ func (*Server) RunDrive(DriveSpec) (Started, error) { return Started{}, errUnsup
 // Working counts nothing where no daemon runs.
 func (*Server) Working() func() { return func() {} }
 
+// Background refuses: no daemon outlives a call on this platform.
+func (*Server) Background() (context.Context, func(), error) { return nil, nil, errUnsupported }
+
 // Nudge wakes nothing where no daemon runs.
 func (*Server) Nudge(string, string, string, bool) {}
 

@@ -286,6 +286,9 @@ export const dayChanged = signal(0);
  */
 export const boardChanged = signal(0);
 
+/** explainsChanged counts the rows of explains that started or ended, on any device. */
+export const explainsChanged = signal(0);
+
 /** The kinds that count for boardChanged. */
 const BOARD_KINDS = new Set(["request_changed", "task_status_changed", "watch_reported", "task_signoff"]);
 
@@ -327,6 +330,7 @@ const later = debounced(1000, (key) => {
   else if (key === "asks") void refreshAsks();
   else if (key === "agents") void refreshAgents();
   else if (key === "servers") void refreshServers();
+  else if (key === "explains") explainsChanged.value++;
   else void refreshRuns();
 });
 
@@ -352,6 +356,7 @@ export function onEvent(e: Event) {
   if (e.kind.startsWith("now_") || e.kind === "task_finished" || e.kind === "candidate_marked") later("day");
   if (BOARD_KINDS.has(e.kind)) later("board");
   if (e.kind === "service_changed") later("servers");
+  if (e.kind === "explain_changed") later("explains");
   later("runs");
   // an agent's runs and asks move with these events, but its idle or
   // working status raises none, so the Agents screen also polls

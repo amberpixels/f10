@@ -33,9 +33,15 @@ type fakeSup struct {
 	drives []daemon.DriveSpec
 	queued [][]string // the command lines of the starts waiting for a refresh
 	nudges []string   // the events the watcher was woken for
+	// stopping is why no work that outlives its call is taken
+	stopping error
 }
 
 func (*fakeSup) Working() func() { return func() {} }
+
+func (f *fakeSup) Background() (context.Context, func(), error) {
+	return context.Background(), func() {}, f.stopping
+}
 
 func (f *fakeSup) Nudge(_, _, event string, _ bool) { f.nudges = append(f.nudges, event) }
 

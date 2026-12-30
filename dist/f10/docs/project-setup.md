@@ -557,7 +557,7 @@ A step's profile starts from `default`, and each of these overrides it segment b
 3. `<step>.<kind>`, for the task's kind
 
 So `--agent low` over `default: opus:high` runs on `opus:low`, and the flag is recorded on the branch, where `f10 agents` reads it back for a spawning step's line.
-A key is `default`, a step some declared flow names (the default flow included), or a step that spawns a subagent.
+A key is `default`, a step some declared flow names (the default flow included), a step that spawns a subagent, or `explain`.
 The steps that spawn a subagent are `audit`, `cleanup`, `judge` and `review`, and each is a key because it also runs as a skill outside any flow.
 A misspelt step is refused, as is a profile the kind refuses.
 `f10 agents` prints the merged map with each value's origin, and `f10 agents <step>...` each step's resolved profile with the key and layer behind each segment.
@@ -569,6 +569,8 @@ What reaches where is explicit, and `f10 agents` prints it per step:
 - a step that spawns a subagent passes its own key's profile to the Agent tool.
   Those subagents are the **review** step's blind reviewer, `judge --blind`'s judge (which ship's plan judge always is), **cleanup**'s rules check and the **audit** step's reviewers.
   The project load (`f10 project load <step>`) prints the line of each step it is given, with the model family and effort word in the form the Agent tool takes;
+- `explain` is what the daemon runs an explain on, started in f10 web or with `f10 explain start`.
+  A model the map leaves open is the one in your Claude settings. In a session `/f10:explain` runs inline;
 - every other step runs inline, on the task agent's profile.
   Its key is accepted so a map can be written once, and `f10 agents` says no lever reaches it yet.
   The inline steps are `implement`, `plan`, `commit` and `pr`.

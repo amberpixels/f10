@@ -289,6 +289,7 @@ var bornProto = map[string]bool{
 	DayProposed: true, DayEdited: true, DayTaskMoved: true, DayTaskLanded: true,
 	NowProposed: true, NowEdited: true, NowPutOff: true, NowLanded: true,
 	RequestChanged: true, TaskStatusChanged: true, CandidateMarked: true, TaskSignoff: true, ServiceChanged: true,
+	ExplainChanged: true,
 }
 
 // A kind bumped to a new message reads its v1 rows through the upcaster; a

@@ -6,18 +6,21 @@ import { api } from "../store";
 
 export type RecordRead = { got: GetRecordResponse | null; error: string; gone: boolean };
 
-/** useRecord reads one record, once: it never changes under its name, but for the tasks an audit's findings became. */
-export function useRecord(project: string, kind: RecordKind, name: string): RecordRead {
+/**
+ * useRecord reads one record, and again as answers counts one more saved
+ * under it. What was read stays up meanwhile, and after a later read fails.
+ */
+export function useRecord(project: string, kind: RecordKind, name: string, answers = 0): RecordRead {
   const [read, setRead] = useState<RecordRead>({ got: null, error: "", gone: false });
   useEffect(() => {
     let left = false;
     api.records
       .getRecord({ project, kind, name })
       .then((got) => !left && setRead({ got, error: "", gone: false }))
-      .catch((e) => !left && setRead({ got: null, error: message(e), gone: notFound(e) }));
+      .catch((e) => !left && setRead((was) => (was.got ? was : { got: null, error: message(e), gone: notFound(e) })));
     return () => {
       left = true;
     };
-  }, []);
+  }, [answers]);
   return read;
 }

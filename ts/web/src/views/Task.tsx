@@ -22,6 +22,7 @@ import { Field } from "../kit/Field";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
 import { ExplainLinks } from "../records/ExplainLinks";
+import { ExplainKey, mayExplain } from "../records/start";
 import { href } from "../router";
 import { addressOf, up } from "../servers";
 import { caller, can } from "../session";
@@ -33,7 +34,7 @@ import { bodyOf, Document } from "../task/Document";
 import { FileList } from "../task/FileList";
 import { Findings } from "../task/Findings";
 import { CheckList } from "../task/FinishPanel";
-import { PrLink, type PrLike, TaskLink, trackerOf } from "../task/links";
+import { PrLink, type PrLike, prNumber, TaskLink, trackerOf } from "../task/links";
 import { MessageBox } from "../task/MessageBox";
 import { asksYou } from "../task/move";
 import { type MoveCalls, MovePanel } from "../task/MovePanel";
@@ -202,7 +203,16 @@ function Details(props: { card: TaskCard | null; status: RunStatus | null; track
   const site = /^https?:/i.test(url) && URL.canParse(url) ? trackerOf(url).site : "";
   const day = place?.task;
   const failed = status?.shipment?.checks?.failed ?? [];
-  const links = (prs: PrLike[]) => prs.map((r) => <PrLink key={r.url || r.number} pr={r} />);
+  // the open request has no key of its own: the task's explain reads the same change
+  const links = (prs: PrLike[]) =>
+    prs.map((r) => (
+      <span key={r.url || r.number} class="f-explain-key">
+        <PrLink pr={r} />
+        {prNumber(r) > 0 && (
+          <ExplainKey project={project} subject={{ case: "request", value: prNumber(r) }} label="Explain" name={`PR #${prNumber(r)}`} quiet />
+        )}
+      </span>
+    ));
   return (
     <Facts
       rows={[
@@ -476,9 +486,12 @@ function TaskPage({ root, task }: { root: string; task: string }) {
               <FileList card={card} href={file} />
             </Part>
           )}
-          {!!card?.explains.length && can(c, P.getRecord) && (
+          {((!!card?.explains.length && can(c, P.getRecord)) || mayExplain()) && (
             <Part title="Explains">
-              <ExplainLinks records={card.explains} project={root} />
+              {!!card?.explains.length && <ExplainLinks records={card.explains} project={root} />}
+              <div class="f-explain-key">
+                <ExplainKey project={root} subject={{ case: "task", value: task }} />
+              </div>
             </Part>
           )}
         </div>

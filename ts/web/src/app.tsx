@@ -67,7 +67,7 @@ function Page() {
     case "/audits":
       return <RecordsView project={proj} kind={RecordKind.AUDIT} query={get("q")} />;
     case "/explain":
-      return <ExplainView project={proj} name={get("n")} />;
+      return <ExplainView project={proj} name={get("n")} run={get("run")} />;
     case "/audit":
       return <AuditView project={proj} name={get("n")} />;
     case "/task":

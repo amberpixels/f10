@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -295,6 +296,51 @@ func LinkTask(root storage.Root, name, task string, refs []string) (string, erro
 	}
 
 	return file, os.Chtimes(file, time.Time{}, fi.ModTime())
+}
+
+var (
+	// ErrNoBeats is a question about an explain from before beats were saved.
+	ErrNoBeats = errors.New("this explain was saved before beats were, so it takes no questions")
+	// ErrNoBeat is a question under a beat the explain does not have.
+	ErrNoBeat = errors.New("the explain has no such beat")
+)
+
+// Answerable is the explain named name read for a question under its beat n,
+// and the beat's place. 0 is the whole explain, whose questions stand under
+// the last beat, where a reader is when they ask one.
+func Answerable(root storage.Root, name string, n int) (Record, explain.Draft, int, error) {
+	rec, text, err := Open(root, Explain, name)
+	if err != nil {
+		return rec, explain.Draft{}, 0, err
+	}
+
+	d := explain.Parse(text)
+
+	switch {
+	case rec.Explain.Subject == "" || len(d.Beats) == 0:
+		return rec, d, 0, ErrNoBeats
+	case n < 0 || n > len(d.Beats):
+		return rec, d, 0, fmt.Errorf("%w: it has %d and beat %d was named", ErrNoBeat, len(d.Beats), n)
+	case n == 0:
+		n = len(d.Beats)
+	}
+
+	return rec, d, n, nil
+}
+
+// AddAnswer adds a question and its answer under beat n of an explain, the
+// rest of it as it stands now. The caller holds whatever keeps two from
+// writing at once.
+func AddAnswer(root storage.Root, name string, n int, qa explain.QA) error {
+	rec, d, n, err := Answerable(root, name, n)
+	if err != nil {
+		return err
+	}
+
+	last := &d.Beats[n-1]
+	last.QAs = append(last.QAs, qa)
+
+	return fsx.WriteFile(filepath.Join(root.Path(), rec.dir, rec.file), []byte(d.Render()), 0o600)
 }
 
 func parse(kind Kind, name, head string, modified time.Time) Record {

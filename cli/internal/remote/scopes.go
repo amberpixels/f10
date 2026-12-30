@@ -17,7 +17,7 @@ const (
 	ScopeRead   Scope = "read"   // status, board, tasks, events, asks and agents
 	ScopeAnswer Scope = "answer" // answer an ask
 	ScopeSteer  Scope = "steer"  // send text to an agent
-	ScopeStart  Scope = "start"  // start, drive or cancel one, create a task
+	ScopeStart  Scope = "start"  // start, drive or cancel one, create a task, run an explain
 	ScopeFinish Scope = "finish" // finish a task, close its workspace
 	ScopeDay    Scope = "day"    // change Now, a bundle or a sign-off, and open or answer the morning's pick
 	// ScopeServers runs a project's declared services on this machine and
@@ -46,17 +46,18 @@ var procedures = map[string]Scope{
 	f10v1connect.ArtifactServiceGetArtifactProcedure:   ScopeRead,
 	f10v1connect.ArtifactServiceGetTaskCardProcedure:   ScopeRead,
 	// code, but only a commit a findings file names
-	f10v1connect.ArtifactServiceGetFindingFixProcedure: ScopeRead,
-	f10v1connect.RecordServiceListRecordsProcedure:     ScopeRead,
-	f10v1connect.RecordServiceGetRecordProcedure:       ScopeRead,
-	f10v1connect.TaskServiceFindTasksProcedure:         ScopeRead,
-	f10v1connect.DayServiceGetDayProcedure:             ScopeRead,
-	f10v1connect.DayServiceGetCandidatesProcedure:      ScopeRead,
-	f10v1connect.NowServiceGetNowProcedure:             ScopeRead,
-	f10v1connect.NowServiceGetFinishedProcedure:        ScopeRead,
-	f10v1connect.DayServiceGetPickProcedure:            ScopeRead,
-	f10v1connect.DayServiceListDaysProcedure:           ScopeRead,
-	f10v1connect.ProjectServiceListProjectsProcedure:   ScopeRead,
+	f10v1connect.ArtifactServiceGetFindingFixProcedure:  ScopeRead,
+	f10v1connect.RecordServiceListRecordsProcedure:      ScopeRead,
+	f10v1connect.RecordServiceGetRecordProcedure:        ScopeRead,
+	f10v1connect.ExplainServiceListExplainRunsProcedure: ScopeRead,
+	f10v1connect.TaskServiceFindTasksProcedure:          ScopeRead,
+	f10v1connect.DayServiceGetDayProcedure:              ScopeRead,
+	f10v1connect.DayServiceGetCandidatesProcedure:       ScopeRead,
+	f10v1connect.NowServiceGetNowProcedure:              ScopeRead,
+	f10v1connect.NowServiceGetFinishedProcedure:         ScopeRead,
+	f10v1connect.DayServiceGetPickProcedure:             ScopeRead,
+	f10v1connect.DayServiceListDaysProcedure:            ScopeRead,
+	f10v1connect.ProjectServiceListProjectsProcedure:    ScopeRead,
 	// config and code: a device that reads the board may read how it is drawn
 	f10v1connect.ProjectServiceGetDashboardProcedure:     ScopeRead,
 	f10v1connect.ProjectServiceGetDashboardFileProcedure: ScopeRead,
@@ -78,7 +79,11 @@ var procedures = map[string]Scope{
 	f10v1connect.RunServiceResumeProcedure:              ScopeStart,
 	f10v1connect.RunServiceStopBatchProcedure:           ScopeStart,
 	f10v1connect.TaskServiceCreateTaskProcedure:         ScopeStart,
-	f10v1connect.RunServiceFinishProcedure:              ScopeFinish,
+	// an explain spends model use as a start does, and can do less
+	f10v1connect.ExplainServiceStartExplainProcedure: ScopeStart,
+	f10v1connect.ExplainServiceAskExplainProcedure:   ScopeStart,
+	f10v1connect.ExplainServiceStopExplainProcedure:  ScopeStart,
+	f10v1connect.RunServiceFinishProcedure:           ScopeFinish,
 	// it decides whether the merge closes the task, which is finish's call
 	f10v1connect.RunServiceDeclarePartProcedure:         ScopeFinish,
 	agentsv1connect.AgentServiceCloseWorkspaceProcedure: ScopeFinish,

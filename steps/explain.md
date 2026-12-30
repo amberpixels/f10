@@ -8,6 +8,9 @@ Output: a few sentences in chat, or under `--paced` one beat per turn (`modes/pa
 The other output is the saved explain (**Save it**).
 Its commands are in the procedure (`f10 workbook step:explain`), which the skill prints or names.
 
+f10 web starts an explain too, by a model that has no shell.
+Its rules are these ones, shortened, in `cli/internal/explainrun/prompt.go`, so a change here is made there as well.
+
 The step gives no verdict, hunts no bugs and collects no evidence.
 The reader already knows the product, the domain and the codebase.
 

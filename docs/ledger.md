@@ -165,6 +165,9 @@ A row is written once per change, never once per read, so a request that stands 
   `task` is empty for a shared service, `port` is 0 for one that listens on none, `by` is who asked for the start, and `run` names the run.
   The process that runs the service writes the row, so a service that ends while no daemon runs is still recorded.
   A server started outside f10 writes none.
+- `explain_changed` is an explain the daemon runs, or a question about a saved one, reaching a state, with the source `observed`.
+  `state` is `running`, `done`, `failed`, `stopped` or `interrupted`, `run` names the run, `record` the explain it wrote or added to, and `question` says it answers a question.
+  Neither the words asked nor the answer is in the row.
 
 ## Readers
 
@@ -179,6 +182,7 @@ A row is written once per change, never once per read, so a request that stands 
 - `f10 now` reads the newest row of any kind that names a task, `watch_reported` apart, for how long nothing happened to it.
 - The pool of candidates reads `candidate_marked`, the newest row for each task, whatever its age.
 - f10 web's Servers page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
+- f10 web's Explains pages read `explain_changed` as the sign to list the runs again, which is how an explain started on one device shows on another.
 - The saved board reads `request_changed` and `task_status_changed`.
 - The board and `f10 finish` read `task_signoff`, whatever its age: a sign-off stands until someone changes it.
   The rows recorded after the board's file was read are laid over that file.

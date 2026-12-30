@@ -116,6 +116,26 @@ func ParseBody(text string) Draft {
 	return d
 }
 
+// Plain is a text a model wrote, safe to stand in a record: a line outside a
+// fence that would open a beat, a question or the settled note is escaped.
+func Plain(text string) string {
+	var out []string
+
+	fence := ""
+
+	for line := range strings.SplitSeq(strings.TrimSpace(text), "\n") {
+		if fence == "" && (beatHeading.MatchString(line) || strings.TrimSpace(line) == settledHeading ||
+			strings.HasPrefix(line, questionMark)) {
+			line = `\` + strings.TrimLeft(line, " \t")
+		}
+
+		fence = fenceAfter(fence, line)
+		out = append(out, line)
+	}
+
+	return strings.Join(out, "\n")
+}
+
 // fenceAfter is the code fence still open after line, "" for none.
 func fenceAfter(fence, line string) string {
 	trimmed := strings.TrimSpace(line)

@@ -112,13 +112,17 @@ type Server struct {
 	calls    int             // calls in flight, an event stream among them
 	unary    int             // calls in flight that end by themselves: a start, a finish
 	ctx      context.Context //nolint:containedctx // the serve call's, for the drives it starts
-	stop     chan stopMode
-	escalate chan struct{} // closed by a stop --now during a drain
-	upgrade  bool          // the drain is for a newer daemon, which resumes its drives
-	refresh  *pendingRefresh
-	built    os.FileInfo   // Binary as the daemon started, nil when unread
-	queued   []queuedDrive // new drives started after the refresh
-	seq      int
+	// background is Background's context, nil until the first ask
+	background    context.Context //nolint:containedctx // it outlives the call that asked
+	endBackground context.CancelFunc
+	behind        sync.WaitGroup
+	stop          chan stopMode
+	escalate      chan struct{} // closed by a stop --now during a drain
+	upgrade       bool          // the drain is for a newer daemon, which resumes its drives
+	refresh       *pendingRefresh
+	built         os.FileInfo   // Binary as the daemon started, nil when unread
+	queued        []queuedDrive // new drives started after the refresh
+	seq           int
 	// queuedFor is the release queued drives left by a predecessor wait for
 	queuedFor string
 	// signalled is a shutdown the system asked for (SIGTERM at a reboot or
@@ -319,6 +323,8 @@ loop:
 		s.awaitCalls(callsWait)
 	}
 
+	s.stopBackground()
+
 	if mode.refresh && busy {
 		s.grace(s.HandOverGrace)
 	}
@@ -404,6 +410,63 @@ func (s *Server) Working() func() {
 		s.mu.Lock()
 		s.last, s.calls, s.unary = time.Now(), s.calls-1, s.unary-1
 		s.mu.Unlock()
+	}
+}
+
+// Background is a context for work that outlives the call that began it,
+// counted as Working until the func it returns runs. It ends when the daemon
+// does, after the drain. A daemon already draining takes no such work, since
+// the drain may not wait long enough for it.
+func (s *Server) Background() (context.Context, func(), error) {
+	s.mu.Lock()
+
+	if s.draining {
+		s.mu.Unlock()
+
+		return nil, nil, ErrStopping
+	}
+
+	if s.background == nil {
+		s.background, s.endBackground = context.WithCancel(context.WithoutCancel(s.ctx))
+	}
+
+	ctx := s.background
+	s.behind.Add(1)
+	s.mu.Unlock()
+
+	worked := s.Working()
+
+	return ctx, sync.OnceFunc(func() {
+		worked()
+		s.behind.Done()
+	}), nil
+}
+
+// backgroundWait is how long the daemon waits for cancelled work to kill
+// what it started, which would otherwise outlive the daemon.
+const backgroundWait = 5 * time.Second
+
+func (s *Server) stopBackground() {
+	s.mu.Lock()
+	end := s.endBackground
+	s.mu.Unlock()
+
+	if end == nil {
+		return
+	}
+
+	end()
+
+	ended := make(chan struct{})
+	go func() {
+		s.behind.Wait()
+		close(ended)
+	}()
+
+	select {
+	case <-ended:
+	case <-time.After(backgroundWait):
+		s.Log.Printf("work begun by a call was still ending after %s", backgroundWait)
 	}
 }
 

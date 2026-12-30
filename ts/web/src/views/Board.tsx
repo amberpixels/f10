@@ -11,12 +11,15 @@ import {
 } from "../../../gen/f10/v1/board_pb";
 import { message } from "../api";
 import { addsToName, ago, projectLabel, startOfToday } from "../format";
+import { Button } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Notice } from "../kit/Notice";
 import { Segmented } from "../kit/Segmented";
+import { mayExplain, Started, useExplain } from "../records/start";
+import "../records/records.css";
 import { PageFrame } from "../shell/PageFrame";
 import { api, everyone, rememberTitles, setEveryone, taskTitle } from "../store";
-import { PlainName, PrLink, TaskLink } from "../task/links";
+import { PlainName, PrLink, prNumber, TaskLink } from "../task/links";
 import { cap } from "../task/progress";
 import "../task/row.css";
 import "./changes.css";
@@ -78,6 +81,9 @@ function Change({ row, project, named }: { row: FeedRow; project: string; named:
   const task = row.task?.ref;
   const name = task ? task.title || taskTitle(project, task.id) : "";
   const request = row.pr?.title ?? "";
+  const starting = useExplain(project);
+  // a request with a task is explained from the task's page
+  const n = !task && row.pr && mayExplain() ? prNumber(row.pr) : 0;
   const lines = (
     <>
       <span class="f-muted">
@@ -85,6 +91,7 @@ function Change({ row, project, named }: { row: FeedRow; project: string; named:
         {named ? row.summary : cap(row.summary)}
       </span>
       {task && request && (!name || addsToName(request, name)) && <span class="f-muted">{request}</span>}
+      {n > 0 && <Started of={starting} project={project} />}
     </>
   );
   return (
@@ -97,7 +104,20 @@ function Change({ row, project, named }: { row: FeedRow; project: string; named:
         <PlainName title={request || row.key}>{lines}</PlainName>
       )}
       <span class="kind">{kindOf(row.group)}</span>
-      <span class="links">{row.pr && <PrLink pr={row.pr} />}</span>
+      <span class="links">
+        {row.pr && <PrLink pr={row.pr} />}
+        {n > 0 && (
+          <Button
+            kind="quiet"
+            busy={starting.busy}
+            busyLabel="Starting"
+            aria-label={starting.busy ? undefined : `Explain PR #${n}`}
+            onClick={() => starting.start({ case: "request", value: n })}
+          >
+            Explain
+          </Button>
+        )}
+      </span>
       <span class="f-when">{ago(row.at)}</span>
     </li>
   );

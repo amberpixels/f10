@@ -136,6 +136,7 @@ message Event {
     NowEdited now_edited = 48;
     NowPutOff now_put_off = 49;
     NowLanded now_landed = 50;
+    ExplainChanged explain_changed = 51;
   }
 }
 
@@ -725,4 +726,21 @@ message ServiceChanged {
   int32 code = 6;
   // run names the run.
   string run = 7;
+}
+
+// ExplainChanged is ledger kind explain_changed: an explain the daemon runs,
+// or a question under a saved one, reached a state. What was asked and what
+// was answered are never in it.
+message ExplainChanged {
+  // run names the run in ExplainService.
+  string run = 1;
+  // state is running, done, failed or stopped.
+  string state = 2;
+  string task = 3;
+  // subject is what is explained, in words.
+  string subject = 4;
+  // record is the explain it wrote or added an answer to, empty before that.
+  string record = 5;
+  // question says the run answers a question.
+  bool question = 6;
 }

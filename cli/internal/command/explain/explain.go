@@ -37,10 +37,12 @@ const (
 func Command() *cli.Command {
 	return &cli.Command{
 		Name:  "explain",
-		Usage: "list and open the explains saved in this project; opening one calls no model",
+		Usage: "start an explain, and list and open the ones saved in this project; opening one calls no model",
 		Commands: []*cli.Command{
 			recordscmd.List(f10v1.RecordKind_RECORD_KIND_EXPLAIN),
 			recordscmd.Show(f10v1.RecordKind_RECORD_KIND_EXPLAIN),
+			startCommand(),
+			stopCommand(),
 			saveCommand(),
 			draftCommand(),
 			{

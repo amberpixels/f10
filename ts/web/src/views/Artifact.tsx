@@ -4,6 +4,8 @@ import { ArtifactKind } from "../../../gen/f10/v1/artifacts_pb";
 import { message, P } from "../api";
 import { reportHTML } from "../demo";
 import { Notice } from "../kit/Notice";
+import { ExplainKey } from "../records/start";
+import "../records/records.css";
 import { caller, can } from "../session";
 import { api, rememberTitles, taskTitle } from "../store";
 import { Document } from "../task/Document";
@@ -98,6 +100,11 @@ function FilePage({ root, task, kind, name }: { root: string; task: string; kind
         <TaskLink task={{ id: task }} project={root} />
         <h1>{title}</h1>
       </header>
+      {(shown?.kind === "markdown" || shown?.kind === "text") && (
+        <div class="f-explain-key">
+          <ExplainKey project={root} subject={{ case: "file", value: { task, kind: kindOf(kind), name } }} />
+        </div>
+      )}
       {error && <Notice tone="bad">The file was not read: {error}</Notice>}
       {!shown && !error && <p class="f-muted">Loading</p>}
       {shown?.kind === "markdown" && <Document text={shown.text} />}

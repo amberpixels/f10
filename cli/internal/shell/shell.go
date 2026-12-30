@@ -36,6 +36,15 @@ var CaptureInput = func(ctx context.Context, dir, input, name string, args ...st
 	return run(ctx, dir, strings.NewReader(input), name, args...)
 }
 
+// CaptureGroup is CaptureInput in a process group of its own, which a
+// cancelled ctx kills whole, so nothing the command started outlives it.
+var CaptureGroup = func(ctx context.Context, dir, input, name string, args ...string) (Result, error) {
+	cmd := command(ctx, dir, strings.NewReader(input), name, args...)
+	killGroup(cmd)
+
+	return finish(cmd)
+}
+
 // waitDelay is how long a finished or killed command's leftover children
 // (a driver's curl) may hold its pipes open before run stops reading them.
 const waitDelay = 2 * time.Second
@@ -62,12 +71,20 @@ func EnvOf(ctx context.Context) []string {
 }
 
 func run(ctx context.Context, dir string, stdin io.Reader, name string, args ...string) (Result, error) {
+	return finish(command(ctx, dir, stdin, name, args...))
+}
+
+func command(ctx context.Context, dir string, stdin io.Reader, name string, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir = dir
 	cmd.Env = EnvOf(ctx)
 	cmd.Stdin = stdin
 	cmd.WaitDelay = waitDelay
 
+	return cmd
+}
+
+func finish(cmd *exec.Cmd) (Result, error) {
 	var stdout, stderr strings.Builder
 
 	cmd.Stdout = &stdout
