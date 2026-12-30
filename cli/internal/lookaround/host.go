@@ -267,10 +267,10 @@ func collectActivity(ctx context.Context, in Inputs) (*forge.Activity, map[strin
 }
 
 // collectBases reads the requests of each branch the window merged a request
-// into, and of the branches those went into, so a base that landed outside
-// the window is known to have landed. A branch whose own landing the window
-// holds asks nothing. It returns the default branch too, the branches it
-// could not read, and nothing where no request merged.
+// into, and of the branches those went into. A base can land outside the
+// window, and only its own requests say so. A branch whose landing the window
+// holds is not asked for. It returns the default branch, the requests and the
+// branches it could not read, or nothing where no request merged.
 func collectBases(
 	ctx context.Context, in Inputs, touched []forge.Touched,
 ) (string, []forge.PR, map[string]bool) {

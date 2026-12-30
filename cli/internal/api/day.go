@@ -863,8 +863,9 @@ func dayTask(
 }
 
 // standLanded says where a request a landing was recorded for stands, when
-// the board does not. Now records no landing of a bundle's member, so one with
-// nothing that held it was delivered, unless its base is known to be another.
+// the board does not. A bundle's member lands with its bundle, never by its own
+// request. So a recorded one that nothing held was delivered, unless its base
+// is known to be another branch.
 func (src daySources) standLanded(pr *f10v1.PrRef, heldBy string) {
 	if pr.GetHeldBy() != "" || pr.GetLandedOn() != "" {
 		return

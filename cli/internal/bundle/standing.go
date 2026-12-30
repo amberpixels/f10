@@ -7,9 +7,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/forge"
 )
 
-// landingSlack is how much earlier than p a merge of its base may be stamped
-// and still have taken p along: a host that sees p's commits arrive with the
-// base marks p merged a moment after it.
+// landingSlack is how much earlier than a request its base may be stamped as
+// merged and still have taken it along. A host that sees the request's commits
+// arrive with the base marks it merged a moment later.
 const landingSlack = time.Minute
 
 // A Standing is where a merged request's work is. HeldBy is the task, else
@@ -29,9 +29,9 @@ type Requests struct {
 	Unread  map[string]bool
 }
 
-// Standing says where merged request p is. It differs from Bases.Absorbed,
-// which decides when a task is done: a base closed without a merge still
-// holds what merged into it, and a branch that landed and opened another
+// Standing says where merged request p is. Bases.Absorbed decides when a task
+// is done, and differs in two cases. Here a base closed without a merge still
+// holds what merged into it. A branch that landed and then opened another
 // request takes nothing back.
 func (r Requests) Standing(p forge.PR) Standing {
 	s, _ := r.standing(p, map[int]bool{})
