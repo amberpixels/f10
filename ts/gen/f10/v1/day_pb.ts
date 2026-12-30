@@ -1668,7 +1668,7 @@ export enum PickWay {
   UNSPECIFIED = 0,
 
   /**
-   * the dashboard's page
+   * f10 web's page
    *
    * @generated from enum value: PICK_WAY_PAGE = 1;
    */

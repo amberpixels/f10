@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// localServer is the loopback listener once f10 dashboard asked for it.
+// localServer is the loopback listener once f10 web asked for it.
 type localServer struct {
 	addr string
 	srv  *http.Server
@@ -24,7 +24,7 @@ type localServer struct {
 // reason comes back, logged once.
 func (s *Server) openDashboard() (string, string, string) {
 	if s.Local == nil {
-		return "", "", "this daemon serves no web client"
+		return "", "", "this daemon serves no web page"
 	}
 
 	s.lmu.Lock()
@@ -53,7 +53,7 @@ func (s *Server) openDashboard() (string, string, string) {
 	return s.local.addr, code, ""
 }
 
-// listenLocal serves the API and the web client on 127.0.0.1, on the port
+// listenLocal serves the API and f10 web on 127.0.0.1, on the port
 // Local names. When another program holds that port it takes a free one,
 // since the address is asked over the socket and nothing else needs it.
 func (s *Server) listenLocal() (*localServer, error) {

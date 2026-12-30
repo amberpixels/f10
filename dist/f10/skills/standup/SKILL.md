@@ -1,6 +1,6 @@
 ---
 name: standup
-description: "f10 standup skill - a status report of what you did since your last standup, built from your commits and PRs grouped by task: a section per day, upkeep folded into one line, reviews of others' work, and a Next section picked once, on the dashboard's page or in the chat, which also writes the Day, drafted through the adapter your settings or the project's overlay names. Use when the user says \"/f10:standup\", asks for a standup, a status report or a daily update, or what they did yesterday or last week."
+description: "f10 standup skill - a status report of what you did since your last standup, built from your commits and PRs grouped by task: a section per day, upkeep folded into one line, reviews of others' work, and a Next section picked once, on f10 web's page or in the chat, which also writes the Day, drafted through the adapter your settings or the project's overlay names. Use when the user says \"/f10:standup\", asks for a standup, a status report or a daily update, or what they did yesterday or last week."
 argument-hint: "[--since <date> | --week] [--group <name>] [--chat]"
 # no allowed-tools on purpose: the Deliver adapter is whatever ~/.f10/standup.md or a project's standup overlay binds (an MCP tool, a skill, a command), and a fixed list would disable it
 ---
@@ -259,7 +259,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    - the tasks to start, per project, minus the carry-over
    - free text, through Other
 
-   A project's tasks to start come from its pool of candidates, which is the list the person sees on the dashboard's Candidates page: `candidates` in `f10 -C <its first checkout> day inputs --json`.
+   A project's tasks to start come from its pool of candidates, which is the list the person sees on f10 web's Candidates page: `candidates` in `f10 -C <its first checkout> day inputs --json`.
    Take the ones whose `rule` is `backlog` or `related`, in the pool's order, and use each one's `why` as the reason it is offered.
    A task the person marked as not a candidate is not in the pool, so it is never offered.
    A row with `not_candidate` is left out of the carry-over's offer the same way.
@@ -349,7 +349,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    It says what must land before what, and gives a note where a handoff calls for one. The binary orders them.
    A ticked task with no request goes in the group `start today`.
    An offered task the person left unticked is not proposed, unless the dashboard step's own rules put it in.
-   Then print each Day's link, from `f10 -C <its checkout> dashboard --today --link`, under the report.
+   Then print each Day's link, from `f10 -C <its checkout> web --today --link`, under the report.
    A Day that fails to save does not fail the run, because the report is already printed and delivered.
    Name the failure under the report, with the command to run again.
    A run that asked with the questionnaire writes no Day.
@@ -489,15 +489,15 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    The binary adds each task's request and the size of its change.
    It refuses a task the project does not know and a teammate's task the person did not add, naming the entry, and prints the Day as saved.
    That print is the Day in the binary's order, after the person's changes were applied, so it differs from the proposal.
-10. **Open the page**: `f10 dashboard --today`.
-   It prints the link and opens it.
+10. **Open the page**: `f10 web --today`.
+   It prints the link and opens it (`docs/web.md`).
 11. **Report** the printed Day in a fenced block.
     Then add one line per thing the person should know that the block does not say, such as a carried task whose window closes soon.
     Then the link.
 
 **Driven** (`modes/driven.md`): nothing is asked, and the Day is proposed on the defaults above.
 The page is not opened.
-Run `f10 dashboard --today --link` instead, and put the link in the report.
+Run `f10 web --today --link` instead, and put the link in the report.
 
 **On failure:** when `f10 day inputs` or `f10 day propose` fails, report its stderr verbatim in the core's failure block.
 A refused proposal is fixed and sent once more, because the refusal names the entry.

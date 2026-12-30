@@ -133,7 +133,7 @@ type PickWay int32
 
 const (
 	PickWay_PICK_WAY_UNSPECIFIED PickWay = 0
-	// the dashboard's page
+	// f10 web's page
 	PickWay_PICK_WAY_PAGE PickWay = 1
 	// the conversation of the standup that opened it
 	PickWay_PICK_WAY_CHAT PickWay = 2

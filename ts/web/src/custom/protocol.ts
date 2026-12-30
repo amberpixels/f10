@@ -18,7 +18,7 @@ export type ToFrame =
       html: string;
       /** base is the template's own directory, which its relative names start from. */
       base: string;
-      /** files are keyed by their path inside the dashboard directory. */
+      /** files are keyed by their path inside the web directory. */
       files: Record<string, FrameFile>;
       theme: FrameTheme;
       data: unknown;
@@ -45,7 +45,7 @@ export function isRelative(src: string): boolean {
   return src !== "" && !/^([a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(src);
 }
 
-/** normalize is a relative source as a name inside the dashboard directory, "" when it leaves it. */
+/** normalize is a relative source as a name inside the web directory, "" when it leaves it. */
 export function normalize(src: string, base = ""): string {
   const out: string[] = base ? base.split("/").filter(Boolean) : [];
   let raw = src.split(/[?#]/)[0];

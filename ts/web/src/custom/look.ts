@@ -6,13 +6,13 @@ import { sameProject } from "../format";
 import { caller, can } from "../session";
 import { api } from "../store";
 
-/** How a project wants its dashboard drawn, as last read, with the project it is of. */
+/** How a project wants f10 web drawn, as last read, with the project it is of. */
 export const dashboard = signal<{ project: string; value: Dashboard } | null>(null);
 
 let asked = 0;
 
 /**
- * loadDashboard reads project's dashboard. A read that fails, or a caller
+ * loadDashboard reads project's look. A read that fails, or a caller
  * who may not read it, leaves the built-in look.
  */
 export async function loadDashboard(project: string): Promise<void> {
@@ -31,7 +31,7 @@ export async function loadDashboard(project: string): Promise<void> {
   }
 }
 
-/** dashboardOf is the dashboard read for project, undefined when none is. */
+/** dashboardOf is the look read for project, undefined when none is. */
 export function dashboardOf(project: string): Dashboard | undefined {
   const d = dashboard.value;
   return d && sameProject(d.project, project) ? d.value : undefined;
@@ -53,10 +53,10 @@ export function templateOf(project: string, page: string): string {
   return dashboardOf(project)?.pages.find((p) => p.name === page)?.template ?? "";
 }
 
-/** A dashboard file as the daemon served it. */
+/** A web file as the daemon served it. */
 export type ReadFile = (name: string) => Promise<{ type: string; bytes: Uint8Array }>;
 
-/** fileReader reads project's dashboard files through the API, with the caller's token. */
+/** fileReader reads project's web files through the API, with the caller's token. */
 export function fileReader(project: string): ReadFile {
   return async (name) => {
     const res = await api.projects.getDashboardFile({ project, name });

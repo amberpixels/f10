@@ -29,7 +29,7 @@ import { DayBody, DayView } from "../views/Day";
 import { CandidatesView } from "../views/Candidates";
 import { HomeList } from "../views/Home";
 import { contrast } from "./contrast";
-import { blocksOf, dashboard, type ReadFile } from "./dashboard";
+import { blocksOf, dashboard, type ReadFile } from "./look";
 import { dayCall, DAY_ACTIONS, type DayCall } from "./dayActions";
 import { dayData } from "./dayData";
 import { DayTemplate, loadTemplate, Mismatch, READY_MS, type Link } from "./host";
@@ -39,7 +39,7 @@ import { applyColors, drawn, fillIn, logo, Theme } from "./theme";
 const P = "github.com/acme/widgets";
 
 // the example in the docs is the template these tests run
-const EXAMPLE = resolve(__dirname, "../../../../docs/examples/dashboard") + "/";
+const EXAMPLE = resolve(__dirname, "../../../../docs/examples/web") + "/";
 const TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
   js: "text/javascript; charset=utf-8",
@@ -52,7 +52,7 @@ function example(over: Record<string, string | null> = {}): ReadFile & { asked: 
   const asked: string[] = [];
   const read = async (name: string) => {
     asked.push(name);
-    if (over[name] === null) throw new Error(`the project's dashboard has no file named "${name}"`);
+    if (over[name] === null) throw new Error(`the project's web directory has no file named "${name}"`);
     const bytes = name in over ? new TextEncoder().encode(over[name]!) : new Uint8Array(readFileSync(EXAMPLE + name));
     return { type: TYPES[name.split(".").pop() ?? ""] ?? "application/octet-stream", bytes };
   };
@@ -174,7 +174,7 @@ afterEach(() => {
 });
 
 describe("a template's file names", () => {
-  it("stay inside the dashboard directory", () => {
+  it("stay inside the web directory", () => {
     expect(normalize("lib/el.js")).toBe("lib/el.js");
     expect(normalize("./a/../b.js?v=1#x")).toBe("b.js");
     expect(normalize("../lib/el.js", "pages/day")).toBe("pages/lib/el.js");
@@ -416,13 +416,13 @@ describe("loading a template", () => {
     await expect(none).rejects.toThrow("does not say which version");
     const newer = loadTemplate("day.html", example({ "day.html": `<meta name="f10-data" content="7"><p>x</p>` }));
     await expect(newer).rejects.toBeInstanceOf(Mismatch);
-    await expect(newer).rejects.toThrow("reads version 7 of the data, and this dashboard gives version 1");
+    await expect(newer).rejects.toThrow("reads version 7 of the data, and this f10 web gives version 1");
   });
 
   it("fails with the name of a file that is missing or outside the directory", async () => {
     await expect(loadTemplate("day.html", example({ "lib/el.js": null }))).rejects.toThrow('no file named "lib/el.js"');
     const out = example({ "day.html": `<meta name="f10-data" content="1"><script src="../../secret.js"></script>` });
-    await expect(loadTemplate("day.html", out)).rejects.toThrow("../../secret.js leads outside the dashboard directory");
+    await expect(loadTemplate("day.html", out)).rejects.toThrow("../../secret.js leads outside the web directory");
     expect(out.asked).toEqual(["day.html"]);
   });
 });
@@ -842,12 +842,12 @@ describe("a project's layout", () => {
     expect(blocksOf("github.com/acme/gadgets", "day", builtin, known)).toEqual(builtin);
   });
 
-  it("lists the dashboard's problems on the Candidates page for a local caller only", async () => {
-    dashboard.value = { project: P, value: dash({ problems: ["dashboard.theme.logo: gone.svg: file does not exist"] }) };
+  it("lists the problems of the project's look on the Candidates page for a local caller only", async () => {
+    dashboard.value = { project: P, value: dash({ problems: ["web.theme.logo: gone.svg: file does not exist"] }) };
     vi.spyOn(api.day, "getCandidates").mockRejectedValue(new Error("offline"));
     caller.value = create(CallerSchema, { local: true });
     const local = mount(<CandidatesView project={P} />);
-    expect(local.querySelector("[data-problem]")?.textContent).toBe("Dashboard: dashboard.theme.logo: gone.svg: file does not exist");
+    expect(local.querySelector("[data-problem]")?.textContent).toBe("f10 web: web.theme.logo: gone.svg: file does not exist");
     caller.value = create(CallerSchema, { token: "phone", procedures: [procs.candidates] });
     const remote = mount(<CandidatesView project={P} />);
     expect(remote.querySelector("[data-problem]")).toBeNull();

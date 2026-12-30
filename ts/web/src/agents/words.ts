@@ -161,7 +161,7 @@ const WHERE: Partial<Record<AnswerSource, string>> = {
   [AnswerSource.ASKS]: "with the inbox command",
   [AnswerSource.SKILL]: "in another session",
   [AnswerSource.DRIVE]: "when its batch was resumed",
-  [AnswerSource.API]: "in the dashboard",
+  [AnswerSource.API]: "in f10 web",
 };
 
 /** answeredWhere is where an ask was answered, "" when nobody answered it or the place is not known. */

@@ -78,7 +78,7 @@ type DaemonServiceClient interface {
 	// RetryCertificate fetches the tailnet listener's HTTPS certificate now,
 	// past the hourly retry, and rebinds the listener when one lands.
 	RetryCertificate(context.Context, *connect.Request[v1.RetryCertificateRequest]) (*connect.Response[v1.RetryCertificateResponse], error)
-	// OpenDashboard binds the loopback listener the web client is served on
+	// OpenDashboard binds the loopback listener f10 web is served on
 	// for this machine's user, when it is not bound yet, and returns its
 	// address with a code the browser exchanges for a session. It answers on
 	// the unix socket only.
@@ -224,7 +224,7 @@ type DaemonServiceHandler interface {
 	// RetryCertificate fetches the tailnet listener's HTTPS certificate now,
 	// past the hourly retry, and rebinds the listener when one lands.
 	RetryCertificate(context.Context, *connect.Request[v1.RetryCertificateRequest]) (*connect.Response[v1.RetryCertificateResponse], error)
-	// OpenDashboard binds the loopback listener the web client is served on
+	// OpenDashboard binds the loopback listener f10 web is served on
 	// for this machine's user, when it is not bound yet, and returns its
 	// address with a code the browser exchanges for a session. It answers on
 	// the unix socket only.

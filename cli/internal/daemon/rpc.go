@@ -121,7 +121,7 @@ func (d *daemonService) OpenDashboard(
 	// the way into the local listener is handed out on the socket alone
 	if !IsLocal(req) {
 		return nil, connect.NewError(connect.CodePermissionDenied,
-			errors.New("the dashboard is opened only on the daemon's unix socket"))
+			errors.New(edition.CLI()+" web is opened only on the daemon's unix socket"))
 	}
 
 	addr, code, reason := d.sup.openDashboard()
@@ -135,13 +135,13 @@ func (d *daemonService) ExchangeDashboardCode(
 ) (*connect.Response[f10v1.ExchangeDashboardCodeResponse], error) {
 	if !fromLoopback(ctx) || d.sup.Local == nil {
 		return nil, connect.NewError(connect.CodePermissionDenied,
-			errors.New("a dashboard code is exchanged only on the daemon's local listener"))
+			errors.New("a sign-in code is exchanged only on the daemon's local listener"))
 	}
 
 	token, ok := d.sup.Local.Exchange(req.Msg.GetCode())
 	if !ok {
 		return nil, connect.NewError(connect.CodeUnauthenticated,
-			errors.New("this link was used already or is older than a minute: run "+edition.CLI()+" dashboard again"))
+			errors.New("this link was used already or is older than a minute: run "+edition.CLI()+" web again"))
 	}
 
 	return connect.NewResponse(&f10v1.ExchangeDashboardCodeResponse{Token: token}), nil

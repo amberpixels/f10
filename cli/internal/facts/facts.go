@@ -106,9 +106,9 @@ type Effective struct {
 	PaneDemoScript string               `json:"paneDemoScript"`        // panes.demo_script: pane, popup or chat, where f10 demo script shows the script
 	Edition        string               `json:"edition,omitempty"`     // edition: the edition this repo is worked with, "" for none
 	UpkeepPaths    []string             `json:"upkeepPaths,omitempty"` // standup.upkeep: globs on top of the defaults
-	// DashboardFinish is dashboard_finish: on. A person's confirmed Finish in
-	// the dashboard then merges where the ceiling turns finish off.
-	DashboardFinish bool `json:"dashboardFinish"`
+	// WebFinish is web_finish: on. A person's confirmed Finish in
+	// f10 web then merges where the ceiling turns finish off.
+	WebFinish bool `json:"webFinish"`
 	// Verify is the frontmatter's verify list, which f10 config verify
 	// scopes to the diff; VerifyOrigin names its layer. Nil when undeclared,
 	// and the Verify field is the whole of verify.
@@ -132,9 +132,9 @@ type Effective struct {
 	// declares none.
 	Services []Service `json:"services,omitempty"`
 
-	// Dashboard is the dashboard key as the layers merged it. Its values
-	// and files are checked where the dashboard is served.
-	Dashboard dashboard.Decl `json:"dashboard,omitzero"`
+	// Dashboard is the web key as the layers merged it. Its values
+	// and files are checked where f10 web is served.
+	Dashboard dashboard.Decl `json:"web,omitzero"`
 	// Paces is the declared paces, the user's file under the project's
 	// layers, merged per pace and key, PacesOrigin naming each <pace> and
 	// <pace>.<key>'s layer; nil when none is declared. Pace is the declared

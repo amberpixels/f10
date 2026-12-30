@@ -364,7 +364,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 2. Save the whole proposal from a file; the binary keeps what the person changed and prints the Day as saved.
    $ f10 day propose <file>
 3. Open the Day's page; a driven run prints the link and opens nothing.
-   $ f10 dashboard --day
+   $ f10 web --today
 
 f10 workbook · step debug - a report traced to its cause, then attributed
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10
@@ -666,5 +666,5 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 7. Once the report is delivered, write the Day of each repo that had a task ticked, as the dashboard step's points 1 to 8 say, with -C <its checkout>; then each Day's link.
    when: a pick was answered, on the page or in the chat
    $ f10 day propose <file>
-   $ f10 dashboard --day --link
+   $ f10 web --today --link
 

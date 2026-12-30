@@ -84,7 +84,7 @@ describe("a device that needs a token", () => {
 describe("the machine f10 runs on", () => {
   it("shows the command and no field", () => {
     const root = mount(<SignIn local />);
-    expect(root.querySelector("pre")!.textContent).toBe("f10 dashboard");
+    expect(root.querySelector("pre")!.textContent).toBe("f10 web");
     expect(root.querySelector("input")).toBeNull();
     expect(root.textContent).toContain("ends when the daemon restarts");
     expect(root.textContent).toContain("works once");
@@ -136,7 +136,7 @@ describe("a stored token", () => {
   });
 });
 
-describe("a dashboard link", () => {
+describe("an f10 web link", () => {
   it("signs in and takes the code out of the address", async () => {
     exchange().mockResolvedValue({ token: "f10_session" } as never);
     const asked = hello().mockResolvedValue({ caller: phone } as never);

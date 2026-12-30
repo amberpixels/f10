@@ -1,5 +1,5 @@
 // A small DOM helper, standing in for whatever library a project brings.
-// A library is a file in the dashboard directory, loaded by a script tag
+// A library is a file in the web directory, loaded by a script tag
 // before the page's own script. It must be a classic script, not a module.
 window.el = function (tag, attrs) {
   var node = document.createElement(tag);

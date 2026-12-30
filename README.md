@@ -242,7 +242,7 @@ The repo has no lint config file, because standardgo carries its own rules.
 - [Concepts](docs/concepts.md): every term above, in full.
 - [Setting up a project](docs/project-setup.md): `f10 init`, `project.md`, overlays, flows, paces, storage, worktrees.
 - [The status line](docs/statusline.md): wiring the badge and reading it.
-- [A project's own dashboard](docs/dashboard.md): its theme, its layout, and a page of its own for the Day.
+- [f10 web](docs/web.md): opening it, its pages, and a project's own theme, layout and Today page.
 - [The `f10` binary](docs/cli.md): every command, references, output.
 - [Skills and steps](docs/skills-and-steps.md): what goes in a skill and what in a step.
 - [The driver contract](docs/driver-contract.md): a tracker without a CLI.

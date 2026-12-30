@@ -1,4 +1,4 @@
-// Package webui serves the web client the tailnet listener offers: a
+// Package webui serves f10 web's files: a
 // progressive web app built from ts/web into dist and embedded, so the page
 // always matches the daemon that serves it.
 package webui

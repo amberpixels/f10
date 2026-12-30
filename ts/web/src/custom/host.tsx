@@ -9,7 +9,7 @@ import { href, navigate } from "../router";
 import { scheme } from "../scheme";
 import { DAY_ACTIONS, dayCall, type DayCall } from "./dayActions";
 import { DAY_DATA_SUPPORTED, DAY_DATA_VERSION, dayData } from "./dayData";
-import type { ReadFile } from "./dashboard";
+import type { ReadFile } from "./look";
 import "./template.css";
 import { drawn, TOKENS } from "./theme";
 import { cssRefs, dirOf, FRAME_PATH, HANDSHAKE, isRelative, normalize, type FrameFile, type FrameTheme, type FromFrame, type ToFrame } from "./protocol";
@@ -30,7 +30,7 @@ export class Mismatch extends Error {}
  * loadTemplate reads a page's template and every file it names by a
  * relative path. Those are its scripts, stylesheets and images, and what
  * the stylesheets name. A file that is missing, or one outside the
- * dashboard directory, fails the load with its name.
+ * web directory, fails the load with its name.
  */
 export async function loadTemplate(name: string, read: ReadFile, parallel = 4): Promise<Bundle> {
   const page = await read(name);
@@ -46,7 +46,7 @@ export async function loadTemplate(name: string, read: ReadFile, parallel = 4): 
   }
   if (!DAY_DATA_SUPPORTED.includes(version)) {
     throw new Mismatch(
-      `The template reads version ${declared} of the data, and this dashboard gives version ${DAY_DATA_SUPPORTED.join(" or ")}.`,
+      `The template reads version ${declared} of the data, and this f10 web gives version ${DAY_DATA_SUPPORTED.join(" or ")}.`,
     );
   }
 
@@ -55,7 +55,7 @@ export async function loadTemplate(name: string, read: ReadFile, parallel = 4): 
   const add = (src: string | null, from: string) => {
     if (!src || !isRelative(src)) return;
     const file = normalize(src, from);
-    if (!file) throw new Error(`${src} leads outside the dashboard directory`);
+    if (!file) throw new Error(`${src} leads outside the web directory`);
     if (!want.includes(file)) want.push(file);
   };
   doc.querySelectorAll("script[src]").forEach((s) => add(s.getAttribute("src"), base));

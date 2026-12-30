@@ -1,8 +1,8 @@
-package dashboard
+package web
 
 import "testing"
 
-// The link opens the project's home by its main checkout, which a worktree
+// The link opens the project's Candidates page by its main checkout, which a worktree
 // of it shares, and carries the code in its fragment, never in the query.
 func TestLink(t *testing.T) {
 	t.Parallel()

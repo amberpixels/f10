@@ -114,7 +114,7 @@ A row is written once per change, never once per read, so a request that stands 
   A read of every fact that finds no checks or no review decision records it as cleared, so a new head does not keep the old head's green.
   The row's task is the task the request joins, empty for a request with none.
   What was last known is the newest row for the request, else the saved board. A request neither knows gets a row with an empty `changed`, which is its baseline.
-  Two readers write it. The daemon's poller reads every fact, for the projects a dashboard page has open ([cli.md](cli.md#dashboard)). A watch pass writes `state` and `head` for the requests it read.
+  Two readers write it. The daemon's poller reads every fact, for the projects an f10 web page has open ([web.md](web.md#how-it-stays-current)). A watch pass writes `state` and `head` for the requests it read.
   `checks` is the head's rollup of every check, and only the poller writes it and `draft`.
   A watch pass counts the required checks alone and does not read the draft mark, so it writes neither.
 - `task_status_changed` is a task in another status than was last known.
@@ -142,14 +142,14 @@ A row is written once per change, never once per read, so a request that stands 
 - `f10 standup` reads the project's sessions active in the period ([cli.md](cli.md#standup)).
   It reads the `state_*` claims, which are asks, stops and the step a run is on.
   It also reads `task_halted`, `plan_saved`, `plan_superseded`, `spike_saved`, `review_round_opened`, `finding_verdict`, `judge_verdict`, `regression_found` and the step windows.
-- `f10 day`, the API's `DayService` and the web client's Day page read the four `day_*` kinds, whatever their age.
+- `f10 day`, the API's `DayService` and f10 web's Today page read the four `day_*` kinds, whatever their age.
   `f10 standup` reads `day_task_moved` and `day_task_landed` for the tasks put off and not landed since.
 - The pool of candidates reads `candidate_marked`, the newest row for each task, whatever its age.
-- The web client's Servers page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
+- f10 web's Servers page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
 - The saved board reads `request_changed` and `task_status_changed`.
 - The board and `f10 finish` read `task_signoff`, whatever its age: a sign-off stands until someone changes it.
   The rows recorded after the board's file was read are laid over that file.
-  So `f10 day`, a task card and the web client's home show a recorded change with no call to the host.
+  So `f10 day`, a task card and f10 web's Candidates page show a recorded change with no call to the host.
 - The API's `WatchEvents` streams every row in insertion order.
   Ask rows (`ask_raised`, `ask_answered`) have no project column, so the stream matches them to a project by their `main` label.
   `watch_reported` rows carry the project the watcher ran in.

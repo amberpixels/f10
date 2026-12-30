@@ -368,7 +368,7 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 2. Save the whole proposal from a file; the binary keeps what the person changed and prints the Day as saved.
    $ f10 day propose <file>
 3. Open the Day's page; a driven run prints the link and opens nothing.
-   $ f10 dashboard --day --link
+   $ f10 web --today --link
 
 f10 workbook · step debug - a report traced to its cause, then attributed
 facts: tracker notion, public, verify `make test`, traces on, storage /work/app/.f10

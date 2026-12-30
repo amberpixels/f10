@@ -1,6 +1,6 @@
 // Package service is the f10 service noun. It starts, stops, lists and
 // reads the project's declared services, such as its web app. Every verb
-// goes through the daemon, so a person, an agent and the dashboard see the
+// goes through the daemon, so a person, an agent and f10 web see the
 // same entry.
 package service
 
@@ -583,6 +583,16 @@ func printRunsWith(w io.Writer, runs []*f10v1.ServiceRun, word func(*f10v1.Servi
 	_ = tw.Flush()
 }
 
+// starter is who asked for a start, as a person reads it. The records keep
+// the word dashboard for a start from f10 web.
+func starter(by string) string {
+	if by == "dashboard" {
+		return edition.CLI() + " web"
+	}
+
+	return by
+}
+
 // Render prints the project's services: each task's, the shared ones, and
 // the servers started outside.
 func Render(w io.Writer, m *f10v1.ListServicesResponse) {
@@ -597,7 +607,7 @@ func Render(w io.Writer, m *f10v1.ListServicesResponse) {
 	row := func(r *f10v1.ServiceRun) {
 		by := ""
 		if r.GetStartedBy() != "" && r.GetRun() != "" {
-			by = "by " + r.GetStartedBy()
+			by = "by " + starter(r.GetStartedBy())
 		}
 
 		fmt.Fprintf(

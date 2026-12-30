@@ -82,7 +82,7 @@ func TestALocalCallRunsInTheCallersEnvironment(t *testing.T) {
 	}
 }
 
-// A drive started by a caller with no env of its own (the web client, MCP)
+// A drive started by a caller with no env of its own (f10 web, MCP)
 // carries no session id, so its launch never lands in the last local
 // caller's launches.
 func TestSessionlessDropsSessionIDs(t *testing.T) {

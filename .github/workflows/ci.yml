@@ -43,7 +43,7 @@ jobs:
       - uses: extractions/setup-just@v3
 
       # protoc-gen-es, the TypeScript generator, is pinned in
-      # proto/package-lock.json, and the web client's packages in
+      # proto/package-lock.json, and f10 web's packages in
       # ts/package-lock.json; proto::lint and web::lint rebuild to catch stale
       # checked-in output.
       - uses: actions/setup-node@v7

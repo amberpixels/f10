@@ -34,7 +34,7 @@ export const projectsRead = signal<"loading" | "ok" | "failed">("loading");
 const LAST_KEY = "f10.project";
 /** This tab's own project, in the tab's own storage, so two tabs can hold two. */
 const TAB_KEY = "f10.tab.project";
-/** Set in a tab that `f10 dashboard` opened, which is notified of its own project alone. */
+/** Set in a tab that `f10 web` opened, which is notified of its own project alone. */
 const BOUND_KEY = "f10.bound";
 
 export function stored(storage: () => Storage, key: string): string {
@@ -94,7 +94,7 @@ route.subscribe(({ q }) => {
 
 export const bound = signal(stored(tab, BOUND_KEY) !== "");
 
-/** bind marks the tab as one that `f10 dashboard` opened. */
+/** bind marks the tab as one that `f10 web` opened. */
 export function bind(on = true) {
   bound.value = on;
   store(tab, BOUND_KEY, on ? "1" : "");

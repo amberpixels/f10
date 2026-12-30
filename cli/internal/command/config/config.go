@@ -68,7 +68,7 @@ type View struct {
 	Watch           string               `json:"watch"`
 	WatchCatchup    bool                 `json:"watchCatchup"`
 	WatchCI         bool                 `json:"watchCI"`
-	DashboardFinish bool                 `json:"dashboardFinish"`
+	WebFinish       bool                 `json:"webFinish"`
 	ReportBack      bool                 `json:"reportBack"`
 	Reports         string               `json:"reports"`
 	Debug           bool                 `json:"debug"`
@@ -78,8 +78,8 @@ type View struct {
 	Edition         string               `json:"edition,omitempty"`
 	UpkeepPaths     []string             `json:"upkeepPaths,omitempty"`
 	Verify          []facts.VerifyDecl   `json:"verify,omitempty"`
-	// Dashboard is the dashboard key as the layers merged it
-	Dashboard    dashboard.Decl       `json:"dashboard,omitzero"`
+	// Dashboard is the web key as the layers merged it
+	Dashboard    dashboard.Decl       `json:"web,omitzero"`
 	VerifyOrigin facts.Origin         `json:"verifyOrigin,omitzero"`
 	Agents       []runplan.AgentEntry `json:"agents,omitempty"`  // the merged agents map, the user's file under the project's, each key with its origin
 	Paces        []paceEntry          `json:"paces,omitempty"`   // every pace's keys, built-ins under the user's under the project's, each with its origin
@@ -225,7 +225,7 @@ func runConfig(ctx context.Context, cmd *cli.Command) error {
 		Watch:           eff.Watch,
 		WatchCatchup:    eff.WatchCatchup,
 		WatchCI:         eff.WatchCI,
-		DashboardFinish: eff.DashboardFinish,
+		WebFinish:       eff.WebFinish,
 		ReportBack:      eff.ReportBack,
 		Reports:         eff.Reports,
 		Debug:           eff.Debug,

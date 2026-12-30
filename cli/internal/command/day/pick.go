@@ -27,8 +27,9 @@ import (
 
 func pickCommand() *cli.Command {
 	return &cli.Command{
-		Name:  "pick",
-		Usage: "the morning's pick: a standup's question of what comes next, answered once on the dashboard's page or in the chat",
+		Name: "pick",
+		Usage: "the morning's pick: a standup's question of what comes next, answered once in " +
+			edition.CLI() + " web or in the chat",
 		Description: "A standup opens a pick with the tasks it offers and its report, waits on it, and takes the " +
 			"first answer from either way in. The ticked tasks go into today's Day as the person's own choice.",
 		Commands: []*cli.Command{

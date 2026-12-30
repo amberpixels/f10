@@ -663,7 +663,7 @@ export enum CardActionKind {
 
   /**
    * OPEN_PR stands in for FINISH where only a person merges and the
-   * project does not count a click in the dashboard as one: a link to the
+   * project does not count a click in f10 web as one: a link to the
    * card's pr.
    *
    * @generated from enum value: CARD_ACTION_KIND_OPEN_PR = 2;

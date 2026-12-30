@@ -28,7 +28,6 @@ import (
 	bundlecmd "github.com/amberpixels/f10/cli/internal/command/bundle"
 	configcmd "github.com/amberpixels/f10/cli/internal/command/config"
 	daemoncmd "github.com/amberpixels/f10/cli/internal/command/daemon"
-	dashboardcmd "github.com/amberpixels/f10/cli/internal/command/dashboard"
 	daycmd "github.com/amberpixels/f10/cli/internal/command/day"
 	drivecmd "github.com/amberpixels/f10/cli/internal/command/drive"
 	explaincmd "github.com/amberpixels/f10/cli/internal/command/explain"
@@ -54,6 +53,7 @@ import (
 	statuscmd "github.com/amberpixels/f10/cli/internal/command/status"
 	taskcmd "github.com/amberpixels/f10/cli/internal/command/task"
 	tracecmd "github.com/amberpixels/f10/cli/internal/command/trace"
+	webcmd "github.com/amberpixels/f10/cli/internal/command/web"
 	workbookcmd "github.com/amberpixels/f10/cli/internal/command/workbook"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/shell"
@@ -201,7 +201,7 @@ func buildApp() *cli.Command {
 			statuscmd.Command(),
 			standupcmd.Command(),
 			boardcmd.Command(),
-			dashboardcmd.Command(),
+			webcmd.Command(),
 			daycmd.Command(),
 			bundlecmd.Command(),
 			atlascmd.Command(),

@@ -24,7 +24,7 @@ default: fmt
 # format shell + Go - rewrites to canonical form
 fmt: cli::fmt (_shell "fmt")
 
-# lint shell + Go + proto + the web client - reports findings, changes nothing
+# lint shell + Go + proto + f10 web - reports findings, changes nothing
 lint: cli::lint proto::lint web::lint edition-check embed-check (_shell "lint")
 
 # auto-fix what can be fixed - run on a clean tree and read the diff
@@ -66,7 +66,7 @@ _shell mode:
         ;;
     esac
 
-# run tests - the web client's and the scripts' included
+# run tests - f10 web's and the scripts' included
 test: cli::test web::test scripts-test
 
 # run the shell tests of scripts/ and the replay harness, each a plain bash script that exits non-zero on a failure
@@ -135,7 +135,7 @@ release-build version:
     just build
     just lint
 
-# build the web client into the Go tree, which embeds it
+# build f10 web into the Go tree, which embeds it
 build-web: web::build
 
 # build this checkout's f10 binary into the shim's cache

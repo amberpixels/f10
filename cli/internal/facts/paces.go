@@ -1035,7 +1035,7 @@ func (e *Effective) resolveCeiling(fm *layered) {
 // of saying that only a person merges.
 func (e *Effective) FinishCapped() bool { return e.Ceiling.Steps[finishStep].Off }
 
-// ClickMerges reports whether a person's confirmed Finish in the dashboard
+// ClickMerges reports whether a person's confirmed Finish in f10 web
 // may merge. The ceiling's except list names paces, and a click runs under
 // none, so it never lifts the cap here.
-func (e *Effective) ClickMerges() bool { return !e.FinishCapped() || e.DashboardFinish }
+func (e *Effective) ClickMerges() bool { return !e.FinishCapped() || e.WebFinish }

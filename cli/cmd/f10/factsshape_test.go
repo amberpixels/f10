@@ -29,7 +29,7 @@ batch_env: [FOO_TOKEN]
 watch: report
 watch_catchup: on
 watch_ci: on
-dashboard_finish: on
+web_finish: on
 report_back: off
 reports: notify
 debug: off

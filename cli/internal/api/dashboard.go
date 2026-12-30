@@ -14,11 +14,11 @@ import (
 	"github.com/amberpixels/f10/cli/internal/facts"
 )
 
-// projectDashboard is a project's dashboard, read from the layers of its
-// main checkout: the checkout every page of the dashboard names. A
-// worktree's own dashboard directory is not read.
+// projectDashboard is how a project draws f10 web, read from the layers of its
+// main checkout: the checkout every page of f10 web names. A
+// worktree's own web directory is not read.
 func projectDashboard(ctx context.Context, sup Supervisor, project string) (*dashboard.Resolved, error) {
-	t, err := projectTarget(ctx, sup, project, "dashboard")
+	t, err := projectTarget(ctx, sup, project, "web")
 	if err != nil {
 		return nil, err
 	}
@@ -27,7 +27,7 @@ func projectDashboard(ctx context.Context, sup Supervisor, project string) (*das
 }
 
 // GetDashboard never fails on a declared value: a wrong one is a problem
-// in the response, so a typo in a colour cannot take the dashboard down.
+// in the response, so a typo in a colour cannot take f10 web down.
 func (s *projectService) GetDashboard(
 	ctx context.Context,
 	req *connect.Request[f10v1.GetDashboardRequest],
@@ -55,7 +55,7 @@ func dashboardMessage(d *dashboard.Resolved) *f10v1.Dashboard {
 	return out
 }
 
-// GetDashboardFile serves a file by its name inside the dashboard
+// GetDashboardFile serves a file by its name inside the project's web
 // directory, never by a path: the name is resolved under the same rules as
 // a declared file.
 func (s *projectService) GetDashboardFile(
@@ -72,7 +72,7 @@ func (s *projectService) GetDashboardFile(
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, connect.NewError(connect.CodeNotFound,
-			fmt.Errorf("the project's dashboard has no file named %q", req.Msg.GetName()))
+			fmt.Errorf("the project's web directory has no file named %q", req.Msg.GetName()))
 	case err != nil:
 		return nil, invalid(err.Error())
 	}
@@ -80,7 +80,7 @@ func (s *projectService) GetDashboardFile(
 	content, err := os.ReadFile(f.Path)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeNotFound,
-			fmt.Errorf("the project's dashboard has no file named %q", req.Msg.GetName()))
+			fmt.Errorf("the project's web directory has no file named %q", req.Msg.GetName()))
 	}
 
 	return connect.NewResponse(
