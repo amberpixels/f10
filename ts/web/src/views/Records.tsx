@@ -93,6 +93,11 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
     return () => document.removeEventListener("visibilitychange", seen);
   }, []);
 
+  // the tab, or Back, may change the address under the list
+  useEffect(() => {
+    if (query !== subject) setText(query);
+  }, [query]);
+
   const look = (q: string) => {
     setText(q);
     // in the address, so Back from a record finds the same list

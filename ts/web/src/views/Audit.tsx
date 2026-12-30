@@ -122,8 +122,11 @@ function Blocks({ blocks, ...known }: Known & { blocks: AuditBlock[] }) {
 
 const TONES: Record<string, string> = { fixed: "f-ok", verified: "f-warn" };
 
-/** titleOf is a finding's title as words: a row draws no markdown. */
-const titleOf = (f?: AuditFinding) => cap((f?.title ?? "").replace(/`/g, ""));
+/** titleOf is a finding's title as words, since a row draws no markdown. One that opens with code keeps its case. */
+const titleOf = (f?: AuditFinding) => {
+  const title = f?.title ?? "";
+  return (title.startsWith("`") ? title : cap(title)).replace(/`/g, "");
+};
 
 const nameOf = (f: AuditFinding) => f.number || f.ids.join(", ");
 

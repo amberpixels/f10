@@ -110,6 +110,23 @@ func TestShapes(t *testing.T) {
 			bugs: "2", findings: "2",
 			want: []string{"|a-1 b-1|verified||one", "|b-1|reported||two", "|b-1||low|t = b-1", "|a-1||low|u = a-1, b-1"},
 		},
+		"the step's shape keeps a title that reads like a state, a place or a field": {
+			text: "## Bugs\n\n### B1 - fixed prices are rounded twice - verified\n- ids: a-1\n\n" +
+				"### B2 - `/shop:sell` skips a check - reported\n- ids: a-2\n\n" +
+				"## Phases\n\n- **a-4** - low stock is not shown\n  severity: high\n  target: show it\n" +
+				"- **a-5, a-6** (B2) - size of a hold is written twice\n  severity: low\n  target: one\n",
+			bugs: "2", findings: "3",
+			want: []string{
+				"B1|a-1|verified||fixed prices are rounded twice", "B2|a-2|reported||`/shop:sell` skips a check",
+				"|a-4||high|low stock is not shown", "B2|a-5 a-6||low|size of a hold is written twice = B2",
+			},
+		},
+		"a bullet beside a bold finding is one of its own": {
+			text: "## Bugs\n\n**B1. one** - verified\n- `a.go:1`: x\n- B2 - reported - two\n\n" +
+				"## Phases\n\n**ui-1** - severity: low\n- target: x\n- ui-9 must land first\n- ui-2 - low\n  target: y\n",
+			bugs: "2", findings: "4",
+			want: []string{"B1||verified||one", "B2||reported||two", "|ui-1||low|x", "|ui-2||low|y"},
+		},
 		"nothing found": {
 			text: "## Verdict\n\nClean.\n\n## Bugs - none\n\n## Phases - none\n",
 			bugs: "0", findings: "0",

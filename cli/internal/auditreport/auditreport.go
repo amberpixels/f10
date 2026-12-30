@@ -329,7 +329,7 @@ func (s *Section) read(bugs bool) {
 			}
 		case strings.HasPrefix(l.text, "**"):
 			end()
-		case strings.HasPrefix(l.text, "- ") && in != asBlock:
+		case strings.HasPrefix(l.text, "- ") && (in != asBlock || sibling(bugs, strings.TrimPrefix(body, "- "))):
 			open(asBullet, strings.TrimPrefix(body, "- "))
 		case in == asBullet && blank && body != "" && l.text[0] != ' ' && l.text[0] != '\t':
 			end()
@@ -354,6 +354,15 @@ const (
 )
 
 var (
+	// the one shape steps/audit.md gives a bug and a cluster's finding
+	stepBug     = regexp.MustCompile(`^B\d+ - (.+) - (verified|reported|fixed)\b`)
+	stepFinding = regexp.MustCompile(
+		`^- \*\*` + idListRE + `\*\*(?: \(B\d+\))? - (.+)\n\s+severity: ` + levelRE,
+	)
+	siblingBug     = regexp.MustCompile(`^(?:\*\*)?B\d+ - ` + stateRE)
+	siblingFinding = regexp.MustCompile(
+		`^(?:\*\*)?` + idListRE + `(?:\*\*)?\s*(?:\(|-\s|:|,\s*` + levelRE + `|$)`,
+	)
 	clusterName = regexp.MustCompile(`^\*\*(?i:cluster|theme)\b`)
 	bugNumber   = regexp.MustCompile(`^B\d+\b`)
 	anyNumber   = regexp.MustCompile(`\bB\d+\b`)
@@ -375,16 +384,47 @@ var (
 		`(?i)^(?:(?:severity|size|depends|risk|bug|where|target|ids)\b:?|(?:high|medium|low|small|large|none|bug)\b(?:[\s,;.:]|$))`,
 	)
 	// the places a line opens with, before it says anything
-	placesLead = regexp.MustCompile("^(?:`[^`\\s]*(?:/|:\\d)[^`\\s]*`(?:\\s*[,;.]\\s*|\\s+and\\s+|\\s*))+")
-	idsEnd     = regexp.MustCompile(`\s*\(` + idListRE + `[^()]*\)$`)
-	levelEnd   = regexp.MustCompile(levelRE + `$`)
-	levelLead  = regexp.MustCompile(`^` + levelRE + `(?:, bug)?(?: \([a-z]+\))?: `)
+	placesLead = regexp.MustCompile(
+		"^(?:`(?:[^`\\s]*/[^`\\s]*\\.\\w+|[^`\\s]*:\\d[^`\\s]*)`(?:\\s*[,;.]\\s*|\\s+and\\s+|\\s*))+",
+	)
+	idsEnd    = regexp.MustCompile(`\s*\(` + idListRE + `[^()]*\)$`)
+	levelEnd  = regexp.MustCompile(levelRE + `$`)
+	levelLead = regexp.MustCompile(`^` + levelRE + `(?:, bug)?(?: \([a-z]+\))?: `)
 	// one of a list of ids has a bug of its own, so the list is several findings
 	severalLead = regexp.MustCompile(`^[^.]*\(B\d+\)\s*[,/]\s*` + idRE)
 	stateNote   = regexp.MustCompile(`\((?:[a-z]+, )?(` + stateRE + `)`)
 	separator   = regexp.MustCompile(`\s-\s|\s·\s|\.\s+`)
 	sentence    = regexp.MustCompile(`^(.+?\.)\s`)
 )
+
+// sibling says a bullet under a bold or a headed finding is a finding of its
+// own, and not a line about that one.
+func sibling(bugs bool, bullet string) bool {
+	if bugs {
+		return siblingBug.MatchString(bullet)
+	}
+
+	return siblingFinding.MatchString(bullet)
+}
+
+// written is the title, and a bug's state, of a block in the shape the step
+// fixes, where both stand as they are and nothing has to be guessed. It is
+// false for any other shape.
+func written(head, text string, bug bool) (string, string, bool) {
+	if bug {
+		if m := stepBug.FindStringSubmatch(head); len(m) > 2 && strings.HasPrefix(text, "#") {
+			return m[1], m[2], true
+		}
+
+		return "", "", false
+	}
+
+	if m := stepFinding.FindStringSubmatch(text); len(m) > 1 {
+		return m[1], "", true
+	}
+
+	return "", "", false
+}
 
 // finding reads one block, nil when its first line is in no known shape.
 func finding(head, text string, bug bool) *Finding {
@@ -468,7 +508,12 @@ func finding(head, text string, bug bool) *Finding {
 
 	f.Severity = severityOf(text, head)
 	f.Where = whereOf(text)
-	f.Title = cmp.Or(titleOf(lead, rest, text), f.Where, f.Name())
+
+	if title, state, ok := written(head, text, bug); ok {
+		f.Title, f.State = strings.TrimSpace(title), state
+	} else {
+		f.Title = cmp.Or(titleOf(lead, rest, text), f.Where, f.Name())
+	}
 
 	return f
 }

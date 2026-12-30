@@ -1,6 +1,7 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { render } from "preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
@@ -126,6 +127,17 @@ describe("a list", () => {
     await settled();
     expect(all(".f-rows b")).toEqual(["About grace"]);
     expect(route.value.q.get("q")).toBe("grace");
+  });
+
+  it("follows an address that lost its search, as the tab's has", async () => {
+    vi.spyOn(api.records, "listRecords").mockImplementation((async (req: { subject: string }) => ({ records: [record(req.subject || "all")], total: 1 })) as never);
+    const root = mount(<RecordsView project={P} kind={EXPLAIN} query="grace" />);
+    await settled();
+    expect(all(".f-rows b")).toEqual(["About grace"]);
+    render(<RecordsView project={P} kind={EXPLAIN} query="" />, root);
+    await settled(260);
+    expect(q<HTMLInputElement>("[role=searchbox]").value).toBe("");
+    expect(all(".f-rows b")).toEqual(["About all"]);
   });
 
   it("shows more, and says when there is nothing", async () => {
@@ -297,6 +309,11 @@ describe("an audit", () => {
     expect(row.textContent).toContain("target: one hold");
     expect(q(".became a", root).getAttribute("href")).toContain("/task?");
     expect(q("summary a", root)).toBeNull();
+  });
+
+  it("keeps the case of a title that opens with code", async () => {
+    const root = await open([{ title: "Bugs", blocks: [{ text: "x", finding: { number: "B1", title: "`shop start` hangs" } }] }]);
+    expect(q("summary b", root).textContent).toBe("shop start hangs");
   });
 
   it("reads a report it knows nothing of as text", async () => {
