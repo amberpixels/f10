@@ -175,6 +175,10 @@ func TestWritePageSelfContained(t *testing.T) {
 		t.Errorf("the page holds %d closing script tags, want 2: the payload's and the bundle's", n)
 	}
 
+	if _, err := pageFiles.ReadFile("page/app/page.js"); (err != nil) != strings.Contains(page, "just eval html") {
+		t.Errorf("a page with bundle error %v says the wrong thing about it", err)
+	}
+
 	if !strings.Contains(page, "<title>s &lt;x&gt;</title>") {
 		t.Error("the title is not escaped")
 	}

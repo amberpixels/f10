@@ -13,7 +13,11 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      # The job's token can write, and building f10 web runs npm packages, so git
+      # keeps no copy of it. Only Publish gets it.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # The marketplace installs dist/f10, so a tag on a commit whose build
       # carries another version would ship skills and a binary that disagree.
@@ -30,6 +34,17 @@ jobs:
         with:
           go-version-file: cli/go.mod
           cache-dependency-path: cli/go.sum
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: ts/package-lock.json
+
+      # The binaries embed f10 web and the lab page, which are not committed.
+      # The editionsource tag below makes a build without one of them fail.
+      - name: Build f10 web
+        run: scripts/build-web.sh
 
       # A release binary carries its plugin source, so `f10 edition build
       # --manifest` can build an edition pinned to this release anywhere. The

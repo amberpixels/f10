@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/lab"
+	"github.com/amberpixels/f10/cli/internal/labui"
+	"github.com/amberpixels/f10/cli/internal/webui/webuitest"
 )
 
 func runSource(t *testing.T) lab.Source {
@@ -70,7 +72,6 @@ func TestServe(t *testing.T) {
 		code       int
 		body       string
 	}{
-		{"", "", http.StatusOK, `id="app"`},
 		{"api/runs", "", http.StatusOK, `"id":"feature"`},
 		{"api/runs/feature/files", "", http.StatusOK, `"status":"modified"`},
 		{"api/runs", "localhost" + url[len("http://127.0.0.1"):len(url)-1], http.StatusOK, `"id":"feature"`},
@@ -97,6 +98,26 @@ func TestServe(t *testing.T) {
 			t.Errorf("GET /%s (host %q) = %d %.80q, want %d %q", c.path, c.host, resp.StatusCode, body, c.code, c.body)
 		}
 	}
+
+	t.Run("the page", func(t *testing.T) {
+		webuitest.NeedsPages(t, labui.Handler())
+
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, http.NoBody)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+
+		body, _ := io.ReadAll(resp.Body)
+		if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), `id="app"`) {
+			t.Errorf("GET / = %d %.80q", resp.StatusCode, body)
+		}
+	})
 
 	cancel()
 

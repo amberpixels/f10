@@ -10,7 +10,7 @@ export default defineConfig({
   // the design's tokens are read from docs/, and the packages from ts/
   server: { fs: { allow: [here("../..")] } },
   build: {
-    outDir: here("../../cli/internal/webui/dist"),
+    outDir: here("../../cli/internal/webui/dist/app"),
     emptyOutDir: true,
     target: "es2022",
     sourcemap: false,

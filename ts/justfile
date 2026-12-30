@@ -1,51 +1,32 @@
 # The TypeScript half of f10: f10 web in web/ and the stylebook of its design,
 # the eval report page and the lab page. f10 web is built on the code
 # `just proto::gen` writes to gen/.
-# The root justfile loads this as the `web` module. The builds land in
-# cli/internal/webui/dist, cli/cmd/f10eval/page and cli/internal/labui/dist,
-# checked in, so a Go build needs no Node.
-
-dist := "../cli/internal/webui/dist"
-page := "../cli/cmd/f10eval/page"
-lab := "../cli/internal/labui/dist"
+# The root justfile loads this as the `web` module. The builds land in the Go
+# tree, in the app/ folder of cli/internal/webui/dist, cli/internal/labui/dist
+# and cli/cmd/f10eval/page. They are not committed: scripts/build-web.sh makes
+# them, and every recipe that needs them calls it.
 
 default: build
 
 # install the pinned packages, only when the lock file moved since the last install
 tools:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
-      npm ci --no-audit --no-fund --silent
-    fi
+    ../scripts/build-web.sh --tools
 
-# build f10 web, the eval report page and the lab page into the Go tree
-build: tools
-    npx vite build --config web/vite.config.ts --logLevel warn
-    npx vite build --config web/frame.vite.config.ts --logLevel warn
-    npx vite build --config web/design.vite.config.ts --logLevel warn
-    npx vite build --config web/report.vite.config.ts --logLevel warn
-    npx vite build --config web/lab.vite.config.ts --logLevel warn
+# build f10 web, the eval report page and the lab page into the Go tree, only when their source changed; --force builds in any case
+build *args:
+    ../scripts/build-web.sh {{args}}
 
-# typecheck, and fail when the checked-in build is stale
-lint: tools
+# typecheck, build, and fail when a build is committed
+lint: tools build
     #!/usr/bin/env bash
     set -euo pipefail
     npx tsc --noEmit -p .
-    tmp="$(mktemp -d)"
-    trap 'rm -rf "$tmp"' EXIT
-    npx vite build --config web/vite.config.ts --logLevel warn --outDir "$tmp/dist" --emptyOutDir
-    npx vite build --config web/frame.vite.config.ts --logLevel warn --outDir "$tmp/dist"
-    npx vite build --config web/design.vite.config.ts --logLevel warn --outDir "$tmp/dist"
-    npx vite build --config web/report.vite.config.ts --logLevel warn --outDir "$tmp/page" --emptyOutDir
-    npx vite build --config web/lab.vite.config.ts --logLevel warn --outDir "$tmp/lab" --emptyOutDir
-    for pair in "{{dist}} $tmp/dist" "{{page}} $tmp/page" "{{lab}} $tmp/lab"; do
-      set -- $pair
-      if ! diff -r "$1" "$2" >/dev/null; then
-        echo "web: $1 is stale; run \`just web::build\` and commit the result" >&2
-        exit 1
-      fi
-    done
+    dirs=(cli/internal/webui/dist cli/internal/labui/dist cli/cmd/f10eval/page)
+    if git -C .. ls-files -- "${dirs[@]}" | grep -v '/\.gitignore$'; then
+      echo "web: the files above are built and must not be committed; a merge can bring them back. At the root, run:" >&2
+      echo "  git rm -rq --cached ${dirs[*]} && git add ${dirs[*]}" >&2
+      exit 1
+    fi
 
 # run f10 web's tests
 test: tools
@@ -68,6 +49,7 @@ live project=justfile_directory() port="7412": tools
     set -euo pipefail
     export F10_RUN_DIR="$(mktemp -d)"
     f10="$F10_RUN_DIR/f10"
+    ../scripts/build-web.sh
     go -C ../cli build -ldflags "-X main.stampedVersion=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' ../.claude-plugin/plugin.json)" -o "$f10" ./cmd/f10
     trap '"$f10" daemon stop >/dev/null 2>&1 || true; rm -rf "$F10_RUN_DIR"' EXIT
     link="$("$f10" -C "{{project}}" web --link)"
