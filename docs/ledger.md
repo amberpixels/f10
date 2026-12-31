@@ -193,7 +193,8 @@ A row is written once per change, never once per read, so a request that stands 
 - `f10 now` reads the newest row of any kind that names a task, `watch_reported` apart, for how long nothing happened to it.
 - The pool of candidates reads `candidate_marked`, the newest row for each task, whatever its age.
 - f10 web's Servers page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
-- A batch reads the `ok` rows of `batch_step` to tell when a step takes longer than it usually does ([cli.md](cli.md#steps-the-daemon-takes)), and f10 web reads the kind as the sign to read a task again.
+- A batch reads the `ok` rows of `batch_step` to tell when a step takes longer than it usually does ([cli.md](cli.md#steps-the-daemon-takes)).
+  f10 web reads the kind as the sign to read a task again.
 - f10 web's Explains pages read `explain_changed` as the sign to list the runs again, which is how an explain started on one device shows on another.
 - f10 web's Settings page reads `settings_changed` as the sign to read the settings again.
 - The saved board reads `request_changed` and `task_status_changed`.

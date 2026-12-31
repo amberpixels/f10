@@ -1801,7 +1801,8 @@ More changes a project or a program meets after the upgrade:
 ### Steps the daemon takes
 
 Between an agent's last word and the merge the batch works by itself, and the task's pane is idle.
-So the batch writes each such step on the task's record (`work:`), with the time it began, and clears it when it ends, however it ends.
+So the batch writes each such step on the task's record (`work:`), with the time it began.
+It clears the step when it ends, however it ends.
 
 | step | in words |
 |---|---|
@@ -1817,7 +1818,8 @@ The agent's part of a catchup has words of its own: `settling a conflict with ma
 So do the waits, such as `waiting on <id>`, `waiting for Ann to accept <id>` and `queued`.
 
 The same words show in the [status line](statusline.md) of the task's own checkout, `f10 status`, `f10 status --batches`, the board and f10 web.
-A step counts only while its batch runs, so one that a killed batch left shows nowhere, and the batch that takes the task up again clears it.
+A step counts only while its batch runs, so one that a killed batch left shows nowhere.
+The batch that takes the task up again clears it.
 The watcher's own pushes and finishes are not on a batch's record, so they show nowhere.
 
 **A slow step** is one that takes over twice the median of the project's last 10 runs of it, and over 5 minutes.

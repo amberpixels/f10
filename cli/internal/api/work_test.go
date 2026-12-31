@@ -17,8 +17,8 @@ import (
 	"github.com/amberpixels/f10/cli/internal/render"
 )
 
-// Every page and the batches' list say the same of a step or a wait the
-// batch has on record, and none says anything of it once the batch is gone.
+// Every page and the batches' list say the same of a step or a wait on the
+// batch's record. None says anything of it once the batch is gone.
 func TestEverySurfaceSaysTheSameStep(t *testing.T) {
 	since := time.Now().Add(-4*time.Minute - 5*time.Second).Truncate(time.Second)
 

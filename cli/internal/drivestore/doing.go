@@ -34,7 +34,7 @@ type Work struct {
 // agent's in a catchup, and the last waits for somebody.
 const (
 	StepIntegrate = "integrate" // brings the base in
-	StepTest      = "test"      // runs verify; the agent's own where only it can
+	StepTest      = "test"      // runs verify, by the agent where only it can
 	StepPush      = "push"
 	StepReady     = "ready" // reads whether the branch can merge
 	StepCI        = "ci"

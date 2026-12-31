@@ -154,7 +154,7 @@ type driveDeps struct {
 	// Record puts an event in the ledger, placed in dir; nil records nothing
 	Record func(ctx context.Context, dir string, e ledger.Event)
 	// StepTimes is how long the project's latest runs of a step took, newest
-	// first; nil knows of none
+	// first. A nil one knows of none
 	StepTimes func(ctx context.Context, step string) []time.Duration
 	// Pull reads a branch's PR on the host when the drive reconciles a
 	// task; nil, with no host, reads none
