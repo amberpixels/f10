@@ -23,7 +23,9 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// ArtifactKind is what an artifact is to its task.
+// ArtifactKind is what an artifact is to its task, for clients older than
+// kind_name. It takes no new value: a newer kind is UNSPECIFIED here and has
+// its word in kind_name.
 type ArtifactKind int32
 
 const (
@@ -239,7 +241,10 @@ type Artifact struct {
 	Archived bool `protobuf:"varint,7,opt,name=archived,proto3" json:"archived,omitempty"`
 	// series is the archived findings series a round belongs to, such as
 	// FT-12.1; empty for the open series.
-	Series        string `protobuf:"bytes,8,opt,name=series,proto3" json:"series,omitempty"`
+	Series string `protobuf:"bytes,8,opt,name=series,proto3" json:"series,omitempty"`
+	// kind_name is the kind in a word, set for every kind: brief, plan, spike,
+	// verdict, findings, handoff, demo, or one added since.
+	KindName      string `protobuf:"bytes,9,opt,name=kind_name,json=kindName,proto3" json:"kind_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -326,6 +331,13 @@ func (x *Artifact) GetArchived() bool {
 func (x *Artifact) GetSeries() string {
 	if x != nil {
 		return x.Series
+	}
+	return ""
+}
+
+func (x *Artifact) GetKindName() string {
+	if x != nil {
+		return x.KindName
 	}
 	return ""
 }
@@ -428,11 +440,14 @@ func (x *ListArtifactsResponse) GetArtifacts() []*Artifact {
 }
 
 type GetArtifactRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
-	Task          string                 `protobuf:"bytes,2,opt,name=task,proto3" json:"task,omitempty"`
-	Kind          ArtifactKind           `protobuf:"varint,3,opt,name=kind,proto3,enum=f10.v1.ArtifactKind" json:"kind,omitempty"`
-	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Task    string                 `protobuf:"bytes,2,opt,name=task,proto3" json:"task,omitempty"`
+	Kind    ArtifactKind           `protobuf:"varint,3,opt,name=kind,proto3,enum=f10.v1.ArtifactKind" json:"kind,omitempty"`
+	Name    string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	// kind_name is the kind as the artifact's kind_name gives it. It wins over
+	// kind, which cannot name a newer kind.
+	KindName      string `protobuf:"bytes,5,opt,name=kind_name,json=kindName,proto3" json:"kind_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -491,6 +506,13 @@ func (x *GetArtifactRequest) GetKind() ArtifactKind {
 func (x *GetArtifactRequest) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *GetArtifactRequest) GetKindName() string {
+	if x != nil {
+		return x.KindName
 	}
 	return ""
 }
@@ -660,11 +682,16 @@ type TaskCard struct {
 	Demo       *Demo     `protobuf:"bytes,6,opt,name=demo,proto3" json:"demo,omitempty"`
 	Plan       *Artifact `protobuf:"bytes,7,opt,name=plan,proto3" json:"plan,omitempty"`
 	// earlier_plans are the plans a re-plan or a finish archived, when a
-	// newer one stands in plan.
-	EarlierPlans []*Artifact    `protobuf:"bytes,8,rep,name=earlier_plans,json=earlierPlans,proto3" json:"earlier_plans,omitempty"`
-	Spike        *Artifact      `protobuf:"bytes,9,opt,name=spike,proto3" json:"spike,omitempty"`
-	Handoff      *Artifact      `protobuf:"bytes,10,opt,name=handoff,proto3" json:"handoff,omitempty"`
-	Verdicts     []*CardVerdict `protobuf:"bytes,11,rep,name=verdicts,proto3" json:"verdicts,omitempty"`
+	// newer one stands in plan. files has them too.
+	//
+	// Deprecated: Marked as deprecated in f10/v1/artifacts.proto.
+	EarlierPlans []*Artifact `protobuf:"bytes,8,rep,name=earlier_plans,json=earlierPlans,proto3" json:"earlier_plans,omitempty"`
+	// spike is the spike report. files has it too.
+	//
+	// Deprecated: Marked as deprecated in f10/v1/artifacts.proto.
+	Spike    *Artifact      `protobuf:"bytes,9,opt,name=spike,proto3" json:"spike,omitempty"`
+	Handoff  *Artifact      `protobuf:"bytes,10,opt,name=handoff,proto3" json:"handoff,omitempty"`
+	Verdicts []*CardVerdict `protobuf:"bytes,11,rep,name=verdicts,proto3" json:"verdicts,omitempty"`
 	// rounds are the findings files, the open series first, then the
 	// archived ones, newest first.
 	Rounds []*FindingsRound `protobuf:"bytes,12,rep,name=rounds,proto3" json:"rounds,omitempty"`
@@ -702,7 +729,11 @@ type TaskCard struct {
 	// questions are the task's answered asks, the newest answer first, with
 	// the ones closed because their batch was stopped. Open asks come from
 	// InboxService.ListAsks.
-	Questions     []*v1.Ask `protobuf:"bytes,26,rep,name=questions,proto3" json:"questions,omitempty"`
+	Questions []*v1.Ask `protobuf:"bytes,26,rep,name=questions,proto3" json:"questions,omitempty"`
+	// files are the files kept for the task, in the order to list them: the
+	// current one of each kind and the earlier ones after it. The fields for
+	// one kind, such as plan and verdicts, are for a view of that kind.
+	Files         []*CardFile `protobuf:"bytes,27,rep,name=files,proto3" json:"files,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -786,6 +817,7 @@ func (x *TaskCard) GetPlan() *Artifact {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in f10/v1/artifacts.proto.
 func (x *TaskCard) GetEarlierPlans() []*Artifact {
 	if x != nil {
 		return x.EarlierPlans
@@ -793,6 +825,7 @@ func (x *TaskCard) GetEarlierPlans() []*Artifact {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in f10/v1/artifacts.proto.
 func (x *TaskCard) GetSpike() *Artifact {
 	if x != nil {
 		return x.Spike
@@ -919,6 +952,96 @@ func (x *TaskCard) GetQuestions() []*v1.Ask {
 	return nil
 }
 
+func (x *TaskCard) GetFiles() []*CardFile {
+	if x != nil {
+		return x.Files
+	}
+	return nil
+}
+
+// A CardFile is one file in the list of a task's files.
+type CardFile struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	File  *Artifact              `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
+	// name is what the list calls it, such as "Plan" or "Review round 2".
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// note is a few words on what the file says, such as "Cause confirmed";
+	// empty when it says nothing short.
+	Note string `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	// earlier marks a file that a newer one of its kind replaced.
+	Earlier bool `protobuf:"varint,4,opt,name=earlier,proto3" json:"earlier,omitempty"`
+	// url is where the file opens in place of its own text, set for a demo
+	// that was published.
+	Url           string `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CardFile) Reset() {
+	*x = CardFile{}
+	mi := &file_f10_v1_artifacts_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CardFile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CardFile) ProtoMessage() {}
+
+func (x *CardFile) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_artifacts_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CardFile.ProtoReflect.Descriptor instead.
+func (*CardFile) Descriptor() ([]byte, []int) {
+	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CardFile) GetFile() *Artifact {
+	if x != nil {
+		return x.File
+	}
+	return nil
+}
+
+func (x *CardFile) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CardFile) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+func (x *CardFile) GetEarlier() bool {
+	if x != nil {
+		return x.Earlier
+	}
+	return false
+}
+
+func (x *CardFile) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
 // A CardAction is one thing a card offers to do with its task.
 type CardAction struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -931,7 +1054,7 @@ type CardAction struct {
 
 func (x *CardAction) Reset() {
 	*x = CardAction{}
-	mi := &file_f10_v1_artifacts_proto_msgTypes[8]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -943,7 +1066,7 @@ func (x *CardAction) String() string {
 func (*CardAction) ProtoMessage() {}
 
 func (x *CardAction) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_artifacts_proto_msgTypes[8]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -956,7 +1079,7 @@ func (x *CardAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CardAction.ProtoReflect.Descriptor instead.
 func (*CardAction) Descriptor() ([]byte, []int) {
-	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{8}
+	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CardAction) GetKind() CardActionKind {
@@ -986,7 +1109,7 @@ type Demo struct {
 
 func (x *Demo) Reset() {
 	*x = Demo{}
-	mi := &file_f10_v1_artifacts_proto_msgTypes[9]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -998,7 +1121,7 @@ func (x *Demo) String() string {
 func (*Demo) ProtoMessage() {}
 
 func (x *Demo) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_artifacts_proto_msgTypes[9]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1011,7 +1134,7 @@ func (x *Demo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Demo.ProtoReflect.Descriptor instead.
 func (*Demo) Descriptor() ([]byte, []int) {
-	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{9}
+	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Demo) GetReport() *Artifact {
@@ -1045,7 +1168,7 @@ type CardVerdict struct {
 
 func (x *CardVerdict) Reset() {
 	*x = CardVerdict{}
-	mi := &file_f10_v1_artifacts_proto_msgTypes[10]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1057,7 +1180,7 @@ func (x *CardVerdict) String() string {
 func (*CardVerdict) ProtoMessage() {}
 
 func (x *CardVerdict) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_artifacts_proto_msgTypes[10]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1070,7 +1193,7 @@ func (x *CardVerdict) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CardVerdict.ProtoReflect.Descriptor instead.
 func (*CardVerdict) Descriptor() ([]byte, []int) {
-	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{10}
+	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CardVerdict) GetFile() *Artifact {
@@ -1127,7 +1250,7 @@ type FindingsRound struct {
 
 func (x *FindingsRound) Reset() {
 	*x = FindingsRound{}
-	mi := &file_f10_v1_artifacts_proto_msgTypes[11]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1139,7 +1262,7 @@ func (x *FindingsRound) String() string {
 func (*FindingsRound) ProtoMessage() {}
 
 func (x *FindingsRound) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_artifacts_proto_msgTypes[11]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1152,7 +1275,7 @@ func (x *FindingsRound) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindingsRound.ProtoReflect.Descriptor instead.
 func (*FindingsRound) Descriptor() ([]byte, []int) {
-	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{11}
+	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *FindingsRound) GetFile() *Artifact {
@@ -1220,7 +1343,7 @@ type CardRule struct {
 
 func (x *CardRule) Reset() {
 	*x = CardRule{}
-	mi := &file_f10_v1_artifacts_proto_msgTypes[12]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1232,7 +1355,7 @@ func (x *CardRule) String() string {
 func (*CardRule) ProtoMessage() {}
 
 func (x *CardRule) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_artifacts_proto_msgTypes[12]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1245,7 +1368,7 @@ func (x *CardRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CardRule.ProtoReflect.Descriptor instead.
 func (*CardRule) Descriptor() ([]byte, []int) {
-	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{12}
+	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CardRule) GetText() string {
@@ -1280,7 +1403,7 @@ type RoundSection struct {
 
 func (x *RoundSection) Reset() {
 	*x = RoundSection{}
-	mi := &file_f10_v1_artifacts_proto_msgTypes[13]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1292,7 +1415,7 @@ func (x *RoundSection) String() string {
 func (*RoundSection) ProtoMessage() {}
 
 func (x *RoundSection) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_artifacts_proto_msgTypes[13]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1305,7 +1428,7 @@ func (x *RoundSection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoundSection.ProtoReflect.Descriptor instead.
 func (*RoundSection) Descriptor() ([]byte, []int) {
-	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{13}
+	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RoundSection) GetTitle() string {
@@ -1364,7 +1487,7 @@ type CardFinding struct {
 
 func (x *CardFinding) Reset() {
 	*x = CardFinding{}
-	mi := &file_f10_v1_artifacts_proto_msgTypes[14]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1376,7 +1499,7 @@ func (x *CardFinding) String() string {
 func (*CardFinding) ProtoMessage() {}
 
 func (x *CardFinding) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_artifacts_proto_msgTypes[14]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1389,7 +1512,7 @@ func (x *CardFinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CardFinding.ProtoReflect.Descriptor instead.
 func (*CardFinding) Descriptor() ([]byte, []int) {
-	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{14}
+	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CardFinding) GetId() string {
@@ -1540,7 +1663,7 @@ type GetFindingFixRequest struct {
 
 func (x *GetFindingFixRequest) Reset() {
 	*x = GetFindingFixRequest{}
-	mi := &file_f10_v1_artifacts_proto_msgTypes[15]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1552,7 +1675,7 @@ func (x *GetFindingFixRequest) String() string {
 func (*GetFindingFixRequest) ProtoMessage() {}
 
 func (x *GetFindingFixRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_artifacts_proto_msgTypes[15]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1565,7 +1688,7 @@ func (x *GetFindingFixRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFindingFixRequest.ProtoReflect.Descriptor instead.
 func (*GetFindingFixRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{15}
+	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetFindingFixRequest) GetProject() string {
@@ -1614,7 +1737,7 @@ type GetFindingFixResponse struct {
 
 func (x *GetFindingFixResponse) Reset() {
 	*x = GetFindingFixResponse{}
-	mi := &file_f10_v1_artifacts_proto_msgTypes[16]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1626,7 +1749,7 @@ func (x *GetFindingFixResponse) String() string {
 func (*GetFindingFixResponse) ProtoMessage() {}
 
 func (x *GetFindingFixResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_artifacts_proto_msgTypes[16]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1639,7 +1762,7 @@ func (x *GetFindingFixResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFindingFixResponse.ProtoReflect.Descriptor instead.
 func (*GetFindingFixResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{16}
+	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetFindingFixResponse) GetPlace() FixPlace {
@@ -1709,7 +1832,7 @@ type FixDiff struct {
 
 func (x *FixDiff) Reset() {
 	*x = FixDiff{}
-	mi := &file_f10_v1_artifacts_proto_msgTypes[17]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1721,7 +1844,7 @@ func (x *FixDiff) String() string {
 func (*FixDiff) ProtoMessage() {}
 
 func (x *FixDiff) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_artifacts_proto_msgTypes[17]
+	mi := &file_f10_v1_artifacts_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1734,7 +1857,7 @@ func (x *FixDiff) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FixDiff.ProtoReflect.Descriptor instead.
 func (*FixDiff) Descriptor() ([]byte, []int) {
-	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{17}
+	return file_f10_v1_artifacts_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *FixDiff) GetCommit() string {
@@ -1783,7 +1906,7 @@ var File_f10_v1_artifacts_proto protoreflect.FileDescriptor
 
 const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\n" +
-	"\x16f10/v1/artifacts.proto\x12\x06f10.v1\x1a\x14agents/v1/asks.proto\x1a\x12f10/v1/board.proto\x1a\x14f10/v1/records.proto\x1a\x15f10/v1/services.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x81\x02\n" +
+	"\x16f10/v1/artifacts.proto\x12\x06f10.v1\x1a\x14agents/v1/asks.proto\x1a\x12f10/v1/board.proto\x1a\x14f10/v1/records.proto\x1a\x15f10/v1/services.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9e\x02\n" +
 	"\bArtifact\x12(\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x14.f10.v1.ArtifactKindR\x04kind\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -1792,17 +1915,19 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\bmodified\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bmodified\x12!\n" +
 	"\fcontent_type\x18\x06 \x01(\tR\vcontentType\x12\x1a\n" +
 	"\barchived\x18\a \x01(\bR\barchived\x12\x16\n" +
-	"\x06series\x18\b \x01(\tR\x06series\"D\n" +
+	"\x06series\x18\b \x01(\tR\x06series\x12\x1b\n" +
+	"\tkind_name\x18\t \x01(\tR\bkindName\"D\n" +
 	"\x14ListArtifactsRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\"G\n" +
 	"\x15ListArtifactsResponse\x12.\n" +
-	"\tartifacts\x18\x01 \x03(\v2\x10.f10.v1.ArtifactR\tartifacts\"\x80\x01\n" +
+	"\tartifacts\x18\x01 \x03(\v2\x10.f10.v1.ArtifactR\tartifacts\"\x9d\x01\n" +
 	"\x12GetArtifactRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12(\n" +
 	"\x04kind\x18\x03 \x01(\x0e2\x14.f10.v1.ArtifactKindR\x04kind\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04name\"]\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x1b\n" +
+	"\tkind_name\x18\x05 \x01(\tR\bkindName\"]\n" +
 	"\x13GetArtifactResponse\x12,\n" +
 	"\bartifact\x18\x01 \x01(\v2\x10.f10.v1.ArtifactR\bartifact\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\fR\acontent\"B\n" +
@@ -1810,7 +1935,7 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\";\n" +
 	"\x13GetTaskCardResponse\x12$\n" +
-	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\xda\b\n" +
+	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\x8a\t\n" +
 	"\bTaskCard\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x14\n" +
 	"\x05stage\x18\x02 \x01(\tR\x05stage\x12\x1d\n" +
@@ -1819,9 +1944,9 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\vearlier_prs\x18\x05 \x03(\v2\r.f10.v1.PrRefR\n" +
 	"earlierPrs\x12 \n" +
 	"\x04demo\x18\x06 \x01(\v2\f.f10.v1.DemoR\x04demo\x12$\n" +
-	"\x04plan\x18\a \x01(\v2\x10.f10.v1.ArtifactR\x04plan\x125\n" +
-	"\rearlier_plans\x18\b \x03(\v2\x10.f10.v1.ArtifactR\fearlierPlans\x12&\n" +
-	"\x05spike\x18\t \x01(\v2\x10.f10.v1.ArtifactR\x05spike\x12*\n" +
+	"\x04plan\x18\a \x01(\v2\x10.f10.v1.ArtifactR\x04plan\x129\n" +
+	"\rearlier_plans\x18\b \x03(\v2\x10.f10.v1.ArtifactB\x02\x18\x01R\fearlierPlans\x12*\n" +
+	"\x05spike\x18\t \x01(\v2\x10.f10.v1.ArtifactB\x02\x18\x01R\x05spike\x12*\n" +
 	"\ahandoff\x18\n" +
 	" \x01(\v2\x10.f10.v1.ArtifactR\ahandoff\x12/\n" +
 	"\bverdicts\x18\v \x03(\v2\x13.f10.v1.CardVerdictR\bverdicts\x12-\n" +
@@ -1840,7 +1965,14 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\bservices\x18\x17 \x03(\v2\x12.f10.v1.ServiceRunR\bservices\x12/\n" +
 	"\aoutside\x18\x18 \x03(\v2\x15.f10.v1.OutsideServerR\aoutside\x12*\n" +
 	"\bexplains\x18\x19 \x03(\v2\x0e.f10.v1.RecordR\bexplains\x12,\n" +
-	"\tquestions\x18\x1a \x03(\v2\x0e.agents.v1.AskR\tquestions\"R\n" +
+	"\tquestions\x18\x1a \x03(\v2\x0e.agents.v1.AskR\tquestions\x12&\n" +
+	"\x05files\x18\x1b \x03(\v2\x10.f10.v1.CardFileR\x05files\"\x84\x01\n" +
+	"\bCardFile\x12$\n" +
+	"\x04file\x18\x01 \x01(\v2\x10.f10.v1.ArtifactR\x04file\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04note\x18\x03 \x01(\tR\x04note\x12\x18\n" +
+	"\aearlier\x18\x04 \x01(\bR\aearlier\x12\x10\n" +
+	"\x03url\x18\x05 \x01(\tR\x03url\"R\n" +
 	"\n" +
 	"CardAction\x12*\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x16.f10.v1.CardActionKindR\x04kind\x12\x18\n" +
@@ -1954,7 +2086,7 @@ func file_f10_v1_artifacts_proto_rawDescGZIP() []byte {
 }
 
 var file_f10_v1_artifacts_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_f10_v1_artifacts_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_f10_v1_artifacts_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_f10_v1_artifacts_proto_goTypes = []any{
 	(ArtifactKind)(0),             // 0: f10.v1.ArtifactKind
 	(CardActionKind)(0),           // 1: f10.v1.CardActionKind
@@ -1967,82 +2099,85 @@ var file_f10_v1_artifacts_proto_goTypes = []any{
 	(*GetTaskCardRequest)(nil),    // 8: f10.v1.GetTaskCardRequest
 	(*GetTaskCardResponse)(nil),   // 9: f10.v1.GetTaskCardResponse
 	(*TaskCard)(nil),              // 10: f10.v1.TaskCard
-	(*CardAction)(nil),            // 11: f10.v1.CardAction
-	(*Demo)(nil),                  // 12: f10.v1.Demo
-	(*CardVerdict)(nil),           // 13: f10.v1.CardVerdict
-	(*FindingsRound)(nil),         // 14: f10.v1.FindingsRound
-	(*CardRule)(nil),              // 15: f10.v1.CardRule
-	(*RoundSection)(nil),          // 16: f10.v1.RoundSection
-	(*CardFinding)(nil),           // 17: f10.v1.CardFinding
-	(*GetFindingFixRequest)(nil),  // 18: f10.v1.GetFindingFixRequest
-	(*GetFindingFixResponse)(nil), // 19: f10.v1.GetFindingFixResponse
-	(*FixDiff)(nil),               // 20: f10.v1.FixDiff
-	(*timestamppb.Timestamp)(nil), // 21: google.protobuf.Timestamp
-	(*TaskRef)(nil),               // 22: f10.v1.TaskRef
-	(*PrRef)(nil),                 // 23: f10.v1.PrRef
-	(*ReviewFacts)(nil),           // 24: f10.v1.ReviewFacts
-	(*Next)(nil),                  // 25: f10.v1.Next
-	(*Progress)(nil),              // 26: f10.v1.Progress
-	(*Bundle)(nil),                // 27: f10.v1.Bundle
-	(*SignOff)(nil),               // 28: f10.v1.SignOff
-	(*ServiceRun)(nil),            // 29: f10.v1.ServiceRun
-	(*OutsideServer)(nil),         // 30: f10.v1.OutsideServer
-	(*Record)(nil),                // 31: f10.v1.Record
-	(*v1.Ask)(nil),                // 32: agents.v1.Ask
+	(*CardFile)(nil),              // 11: f10.v1.CardFile
+	(*CardAction)(nil),            // 12: f10.v1.CardAction
+	(*Demo)(nil),                  // 13: f10.v1.Demo
+	(*CardVerdict)(nil),           // 14: f10.v1.CardVerdict
+	(*FindingsRound)(nil),         // 15: f10.v1.FindingsRound
+	(*CardRule)(nil),              // 16: f10.v1.CardRule
+	(*RoundSection)(nil),          // 17: f10.v1.RoundSection
+	(*CardFinding)(nil),           // 18: f10.v1.CardFinding
+	(*GetFindingFixRequest)(nil),  // 19: f10.v1.GetFindingFixRequest
+	(*GetFindingFixResponse)(nil), // 20: f10.v1.GetFindingFixResponse
+	(*FixDiff)(nil),               // 21: f10.v1.FixDiff
+	(*timestamppb.Timestamp)(nil), // 22: google.protobuf.Timestamp
+	(*TaskRef)(nil),               // 23: f10.v1.TaskRef
+	(*PrRef)(nil),                 // 24: f10.v1.PrRef
+	(*ReviewFacts)(nil),           // 25: f10.v1.ReviewFacts
+	(*Next)(nil),                  // 26: f10.v1.Next
+	(*Progress)(nil),              // 27: f10.v1.Progress
+	(*Bundle)(nil),                // 28: f10.v1.Bundle
+	(*SignOff)(nil),               // 29: f10.v1.SignOff
+	(*ServiceRun)(nil),            // 30: f10.v1.ServiceRun
+	(*OutsideServer)(nil),         // 31: f10.v1.OutsideServer
+	(*Record)(nil),                // 32: f10.v1.Record
+	(*v1.Ask)(nil),                // 33: agents.v1.Ask
 }
 var file_f10_v1_artifacts_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.Artifact.kind:type_name -> f10.v1.ArtifactKind
-	21, // 1: f10.v1.Artifact.modified:type_name -> google.protobuf.Timestamp
+	22, // 1: f10.v1.Artifact.modified:type_name -> google.protobuf.Timestamp
 	3,  // 2: f10.v1.ListArtifactsResponse.artifacts:type_name -> f10.v1.Artifact
 	0,  // 3: f10.v1.GetArtifactRequest.kind:type_name -> f10.v1.ArtifactKind
 	3,  // 4: f10.v1.GetArtifactResponse.artifact:type_name -> f10.v1.Artifact
 	10, // 5: f10.v1.GetTaskCardResponse.card:type_name -> f10.v1.TaskCard
-	22, // 6: f10.v1.TaskCard.task:type_name -> f10.v1.TaskRef
-	23, // 7: f10.v1.TaskCard.pr:type_name -> f10.v1.PrRef
-	24, // 8: f10.v1.TaskCard.review:type_name -> f10.v1.ReviewFacts
-	23, // 9: f10.v1.TaskCard.earlier_prs:type_name -> f10.v1.PrRef
-	12, // 10: f10.v1.TaskCard.demo:type_name -> f10.v1.Demo
+	23, // 6: f10.v1.TaskCard.task:type_name -> f10.v1.TaskRef
+	24, // 7: f10.v1.TaskCard.pr:type_name -> f10.v1.PrRef
+	25, // 8: f10.v1.TaskCard.review:type_name -> f10.v1.ReviewFacts
+	24, // 9: f10.v1.TaskCard.earlier_prs:type_name -> f10.v1.PrRef
+	13, // 10: f10.v1.TaskCard.demo:type_name -> f10.v1.Demo
 	3,  // 11: f10.v1.TaskCard.plan:type_name -> f10.v1.Artifact
 	3,  // 12: f10.v1.TaskCard.earlier_plans:type_name -> f10.v1.Artifact
 	3,  // 13: f10.v1.TaskCard.spike:type_name -> f10.v1.Artifact
 	3,  // 14: f10.v1.TaskCard.handoff:type_name -> f10.v1.Artifact
-	13, // 15: f10.v1.TaskCard.verdicts:type_name -> f10.v1.CardVerdict
-	14, // 16: f10.v1.TaskCard.rounds:type_name -> f10.v1.FindingsRound
-	22, // 17: f10.v1.TaskCard.after:type_name -> f10.v1.TaskRef
-	22, // 18: f10.v1.TaskCard.blocked_by:type_name -> f10.v1.TaskRef
-	25, // 19: f10.v1.TaskCard.next:type_name -> f10.v1.Next
-	21, // 20: f10.v1.TaskCard.board_at:type_name -> google.protobuf.Timestamp
-	11, // 21: f10.v1.TaskCard.actions:type_name -> f10.v1.CardAction
-	26, // 22: f10.v1.TaskCard.progress:type_name -> f10.v1.Progress
-	27, // 23: f10.v1.TaskCard.bundle:type_name -> f10.v1.Bundle
-	22, // 24: f10.v1.TaskCard.in_bundle:type_name -> f10.v1.TaskRef
-	28, // 25: f10.v1.TaskCard.sign_off:type_name -> f10.v1.SignOff
-	29, // 26: f10.v1.TaskCard.services:type_name -> f10.v1.ServiceRun
-	30, // 27: f10.v1.TaskCard.outside:type_name -> f10.v1.OutsideServer
-	31, // 28: f10.v1.TaskCard.explains:type_name -> f10.v1.Record
-	32, // 29: f10.v1.TaskCard.questions:type_name -> agents.v1.Ask
-	1,  // 30: f10.v1.CardAction.kind:type_name -> f10.v1.CardActionKind
-	3,  // 31: f10.v1.Demo.report:type_name -> f10.v1.Artifact
-	3,  // 32: f10.v1.CardVerdict.file:type_name -> f10.v1.Artifact
-	3,  // 33: f10.v1.FindingsRound.file:type_name -> f10.v1.Artifact
-	17, // 34: f10.v1.FindingsRound.findings:type_name -> f10.v1.CardFinding
-	15, // 35: f10.v1.FindingsRound.rules:type_name -> f10.v1.CardRule
-	16, // 36: f10.v1.FindingsRound.sections:type_name -> f10.v1.RoundSection
-	2,  // 37: f10.v1.GetFindingFixResponse.place:type_name -> f10.v1.FixPlace
-	20, // 38: f10.v1.GetFindingFixResponse.diff:type_name -> f10.v1.FixDiff
-	4,  // 39: f10.v1.ArtifactService.ListArtifacts:input_type -> f10.v1.ListArtifactsRequest
-	6,  // 40: f10.v1.ArtifactService.GetArtifact:input_type -> f10.v1.GetArtifactRequest
-	8,  // 41: f10.v1.ArtifactService.GetTaskCard:input_type -> f10.v1.GetTaskCardRequest
-	18, // 42: f10.v1.ArtifactService.GetFindingFix:input_type -> f10.v1.GetFindingFixRequest
-	5,  // 43: f10.v1.ArtifactService.ListArtifacts:output_type -> f10.v1.ListArtifactsResponse
-	7,  // 44: f10.v1.ArtifactService.GetArtifact:output_type -> f10.v1.GetArtifactResponse
-	9,  // 45: f10.v1.ArtifactService.GetTaskCard:output_type -> f10.v1.GetTaskCardResponse
-	19, // 46: f10.v1.ArtifactService.GetFindingFix:output_type -> f10.v1.GetFindingFixResponse
-	43, // [43:47] is the sub-list for method output_type
-	39, // [39:43] is the sub-list for method input_type
-	39, // [39:39] is the sub-list for extension type_name
-	39, // [39:39] is the sub-list for extension extendee
-	0,  // [0:39] is the sub-list for field type_name
+	14, // 15: f10.v1.TaskCard.verdicts:type_name -> f10.v1.CardVerdict
+	15, // 16: f10.v1.TaskCard.rounds:type_name -> f10.v1.FindingsRound
+	23, // 17: f10.v1.TaskCard.after:type_name -> f10.v1.TaskRef
+	23, // 18: f10.v1.TaskCard.blocked_by:type_name -> f10.v1.TaskRef
+	26, // 19: f10.v1.TaskCard.next:type_name -> f10.v1.Next
+	22, // 20: f10.v1.TaskCard.board_at:type_name -> google.protobuf.Timestamp
+	12, // 21: f10.v1.TaskCard.actions:type_name -> f10.v1.CardAction
+	27, // 22: f10.v1.TaskCard.progress:type_name -> f10.v1.Progress
+	28, // 23: f10.v1.TaskCard.bundle:type_name -> f10.v1.Bundle
+	23, // 24: f10.v1.TaskCard.in_bundle:type_name -> f10.v1.TaskRef
+	29, // 25: f10.v1.TaskCard.sign_off:type_name -> f10.v1.SignOff
+	30, // 26: f10.v1.TaskCard.services:type_name -> f10.v1.ServiceRun
+	31, // 27: f10.v1.TaskCard.outside:type_name -> f10.v1.OutsideServer
+	32, // 28: f10.v1.TaskCard.explains:type_name -> f10.v1.Record
+	33, // 29: f10.v1.TaskCard.questions:type_name -> agents.v1.Ask
+	11, // 30: f10.v1.TaskCard.files:type_name -> f10.v1.CardFile
+	3,  // 31: f10.v1.CardFile.file:type_name -> f10.v1.Artifact
+	1,  // 32: f10.v1.CardAction.kind:type_name -> f10.v1.CardActionKind
+	3,  // 33: f10.v1.Demo.report:type_name -> f10.v1.Artifact
+	3,  // 34: f10.v1.CardVerdict.file:type_name -> f10.v1.Artifact
+	3,  // 35: f10.v1.FindingsRound.file:type_name -> f10.v1.Artifact
+	18, // 36: f10.v1.FindingsRound.findings:type_name -> f10.v1.CardFinding
+	16, // 37: f10.v1.FindingsRound.rules:type_name -> f10.v1.CardRule
+	17, // 38: f10.v1.FindingsRound.sections:type_name -> f10.v1.RoundSection
+	2,  // 39: f10.v1.GetFindingFixResponse.place:type_name -> f10.v1.FixPlace
+	21, // 40: f10.v1.GetFindingFixResponse.diff:type_name -> f10.v1.FixDiff
+	4,  // 41: f10.v1.ArtifactService.ListArtifacts:input_type -> f10.v1.ListArtifactsRequest
+	6,  // 42: f10.v1.ArtifactService.GetArtifact:input_type -> f10.v1.GetArtifactRequest
+	8,  // 43: f10.v1.ArtifactService.GetTaskCard:input_type -> f10.v1.GetTaskCardRequest
+	19, // 44: f10.v1.ArtifactService.GetFindingFix:input_type -> f10.v1.GetFindingFixRequest
+	5,  // 45: f10.v1.ArtifactService.ListArtifacts:output_type -> f10.v1.ListArtifactsResponse
+	7,  // 46: f10.v1.ArtifactService.GetArtifact:output_type -> f10.v1.GetArtifactResponse
+	9,  // 47: f10.v1.ArtifactService.GetTaskCard:output_type -> f10.v1.GetTaskCardResponse
+	20, // 48: f10.v1.ArtifactService.GetFindingFix:output_type -> f10.v1.GetFindingFixResponse
+	45, // [45:49] is the sub-list for method output_type
+	41, // [41:45] is the sub-list for method input_type
+	41, // [41:41] is the sub-list for extension type_name
+	41, // [41:41] is the sub-list for extension extendee
+	0,  // [0:41] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_artifacts_proto_init() }
@@ -2060,7 +2195,7 @@ func file_f10_v1_artifacts_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_artifacts_proto_rawDesc), len(file_f10_v1_artifacts_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   18,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

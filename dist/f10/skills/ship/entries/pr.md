@@ -165,7 +165,8 @@ Otherwise it is the **plain commands** the procedure names: `git`, `f10 pr creat
    With `traces: off`, no block is written, and on a refresh a block the old body already holds comes over as it is.
    A non-zero exit from `f10 trace state` marks the run `partial`, and is never a failed step.
 9. **Never merge** unless project.md explicitly says otherwise.
-10. **Report** with `f10 task report <id> --branch --pr <url>` (`--mr` on GitLab), adding `--handoff <path>` when the handoff ran.
+10. **Report** with `f10 task report <id> --branch --pr <url>` (`--mr` on GitLab).
+    The command finds the handoff file itself.
     Then one line says whether the PR was opened, refreshed, or only pushed to.
     On the flow's last `pr` entry, the report then names each addition that is **large and unrelated to the task**, one line each.
     An addition is unrelated when it would make sense merged with none of the task's work and touches an area the task's work does not.
@@ -249,7 +250,7 @@ It lists the work around the merge, so the person shipping it knows what to run,
    The body is text that leaves the machine.
    So it follows stealth (`conventions/core.md`) and names each task by its title.
    `f10 finish` reads the file before it merges, prints the body under its report and archives it, so keep the frontmatter in this shape.
-6. **Report** with the rows `task`, `title`, `url` and `handoff`, which holds the file's path.
+6. **Report** with `f10 task report <id>`, whose `handoff` row holds the file's path.
    Print the body beneath the block.
    In a ship flow the entry adds its `handoff` row to the final report and never replaces the shipment's rows.
 

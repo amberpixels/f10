@@ -345,8 +345,8 @@ func planStep(f Facts, a Args) []Action {
 			},
 		},
 		{
-			Text: "Report the task with its plan row; the hook closes the plan phase once the file is on disk.",
-			Run:  []Line{line(cli("task", "report").A(id(a)).F("plan", plan))},
+			Text: "Report the task, whose block has the plan row; the hook closes the plan phase once the file is on disk.",
+			Run:  []Line{line(cli("task", "report").A(id(a)))},
 		},
 	}
 }

@@ -57,8 +57,9 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
   Its id never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it.
   Only f10's own metadata carries it, such as the `Task:` trailer and the PR's hidden state block.
 - Independent calls go in one message, because a run's cost is its turns.
-- A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
-  A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
+- A success report opens with the facts block `f10 task report <id>` prints, task files included.
+  Flags add other rows (`--help` lists them).
+  A row no flag covers follows its shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
 
 ## When a step fails
 
@@ -148,7 +149,7 @@ It lists the work around the merge, so the person shipping it knows what to run,
    The body is text that leaves the machine.
    So it follows stealth (`conventions/core.md`) and names each task by its title.
    `f10 finish` reads the file before it merges, prints the body under its report and archives it, so keep the frontmatter in this shape.
-6. **Report** with the rows `task`, `title`, `url` and `handoff`, which holds the file's path.
+6. **Report** with `f10 task report <id>`, whose `handoff` row holds the file's path.
    Print the body beneath the block.
    In a ship flow the entry adds its `handoff` row to the final report and never replaces the shipment's rows.
 

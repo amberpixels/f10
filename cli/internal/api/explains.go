@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/explainrun"
 	"github.com/amberpixels/f10/cli/internal/records"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/taskfiles"
 )
 
 type explainService struct {
@@ -214,7 +215,7 @@ func sameSubject(t *target.Target, m *f10v1.StartExplainRequest, id string) (exp
 func taskFile(f explainrun.File) *f10v1.TaskFile {
 	return &f10v1.TaskFile{
 		Task: f.Task, Name: f.Name,
-		Kind: f10v1.ArtifactKind(f10v1.ArtifactKind_value["ARTIFACT_KIND_"+strings.ToUpper(f.Kind)]),
+		KindName: f.Kind, Kind: enumOf(f.Kind),
 	}
 }
 
@@ -225,22 +226,22 @@ func fileSubject(t *target.Target, f *f10v1.TaskFile) (explainrun.Subject, error
 		return explainrun.Subject{}, invalid("the file names no task")
 	}
 
-	file, err := pick(listArtifacts(t.Layout.StorageRoot, f.GetTask()), f.GetKind(), f.GetName())
+	file, err := pick(taskfiles.All().List(t.Layout.StorageRoot, f.GetTask()), wordOf(f), f.GetName())
 	if err != nil {
 		return explainrun.Subject{}, err
 	}
 
-	if !strings.HasPrefix(file.GetContentType(), "text/") {
+	if !strings.HasPrefix(file.ContentType, "text/") {
 		return explainrun.Subject{}, invalid("only a file of text can be explained")
 	}
 
-	content, err := os.ReadFile(file.path)
+	content, err := os.ReadFile(file.Path)
 	if err != nil {
 		return explainrun.Subject{}, connect.NewError(connect.CodeNotFound, err)
 	}
 
 	return explainrun.Subject{File: &explainrun.File{
-		Task: f.GetTask(), Kind: kindWord(f.GetKind()), Name: f.GetName(), Title: file.GetTitle(), Content: content,
+		Task: f.GetTask(), Kind: file.Kind, Name: f.GetName(), Title: file.Title, Content: content,
 	}}, nil
 }
 

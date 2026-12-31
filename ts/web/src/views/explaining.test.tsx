@@ -3,7 +3,7 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { ConnectError } from "@connectrpc/connect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ArtifactKind, TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
+import { TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
 import { type FeedRowSchema, BoardSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { EventSchema } from "../../../gen/f10/v1/events_pb";
@@ -131,7 +131,7 @@ describe("starting an explain", () => {
     await settled();
     await click("Explain this");
     expect(api.explains.startExplain).toHaveBeenLastCalledWith(
-      expect.objectContaining({ subject: { case: "file", value: { task: "FT-1", kind: ArtifactKind.PLAN, name: "FT-1" } } }),
+      expect.objectContaining({ subject: { case: "file", value: { task: "FT-1", kindName: "plan", name: "FT-1" } } }),
     );
     unmountAll();
 

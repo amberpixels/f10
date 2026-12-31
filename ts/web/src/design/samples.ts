@@ -4,7 +4,6 @@ import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v1/agents_pb";
 import { AnswerSource, AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import {
-  ArtifactKind,
   ArtifactSchema,
   CardActionKind,
   CardActionSchema,
@@ -398,21 +397,21 @@ export const runs = [
   run("HB-201", "Boarding passes load in one request", 5, PhaseStatus.DONE),
 ];
 
-const file = (kind: ArtifactKind, name: string, o: MessageInitShape<typeof ArtifactSchema> = {}) =>
-  create(ArtifactSchema, { kind, name, modified: min(90), contentType: "text/markdown", ...o });
+const file = (kindName: string, name: string, o: MessageInitShape<typeof ArtifactSchema> = {}) =>
+  create(ArtifactSchema, { kindName, name, modified: min(90), contentType: "text/markdown", ...o });
 export const verdicts = [
-  create(CardVerdictSchema, { file: file(ArtifactKind.VERDICT, "1.md"), judged: "plan", verdict: "rethink", reason: "The delays are already in the feed, so no second store is needed", done: "asked" }),
-  create(CardVerdictSchema, { file: file(ArtifactKind.VERDICT, "2.md"), judged: "change", verdict: "proceed with changes", reason: "Right shape, and one query runs per row", done: "2 changes built" }),
+  create(CardVerdictSchema, { file: file("verdict", "1.md"), judged: "plan", verdict: "rethink", reason: "The delays are already in the feed, so no second store is needed", done: "asked" }),
+  create(CardVerdictSchema, { file: file("verdict", "2.md"), judged: "change", verdict: "proceed with changes", reason: "Right shape, and one query runs per row", done: "2 changes built" }),
 ];
 export const rounds = [
   create(FindingsRoundSchema, {
-    file: file(ArtifactKind.FINDINGS, "round-1.md"),
+    file: file("findings", "round-1.md"),
     round: 1,
     reviewer: "local",
     findings: [create(CardFindingSchema, { id: "1", title: "A cancelled sailing shows as on time", severity: "major", verdict: "fixed", where: "timetable/delays.go:41" })],
   }),
   create(FindingsRoundSchema, {
-    file: file(ArtifactKind.FINDINGS, "round-2.md"),
+    file: file("findings", "round-2.md"),
     round: 2,
     reviewer: "local",
     findings: [
@@ -461,9 +460,18 @@ export const card = create(TaskCardSchema, {
   task: ref("HB-221", T.delays),
   pr: pr(386, "green"),
   progress: you("built", "review it again: 1 commit came after the review"),
-  plan: file(ArtifactKind.PLAN, "HB-221.md", { title: "Plan" }),
-  handoff: file(ArtifactKind.HANDOFF, "HB-221.md"),
-  earlierPlans: [file(ArtifactKind.PLAN, "HB-221.1.md", { archived: true })],
+  plan: file("plan", "HB-221.md", { title: "Plan" }),
+  handoff: file("handoff", "HB-221.md"),
+  files: [
+    { file: file("brief", "HB-221"), name: "Debug brief", note: "Cause confirmed" },
+    { file: file("plan", "HB-221.md"), name: "Plan" },
+    { file: file("plan", "HB-221.1.md", { archived: true }), name: "Earlier plan", earlier: true },
+    { file: verdicts[1].file, name: "Verdict", note: "Proceed with changes" },
+    { file: verdicts[0].file, name: "Verdict", note: "Rethink", earlier: true },
+    { file: rounds[1].file, name: "Review round 2", note: "4 findings" },
+    { file: rounds[0].file, name: "Review round 1", note: "1 finding", earlier: true },
+    { file: file("handoff", "HB-221.md"), name: "Handoff" },
+  ],
   verdicts,
   rounds,
   after: ref("HB-207", T.mask),

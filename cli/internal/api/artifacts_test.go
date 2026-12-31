@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/storage"
+	"github.com/amberpixels/f10/cli/internal/taskfiles"
 )
 
 func write(t *testing.T, path, body string) {
@@ -52,28 +53,28 @@ func TestArtifactsListAndPick(t *testing.T) {
 	write(t, root.Plan("FT-10"), "another task")
 	write(t, filepath.Join(dir, "secret.txt"), "outside every listing")
 
-	files := listArtifacts(root, "FT-9")
+	files := taskfiles.All().List(root, "FT-9")
 
 	var got []string
 	for _, f := range files {
-		got = append(got, kindWord(f.GetKind())+":"+f.GetName()+":"+f.GetTitle())
+		got = append(got, f.Kind+":"+f.Name+":"+f.Title)
 	}
 
-	want := "plan:FT-9:Plan spike:FT-9:Spike report handoff:FT-9:Handoff verdict:1:plan FT-9 " +
-		"findings:2:Review round 2 demo:report.html:Demo report demo:shots/a.png:shots/a.png"
+	want := "plan:FT-9:Plan spike:FT-9:Spike report verdict:1:plan FT-9 findings:2:Review round 2 " +
+		"handoff:FT-9:Handoff demo:report.html:Demo report demo:shots/a.png:shots/a.png"
 	if strings.Join(got, " ") != want {
 		t.Errorf("listed\n  %s\nwant\n  %s", strings.Join(got, " "), want)
 	}
 
-	if f, err := pick(files, f10v1.ArtifactKind_ARTIFACT_KIND_DEMO, "shots/a.png"); err != nil ||
-		f.GetContentType() != "image/png" {
-		t.Errorf("pick a demo image = %v, %v", f.Artifact, err)
+	if f, err := pick(files, taskfiles.Demo, "shots/a.png"); err != nil ||
+		f.ContentType != "image/png" || !f.Supporting {
+		t.Errorf("pick a demo image = %v, %v", f, err)
 	}
 
 	for _, name := range []string{"../secret.txt", "../../FT-10.md", "FT-10", "/etc/passwd"} {
 		if _, err := pick(
 			files,
-			f10v1.ArtifactKind_ARTIFACT_KIND_DEMO,
+			taskfiles.Demo,
 			name,
 		); connect.CodeOf(
 			err,
@@ -85,7 +86,7 @@ func TestArtifactsListAndPick(t *testing.T) {
 	files[0].Size = MaxArtifact + 1
 	if _, err := pick(
 		files,
-		f10v1.ArtifactKind_ARTIFACT_KIND_PLAN,
+		taskfiles.Plan,
 		"FT-9",
 	); connect.CodeOf(
 		err,
@@ -133,10 +134,10 @@ verdict: skip
 reason: the name matches its neighbours
 `
 
-func names(files []artifactFile) string {
+func names(files []*taskfiles.File) string {
 	var got []string
 	for _, f := range files {
-		got = append(got, kindWord(f.GetKind())+":"+f.GetName())
+		got = append(got, f.Kind+":"+f.Name)
 	}
 
 	return strings.Join(got, " ")
@@ -172,48 +173,46 @@ func TestArtifactsListArchived(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	files := listArtifacts(root, "FT-9")
+	files := taskfiles.All().List(root, "FT-9")
 
-	want := "verdict:1 plan:archive/FT-9 plan:archive/FT-9.1 handoff:archive/FT-9 " +
-		"findings:FT-9.2/1 findings:FT-9.2/2 findings:FT-9.1/1"
+	want := "plan:archive/FT-9 plan:archive/FT-9.1 verdict:1 " +
+		"findings:FT-9.2/2 findings:FT-9.2/1 findings:FT-9.1/1 handoff:archive/FT-9"
 	if got := names(files); got != want {
 		t.Fatalf("listed\n  %s\nwant\n  %s", got, want)
 	}
 
 	for _, f := range files {
-		if f.GetKind() != f10v1.ArtifactKind_ARTIFACT_KIND_VERDICT && !f.GetArchived() {
-			t.Errorf("%s is not marked archived", f.GetName())
+		if f.Kind != taskfiles.Verdict && !f.Archived {
+			t.Errorf("%s is not marked archived", f.Name)
 		}
 	}
 
-	if f, err := pick(files, f10v1.ArtifactKind_ARTIFACT_KIND_FINDINGS, "FT-9.2/1"); err != nil ||
-		f.GetSeries() != "FT-9.2" {
-		t.Errorf("pick an archived round = %v, %v", f.Artifact, err)
+	if f, err := pick(files, taskfiles.Findings, "FT-9.2/1"); err != nil ||
+		f.Series != "FT-9.2" {
+		t.Errorf("pick an archived round = %v, %v", f, err)
 	}
 
 	// a plan archived by a finish and a plan written after it share the file
 	// name FT-9.md: each opens as itself
 	write(t, root.Plan("FT-9"), "# the plan of a follow-up")
 
-	files = listArtifacts(root, "FT-9")
+	files = taskfiles.All().List(root, "FT-9")
 
 	for name, want := range map[string]string{"FT-9": "# the plan of a follow-up", "archive/FT-9": "# the plan as shipped"} {
-		f, err := pick(files, f10v1.ArtifactKind_ARTIFACT_KIND_PLAN, name)
+		f, err := pick(files, taskfiles.Plan, name)
 		if err != nil {
 			t.Fatalf("pick plan %q = %v", name, err)
 		}
 
-		if body, _ := os.ReadFile(f.path); string(body) != want {
+		if body, _ := os.ReadFile(f.Path); string(body) != want {
 			t.Errorf("plan %q opens %q, want %q", name, body, want)
 		}
 	}
 
 	for _, name := range []string{"FT-90.1/1", "FT-9.2/../../FT-90.1/1", "../FT-9.md", "FT-90", "archive/FT-90"} {
-		for _, kind := range []f10v1.ArtifactKind{
-			f10v1.ArtifactKind_ARTIFACT_KIND_FINDINGS, f10v1.ArtifactKind_ARTIFACT_KIND_PLAN,
-		} {
+		for _, kind := range []string{taskfiles.Findings, taskfiles.Plan} {
 			if _, err := pick(files, kind, name); connect.CodeOf(err) != connect.CodeNotFound {
-				t.Errorf("pick %s %q = %v, want NotFound", kindWord(kind), name, err)
+				t.Errorf("pick %s %q = %v, want NotFound", kind, name, err)
 			}
 		}
 	}
@@ -223,6 +222,7 @@ func noSources(t *testing.T) cardSources {
 	t.Helper()
 
 	return cardSources{
+		kinds:   taskfiles.All(),
 		project: "github.com/acme/widgets",
 		saved:   func() (lookaround.Board, bool) { return lookaround.Board{}, false },
 		refs:    func([]string) map[string]ledger.TaskRef { return nil },
@@ -428,7 +428,17 @@ func TestFindingsRoundCarriesTheWholeFinding(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "2.md")
 		write(t, path, body)
 
-		return findingsRound(artifactFile{Artifact: &f10v1.Artifact{Name: "2"}, path: path})
+		kind := taskfiles.All()[slices.IndexFunc(taskfiles.All(), func(k taskfiles.Kind) bool {
+			return k.Word == taskfiles.Findings
+		})]
+		kind.Find = func(storage.Root, string) []*taskfiles.File {
+			return []*taskfiles.File{{Name: "2", Path: path}}
+		}
+
+		got := findingsRound(taskfiles.Registry{kind}.List("root", "FT-9")[0])
+		got.File = &f10v1.Artifact{Name: got.GetFile().GetName()}
+
+		return got
 	}
 
 	got := round(`task: FT-9
@@ -566,5 +576,156 @@ func TestFixReplyLinksOnlyWhatTheHostHas(t *testing.T) {
 	if got := fixReply("", "", fixcommit.Found{}); got.GetPlace() != f10v1.FixPlace_FIX_PLACE_NOT_FOUND ||
 		got.GetDiff() != nil {
 		t.Errorf("nothing found = %v", got)
+	}
+}
+
+// rows are a card's files as a list draws them.
+func rows(card *f10v1.TaskCard) []string {
+	var out []string
+
+	for _, f := range card.GetFiles() {
+		row := f.GetFile().GetKindName() + ": " + f.GetName()
+		if f.GetNote() != "" {
+			row += " (" + f.GetNote() + ")"
+		}
+
+		if f.GetEarlier() {
+			row += " earlier"
+		}
+
+		if f.GetUrl() != "" {
+			row += " " + f.GetUrl()
+		}
+
+		out = append(out, row)
+	}
+
+	return out
+}
+
+func expectRows(t *testing.T, card *f10v1.TaskCard, want ...string) {
+	t.Helper()
+
+	if got := rows(card); !slices.Equal(got, want) {
+		t.Errorf("files =\n  %s\nwant\n  %s", strings.Join(got, "\n  "), strings.Join(want, "\n  "))
+	}
+}
+
+// The card lists every file with its name and note, the current one of each
+// kind and the ones before it, and no screenshot of a demo.
+func TestTaskCardListsItsFiles(t *testing.T) {
+	t.Parallel()
+
+	root := storage.Root(t.TempDir())
+	verdict := "task: FT-9\nsubject: plan FT-9\nverdict: "
+
+	write(t, root.DebugBrief("FT-9"), "task: FT-9\nreproduction: full\nconfidence: confirmed\n\n## Report\n")
+	write(t, root.Plan("FT-9"), "# plan")
+	write(t, filepath.Join(root.Archive(), "FT-9.md"), "# old plan")
+	write(t, filepath.Join(root.Verdicts("FT-9"), "1.md"), verdict+"rethink\n")
+	write(t, filepath.Join(root.Verdicts("FT-9"), "2.md"), verdict+"proceed with changes\n")
+	write(t, filepath.Join(root.Reviews("FT-9"), "1.md"), findingsFile)
+	write(t, filepath.Join(root.Reviews("FT-9"), "2.md"), "not a findings file")
+	write(t, filepath.Join(root.Demo("FT-9"), storage.DemoHTML), "<p>")
+	write(t, filepath.Join(root.Demo("FT-9"), "shots", "a.png"), "png")
+	write(t, filepath.Join(root.Demo("FT-9"), storage.DemoURL), "https://example.com/demo")
+
+	// the page comes first though the url was written after it
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(filepath.Join(root.Demo("FT-9"), storage.DemoHTML), old, old); err != nil {
+		t.Fatal(err)
+	}
+
+	card := taskCard(root, "FT-9", noSources(t))
+	expectRows(t, card,
+		"brief: Debug brief (Cause confirmed)",
+		"plan: Plan", "plan: Earlier plan earlier",
+		"verdict: Verdict (Proceed with changes)", "verdict: Verdict (Rethink) earlier",
+		"findings: Review round 2", "findings: Review round 1 (2 findings) earlier",
+		"demo: Demo report", "demo: Published demo https://example.com/demo",
+	)
+
+	// the views of one kind keep their own order, from the first file
+	if v := card.GetVerdicts(); len(v) != 2 || v[0].GetVerdict() != "rethink" {
+		t.Errorf("verdicts = %v, want the first one first", v)
+	}
+
+	if r := card.GetRounds(); len(r) != 2 || r[0].GetRound() != 1 {
+		t.Errorf("rounds = %v, want round 1 first", r)
+	}
+
+	// a url file with no address in it opens nothing, so no list shows it
+	write(t, filepath.Join(root.Demo("FT-8"), storage.DemoURL), "not published")
+	expectRows(t, taskCard(root, "FT-8", noSources(t)))
+}
+
+// A finished bug's brief is on its card from the archive.
+func TestTaskCardFindsAnArchivedBrief(t *testing.T) {
+	t.Parallel()
+
+	root := storage.Root(t.TempDir())
+	write(t, filepath.Join(storage.ArchiveOf(root.Debug()), "FT-9.md"), "reproduction: not a bug\n")
+
+	card := taskCard(root, "FT-9", noSources(t))
+	expectRows(t, card, "brief: Debug brief (Not a bug)")
+
+	if f := card.GetFiles()[0].GetFile(); !f.GetArchived() || f.GetName() != "archive/FT-9" {
+		t.Errorf("brief = %v, want the archived one", f)
+	}
+}
+
+// A kind added to the registry alone is listed, opens, and is on the card.
+func TestANewKindNeedsOnlyTheRegistry(t *testing.T) {
+	f := followedAt(t)
+	root := f.target.Layout.StorageRoot
+	kinds := append(taskfiles.All(), taskfiles.Kind{
+		Word: "sketch", Dir: "sketches", Name: "Sketch",
+		Find: func(root storage.Root, task string) []*taskfiles.File {
+			return []*taskfiles.File{{Name: task, Path: filepath.Join(root.Path(), "sketches", task+".md")}}
+		},
+		Read: func(string, string) taskfiles.Facts { return taskfiles.Facts{Note: "Rough"} },
+	})
+	s := &artifactService{sup: f.sup, kinds: kinds}
+
+	write(t, filepath.Join(root.Path(), "sketches", "FT-1.md"), "a sketch")
+	write(t, filepath.Join(root.Demo("FT-1"), storage.DemoHTML), "<img src=a.png>")
+	write(t, filepath.Join(root.Demo("FT-1"), "a.png"), "png")
+
+	list, err := s.ListArtifacts(
+		t.Context(),
+		connect.NewRequest(&f10v1.ListArtifactsRequest{Project: f.dir, Task: "FT-1"}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got []string
+	for _, a := range list.Msg.GetArtifacts() {
+		got = append(got, a.GetKindName()+":"+a.GetName())
+	}
+
+	if want := "demo:report.html sketch:FT-1"; strings.Join(got, " ") != want {
+		t.Errorf("listed %v, want %s", got, want)
+	}
+
+	expectRows(t, taskCard(root, "FT-1", cardSources{kinds: kinds, saved: noSources(t).saved, refs: noSources(t).refs}),
+		"demo: Demo report", "sketch: Sketch (Rough)")
+
+	for _, c := range []struct {
+		req  *f10v1.GetArtifactRequest
+		want string
+	}{
+		{&f10v1.GetArtifactRequest{KindName: "sketch", Name: "FT-1"}, "a sketch"},
+		// what a report shows is read, though no list has it
+		{&f10v1.GetArtifactRequest{KindName: "demo", Name: "a.png"}, "png"},
+		// a client older than the word
+		{&f10v1.GetArtifactRequest{Kind: f10v1.ArtifactKind_ARTIFACT_KIND_DEMO, Name: "a.png"}, "png"},
+	} {
+		c.req.Project, c.req.Task = f.dir, "FT-1"
+
+		res, err := s.GetArtifact(t.Context(), connect.NewRequest(c.req))
+		if err != nil || string(res.Msg.GetContent()) != c.want {
+			t.Errorf("get %v = %q, %v, want %q", c.req, res.Msg.GetContent(), err, c.want)
+		}
 	}
 }

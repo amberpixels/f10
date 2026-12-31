@@ -1,6 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
 
-import { ArtifactKind } from "../../../gen/f10/v1/artifacts_pb";
 import { message, P } from "../api";
 import { reportHTML } from "../demo";
 import { Notice } from "../kit/Notice";
@@ -20,11 +19,6 @@ type Shown =
   | { kind: "report"; html: string }
   | { kind: "image"; url: string }
   | { kind: "text"; text: string };
-
-export function kindOf(word: string): ArtifactKind {
-  const k = ArtifactKind[word.toUpperCase() as keyof typeof ArtifactKind];
-  return typeof k === "number" ? k : ArtifactKind.UNSPECIFIED;
-}
 
 /** ReportFrame shows a demo report with no scripts and no same-origin
  * access: the report is a document to read, apart from the page around it. */
@@ -67,7 +61,7 @@ function FilePage({ root, task, kind, name }: { root: string; task: string; kind
 
     (async () => {
       try {
-        const res = await api.artifacts.getArtifact({ project: root, task, kind: kindOf(kind), name });
+        const res = await api.artifacts.getArtifact({ project: root, task, kindName: kind, name });
         if (gone) return;
         const type = res.artifact?.contentType ?? "";
         setTitle(res.artifact?.title || name);
@@ -77,7 +71,7 @@ function FilePage({ root, task, kind, name }: { root: string; task: string; kind
           out = { kind: "markdown", text: text() };
         } else if (type.startsWith("text/html")) {
           const html = await reportHTML(text(), name, async (n) => {
-            const img = await api.artifacts.getArtifact({ project: root, task, kind: kindOf(kind), name: n });
+            const img = await api.artifacts.getArtifact({ project: root, task, kindName: kind, name: n });
             return { content: img.content, type: img.artifact?.contentType ?? "" };
           });
           out = { kind: "report", html };
@@ -106,7 +100,7 @@ function FilePage({ root, task, kind, name }: { root: string; task: string; kind
       </DocHead>
       {(shown?.kind === "markdown" || shown?.kind === "text") && (
         <div class="f-explain-key">
-          <ExplainKey project={root} subject={{ case: "file", value: { task, kind: kindOf(kind), name } }} />
+          <ExplainKey project={root} subject={{ case: "file", value: { task, kindName: kind, name } }} />
         </div>
       )}
       {error && <Notice tone="bad">The file was not read: {error}</Notice>}

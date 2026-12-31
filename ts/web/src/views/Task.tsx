@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import type { Ask } from "../../../gen/agents/v1/asks_pb";
-import { type Artifact, ArtifactKind, type TaskCard, TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
+import { type Artifact, type TaskCard, TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
 import { type DayTask, DayTaskState } from "../../../gen/f10/v1/day_pb";
 import { type Run, type RunStatus, StartMode, type Subtask } from "../../../gen/f10/v1/runs_pb";
 import type { TaskRef, Task as TrackerTask } from "../../../gen/f10/v1/tasks_pb";
@@ -57,14 +57,10 @@ import { SourceNotice } from "./common";
 import { useRun } from "./runRead";
 import { CardServices } from "./Servers";
 
-export function kindWord(k: ArtifactKind): string {
-  return ArtifactKind[k]?.toLowerCase() ?? "file";
-}
-
 /** fileHref opens one of a task's files in the client: a demo report on its own page. */
 export function fileHref(project: string, task: string, a: Artifact): string | undefined {
-  if (a.kind === ArtifactKind.DEMO) return hrefTo(project, { page: "demo", task });
-  return hrefTo(project, { page: "file", task, kind: kindWord(a.kind), name: a.name });
+  if (a.kindName === "demo") return hrefTo(project, { page: "demo", task });
+  return hrefTo(project, { page: "file", task, kind: a.kindName, name: a.name });
 }
 
 /** asksOf picks the asks about task among those this tab's inbox lists. Two projects may each have a task of that id. */
@@ -161,7 +157,7 @@ function RunFlow({ status, asking }: { status: RunStatus; asking: boolean }) {
 }
 
 /** hasFiles says a file is kept for the task. */
-export const hasFiles = (card?: TaskCard | null) => !!card && !!(card.plan || card.spike || card.handoff || card.demo || card.verdicts.length > 0 || card.rounds.length > 0);
+export const hasFiles = (card?: TaskCard | null) => !!card?.files.length;
 
 /** serversOf is the addresses of the task's servers that are up, each once. */
 export const serversOf = (card?: TaskCard | null) => {

@@ -64,25 +64,33 @@ func JudgeFiles(storageRoot, task string) []VerdictFile {
 			continue
 		}
 
-		v, err := verdict.Parse(string(raw))
-		if err != nil || v.Idea() {
-			continue
+		if v, ok := ParseVerdict(string(raw), path); ok {
+			out = append(out, v)
 		}
-
-		judged, _, _ := strings.Cut(v.Subject, " ")
-		if judged != "task" && judged != "plan" {
-			judged = "change"
-		}
-
-		out = append(out, VerdictFile{
-			Outcome: JudgeOutcome{Verdict: v.Verdict, Reason: v.Reason, Decision: v.Decision, Changes: v.Changes},
-			Judged:  judged,
-			At:      ModTime(path),
-			Path:    path,
-		})
 	}
 
 	return out
+}
+
+// ParseVerdict is the verdict file at path from its text, false for one
+// that does not parse or that judges an idea.
+func ParseVerdict(text, path string) (VerdictFile, bool) {
+	v, err := verdict.Parse(text)
+	if err != nil || v.Idea() {
+		return VerdictFile{}, false
+	}
+
+	judged, _, _ := strings.Cut(v.Subject, " ")
+	if judged != "task" && judged != "plan" {
+		judged = "change"
+	}
+
+	return VerdictFile{
+		Outcome: JudgeOutcome{Verdict: v.Verdict, Reason: v.Reason, Decision: v.Decision, Changes: v.Changes},
+		Judged:  judged,
+		At:      ModTime(path),
+		Path:    path,
+	}, true
 }
 
 func ModTime(path string) time.Time {

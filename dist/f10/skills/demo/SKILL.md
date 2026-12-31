@@ -58,8 +58,9 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
   Its id never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it.
   Only f10's own metadata carries it, such as the `Task:` trailer and the PR's hidden state block.
 - Independent calls go in one message, because a run's cost is its turns.
-- A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
-  A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
+- A success report opens with the facts block `f10 task report <id>` prints, task files included.
+  Flags add other rows (`--help` lists them).
+  A row no flag covers follows its shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
 
 ## When a step fails
 
@@ -198,6 +199,7 @@ A static report also carries the script and the live url.
    The only statement derived from the diff alone is point 2's, and it is phrased as what the change *does*.
 10. **Report, in two places.**
     In chat, report the task, the PR url, and **only the artifacts this run wrote**.
+    Write these rows yourself, because `f10 task report` prints every file kept for the task.
     Then write prose in this order:
     1. what changed
     2. what was demonstrated

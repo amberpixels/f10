@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/statusview"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/taskfiles"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/tasktree"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -46,12 +48,20 @@ func runTaskReport(ctx context.Context, cmd *cli.Command) error {
 
 	known := statusview.TaskRefsFor(t, ctx, refs, true, false, cmd.ErrWriter)
 
-	extra, err := artifactRows(ctx, cmd, t.Dir)
+	single := len(tokens) == 1 && !cmd.Bool("children")
+
+	// several tasks draw a tree, where a file's row would not say whose it is
+	var kept map[string]*taskfiles.File
+	if single {
+		kept = taskfiles.All().Current(t.Layout.StorageRoot, refs[0].ID)
+	}
+
+	extra, err := artifactRows(ctx, cmd, t.Dir, kept)
 	if err != nil {
 		return err
 	}
 
-	if len(tokens) == 1 && !cmd.Bool("children") {
+	if single {
 		k := known[refs[0].ID]
 
 		// a ref cached from a row or before drivers gave the address has none,
@@ -84,18 +94,31 @@ func runTaskReport(ctx context.Context, cmd *cli.Command) error {
 	return writeRows(cmd.Writer, extra)
 }
 
-// artifactFlags are the rows a step's artifacts add under the task's, in the
-// order the report shows them. A path is made absolute, since a terminal opens
-// only an absolute path on click.
-var artifactFlags = []struct {
+type artifactFlag struct {
 	name, usage string
 	path, many  bool
-}{
-	{name: "plan", usage: "the plan file's `PATH`", path: true},
-	{name: "spike", usage: "the spike report's `PATH`", path: true},
-	{name: "findings", usage: "the findings file's `PATH`", path: true},
-	{name: "verdict", usage: "the verdict file's `PATH`", path: true},
-	{name: "handoff", usage: "the handoff file's `PATH`", path: true},
+}
+
+// fileFlags are a flag per kind of task file, in the registry's order. The
+// report finds these files itself, and a flag names another in its place.
+func fileFlags() []artifactFlag {
+	kinds := taskfiles.All()
+	out := make([]artifactFlag, len(kinds))
+
+	for i, k := range kinds {
+		out[i] = artifactFlag{
+			name: k.Word, path: true,
+			usage: "the " + strings.ToLower(k.Name) + "'s `PATH`, in place of the one found",
+		}
+	}
+
+	return out
+}
+
+// artifactFlags are the rows only the caller knows, in the order the report
+// shows them, after the files'. A path is made absolute, since a terminal
+// opens only an absolute path on click.
+var artifactFlags = []artifactFlag{
 	{name: "base", usage: "the `BASE` a catchup brought in"},
 	{name: "commit", usage: "a commit `SHA`; repeat for several", many: true},
 	{name: "pr", usage: "the PR's `URL`"},
@@ -107,8 +130,8 @@ var artifactFlags = []struct {
 	{name: "report", usage: "a report's `URL` or path", path: true},
 }
 
-// ReportFlags are task report's flags: --children, --branch and a flag per
-// artifact row.
+// ReportFlags are task report's flags: --children, --branch, a flag per kind
+// of task file and one per other artifact row.
 func ReportFlags() []cli.Flag {
 	flags := []cli.Flag{
 		&cli.BoolFlag{
@@ -118,7 +141,7 @@ func ReportFlags() []cli.Flag {
 		&cli.BoolFlag{Name: "branch", Usage: "add a branch row: the branch checked out here"},
 	}
 
-	for _, f := range artifactFlags {
+	for _, f := range append(fileFlags(), artifactFlags...) {
 		if f.many {
 			flags = append(flags, &cli.StringSliceFlag{Name: f.name, Usage: f.usage})
 		} else {
@@ -129,26 +152,46 @@ func ReportFlags() []cli.Flag {
 	return flags
 }
 
-// artifactRows are the rows the flags give, the branch after the files. An
-// empty flag adds none, so a report never prints a placeholder.
-func artifactRows(ctx context.Context, cmd *cli.Command, dir string) ([][3]string, error) {
+// artifactRows are the rows of the files kept for the task and of the flags,
+// the branch after the files. An empty flag adds none, so a report never
+// prints a placeholder.
+func artifactRows(ctx context.Context, cmd *cli.Command, dir string, kept map[string]*taskfiles.File,
+) ([][3]string, error) {
 	var rows [][3]string
 
+	resolve := func(value string, path bool) string {
+		value = strings.TrimSpace(value)
+		if value == "" || !path || isURL(value) || filepath.IsAbs(value) {
+			return value
+		}
+
+		return filepath.Join(dir, value)
+	}
+
 	add := func(label, value string, path bool) {
-		if value = strings.TrimSpace(value); value == "" {
+		if value = resolve(value, path); value == "" {
 			return
 		}
 
 		marker := " "
-
-		switch {
-		case strings.HasPrefix(value, "http://") || strings.HasPrefix(value, "https://"):
+		if isURL(value) {
 			marker = "↗"
-		case path && !filepath.IsAbs(value):
-			value = filepath.Join(dir, value)
 		}
 
 		rows = append(rows, [3]string{label + ":", marker, value})
+	}
+
+	for _, f := range fileFlags() {
+		value := cmd.String(f.name)
+
+		// a file that --report names is printed there alone
+		if k := kept[f.name]; k != nil && strings.TrimSpace(value) == "" {
+			if at := cmp.Or(k.URL, k.Path); !sameFile(at, resolve(cmd.String("report"), true)) {
+				value = at
+			}
+		}
+
+		add(f.name, value, true)
 	}
 
 	for _, f := range artifactFlags {
@@ -175,6 +218,24 @@ func artifactRows(ctx context.Context, cmd *cli.Command, dir string) ([][3]strin
 
 	return rows, nil
 }
+
+// sameFile says a and b are one url or one file, however each path is written.
+func sameFile(a, b string) bool {
+	if a == b {
+		return true
+	}
+
+	one, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+
+	other, err := os.Stat(b)
+
+	return err == nil && os.SameFile(one, other)
+}
+
+func isURL(s string) bool { return strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://") }
 
 func reportNode(token, id, url string) tasktree.Node {
 	if id == "" || url == "" {

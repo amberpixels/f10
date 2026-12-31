@@ -49,8 +49,10 @@ const (
 
 // ArtifactServiceClient is a client for the f10.v1.ArtifactService service.
 type ArtifactServiceClient interface {
-	// ListArtifacts lists a task's files: its plan, spike report, handoff,
-	// verdicts, review findings and demo files, each by kind and name.
+	// ListArtifacts lists a task's files, such as its debug brief, plan,
+	// verdicts, review findings, handoff and demo report, each by kind and
+	// name. The files a demo report shows, such as screenshots, are left out:
+	// GetArtifact reads one by the path the report gives it.
 	ListArtifacts(context.Context, *connect.Request[v1.ListArtifactsRequest]) (*connect.Response[v1.ListArtifactsResponse], error)
 	// GetArtifact reads one of a task's files, by the kind and name
 	// ListArtifacts gave it.
@@ -134,8 +136,10 @@ func (c *artifactServiceClient) GetFindingFix(ctx context.Context, req *connect.
 
 // ArtifactServiceHandler is an implementation of the f10.v1.ArtifactService service.
 type ArtifactServiceHandler interface {
-	// ListArtifacts lists a task's files: its plan, spike report, handoff,
-	// verdicts, review findings and demo files, each by kind and name.
+	// ListArtifacts lists a task's files, such as its debug brief, plan,
+	// verdicts, review findings, handoff and demo report, each by kind and
+	// name. The files a demo report shows, such as screenshots, are left out:
+	// GetArtifact reads one by the path the report gives it.
 	ListArtifacts(context.Context, *connect.Request[v1.ListArtifactsRequest]) (*connect.Response[v1.ListArtifactsResponse], error)
 	// GetArtifact reads one of a task's files, by the kind and name
 	// ListArtifacts gave it.

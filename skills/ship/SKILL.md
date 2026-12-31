@@ -217,6 +217,7 @@ A driven run reports back too; nothing is asked.
 **Exit**
 - Stop after the flow's last entry before a trailing `finish` (a spike's: implement) and the report back, with the final report.
   The facts block holds the **shipment** rows the last delivering entry declares, plus a judge's, demo's or handoff's when they ran.
+  `f10 task report` prints the rows of the task's files itself, so pass only the others and leave its rows as they are.
   Those rows include the branch, the PR/MR url, the sha and the deploy url.
   They also include a spike report's path, a project-defined step's rows and a demo report.
   A handoff file from a `handoff` entry or a `pr` entry is printed once.

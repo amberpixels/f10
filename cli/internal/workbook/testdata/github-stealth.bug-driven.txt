@@ -533,8 +533,8 @@ facts: tracker github, stealth, verify `just lint` / `just test`, traces on, sto
 5. A plan that departs from a lesson or decision records its own decision once the file is on disk.
    when: the history names a lesson or decision the plan overrides
    $ f10 lore add decision --change <change> --anchor <the entry's anchor> --chosen <the plan's approach> --rejected '<what the entry holds>: <why it no longer holds>' -m "<why>"
-6. Report the task with its plan row; the hook closes the plan phase once the file is on disk.
-   $ f10 task report ABC-1 --plan /work/app/.f10/plans/ABC-1.md
+6. Report the task, whose block has the plan row; the hook closes the plan phase once the file is on disk.
+   $ f10 task report ABC-1
 
 f10 workbook · step pr - verified code to an open PR, opened or refreshed
 facts: tracker github, stealth, verify `just lint` / `just test`, traces on, storage /work/app/.f10

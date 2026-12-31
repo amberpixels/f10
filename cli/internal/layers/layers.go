@@ -72,6 +72,8 @@ var Table = []Rule{
 	{Prefix: "internal/stack", Rank: 2, Peers: true},
 	{Prefix: "internal/worktree", Rank: 2, Peers: true},
 	{Prefix: "internal/archive", Rank: 2, Peers: true},
+	// the registry of the files kept for a task
+	{Prefix: "internal/taskfiles", Rank: 2, Peers: true},
 	{Prefix: "internal/explain", Rank: 2, Peers: true},  // the file an explain is saved in
 	{Prefix: "internal/records", Rank: 2, Peers: true},  // the saved explains and audits, listed and opened
 	{Prefix: "internal/auditmap", Rank: 2, Peers: true}, // an audit's window and what it holds

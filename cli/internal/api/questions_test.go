@@ -13,6 +13,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/boardsnap"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/taskfiles"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -92,7 +93,7 @@ func (f *followedProject) moves(t *testing.T) map[string]*f10v1.Progress {
 	t.Helper()
 
 	out := map[string]*f10v1.Progress{}
-	arts := &artifactService{sup: f.sup}
+	arts := &artifactService{sup: f.sup, kinds: taskfiles.All()}
 
 	card, err := arts.GetTaskCard(
 		t.Context(),

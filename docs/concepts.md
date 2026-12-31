@@ -180,7 +180,7 @@ A run reads `f10 <command> --help` when it needs a flag.
 
 - A success report opens with a facts block that `f10 task report` prints.
   The block has aligned labels, a `↗` cell for a url, and bare urls and absolute paths.
-  It holds only the rows the run produced.
+  It holds the files kept for the task, which the command finds, and the rows the run adds, such as the PR.
 - A failure prints the block `conventions/core.md` gives, plain-fenced and colonless.
 - The badge is the run state per phase (capture, plan, ship).
   Its states are `running`, `done`, `failed`, `partial`, `prior`, `skipped` and `blocked`.
@@ -345,6 +345,7 @@ It opens with header lines that f10 parses.
 `regression of` is added once the origin is recorded.
 Its body holds the report, the evidence, the root cause and the test that fails before the fix.
 The file is how a later run knows the task was debugged.
+`f10 finish` archives it with the plan, and the task's page on f10 web still shows it.
 The preamble sends a bug with no brief to debug before it is planned.
 The investigate step writes the plan's reproduction from a saved one.
 A raw report's brief is saved under a short slug until `/f10:capture` makes its task and moves the file to the task's id.

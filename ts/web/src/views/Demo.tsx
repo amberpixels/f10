@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 
-import { ArtifactKind, type TaskCard } from "../../../gen/f10/v1/artifacts_pb";
+import type { TaskCard } from "../../../gen/f10/v1/artifacts_pb";
 import { BoardFreshness, BoardView } from "../../../gen/f10/v1/board_pb";
 import { message, P } from "../api";
 import { reportHTML } from "../demo";
@@ -66,7 +66,7 @@ function DemoPage({ root, task }: { root: string; task: string }) {
         setCard(got);
         if (got?.demo?.report) {
           const read = async (name: string) => {
-            const res = await api.artifacts.getArtifact({ project: root, task, kind: ArtifactKind.DEMO, name });
+            const res = await api.artifacts.getArtifact({ project: root, task, kindName: "demo", name });
             return { content: res.content, type: res.artifact?.contentType ?? "" };
           };
           const page = await read(REPORT);

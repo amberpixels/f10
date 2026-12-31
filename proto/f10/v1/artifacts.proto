@@ -10,12 +10,14 @@ import "f10/v1/tasks.proto";
 import "google/protobuf/timestamp.proto";
 
 // ArtifactService reads the files f10 keeps for a task under the project's
-// storage root: its plan, spike report, handoff, demo report, verdicts and
-// review findings. A file is named by kind and name, never by path, so a
-// client reads only what the listing offers.
+// storage root, such as its debug brief, plan, verdicts, review findings and
+// demo report. A file is named by kind and name, never by path, so a client
+// reads only what is kept for the task.
 service ArtifactService {
-  // ListArtifacts lists a task's files: its plan, spike report, handoff,
-  // verdicts, review findings and demo files, each by kind and name.
+  // ListArtifacts lists a task's files, such as its debug brief, plan,
+  // verdicts, review findings, handoff and demo report, each by kind and
+  // name. The files a demo report shows, such as screenshots, are left out:
+  // GetArtifact reads one by the path the report gives it.
   rpc ListArtifacts(ListArtifactsRequest) returns (ListArtifactsResponse);
   // GetArtifact reads one of a task's files, by the kind and name
   // ListArtifacts gave it.
@@ -31,7 +33,9 @@ service ArtifactService {
   rpc GetFindingFix(GetFindingFixRequest) returns (GetFindingFixResponse);
 }
 
-// ArtifactKind is what an artifact is to its task.
+// ArtifactKind is what an artifact is to its task, for clients older than
+// kind_name. It takes no new value: a newer kind is UNSPECIFIED here and has
+// its word in kind_name.
 enum ArtifactKind {
   ARTIFACT_KIND_UNSPECIFIED = 0;
   ARTIFACT_KIND_PLAN = 1;
@@ -64,6 +68,9 @@ message Artifact {
   // series is the archived findings series a round belongs to, such as
   // FT-12.1; empty for the open series.
   string series = 8;
+  // kind_name is the kind in a word, set for every kind: brief, plan, spike,
+  // verdict, findings, handoff, demo, or one added since.
+  string kind_name = 9;
 }
 
 message ListArtifactsRequest {
@@ -81,6 +88,9 @@ message GetArtifactRequest {
   string task = 2;
   ArtifactKind kind = 3;
   string name = 4;
+  // kind_name is the kind as the artifact's kind_name gives it. It wins over
+  // kind, which cannot name a newer kind.
+  string kind_name = 5;
 }
 
 message GetArtifactResponse {
@@ -113,9 +123,10 @@ message TaskCard {
   Demo demo = 6;
   Artifact plan = 7;
   // earlier_plans are the plans a re-plan or a finish archived, when a
-  // newer one stands in plan.
-  repeated Artifact earlier_plans = 8;
-  Artifact spike = 9;
+  // newer one stands in plan. files has them too.
+  repeated Artifact earlier_plans = 8 [deprecated = true];
+  // spike is the spike report. files has it too.
+  Artifact spike = 9 [deprecated = true];
   Artifact handoff = 10;
   repeated CardVerdict verdicts = 11;
   // rounds are the findings files, the open series first, then the
@@ -156,6 +167,25 @@ message TaskCard {
   // the ones closed because their batch was stopped. Open asks come from
   // InboxService.ListAsks.
   repeated agents.v1.Ask questions = 26;
+  // files are the files kept for the task, in the order to list them: the
+  // current one of each kind and the earlier ones after it. The fields for
+  // one kind, such as plan and verdicts, are for a view of that kind.
+  repeated CardFile files = 27;
+}
+
+// A CardFile is one file in the list of a task's files.
+message CardFile {
+  Artifact file = 1;
+  // name is what the list calls it, such as "Plan" or "Review round 2".
+  string name = 2;
+  // note is a few words on what the file says, such as "Cause confirmed";
+  // empty when it says nothing short.
+  string note = 3;
+  // earlier marks a file that a newer one of its kind replaced.
+  bool earlier = 4;
+  // url is where the file opens in place of its own text, set for a demo
+  // that was published.
+  string url = 5;
 }
 
 // CardActionKind is what a card's action does.
