@@ -1,0 +1,3236 @@
+{
+  "whole": true,
+  "project": [
+    {
+      "key": "visibility",
+      "value": "stealth",
+      "about": "Whether text that leaves this machine may name f10",
+      "group": "About",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "storage",
+      "value": "in-repo",
+      "about": "Where plans, reviews and verdicts are kept: in the repo or outside it",
+      "group": "Advanced",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "tracker.kind",
+      "value": "GitHub Issues",
+      "about": "Where the tasks live",
+      "group": "Tasks",
+      "origin": {
+        "text": "declared (checkout, frontmatter)",
+        "set": true,
+        "layer": "checkout",
+        "file": "/home/ann/widgets/.f10/instructions/project.md"
+      }
+    },
+    {
+      "key": "tracker.id",
+      "value": "WG",
+      "about": "The letters a task's id starts with",
+      "group": "Tasks",
+      "origin": {
+        "text": "declared (checkout, frontmatter)",
+        "set": true,
+        "layer": "checkout",
+        "file": "/home/ann/widgets/.f10/instructions/project.md"
+      }
+    },
+    {
+      "key": "tracker.title",
+      "value": "{id}: {title}",
+      "about": "How a task's title is written on the tracker",
+      "group": "Advanced",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "catchup",
+      "value": "rebase",
+      "about": "How a branch is brought up to date with its base",
+      "group": "Review and merge",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "catchup_stacked",
+      "value": "merge",
+      "about": "The same, when the base is another task's branch",
+      "group": "Review and merge",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "traces",
+      "value": "off",
+      "about": "Whether commits and PRs carry each step's mark",
+      "group": "Review and merge",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "lore",
+      "value": "local",
+      "about": "Where decisions and lessons are kept: on this machine or in the repo",
+      "group": "Advanced",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "lore_gate",
+      "value": "warn",
+      "about": "What finish does when the lore check fails before a merge",
+      "group": "Review and merge",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "stale_after",
+      "value": "off",
+      "about": "A task older than this is judged before it is planned",
+      "group": "Tasks",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "driver_timeout",
+      "value": "30s",
+      "about": "How long one call to the project's tracker driver may take",
+      "group": "Advanced",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "bundle_max_lines",
+      "value": "300",
+      "about": "The most changed lines a proposed bundle may hold",
+      "group": "Advanced",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "report_back",
+      "value": "on",
+      "about": "Whether a finished ship is reported on the task",
+      "group": "Tasks",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "reports",
+      "value": "status",
+      "about": "How a batch's end and halts reach you",
+      "group": "While you are away",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "watch",
+      "value": "finish",
+      "about": "What the daemon does for tasks no batch owns",
+      "group": "While you are away",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "watch_catchup",
+      "value": "off",
+      "about": "Whether the daemon also brings an open PR up to date",
+      "group": "While you are away",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "watch_ci",
+      "value": "off",
+      "about": "Whether the daemon also sends a red PR to its agent",
+      "group": "While you are away",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "web_finish",
+      "value": "off",
+      "about": "Whether Finish in f10 web may merge where the ceiling turns finish off",
+      "group": "Speed",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "debug",
+      "value": "on",
+      "about": "Whether a bug is investigated before it is planned",
+      "group": "Flow",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "debug_costly",
+      "value": "skip",
+      "about": "What an unattended run does with a bug that is costly to reproduce",
+      "group": "Flow",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "panes.commands",
+      "value": "pane",
+      "about": "Where a long command runs",
+      "group": "Agents",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "panes.demo_script",
+      "value": "pane",
+      "about": "Where a demo's script is shown",
+      "group": "Agents",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "flows",
+      "value": "default: plan implement pr finish",
+      "about": "The steps a task runs through",
+      "group": "Flow",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "paces.fast.judge",
+      "value": "effort low",
+      "about": "How a pace changes a step of the flow",
+      "group": "Speed",
+      "origin": {
+        "text": "built-in"
+      }
+    },
+    {
+      "key": "paces.fast.review",
+      "value": "by local, rounds 1",
+      "about": "How a pace changes a step of the flow",
+      "group": "Speed",
+      "origin": {
+        "text": "built-in"
+      }
+    },
+    {
+      "key": "paces.medium",
+      "value": "(no dials: flows run as declared)",
+      "about": "How a pace changes a step of the flow",
+      "group": "Speed",
+      "origin": {
+        "text": "built-in"
+      }
+    },
+    {
+      "key": "paces.slow.review",
+      "value": "by local+ci?, rounds 2",
+      "about": "How a pace changes a step of the flow",
+      "group": "Speed",
+      "origin": {
+        "text": "built-in"
+      }
+    },
+    {
+      "key": "paces.ultra.cleanup",
+      "value": "off",
+      "about": "How a pace changes a step of the flow",
+      "group": "Speed",
+      "origin": {
+        "text": "built-in"
+      }
+    },
+    {
+      "key": "paces.ultra.demo",
+      "value": "off",
+      "about": "How a pace changes a step of the flow",
+      "group": "Speed",
+      "origin": {
+        "text": "built-in"
+      }
+    },
+    {
+      "key": "paces.ultra.judge",
+      "value": "off",
+      "about": "How a pace changes a step of the flow",
+      "group": "Speed",
+      "origin": {
+        "text": "built-in"
+      }
+    },
+    {
+      "key": "paces.ultra.plan",
+      "value": "off",
+      "about": "How a pace changes a step of the flow",
+      "group": "Speed",
+      "origin": {
+        "text": "built-in"
+      }
+    },
+    {
+      "key": "paces.ultra.pr",
+      "value": "marker fast",
+      "about": "How a pace changes a step of the flow",
+      "group": "Speed",
+      "origin": {
+        "text": "built-in"
+      }
+    },
+    {
+      "key": "paces.ultra.review",
+      "value": "by local, depth light",
+      "about": "How a pace changes a step of the flow",
+      "group": "Speed",
+      "origin": {
+        "text": "built-in"
+      }
+    },
+    {
+      "key": "workdays",
+      "value": "off",
+      "about": "The days the project is worked on, which put a date on Now",
+      "group": "Working days",
+      "origin": {
+        "text": "default"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "key": "Project",
+      "origin": {
+        "text": "absent"
+      }
+    },
+    {
+      "key": "Visibility",
+      "value": "stealth",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "Storage",
+      "value": "in-repo (/home/ann/widgets/.f10)",
+      "origin": {
+        "text": "default"
+      }
+    },
+    {
+      "key": "Roles",
+      "origin": {
+        "text": "absent"
+      }
+    },
+    {
+      "key": "Tracker",
+      "value": "local files (no host CLI)",
+      "origin": {
+        "text": "detected"
+      }
+    },
+    {
+      "key": "Hosting & PR",
+      "origin": {
+        "text": "absent"
+      }
+    },
+    {
+      "key": "Verify",
+      "origin": {
+        "text": "absent"
+      }
+    },
+    {
+      "key": "Review",
+      "origin": {
+        "text": "absent"
+      }
+    },
+    {
+      "key": "Guardrails",
+      "origin": {
+        "text": "absent"
+      }
+    }
+  ],
+  "flows": [
+    {
+      "name": "default",
+      "steps": [
+        "plan",
+        "implement",
+        "pr",
+        "finish"
+      ]
+    }
+  ],
+  "paces": [
+    {
+      "name": "fast",
+      "changes": [
+        {
+          "key": "judge",
+          "value": "effort low",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "origin": {
+            "text": "built-in"
+          }
+        },
+        {
+          "key": "review",
+          "value": "by local, rounds 1",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "origin": {
+            "text": "built-in"
+          }
+        }
+      ]
+    },
+    {
+      "name": "medium",
+      "default": true,
+      "origin": {
+        "text": "built-in"
+      }
+    },
+    {
+      "name": "slow",
+      "changes": [
+        {
+          "key": "review",
+          "value": "by local+ci?, rounds 2",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "origin": {
+            "text": "built-in"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ultra",
+      "changes": [
+        {
+          "key": "cleanup",
+          "value": "off",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "origin": {
+            "text": "built-in"
+          }
+        },
+        {
+          "key": "demo",
+          "value": "off",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "origin": {
+            "text": "built-in"
+          }
+        },
+        {
+          "key": "judge",
+          "value": "off",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "origin": {
+            "text": "built-in"
+          }
+        },
+        {
+          "key": "plan",
+          "value": "off",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "origin": {
+            "text": "built-in"
+          }
+        },
+        {
+          "key": "pr",
+          "value": "marker fast",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "origin": {
+            "text": "built-in"
+          }
+        },
+        {
+          "key": "review",
+          "value": "by local, depth light",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "origin": {
+            "text": "built-in"
+          }
+        }
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "label": "checkout",
+      "file": "/home/ann/widgets/.f10/instructions/project.md"
+    }
+  ],
+  "machine": [
+    {
+      "name": "agents.md",
+      "path": "/home/ann/.f10/agents.md",
+      "about": "The agent profiles every project starts from"
+    },
+    {
+      "name": "paces.md",
+      "path": "/home/ann/.f10/paces.md",
+      "about": "Your own paces, and the pace a run takes"
+    },
+    {
+      "name": "inbox.md",
+      "path": "/home/ann/.f10/inbox.md",
+      "about": "How asks, halts and ends reach you",
+      "settings": [
+        {
+          "key": "notify",
+          "value": "a desktop notification",
+          "about": "The command that tells you of an ask, a halt or an end",
+          "group": "Notifications",
+          "origin": {
+            "text": "default"
+          }
+        },
+        {
+          "key": "reports",
+          "value": "status",
+          "about": "How a batch's end and halts reach you",
+          "group": "Notifications",
+          "origin": {
+            "text": "default"
+          }
+        }
+      ]
+    },
+    {
+      "name": "board.md",
+      "path": "/home/ann/.f10/board.md",
+      "about": "What the board reads beyond one project, and who is who"
+    },
+    {
+      "name": "standup.md",
+      "path": "/home/ann/.f10/standup.md",
+      "about": "Your working days and what a standup covers",
+      "settings": [
+        {
+          "key": "workdays",
+          "value": "mon, tue, wed, thu, fri",
+          "about": "The days you work",
+          "group": "Your defaults",
+          "origin": {
+            "text": "default"
+          }
+        }
+      ]
+    },
+    {
+      "name": "atlas.md",
+      "path": "/home/ann/.f10/atlas.md",
+      "about": "What you say about each project"
+    },
+    {
+      "name": "remote/config.json",
+      "path": "/home/ann/.f10/remote/config.json",
+      "about": "How your other devices and the browser reach the daemon; `f10 remote` writes it too",
+      "settings": [
+        {
+          "key": "enabled",
+          "value": "off",
+          "about": "Whether your other devices can reach this machine's daemon",
+          "group": "Other devices",
+          "origin": {
+            "text": "default"
+          }
+        },
+        {
+          "key": "port",
+          "value": "7410",
+          "about": "The port they reach it on",
+          "group": "Other devices",
+          "origin": {
+            "text": "default"
+          }
+        },
+        {
+          "key": "mcp",
+          "value": "off",
+          "about": "Whether it also serves MCP tools there",
+          "group": "Other devices",
+          "origin": {
+            "text": "default"
+          }
+        },
+        {
+          "key": "local_port",
+          "value": "7411",
+          "about": "The port f10 web opens on this machine",
+          "group": "Other devices",
+          "origin": {
+            "text": "default"
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "name": "visibility",
+      "label": "Name f10 in public",
+      "about": "Whether text that leaves this machine may name f10",
+      "group": "About",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "stealth",
+          "public"
+        ]
+      },
+      "default": "stealth",
+      "places": [
+        "project"
+      ],
+      "value": "stealth",
+      "origin": {
+        "text": "default"
+      },
+      "asks": {
+        "public": "Commits, PRs and tasks from here on may name f10, and others can read them."
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "words": [
+        {
+          "value": "stealth",
+          "label": "Keep it out"
+        },
+        {
+          "value": "public",
+          "label": "Mention it"
+        }
+      ]
+    },
+    {
+      "name": "storage",
+      "label": "Where plans are kept",
+      "about": "Where plans, reviews and verdicts are kept: in the repo or outside it",
+      "group": "Advanced",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "in-repo",
+          "out-of-tree"
+        ]
+      },
+      "default": "in-repo",
+      "places": [
+        "project"
+      ],
+      "value": "in-repo",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "words": [
+        {
+          "value": "in-repo",
+          "label": "In the repo"
+        },
+        {
+          "value": "out-of-tree",
+          "label": "Outside it"
+        }
+      ]
+    },
+    {
+      "name": "layering",
+      "label": "A worktree's own instructions",
+      "about": "Whether a worktree's own instructions extend the main checkout's or replace them",
+      "group": "Advanced",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "extends",
+          "replaces"
+        ]
+      },
+      "default": "extends",
+      "places": [
+        "project"
+      ],
+      "value": "extends",
+      "origin": {
+        "text": "default"
+      },
+      "whyNot": "layering is changed by hand, because only a worktree's own project.md may set it: edit /home/ann/widgets/.f10/instructions/project.md",
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "words": [
+        {
+          "value": "extends",
+          "label": "Extend them"
+        },
+        {
+          "value": "replaces",
+          "label": "Replace them"
+        }
+      ],
+      "noControl": true
+    },
+    {
+      "name": "workdays",
+      "label": "Working days",
+      "about": "The days the project is worked on, which put a date on Now",
+      "group": "Working days",
+      "kind": {
+        "name": "choices",
+        "choices": [
+          "on",
+          "off",
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+        ],
+        "example": "mon, tue, wed",
+        "alone": [
+          "on",
+          "off"
+        ]
+      },
+      "default": "off",
+      "places": [
+        "project"
+      ],
+      "value": "off",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "words": [
+        {
+          "value": "on",
+          "label": "Your working days"
+        },
+        {
+          "value": "off",
+          "label": "No working days"
+        },
+        {
+          "value": "mon",
+          "label": "Mon"
+        },
+        {
+          "value": "tue",
+          "label": "Tue"
+        },
+        {
+          "value": "wed",
+          "label": "Wed"
+        },
+        {
+          "value": "thu",
+          "label": "Thu"
+        },
+        {
+          "value": "fri",
+          "label": "Fri"
+        },
+        {
+          "value": "sat",
+          "label": "Sat"
+        },
+        {
+          "value": "sun",
+          "label": "Sun"
+        }
+      ]
+    },
+    {
+      "name": "day_starts",
+      "label": "When a day starts",
+      "about": "When a working day starts: work before it is the day before's",
+      "group": "Working days",
+      "kind": {
+        "name": "time",
+        "example": "06:00"
+      },
+      "default": "05:00",
+      "places": [
+        "project"
+      ],
+      "value": "05:00",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "idle": "Counts once the project has working days."
+    },
+    {
+      "name": "edition",
+      "label": "Edition",
+      "about": "The edition this repo is worked with",
+      "group": "Advanced",
+      "kind": {
+        "name": "text",
+        "example": "acme"
+      },
+      "defaultNote": "none: no edition claims the repo",
+      "places": [
+        "project"
+      ],
+      "note": "none: no edition claims the repo",
+      "origin": {
+        "text": "default"
+      },
+      "whyNot": "edition is changed by hand, because it decides what every other setting is checked against: edit /home/ann/widgets/.f10/instructions/project.md",
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "standup.upkeep",
+      "label": "Upkeep paths",
+      "about": "Paths that make a commit upkeep when nothing else is in it",
+      "group": "Advanced",
+      "kind": {
+        "name": "list",
+        "example": "db/schema.rb"
+      },
+      "defaultNote": "lockfiles and generated files only",
+      "places": [
+        "project"
+      ],
+      "note": "lockfiles and generated files only",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "tracker.kind",
+      "label": "Tracker",
+      "about": "Where the tasks live",
+      "group": "Tasks",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "github",
+          "gitlab",
+          "notion",
+          "jira",
+          "files"
+        ]
+      },
+      "defaultNote": "the code host's issues, or local files with no host",
+      "places": [
+        "project"
+      ],
+      "value": "github",
+      "origin": {
+        "text": "declared (checkout, frontmatter)",
+        "set": true,
+        "layer": "checkout",
+        "file": "/home/ann/widgets/.f10/instructions/project.md"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "words": [
+        {
+          "value": "github",
+          "label": "GitHub Issues"
+        },
+        {
+          "value": "gitlab",
+          "label": "GitLab work items"
+        },
+        {
+          "value": "notion",
+          "label": "Notion"
+        },
+        {
+          "value": "jira",
+          "label": "Jira"
+        },
+        {
+          "value": "files",
+          "label": "local files"
+        }
+      ],
+      "fallback": {
+        "value": "files",
+        "origin": {
+          "text": "detected"
+        }
+      }
+    },
+    {
+      "name": "tracker.id",
+      "label": "Task ids",
+      "about": "The letters a task's id starts with",
+      "group": "Tasks",
+      "kind": {
+        "name": "text",
+        "example": "ABC-###"
+      },
+      "defaultNote": "letters taken from the project's name",
+      "places": [
+        "project"
+      ],
+      "value": "WG-###",
+      "origin": {
+        "text": "declared (checkout, frontmatter)",
+        "set": true,
+        "layer": "checkout",
+        "file": "/home/ann/widgets/.f10/instructions/project.md"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "fallback": {
+        "value": "WID-###",
+        "origin": {
+          "text": "derived from project name widgets"
+        }
+      }
+    },
+    {
+      "name": "tracker.title",
+      "label": "Title pattern",
+      "about": "How a task's title is written on the tracker",
+      "group": "Advanced",
+      "kind": {
+        "name": "text",
+        "example": "{id}: {title}"
+      },
+      "defaultNote": "{id}: {title} on GitHub and GitLab, the bare title elsewhere",
+      "places": [
+        "project"
+      ],
+      "value": "{id}: {title}",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "tracker.priority",
+      "label": "Priority labels",
+      "about": "The labels that carry each priority",
+      "group": "Advanced",
+      "kind": {
+        "name": "map",
+        "choices": [
+          "urgent",
+          "high",
+          "medium",
+          "low"
+        ],
+        "each": {
+          "name": "list",
+          "example": "bug"
+        }
+      },
+      "defaultNote": "none",
+      "places": [
+        "project"
+      ],
+      "note": "none",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "tracker.status",
+      "label": "Statuses",
+      "about": "The tracker's own word for each moment of a task",
+      "group": "Tasks",
+      "kind": {
+        "name": "map",
+        "choices": [
+          "started",
+          "shipped",
+          "finished",
+          "dropped",
+          "reopened",
+          "duplicate",
+          "superseded"
+        ],
+        "each": {
+          "name": "text",
+          "example": "In progress"
+        }
+      },
+      "defaultNote": "none: no status is written",
+      "places": [
+        "project"
+      ],
+      "note": "none: no status is written",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "tracker.kinds",
+      "label": "Kind labels",
+      "about": "The labels a new task of each kind gets",
+      "group": "Advanced",
+      "kind": {
+        "name": "map",
+        "choices": [
+          "feature",
+          "bug",
+          "refactor",
+          "spike"
+        ],
+        "each": {
+          "name": "list",
+          "example": "bug"
+        }
+      },
+      "defaultNote": "bug, refactor and spike, each its own name",
+      "places": [
+        "project"
+      ],
+      "note": "bug, refactor and spike, each its own name",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "tracker.create",
+      "label": "New tasks",
+      "about": "The status and labels every new task gets",
+      "group": "Tasks",
+      "kind": {
+        "name": "fields",
+        "parts": [
+          {
+            "name": "assignee",
+            "kind": {
+              "name": "text",
+              "example": "me"
+            }
+          },
+          {
+            "name": "labels",
+            "kind": {
+              "name": "list",
+              "example": "new"
+            }
+          },
+          {
+            "name": "status",
+            "kind": {
+              "name": "text",
+              "example": "Todo"
+            }
+          }
+        ]
+      },
+      "defaultNote": "none",
+      "places": [
+        "project"
+      ],
+      "note": "none",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "tracker.create.assignee",
+      "label": "Who gets a new task",
+      "about": "Who every new task goes to when the call names no one",
+      "group": "Tasks",
+      "kind": {
+        "name": "text",
+        "example": "me"
+      },
+      "defaultNote": "nobody",
+      "places": [
+        "project"
+      ],
+      "note": "nobody",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md"
+    },
+    {
+      "name": "tracker.dir",
+      "label": "Task folder",
+      "about": "The directory the task files are in",
+      "group": "Advanced",
+      "kind": {
+        "name": "text",
+        "example": "tasks"
+      },
+      "defaultNote": "a folder beside the plans",
+      "places": [
+        "project"
+      ],
+      "note": "a folder beside the plans",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "candidates.backlog",
+      "label": "Backlog statuses",
+      "about": "The statuses whose open tasks are the candidates",
+      "group": "Tasks",
+      "kind": {
+        "name": "list",
+        "example": "Todo"
+      },
+      "defaultNote": "the tracker's own backlog statuses",
+      "places": [
+        "project"
+      ],
+      "note": "the tracker's own backlog statuses",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "part": "Candidates"
+    },
+    {
+      "name": "candidates.deeper",
+      "label": "Deeper statuses",
+      "about": "The statuses whose tasks are candidates only when tied to open work",
+      "group": "Tasks",
+      "kind": {
+        "name": "list",
+        "example": "Someday"
+      },
+      "defaultNote": "the tracker's own later statuses",
+      "places": [
+        "project"
+      ],
+      "note": "the tracker's own later statuses",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "part": "Candidates"
+    },
+    {
+      "name": "candidates.limit",
+      "label": "Candidates listed",
+      "about": "How many candidates are listed",
+      "group": "Tasks",
+      "kind": {
+        "name": "number",
+        "example": "20"
+      },
+      "default": "50",
+      "places": [
+        "project"
+      ],
+      "value": "50",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "part": "Candidates"
+    },
+    {
+      "name": "stale_after",
+      "label": "Check an old task first",
+      "about": "A task older than this is judged before it is planned",
+      "group": "Tasks",
+      "kind": {
+        "name": "duration",
+        "choices": [
+          "off"
+        ],
+        "example": "14d"
+      },
+      "default": "off",
+      "places": [
+        "project"
+      ],
+      "value": "off",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "part": "Candidates"
+    },
+    {
+      "name": "driver_timeout",
+      "label": "Tracker driver's limit",
+      "about": "How long one call to the project's tracker driver may take",
+      "group": "Advanced",
+      "kind": {
+        "name": "duration",
+        "example": "45s"
+      },
+      "default": "30s",
+      "places": [
+        "project"
+      ],
+      "value": "30s",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md"
+    },
+    {
+      "name": "report_back",
+      "label": "Report on the task",
+      "about": "Whether a finished ship is reported on the task",
+      "group": "Tasks",
+      "kind": {
+        "name": "switch",
+        "choices": [
+          "on",
+          "off"
+        ]
+      },
+      "default": "on",
+      "places": [
+        "project"
+      ],
+      "value": "on",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md"
+    },
+    {
+      "name": "flows",
+      "label": "Flows",
+      "about": "The steps a task runs through",
+      "group": "Flow",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "flow",
+          "example": "plan implement pr finish"
+        }
+      },
+      "defaultNote": "default: plan implement pr finish",
+      "places": [
+        "project"
+      ],
+      "value": "default: plan implement pr finish",
+      "origin": {
+        "text": "default"
+      },
+      "entries": [
+        {
+          "name": "flows.default",
+          "label": "Flows",
+          "about": "The steps a task runs through",
+          "group": "Flow",
+          "kind": {
+            "name": "flow",
+            "example": "plan implement pr finish"
+          },
+          "places": [
+            "project"
+          ],
+          "value": "plan implement pr finish",
+          "origin": {
+            "text": "default"
+          },
+          "changeable": true,
+          "writes": "/home/ann/widgets/.f10/instructions/project.md",
+          "noControl": true
+        }
+      ],
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "flow_by_area",
+      "label": "Flow by area",
+      "about": "The flow a task takes for the area it touches",
+      "group": "Flow",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "text",
+          "example": "default"
+        }
+      },
+      "defaultNote": "the default flow for every task",
+      "places": [
+        "project"
+      ],
+      "note": "the default flow for every task",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "untracked",
+      "label": "Flows with no task",
+      "about": "The flows that need no task on the tracker",
+      "group": "Flow",
+      "kind": {
+        "name": "list",
+        "example": "local"
+      },
+      "defaultNote": "none",
+      "places": [
+        "project"
+      ],
+      "note": "none",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "pace",
+      "label": "Speed",
+      "about": "The pace a run takes when it names none",
+      "group": "Speed",
+      "kind": {
+        "name": "text",
+        "example": "fast"
+      },
+      "default": "medium",
+      "places": [
+        "project",
+        "person"
+      ],
+      "value": "medium",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md"
+    },
+    {
+      "name": "pace",
+      "label": "Speed",
+      "about": "The pace a run takes when it names none",
+      "group": "Your defaults",
+      "kind": {
+        "name": "text",
+        "example": "fast"
+      },
+      "default": "medium",
+      "places": [
+        "project",
+        "person"
+      ],
+      "person": true,
+      "value": "medium",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/paces.md"
+    },
+    {
+      "name": "paces",
+      "label": "Speeds",
+      "about": "How a pace changes a step of the flow",
+      "group": "Speed",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "map",
+          "each": {
+            "name": "pace step",
+            "choices": [
+              "off"
+            ],
+            "example": "{rounds: 1}"
+          }
+        }
+      },
+      "defaultNote": "the built-in ones",
+      "places": [
+        "project",
+        "person"
+      ],
+      "note": "the built-in ones",
+      "origin": {
+        "text": "default"
+      },
+      "entries": [
+        {
+          "name": "paces.fast",
+          "label": "Speeds",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "kind": {
+            "name": "map",
+            "each": {
+              "name": "pace step",
+              "choices": [
+                "off"
+              ],
+              "example": "{rounds: 1}"
+            }
+          },
+          "places": [
+            "project",
+            "person"
+          ],
+          "origin": {
+            "text": "default"
+          },
+          "entries": [
+            {
+              "name": "paces.fast.judge",
+              "label": "Speeds",
+              "about": "How a pace changes a step of the flow",
+              "group": "Speed",
+              "kind": {
+                "name": "pace step",
+                "choices": [
+                  "off"
+                ],
+                "example": "{rounds: 1}",
+                "parts": [
+                  {
+                    "name": "effort",
+                    "kind": {
+                      "name": "choice",
+                      "choices": [
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "places": [
+                "project",
+                "person"
+              ],
+              "value": "{effort: low}",
+              "origin": {
+                "text": "built-in"
+              },
+              "changeable": true,
+              "writes": "/home/ann/widgets/.f10/instructions/project.md",
+              "noControl": true
+            },
+            {
+              "name": "paces.fast.review",
+              "label": "Speeds",
+              "about": "How a pace changes a step of the flow",
+              "group": "Speed",
+              "kind": {
+                "name": "pace step",
+                "choices": [
+                  "off"
+                ],
+                "example": "{rounds: 1}",
+                "parts": [
+                  {
+                    "name": "by",
+                    "kind": {
+                      "name": "choice"
+                    }
+                  },
+                  {
+                    "name": "rounds",
+                    "kind": {
+                      "name": "choice",
+                      "choices": [
+                        "1",
+                        "2"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "depth",
+                    "kind": {
+                      "name": "choice",
+                      "choices": [
+                        "light",
+                        "full"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "reviewers",
+                    "kind": {
+                      "name": "choice",
+                      "choices": [
+                        "1",
+                        "2"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "places": [
+                "project",
+                "person"
+              ],
+              "value": "{by: local, rounds: 1}",
+              "origin": {
+                "text": "built-in"
+              },
+              "changeable": true,
+              "writes": "/home/ann/widgets/.f10/instructions/project.md",
+              "noControl": true
+            }
+          ],
+          "changeable": true,
+          "writes": "/home/ann/widgets/.f10/instructions/project.md",
+          "noControl": true
+        },
+        {
+          "name": "paces.medium",
+          "label": "Speeds",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "kind": {
+            "name": "map",
+            "each": {
+              "name": "pace step",
+              "choices": [
+                "off"
+              ],
+              "example": "{rounds: 1}"
+            }
+          },
+          "places": [
+            "project",
+            "person"
+          ],
+          "origin": {
+            "text": "default"
+          },
+          "changeable": true,
+          "writes": "/home/ann/widgets/.f10/instructions/project.md",
+          "noControl": true
+        },
+        {
+          "name": "paces.slow",
+          "label": "Speeds",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "kind": {
+            "name": "map",
+            "each": {
+              "name": "pace step",
+              "choices": [
+                "off"
+              ],
+              "example": "{rounds: 1}"
+            }
+          },
+          "places": [
+            "project",
+            "person"
+          ],
+          "origin": {
+            "text": "default"
+          },
+          "entries": [
+            {
+              "name": "paces.slow.review",
+              "label": "Speeds",
+              "about": "How a pace changes a step of the flow",
+              "group": "Speed",
+              "kind": {
+                "name": "pace step",
+                "choices": [
+                  "off"
+                ],
+                "example": "{rounds: 1}",
+                "parts": [
+                  {
+                    "name": "by",
+                    "kind": {
+                      "name": "choice"
+                    }
+                  },
+                  {
+                    "name": "rounds",
+                    "kind": {
+                      "name": "choice",
+                      "choices": [
+                        "1",
+                        "2"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "depth",
+                    "kind": {
+                      "name": "choice",
+                      "choices": [
+                        "light",
+                        "full"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "reviewers",
+                    "kind": {
+                      "name": "choice",
+                      "choices": [
+                        "1",
+                        "2"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "places": [
+                "project",
+                "person"
+              ],
+              "value": "{by: \"local+ci?\", rounds: 2}",
+              "origin": {
+                "text": "built-in"
+              },
+              "changeable": true,
+              "writes": "/home/ann/widgets/.f10/instructions/project.md",
+              "noControl": true
+            }
+          ],
+          "changeable": true,
+          "writes": "/home/ann/widgets/.f10/instructions/project.md",
+          "noControl": true
+        },
+        {
+          "name": "paces.ultra",
+          "label": "Speeds",
+          "about": "How a pace changes a step of the flow",
+          "group": "Speed",
+          "kind": {
+            "name": "map",
+            "each": {
+              "name": "pace step",
+              "choices": [
+                "off"
+              ],
+              "example": "{rounds: 1}"
+            }
+          },
+          "places": [
+            "project",
+            "person"
+          ],
+          "origin": {
+            "text": "default"
+          },
+          "entries": [
+            {
+              "name": "paces.ultra.cleanup",
+              "label": "Speeds",
+              "about": "How a pace changes a step of the flow",
+              "group": "Speed",
+              "kind": {
+                "name": "pace step",
+                "choices": [
+                  "off"
+                ],
+                "example": "{rounds: 1}"
+              },
+              "places": [
+                "project",
+                "person"
+              ],
+              "value": "off",
+              "origin": {
+                "text": "built-in"
+              },
+              "changeable": true,
+              "writes": "/home/ann/widgets/.f10/instructions/project.md",
+              "noControl": true
+            },
+            {
+              "name": "paces.ultra.demo",
+              "label": "Speeds",
+              "about": "How a pace changes a step of the flow",
+              "group": "Speed",
+              "kind": {
+                "name": "pace step",
+                "choices": [
+                  "off"
+                ],
+                "example": "{rounds: 1}"
+              },
+              "places": [
+                "project",
+                "person"
+              ],
+              "value": "off",
+              "origin": {
+                "text": "built-in"
+              },
+              "changeable": true,
+              "writes": "/home/ann/widgets/.f10/instructions/project.md",
+              "noControl": true
+            },
+            {
+              "name": "paces.ultra.judge",
+              "label": "Speeds",
+              "about": "How a pace changes a step of the flow",
+              "group": "Speed",
+              "kind": {
+                "name": "pace step",
+                "choices": [
+                  "off"
+                ],
+                "example": "{rounds: 1}",
+                "parts": [
+                  {
+                    "name": "effort",
+                    "kind": {
+                      "name": "choice",
+                      "choices": [
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "places": [
+                "project",
+                "person"
+              ],
+              "value": "off",
+              "origin": {
+                "text": "built-in"
+              },
+              "changeable": true,
+              "writes": "/home/ann/widgets/.f10/instructions/project.md",
+              "noControl": true
+            },
+            {
+              "name": "paces.ultra.plan",
+              "label": "Speeds",
+              "about": "How a pace changes a step of the flow",
+              "group": "Speed",
+              "kind": {
+                "name": "pace step",
+                "choices": [
+                  "off"
+                ],
+                "example": "{rounds: 1}"
+              },
+              "places": [
+                "project",
+                "person"
+              ],
+              "value": "off",
+              "origin": {
+                "text": "built-in"
+              },
+              "changeable": true,
+              "writes": "/home/ann/widgets/.f10/instructions/project.md",
+              "noControl": true
+            },
+            {
+              "name": "paces.ultra.pr",
+              "label": "Speeds",
+              "about": "How a pace changes a step of the flow",
+              "group": "Speed",
+              "kind": {
+                "name": "pace step",
+                "choices": [
+                  "off"
+                ],
+                "example": "{rounds: 1}",
+                "parts": [
+                  {
+                    "name": "marker",
+                    "kind": {
+                      "name": "choice"
+                    }
+                  }
+                ]
+              },
+              "places": [
+                "project",
+                "person"
+              ],
+              "value": "{marker: fast}",
+              "origin": {
+                "text": "built-in"
+              },
+              "changeable": true,
+              "writes": "/home/ann/widgets/.f10/instructions/project.md",
+              "noControl": true
+            },
+            {
+              "name": "paces.ultra.review",
+              "label": "Speeds",
+              "about": "How a pace changes a step of the flow",
+              "group": "Speed",
+              "kind": {
+                "name": "pace step",
+                "choices": [
+                  "off"
+                ],
+                "example": "{rounds: 1}",
+                "parts": [
+                  {
+                    "name": "by",
+                    "kind": {
+                      "name": "choice"
+                    }
+                  },
+                  {
+                    "name": "rounds",
+                    "kind": {
+                      "name": "choice",
+                      "choices": [
+                        "1",
+                        "2"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "depth",
+                    "kind": {
+                      "name": "choice",
+                      "choices": [
+                        "light",
+                        "full"
+                      ]
+                    }
+                  },
+                  {
+                    "name": "reviewers",
+                    "kind": {
+                      "name": "choice",
+                      "choices": [
+                        "1",
+                        "2"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "places": [
+                "project",
+                "person"
+              ],
+              "value": "{by: local, depth: light}",
+              "origin": {
+                "text": "built-in"
+              },
+              "changeable": true,
+              "writes": "/home/ann/widgets/.f10/instructions/project.md",
+              "noControl": true
+            }
+          ],
+          "changeable": true,
+          "writes": "/home/ann/widgets/.f10/instructions/project.md",
+          "noControl": true
+        }
+      ],
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "paces",
+      "label": "Speeds",
+      "about": "How a pace changes a step of the flow",
+      "group": "Your defaults",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "map",
+          "each": {
+            "name": "pace step",
+            "choices": [
+              "off"
+            ],
+            "example": "{rounds: 1}"
+          }
+        }
+      },
+      "defaultNote": "the built-in ones",
+      "places": [
+        "project",
+        "person"
+      ],
+      "person": true,
+      "note": "the built-in ones",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/paces.md",
+      "noControl": true
+    },
+    {
+      "name": "ceiling",
+      "label": "The most a speed may do",
+      "about": "The most any pace may do, and the paces it leaves out",
+      "group": "Speed",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "pace step",
+          "choices": [
+            "off"
+          ],
+          "example": "{rounds: 1}"
+        }
+      },
+      "defaultNote": "none",
+      "places": [
+        "project"
+      ],
+      "note": "none",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "part": "Limits",
+      "noControl": true
+    },
+    {
+      "name": "agents",
+      "label": "Models",
+      "about": "The agent, model and effort a step runs on",
+      "group": "Agents",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "agent",
+          "example": "opus:high"
+        }
+      },
+      "defaultNote": "the agent's own default",
+      "places": [
+        "project",
+        "person"
+      ],
+      "note": "the agent's own default",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "agents",
+      "label": "Models",
+      "about": "The agent, model and effort a step runs on",
+      "group": "Your defaults",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "agent",
+          "example": "opus:high"
+        }
+      },
+      "defaultNote": "the agent's own default",
+      "places": [
+        "project",
+        "person"
+      ],
+      "person": true,
+      "note": "the agent's own default",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/agents.md",
+      "noControl": true
+    },
+    {
+      "name": "debug",
+      "label": "Investigate a bug first",
+      "about": "Whether a bug is investigated before it is planned",
+      "group": "Flow",
+      "kind": {
+        "name": "switch",
+        "choices": [
+          "on",
+          "off"
+        ]
+      },
+      "default": "on",
+      "places": [
+        "project"
+      ],
+      "value": "on",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "part": "Bugs"
+    },
+    {
+      "name": "debug_costly",
+      "label": "A bug costly to reproduce",
+      "about": "What an unattended run does with a bug that is costly to reproduce",
+      "group": "Flow",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "ask",
+          "skip",
+          "reproduce"
+        ]
+      },
+      "default": "skip",
+      "places": [
+        "project"
+      ],
+      "value": "skip",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "part": "Bugs",
+      "words": [
+        {
+          "value": "ask",
+          "label": "Ask me",
+          "line": "The run waits for your answer"
+        },
+        {
+          "value": "skip",
+          "label": "Plan from the code",
+          "line": "It is diagnosed by reading, and the plan says so"
+        },
+        {
+          "value": "reproduce",
+          "label": "Reproduce it",
+          "line": "Whatever it takes"
+        }
+      ]
+    },
+    {
+      "name": "bundle_max_lines",
+      "label": "Largest bundle",
+      "about": "The most changed lines a proposed bundle may hold",
+      "group": "Advanced",
+      "kind": {
+        "name": "number",
+        "example": "300"
+      },
+      "default": "300",
+      "places": [
+        "project"
+      ],
+      "value": "300",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md"
+    },
+    {
+      "name": "verify",
+      "label": "Checks",
+      "about": "The commands that check a change, each with the paths it covers",
+      "group": "Review and merge",
+      "kind": {
+        "name": "checks",
+        "example": "[{run: just test, paths: [cli/**]}]",
+        "parts": [
+          {
+            "name": "run",
+            "kind": {
+              "name": "command"
+            }
+          },
+          {
+            "name": "paths",
+            "kind": {
+              "name": "list"
+            }
+          }
+        ]
+      },
+      "defaultNote": "the Verify section, run whole",
+      "places": [
+        "project"
+      ],
+      "note": "the Verify section, run whole",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "review",
+      "label": "Remote reviewer",
+      "about": "The remote reviewer: who it is, how it is asked and how it answers",
+      "group": "Review and merge",
+      "kind": {
+        "name": "fields",
+        "parts": [
+          {
+            "name": "arrives",
+            "kind": {
+              "name": "text",
+              "example": "issue comment"
+            }
+          },
+          {
+            "name": "done",
+            "kind": {
+              "name": "text",
+              "example": "posted"
+            }
+          },
+          {
+            "name": "reviewer",
+            "kind": {
+              "name": "text",
+              "example": "bot `claude[bot]`"
+            }
+          },
+          {
+            "name": "settled",
+            "kind": {
+              "name": "text",
+              "example": "reaction `rocket`"
+            }
+          },
+          {
+            "name": "trigger",
+            "kind": {
+              "name": "text",
+              "example": "automatic"
+            }
+          }
+        ]
+      },
+      "defaultNote": "from a review workflow, else none",
+      "places": [
+        "project"
+      ],
+      "note": "from a review workflow, else none",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "merge_method",
+      "label": "How a PR is merged",
+      "about": "How a finished task's PR is merged",
+      "group": "Review and merge",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "squash",
+          "merge",
+          "rebase"
+        ]
+      },
+      "defaultNote": "the method the repo allows, else squash",
+      "places": [
+        "project"
+      ],
+      "note": "the method the repo allows, else squash",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "words": [
+        {
+          "value": "squash",
+          "label": "Squash"
+        },
+        {
+          "value": "merge",
+          "label": "Merge"
+        },
+        {
+          "value": "rebase",
+          "label": "Rebase"
+        }
+      ]
+    },
+    {
+      "name": "catchup",
+      "label": "How a branch catches up",
+      "about": "How a branch is brought up to date with its base",
+      "group": "Review and merge",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "rebase",
+          "merge",
+          "off"
+        ]
+      },
+      "default": "rebase",
+      "places": [
+        "project"
+      ],
+      "value": "rebase",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "words": [
+        {
+          "value": "rebase",
+          "label": "Rebase"
+        },
+        {
+          "value": "merge",
+          "label": "Merge"
+        },
+        {
+          "value": "off",
+          "label": "Never"
+        }
+      ]
+    },
+    {
+      "name": "catchup_stacked",
+      "label": "How a stacked branch catches up",
+      "about": "The same, when the base is another task's branch",
+      "group": "Review and merge",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "merge",
+          "rebase"
+        ]
+      },
+      "default": "merge",
+      "places": [
+        "project"
+      ],
+      "value": "merge",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "words": [
+        {
+          "value": "merge",
+          "label": "Merge"
+        },
+        {
+          "value": "rebase",
+          "label": "Rebase"
+        }
+      ]
+    },
+    {
+      "name": "traces",
+      "label": "Marks on commits and PRs",
+      "about": "Whether commits and PRs carry each step's mark",
+      "group": "Review and merge",
+      "kind": {
+        "name": "switch",
+        "choices": [
+          "on",
+          "off"
+        ]
+      },
+      "default": "off",
+      "places": [
+        "project"
+      ],
+      "value": "off",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md"
+    },
+    {
+      "name": "lore",
+      "label": "Where lore is kept",
+      "about": "Where decisions and lessons are kept: on this machine or in the repo",
+      "group": "Advanced",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "local",
+          "committed"
+        ]
+      },
+      "default": "local",
+      "places": [
+        "project"
+      ],
+      "value": "local",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "words": [
+        {
+          "value": "local",
+          "label": "On this machine"
+        },
+        {
+          "value": "committed",
+          "label": "Committed"
+        }
+      ]
+    },
+    {
+      "name": "lore_gate",
+      "label": "A failing lore check",
+      "about": "What finish does when the lore check fails before a merge",
+      "group": "Review and merge",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "warn",
+          "block"
+        ]
+      },
+      "default": "warn",
+      "places": [
+        "project"
+      ],
+      "value": "warn",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "words": [
+        {
+          "value": "warn",
+          "label": "Warn"
+        },
+        {
+          "value": "block",
+          "label": "Block"
+        }
+      ]
+    },
+    {
+      "name": "watch",
+      "label": "Tasks nobody runs",
+      "about": "What the daemon does for tasks no batch owns",
+      "group": "While you are away",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "report",
+          "finish",
+          "off"
+        ]
+      },
+      "default": "finish",
+      "places": [
+        "project"
+      ],
+      "value": "finish",
+      "origin": {
+        "text": "default"
+      },
+      "asks": {
+        "finish": "The daemon will finish a task by itself once its PR is merged, and remove its worktree."
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "words": [
+        {
+          "value": "report",
+          "label": "Tell me",
+          "line": "You finish it"
+        },
+        {
+          "value": "finish",
+          "label": "Finish the task",
+          "line": "Once its PR is merged. Closes it and removes its worktree, when nothing is unsaved"
+        },
+        {
+          "value": "off",
+          "label": "Nothing",
+          "line": "f10 does not look"
+        }
+      ]
+    },
+    {
+      "name": "watch_catchup",
+      "label": "Keep open PRs up to date",
+      "about": "Whether the daemon also brings an open PR up to date",
+      "group": "While you are away",
+      "kind": {
+        "name": "switch",
+        "choices": [
+          "on",
+          "off"
+        ]
+      },
+      "default": "off",
+      "places": [
+        "project"
+      ],
+      "value": "off",
+      "origin": {
+        "text": "default"
+      },
+      "asks": {
+        "on": "The daemon will merge or rebase open PRs by itself, and push them."
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md"
+    },
+    {
+      "name": "watch_ci",
+      "label": "Fix failed checks",
+      "about": "Whether the daemon also sends a red PR to its agent",
+      "group": "While you are away",
+      "kind": {
+        "name": "switch",
+        "choices": [
+          "on",
+          "off"
+        ]
+      },
+      "default": "off",
+      "places": [
+        "project"
+      ],
+      "value": "off",
+      "origin": {
+        "text": "default"
+      },
+      "asks": {
+        "on": "An agent will fix a red PR by itself, and push the fix."
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md"
+    },
+    {
+      "name": "reports",
+      "label": "When a run ends or stops",
+      "about": "How a batch's end and halts reach you",
+      "group": "While you are away",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "status",
+          "notify",
+          "pane"
+        ]
+      },
+      "default": "status",
+      "places": [
+        "project",
+        "person"
+      ],
+      "value": "status",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "words": [
+        {
+          "value": "status",
+          "label": "Show it on the status line",
+          "line": "And notify only when something stopped"
+        },
+        {
+          "value": "notify",
+          "label": "Always notify"
+        },
+        {
+          "value": "pane",
+          "label": "Write it into the conversation that started it"
+        }
+      ]
+    },
+    {
+      "name": "reports",
+      "label": "When a run ends or stops",
+      "about": "How a batch's end and halts reach you",
+      "group": "Notifications",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "status",
+          "notify",
+          "pane"
+        ]
+      },
+      "default": "status",
+      "places": [
+        "project",
+        "person"
+      ],
+      "person": true,
+      "value": "status",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/inbox.md",
+      "words": [
+        {
+          "value": "status",
+          "label": "Show it on the status line",
+          "line": "And notify only when something stopped"
+        },
+        {
+          "value": "notify",
+          "label": "Always notify"
+        },
+        {
+          "value": "pane",
+          "label": "Write it into the conversation that started it"
+        }
+      ]
+    },
+    {
+      "name": "batch_env",
+      "label": "Extra variables",
+      "about": "Environment variables a batch passes on besides the usual ones",
+      "group": "Advanced",
+      "kind": {
+        "name": "list",
+        "example": "MY_KEY"
+      },
+      "defaultNote": "the usual ones only",
+      "places": [
+        "project"
+      ],
+      "note": "the usual ones only",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "services",
+      "label": "Servers",
+      "about": "A command the project runs while a task is worked on",
+      "group": "Servers",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "service",
+          "example": "{command: bin/dev, port: task}",
+          "parts": [
+            {
+              "name": "command",
+              "kind": {
+                "name": "command"
+              }
+            },
+            {
+              "name": "port",
+              "kind": {
+                "name": "text",
+                "choices": [
+                  "task",
+                  "free"
+                ],
+                "example": "3000"
+              }
+            },
+            {
+              "name": "port_base",
+              "kind": {
+                "name": "number"
+              }
+            },
+            {
+              "name": "ready",
+              "kind": {
+                "name": "text",
+                "example": "http /up"
+              }
+            },
+            {
+              "name": "scope",
+              "kind": {
+                "name": "choice",
+                "choices": [
+                  "task",
+                  "shared"
+                ]
+              }
+            },
+            {
+              "name": "dir",
+              "kind": {
+                "name": "text"
+              }
+            },
+            {
+              "name": "env",
+              "kind": {
+                "name": "map"
+              }
+            }
+          ]
+        }
+      },
+      "defaultNote": "none",
+      "places": [
+        "project"
+      ],
+      "note": "none",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "panes.commands",
+      "label": "Where a long command runs",
+      "about": "Where a long command runs",
+      "group": "Agents",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "pane",
+          "background"
+        ]
+      },
+      "default": "pane",
+      "places": [
+        "project"
+      ],
+      "value": "pane",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "part": "Where their work shows",
+      "words": [
+        {
+          "value": "pane",
+          "label": "Beside the agent"
+        },
+        {
+          "value": "background",
+          "label": "Out of sight"
+        }
+      ]
+    },
+    {
+      "name": "panes.demo_script",
+      "label": "Where a demo's script shows",
+      "about": "Where a demo's script is shown",
+      "group": "Agents",
+      "kind": {
+        "name": "choice",
+        "choices": [
+          "pane",
+          "popup",
+          "chat"
+        ]
+      },
+      "default": "pane",
+      "places": [
+        "project"
+      ],
+      "value": "pane",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "part": "Where their work shows",
+      "words": [
+        {
+          "value": "pane",
+          "label": "Beside the agent"
+        },
+        {
+          "value": "popup",
+          "label": "In a popup"
+        },
+        {
+          "value": "chat",
+          "label": "In the chat"
+        }
+      ]
+    },
+    {
+      "name": "web.theme.colors",
+      "label": "Colours",
+      "about": "The colours of f10 web in this project",
+      "group": "Advanced",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "text",
+          "example": "#336699"
+        }
+      },
+      "defaultNote": "the usual look",
+      "places": [
+        "project"
+      ],
+      "note": "the usual look",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "web.theme.dark",
+      "label": "Colours in the dark",
+      "about": "The colours of f10 web in this project when it is dark",
+      "group": "Advanced",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "text",
+          "example": "#336699"
+        }
+      },
+      "defaultNote": "the usual look",
+      "places": [
+        "project"
+      ],
+      "note": "the usual look",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "web.theme.fonts",
+      "label": "Fonts",
+      "about": "The fonts of f10 web in this project",
+      "group": "Advanced",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "text",
+          "example": "body.woff2"
+        }
+      },
+      "defaultNote": "the usual look",
+      "places": [
+        "project"
+      ],
+      "note": "the usual look",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "web.theme.logo",
+      "label": "Logo",
+      "about": "The logo f10 web shows in this project",
+      "group": "Advanced",
+      "kind": {
+        "name": "text",
+        "example": "logo.svg"
+      },
+      "defaultNote": "none",
+      "places": [
+        "project"
+      ],
+      "note": "none",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "web.pages",
+      "label": "What the pages show",
+      "about": "The blocks a page of f10 web shows in this project, and its own template",
+      "group": "Advanced",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "fields",
+          "parts": [
+            {
+              "name": "blocks",
+              "kind": {
+                "name": "list"
+              }
+            },
+            {
+              "name": "template",
+              "kind": {
+                "name": "text",
+                "example": "now.html"
+              }
+            }
+          ]
+        }
+      },
+      "defaultNote": "every page as it comes",
+      "places": [
+        "project"
+      ],
+      "note": "every page as it comes",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
+      "name": "web_finish",
+      "label": "Finish from the page",
+      "about": "Whether Finish in f10 web may merge where the ceiling turns finish off",
+      "group": "Speed",
+      "kind": {
+        "name": "switch",
+        "choices": [
+          "on",
+          "off"
+        ]
+      },
+      "default": "off",
+      "places": [
+        "project"
+      ],
+      "value": "off",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "part": "Limits",
+      "idle": "Counts only while no speed may finish a task by itself (ceiling.finish is off)."
+    },
+    {
+      "name": "notify",
+      "label": "Notification command",
+      "about": "The command that tells you of an ask, a halt or an end",
+      "group": "Notifications",
+      "kind": {
+        "name": "command"
+      },
+      "defaultNote": "a desktop notification",
+      "places": [
+        "person"
+      ],
+      "person": true,
+      "note": "a desktop notification",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/inbox.md"
+    },
+    {
+      "name": "board.groups",
+      "label": "Groups",
+      "about": "Checkouts and repositories the board reads together",
+      "group": "Advanced",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "list",
+          "example": "~/code/acme/*"
+        }
+      },
+      "defaultNote": "none",
+      "places": [
+        "person"
+      ],
+      "person": true,
+      "note": "none",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/board.md",
+      "noControl": true
+    },
+    {
+      "name": "board.repos",
+      "label": "Watched repositories",
+      "about": "Repositories watched with no checkout here",
+      "group": "Advanced",
+      "kind": {
+        "name": "repositories",
+        "example": "[github.com/acme/widgets]"
+      },
+      "defaultNote": "none",
+      "places": [
+        "person"
+      ],
+      "person": true,
+      "note": "none",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/board.md",
+      "noControl": true
+    },
+    {
+      "name": "board.people",
+      "label": "Who is who",
+      "about": "Who is who on the tracker, the host and in git",
+      "group": "Advanced",
+      "kind": {
+        "name": "people",
+        "example": "[{name: ann, host: annl}]"
+      },
+      "defaultNote": "none",
+      "places": [
+        "person"
+      ],
+      "person": true,
+      "note": "none",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/board.md",
+      "noControl": true
+    },
+    {
+      "name": "workdays",
+      "label": "Your working days",
+      "about": "The days you work",
+      "group": "Your defaults",
+      "kind": {
+        "name": "choices",
+        "choices": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+        ],
+        "example": "mon, tue, wed"
+      },
+      "default": "mon, tue, wed, thu, fri",
+      "places": [
+        "person"
+      ],
+      "person": true,
+      "value": "mon, tue, wed, thu, fri",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/standup.md",
+      "words": [
+        {
+          "value": "mon",
+          "label": "Mon"
+        },
+        {
+          "value": "tue",
+          "label": "Tue"
+        },
+        {
+          "value": "wed",
+          "label": "Wed"
+        },
+        {
+          "value": "thu",
+          "label": "Thu"
+        },
+        {
+          "value": "fri",
+          "label": "Fri"
+        },
+        {
+          "value": "sat",
+          "label": "Sat"
+        },
+        {
+          "value": "sun",
+          "label": "Sun"
+        }
+      ]
+    },
+    {
+      "name": "standup.groups",
+      "label": "Groups",
+      "about": "Checkouts a standup reads together",
+      "group": "Advanced",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "list",
+          "example": "~/code/acme/*"
+        }
+      },
+      "defaultNote": "none",
+      "places": [
+        "person"
+      ],
+      "person": true,
+      "note": "none",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/standup.md",
+      "noControl": true
+    },
+    {
+      "name": "atlas.projects",
+      "label": "Projects",
+      "about": "What you say about a project: its role, status and links",
+      "group": "Advanced",
+      "kind": {
+        "name": "map",
+        "each": {
+          "name": "project",
+          "example": "{role: the API, status: active}"
+        }
+      },
+      "defaultNote": "nothing said",
+      "places": [
+        "person"
+      ],
+      "person": true,
+      "note": "nothing said",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/atlas.md",
+      "noControl": true
+    },
+    {
+      "name": "remote.enabled",
+      "label": "Let your other devices in",
+      "about": "Whether your other devices can reach this machine's daemon",
+      "group": "Other devices",
+      "kind": {
+        "name": "switch",
+        "choices": [
+          "on",
+          "off"
+        ]
+      },
+      "default": "off",
+      "places": [
+        "person"
+      ],
+      "person": true,
+      "value": "off",
+      "origin": {
+        "text": "default"
+      },
+      "asks": {
+        "on": "Your other devices will reach this machine's daemon with a token."
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/remote/config.json"
+    },
+    {
+      "name": "remote.port",
+      "label": "Port for your devices",
+      "about": "The port they reach it on",
+      "group": "Other devices",
+      "kind": {
+        "name": "number",
+        "example": "7410"
+      },
+      "default": "7410",
+      "places": [
+        "person"
+      ],
+      "person": true,
+      "value": "7410",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/remote/config.json",
+      "idle": "Counts once your other devices are let in."
+    },
+    {
+      "name": "remote.mcp",
+      "label": "Tools over MCP",
+      "about": "Whether it also serves MCP tools there",
+      "group": "Other devices",
+      "kind": {
+        "name": "switch",
+        "choices": [
+          "on",
+          "off"
+        ]
+      },
+      "default": "off",
+      "places": [
+        "person"
+      ],
+      "person": true,
+      "value": "off",
+      "origin": {
+        "text": "default"
+      },
+      "asks": {
+        "on": "A device with a token will also be able to use f10 as MCP tools."
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/remote/config.json",
+      "idle": "Counts once your other devices are let in."
+    },
+    {
+      "name": "remote.local_port",
+      "label": "Port of f10 web",
+      "about": "The port f10 web opens on this machine",
+      "group": "Other devices",
+      "kind": {
+        "name": "number",
+        "example": "7411"
+      },
+      "default": "7411",
+      "places": [
+        "person"
+      ],
+      "person": true,
+      "value": "7411",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/.f10/remote/config.json"
+    }
+  ],
+  "marks": [
+    {
+      "file": "/home/ann/widgets/.f10/instructions/project.md",
+      "mark": "mark of project.md"
+    },
+    {
+      "file": "/home/ann/.f10/agents.md",
+      "mark": "mark of agents.md"
+    },
+    {
+      "file": "/home/ann/.f10/paces.md",
+      "mark": "mark of paces.md"
+    },
+    {
+      "file": "/home/ann/.f10/inbox.md",
+      "mark": "mark of inbox.md"
+    },
+    {
+      "file": "/home/ann/.f10/board.md",
+      "mark": "mark of board.md"
+    },
+    {
+      "file": "/home/ann/.f10/standup.md",
+      "mark": "mark of standup.md"
+    },
+    {
+      "file": "/home/ann/.f10/atlas.md",
+      "mark": "mark of atlas.md"
+    },
+    {
+      "file": "/home/ann/.f10/remote/config.json",
+      "mark": "mark of config.json"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+.f-onoff {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+  cursor: pointer;
+}
+
+.f-onoff input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.f-onoff .tr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font: var(--text-body);
+}
+
+.f-onoff .tr::before {
+  width: 48px;
+  height: 26px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: linear-gradient(var(--surface), var(--surface)) 2px 2px / 21px 20px no-repeat, var(--raised);
+  content: "";
+}
+
+.f-onoff input:checked + .tr {
+  color: var(--text);
+}
+
+.f-onoff input:checked + .tr::before {
+  border-color: var(--text);
+  background: linear-gradient(var(--bg), var(--bg)) 23px 2px / 21px 20px no-repeat, var(--text);
+}
+
+.f-onoff input:focus-visible + .tr::before {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.f-onoff:has(input:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* high contrast drops backgrounds, and the word still says the state */
+@media (forced-colors: active) {
+  .f-onoff .tr::before {
+    forced-color-adjust: none;
+  }
+}

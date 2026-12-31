@@ -31,7 +31,11 @@ export function Select(props: {
   label: string;
   options: Choice[];
   value: string;
+  /** The label is for a screen reader alone, where the name stands beside the box already. */
+  hideLabel?: boolean;
   hint?: ComponentChildren;
+  /** What else describes it, by id. */
+  describedBy?: string;
   disabled?: boolean;
   onChange: (value: string) => void;
 }) {
@@ -91,11 +95,11 @@ export function Select(props: {
   );
   return (
     <div {...api.getRootProps()} class="f-field">
-      <label {...api.getLabelProps()} class="name">
+      <label {...api.getLabelProps()} class={props.hideLabel ? "f-sr" : "name"}>
         {props.label}
       </label>
       <div {...api.getControlProps()} class="f-select">
-        <button {...trigger} class="box" aria-describedby={props.hint ? `${id}-note` : undefined}>
+        <button {...trigger} class="box" aria-describedby={[props.hint && `${id}-note`, props.describedBy].filter(Boolean).join(" ") || undefined}>
           <span class="v" data-widest={widest}>
             {current?.label ?? props.value}
           </span>

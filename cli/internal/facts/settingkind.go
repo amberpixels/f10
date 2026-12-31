@@ -35,6 +35,8 @@ type Kind interface {
 type Shape struct {
 	Name    string   `json:"name"`
 	Choices []string `json:"choices,omitempty"`
+	// Alone are the choices that stand for the whole value, never beside others
+	Alone []string `json:"alone,omitempty"`
 	// Example is a value, for a kind whose choices are not a list
 	Example string `json:"example,omitempty"`
 	// Parts are the fields of a value that has several, and Each is what
@@ -220,7 +222,7 @@ func (k listKind) Shape() Shape {
 	s := Shape{Name: shapeList, Choices: k.choices, Example: k.example}
 	if k.choices != nil {
 		s.Name = shapeChoices
-		s.Choices = slices.Concat(k.words, k.choices)
+		s.Choices, s.Alone = slices.Concat(k.words, k.choices), k.words
 	}
 
 	return s

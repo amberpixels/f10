@@ -8,7 +8,8 @@ export type List = "explains" | "audits";
 
 /** A Place is what an address shows. How it is shown, such as a search, stays in the query. */
 export type Place =
-  | { page: Section | List }
+  /** section is a part of Settings. */
+  | { page: Section | List; section?: string }
   | { page: "finished"; date?: string }
   | { page: "explain" | "audit"; name: string }
   /** An explain that has no record yet, by its run. */
@@ -64,6 +65,7 @@ function under(parts: string[]): Place {
   const [first = "", second = "", third = "", ...more] = parts;
   const rest = (n: number) => parts.slice(n).join("/");
   if (first === "now" && second === "finished") return { page: "finished", ...(third && { date: third }) };
+  if (first === "settings" && second) return { page: first, section: second };
   if (isSection(first)) return { page: first };
   if (first === "records") {
     if (second === "explains" && third === "run" && more.length) return { page: "run", run: more.join("/") };
@@ -122,7 +124,7 @@ function pathOf(place: Place): string[] {
     case "home":
       return [];
     default:
-      return [place.page];
+      return [place.page, ...(place.section ? [place.section] : [])];
   }
 }
 

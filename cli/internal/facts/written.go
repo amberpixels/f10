@@ -66,6 +66,11 @@ func (e *Effective) InForce(p Place) (string, Origin) {
 			continue
 		}
 
+		// a default list is said in words, which any list kind would take
+		if f.Origin.Kind == OriginDefault && p.Kind.Shape().Name == shapeList {
+			continue
+		}
+
 		// a fact worded for a person is no value
 		if _, err := p.Kind.Parse(f.Value); err == nil {
 			return f.Value, f.Origin

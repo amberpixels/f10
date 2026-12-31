@@ -65,7 +65,7 @@ function Page() {
     case "servers":
       return <ServersView project={proj} />;
     case "settings":
-      return <SettingsView project={proj} />;
+      return <SettingsView project={proj} section={now.section} />;
     case "changes":
       return <Board project={proj} />;
     case "explains":

@@ -53,11 +53,15 @@ export interface FieldProps extends Native {
   /** The field was left, or Enter pressed, with its text changed. */
   onCommit?: (value: string) => void;
   assist?: Assist;
+  /** What else describes it, by id. */
+  describedBy?: string;
+  /** Its value is wrong, and the text in describedBy says why. */
+  invalid?: boolean;
 }
 
 /** Field is a text input, or a text area with multiline. */
 export function Field(props: FieldProps) {
-  const { label, drawn, hideLabel, hint, error, mono, multiline, rows, grow, type, value, onInput, onCommit, assist, ...native } = props;
+  const { label, drawn, hideLabel, hint, error, mono, multiline, rows, grow, type, value, onInput, onCommit, assist, describedBy, invalid, ...native } = props;
   const id = useId();
   // What is typed and not yet left. A caller that hears of commits alone still
   // passes the saved value, and any re-render would put that over the typing.
@@ -93,8 +97,8 @@ export function Field(props: FieldProps) {
     // no value key without a value: beside defaultValue, preact/compat takes it for a controlled field
     ...(value !== undefined && { value: (drafting ? draft : undefined) ?? value }),
     "aria-label": hideLabel ? label : undefined,
-    "aria-invalid": error ? ("true" as const) : undefined,
-    "aria-describedby": note ? `${id}-note` : undefined,
+    "aria-invalid": error || invalid ? ("true" as const) : undefined,
+    "aria-describedby": [note && `${id}-note`, describedBy].filter(Boolean).join(" ") || undefined,
     onInput: (e: TargetedEvent<Box>) => {
       typed.current = true;
       if (drafting) setDraft(e.currentTarget.value);
@@ -120,7 +124,7 @@ export function Field(props: FieldProps) {
     },
   };
   return (
-    <div class={`f-field${error ? " bad" : ""}${mono ? " mono" : ""}`}>
+    <div class={`f-field${error || invalid ? " bad" : ""}${mono ? " mono" : ""}`}>
       {!hideLabel && (
         <label class="name" for={id}>
           {drawn ?? label}

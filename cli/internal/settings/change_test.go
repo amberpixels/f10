@@ -461,15 +461,21 @@ func TestAPersonsPaceAsks(t *testing.T) {
 		"merge its PR by itself")
 }
 
-func TestUnderAnEdition(t *testing.T) {
-	b := newBench(t, "---\nedition: acme\n---\n")
+// acme puts the bench under an edition that bakes a merge method and a model.
+func (b *bench) acme() {
+	b.t.Helper()
 
-	root := t.TempDir()
+	root := b.t.TempDir()
 	b.put(filepath.Join(root, ".edition"), "name: acme\nbaked: true\n")
 	b.put(filepath.Join(root, "instructions", "project.md"), "---\nmerge_method: squash\nagents: {review: opus}\n---\n")
-	t.Setenv(edition.RootEnv, root)
+	b.t.Setenv(edition.RootEnv, root)
 
-	b.ctx = edition.With(t.Context(), edition.Of("acme"))
+	b.ctx = edition.With(b.t.Context(), edition.Of("acme"))
+}
+
+func TestUnderAnEdition(t *testing.T) {
+	b := newBench(t, "---\nedition: acme\n---\n")
+	b.acme()
 
 	b.refused(settings.Change{Name: "merge_method", Value: "merge"}, b.project, "the edition bakes squash")
 

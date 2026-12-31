@@ -131,6 +131,19 @@ func entryMessage(e settings.Entry) *f10v1.SettingEntry {
 		Default: e.Default, DefaultNote: e.DefaultNote, Places: e.Places, Person: e.Person,
 		Value: e.Text, Note: e.Note, Origin: originMessage(e.Origin, e.File), Asks: e.Asks,
 		Changeable: e.Cannot == "", WhyNot: e.Cannot, Writes: e.Writes, Withheld: e.Withheld,
+		Part: e.Part, NoControl: e.NoControl, Idle: e.Idle,
+	}
+
+	for _, value := range e.Kind.Choices {
+		if w, ok := e.Words[value]; ok {
+			out.Words = append(out.Words, &f10v1.SettingWord{Value: value, Label: w.Label, Line: w.Line})
+		}
+	}
+
+	if f := e.Fallback; f != nil {
+		out.Fallback = &f10v1.SettingFallback{
+			Value: f.Text, Note: f.Note, Origin: originMessage(f.Origin, f.File),
+		}
 	}
 
 	for _, one := range e.Entries {
@@ -141,7 +154,7 @@ func entryMessage(e settings.Entry) *f10v1.SettingEntry {
 }
 
 func kindMessage(s facts.Shape) *f10v1.SettingKind {
-	out := &f10v1.SettingKind{Name: s.Name, Choices: s.Choices, Example: s.Example}
+	out := &f10v1.SettingKind{Name: s.Name, Choices: s.Choices, Example: s.Example, Alone: s.Alone}
 
 	for _, p := range s.Parts {
 		out.Parts = append(out.Parts, &f10v1.SettingPart{Name: p.Name, Kind: kindMessage(p.Shape)})

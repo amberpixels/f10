@@ -48,6 +48,12 @@ func TestSchemaIsWhole(t *testing.T) {
 			t.Errorf("%s: no file may hold it", name)
 		}
 
+		checkWords(t, name, s)
+
+		if (s.Group == "") == s.Project || (s.UserGroup == "") == (s.User != "") {
+			t.Errorf("%s: a section for each place it can be in, and for no other: %q, %q", name, s.Group, s.UserGroup)
+		}
+
 		for value := range s.Asks {
 			if _, err := s.Kind.Parse(value); err != nil {
 				t.Errorf("%s: asks about a value it does not take: %v", name, err)
@@ -68,6 +74,39 @@ func TestSchemaIsWhole(t *testing.T) {
 				t.Errorf("%s: %s has no entry that names the file", file, key)
 			}
 		}
+	}
+}
+
+// checkWords is what a page needs of a choice and of a dependence.
+func checkWords(t *testing.T, name string, s Setting) {
+	t.Helper()
+
+	if shape := s.Kind.Shape(); s.ByHand == "" && (shape.Name == shapeChoice || shape.Name == shapeChoices) {
+		for _, value := range shape.Choices {
+			if s.Words[value].Label == "" {
+				t.Errorf("%s: no words for %s", name, value)
+			}
+		}
+
+		if len(s.Words) != len(shape.Choices) {
+			t.Errorf("%s: words for %d values, and it takes %d", name, len(s.Words), len(shape.Choices))
+		}
+	}
+
+	if s.Needs == nil {
+		return
+	}
+
+	p, err := Find(s.Needs.Name, !s.Project)
+	if err != nil || !p.Shared {
+		t.Errorf("%s: needs %s, which is no shared setting: %v", name, s.Needs.Name, err)
+
+		return
+	}
+
+	value := s.Needs.Is + s.Needs.Not
+	if _, err := p.Kind.Parse(value); err != nil || s.Needs.Words == "" || (s.Needs.Is == "") == (s.Needs.Not == "") {
+		t.Errorf("%s: needs %s to be %q: %v", name, s.Needs.Name, value, err)
 	}
 }
 

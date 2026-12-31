@@ -144,28 +144,28 @@
       "key": "visibility",
       "value": "stealth",
       "origin": "default",
-      "group": "Project",
+      "group": "About",
       "about": "Whether text that leaves this machine may name f10"
     },
     {
       "key": "storage",
       "value": "in-repo",
       "origin": "default",
-      "group": "Project",
+      "group": "Advanced",
       "about": "Where plans, reviews and verdicts are kept: in the repo or outside it"
     },
     {
       "key": "tracker.id",
       "value": "DEM",
       "origin": "derived from project name demo",
-      "group": "Tracker",
+      "group": "Tasks",
       "about": "The letters a task's id starts with"
     },
     {
       "key": "tracker.title",
       "value": "{id}: {title}",
       "origin": "default",
-      "group": "Tracker",
+      "group": "Advanced",
       "about": "How a task's title is written on the tracker"
     },
     {
@@ -186,196 +186,196 @@
       "key": "traces",
       "value": "off",
       "origin": "default",
-      "group": "Traces and lore",
+      "group": "Review and merge",
       "about": "Whether commits and PRs carry each step's mark"
     },
     {
       "key": "lore",
       "value": "local",
       "origin": "default",
-      "group": "Traces and lore",
+      "group": "Advanced",
       "about": "Where decisions and lessons are kept: on this machine or in the repo"
     },
     {
       "key": "lore_gate",
       "value": "warn",
       "origin": "default",
-      "group": "Traces and lore",
+      "group": "Review and merge",
       "about": "What finish does when the lore check fails before a merge"
     },
     {
       "key": "stale_after",
       "value": "off",
       "origin": "default",
-      "group": "Tracker",
+      "group": "Tasks",
       "about": "A task older than this is judged before it is planned"
     },
     {
       "key": "driver_timeout",
       "value": "30s",
       "origin": "default",
-      "group": "Tracker",
+      "group": "Advanced",
       "about": "How long one call to the project's tracker driver may take"
     },
     {
       "key": "bundle_max_lines",
       "value": "300",
       "origin": "default",
-      "group": "Flows and paces",
+      "group": "Advanced",
       "about": "The most changed lines a proposed bundle may hold"
     },
     {
       "key": "report_back",
       "value": "on",
       "origin": "default",
-      "group": "Tracker",
+      "group": "Tasks",
       "about": "Whether a finished ship is reported on the task"
     },
     {
       "key": "reports",
       "value": "status",
       "origin": "default",
-      "group": "The daemon",
+      "group": "While you are away",
       "about": "How a batch's end and halts reach you"
     },
     {
       "key": "watch",
       "value": "finish",
       "origin": "default",
-      "group": "The daemon",
+      "group": "While you are away",
       "about": "What the daemon does for tasks no batch owns"
     },
     {
       "key": "watch_catchup",
       "value": "off",
       "origin": "default",
-      "group": "The daemon",
+      "group": "While you are away",
       "about": "Whether the daemon also brings an open PR up to date"
     },
     {
       "key": "watch_ci",
       "value": "off",
       "origin": "default",
-      "group": "The daemon",
+      "group": "While you are away",
       "about": "Whether the daemon also sends a red PR to its agent"
     },
     {
       "key": "web_finish",
       "value": "off",
       "origin": "default",
-      "group": "The web pages",
+      "group": "Speed",
       "about": "Whether Finish in f10 web may merge where the ceiling turns finish off"
     },
     {
       "key": "debug",
       "value": "on",
       "origin": "default",
-      "group": "Flows and paces",
+      "group": "Flow",
       "about": "Whether a bug is investigated before it is planned"
     },
     {
       "key": "debug_costly",
       "value": "skip",
       "origin": "default",
-      "group": "Flows and paces",
+      "group": "Flow",
       "about": "What an unattended run does with a bug that is costly to reproduce"
     },
     {
       "key": "panes.commands",
       "value": "pane",
       "origin": "default",
-      "group": "What runs beside a task",
+      "group": "Agents",
       "about": "Where a long command runs"
     },
     {
       "key": "panes.demo_script",
       "value": "pane",
       "origin": "default",
-      "group": "What runs beside a task",
+      "group": "Agents",
       "about": "Where a demo's script is shown"
     },
     {
       "key": "flows",
       "value": "default: plan implement pr finish",
       "origin": "default",
-      "group": "Flows and paces",
+      "group": "Flow",
       "about": "The steps a task runs through"
     },
     {
       "key": "paces.fast.judge",
       "value": "effort low",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.fast.review",
       "value": "by local, rounds 1",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.medium",
       "value": "(no dials: flows run as declared)",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.slow.review",
       "value": "by local+ci?, rounds 2",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.cleanup",
       "value": "off",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.demo",
       "value": "off",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.judge",
       "value": "off",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.plan",
       "value": "off",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.pr",
       "value": "marker fast",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.review",
       "value": "by local, depth light",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "workdays",
       "value": "off",
       "origin": "default",
-      "group": "Project",
+      "group": "Working days",
       "about": "The days the project is worked on, which put a date on Now"
     }
   ],
@@ -402,13 +402,14 @@
           "key": "notify",
           "value": "a desktop notification",
           "origin": "default",
+          "group": "Notifications",
           "about": "The command that tells you of an ask, a halt or an end"
         },
         {
           "key": "reports",
           "value": "status",
           "origin": "default",
-          "group": "The daemon",
+          "group": "Notifications",
           "about": "How a batch's end and halts reach you"
         }
       ]
@@ -429,6 +430,7 @@
           "key": "workdays",
           "value": "mon, tue, wed, thu, fri",
           "origin": "default",
+          "group": "Your defaults",
           "about": "The days you work"
         }
       ]
@@ -449,24 +451,28 @@
           "key": "enabled",
           "value": "off",
           "origin": "default",
+          "group": "Other devices",
           "about": "Whether your other devices can reach this machine's daemon"
         },
         {
           "key": "port",
           "value": "7410",
           "origin": "default",
+          "group": "Other devices",
           "about": "The port they reach it on"
         },
         {
           "key": "mcp",
           "value": "off",
           "origin": "default",
+          "group": "Other devices",
           "about": "Whether it also serves MCP tools there"
         },
         {
           "key": "local_port",
           "value": "7411",
           "origin": "default",
+          "group": "Other devices",
           "about": "The port f10 web opens on this machine"
         }
       ]

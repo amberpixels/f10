@@ -1,4 +1,4 @@
-import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { create, fromJson, type MessageInitShape, toJson } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 
 import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v1/agents_pb";
@@ -32,7 +32,7 @@ import {
   PickWay,
 } from "../../../gen/f10/v1/day_pb";
 import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
-import { KnownProjectSchema, SettingsSchema } from "../../../gen/f10/v1/projects_pb";
+import { KnownProjectSchema, SettingSchema, SettingsFlowSchema, SettingsSchema } from "../../../gen/f10/v1/projects_pb";
 import { GetRecordResponseSchema, MovedState, RecordKind } from "../../../gen/f10/v1/records_pb";
 import { CheckSchema, FinishPreviewSchema, GateSchema, HeadChecksSchema, PhaseStatus, RunSchema, RunStatusSchema, ShipmentSchema } from "../../../gen/f10/v1/runs_pb";
 import { ListServicesResponseSchema, OutsideServerSchema, ServiceDeclSchema, ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb";
@@ -40,6 +40,7 @@ import { TaskRefSchema, TaskSchema } from "../../../gen/f10/v1/tasks_pb";
 import { type Now, NowCalendarSchema, NowHeldSchema } from "../../../gen/f10/v1/now_pb";
 import { addDays, dateIn } from "../day";
 import { nowOf } from "../nowOf";
+import { SampleFiles } from "../settings/sample";
 import { type Listing, listingOf } from "../now/read";
 import type { TaskItem } from "../task/TaskRow";
 import type { Finishing } from "../now/DayFinish";
@@ -629,34 +630,28 @@ export const manyProjects = [...projects, ...["anchor", "buoy", "compass", "dock
 /** Two projects that both go by `pier`. */
 export const piers = [known("pier", "north"), known("pier", "south")];
 
-const inFile = { text: "declared (main, frontmatter)", set: true, layer: "main", file: "/code/harbor/.f10/instructions/project.md" };
-const mine = (file: string) => ({ text: `declared (user, /home/ann/.f10/${file})`, set: true, layer: "user", file: `/home/ann/.f10/${file}` });
-const builtIn = { text: "built-in" };
-const agentsAbout = "The agent, model and effort a step runs on";
-
-/** settings is what the project and the machine are set to. */
-export const settings = create(SettingsSchema, {
-  whole: true,
-  layers: [{ label: "main", file: inFile.file }],
-  project: [
-    { key: "tracker.id", value: "HB-", about: "The letters a task's id starts with", group: "Tracker", origin: inFile },
-    { key: "flows", value: "default: plan judge implement pr review:local judge cleanup pr finish", about: "The steps a task runs through", group: "Flows and paces", origin: inFile },
-    { key: "agents.default", value: "sonnet:high", about: agentsAbout, group: "Flows and paces", origin: inFile },
-    { key: "catchup", value: "rebase", about: "How a branch is brought up to date with its base", group: "Review and merge", origin: { text: "default" } },
-    { key: "watch_ci", value: "on", about: "Whether the daemon also sends a red PR to its agent", group: "The daemon", origin: inFile },
-  ],
-  flows: [{ name: "default", steps: ["plan", "judge", "implement", "pr", "review:local", "judge", "cleanup", "pr", "finish"] }],
-  paces: [
-    { name: "medium", default: true, origin: builtIn },
-    { name: "ultra", changes: [{ key: "plan", value: "off", origin: builtIn }, { key: "review", value: "by local, depth light", origin: builtIn }] },
-  ],
-  machine: [
-    { name: "agents.md", path: "/home/ann/.f10/agents.md", about: "The agent profiles every project starts from", exists: true, settings: [{ key: "agents.default", value: "opus:high", about: agentsAbout, overridden: true, origin: mine("agents.md") }] },
-    { name: "board.md", path: "/home/ann/.f10/board.md", about: "What the board reads beyond one project, and who is who" },
-  ],
-});
+/** settings is what a project and the person are set to, over every setting there is. */
+export const settings = (() => {
+  const files = new SampleFiles();
+  const written: [string, string][] = [
+    ["project tracker.id", "HB-###"], ["project watch_ci", "on"], ["project merge_method", "rebase"], ["person reports", "notify"], ["project workdays", "on"],
+  ];
+  for (const [id, value] of written) files.put(id, value);
+  const s = files.settings;
+  const main = s.layers[0];
+  main.file = files.entry("project watch_ci").writes;
+  const origin = files.entry("project watch_ci").origin;
+  // what the lists f10 config prints say of a setting that has no control
+  s.project = s.project.filter((x) => x.key !== "flows" && !x.key.startsWith("agents."));
+  s.project.push(
+    create(SettingSchema, { key: "flows", value: "default: plan judge implement pr review:local judge cleanup pr finish", about: "The steps a task runs through", origin }),
+    create(SettingSchema, { key: "agents.default", value: "sonnet:high", about: "The agent, model and effort a step runs on", origin }),
+    create(SettingSchema, { key: "batch_env", value: "HARBOR_KEY", about: "Environment variables a batch passes on besides the usual ones", origin }),
+  );
+  s.flows = [create(SettingsFlowSchema, { name: "default", steps: ["plan", "judge", "implement", "pr", "review:local", "judge", "cleanup", "pr", "finish"] })];
+  const at = (text: string) => text.replaceAll("/home/ann/widgets", "/code/harbor");
+  return fromJson(SettingsSchema, JSON.parse(at(JSON.stringify(toJson(SettingsSchema, s)))));
+})();
 
 /** withheld is a setting as another device reads it. */
-export const withheld = create(SettingsSchema, {
-  project: [{ key: "verify", withheld: true, about: "The commands that check a change", origin: { ...inFile, file: "project.md" } }],
-}).project;
+export const withheld = [create(SettingSchema, { key: "verify", withheld: true, about: "The commands that check a change", origin: { text: "declared (main)", set: true, layer: "main", file: "project.md" } })];

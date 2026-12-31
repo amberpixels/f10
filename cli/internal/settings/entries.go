@@ -11,6 +11,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/remote"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/yamledit"
 )
 
 // An Entry is one setting of the schema in one place it can be written in,
@@ -19,6 +20,10 @@ type Entry struct {
 	Value
 
 	Group string
+	// Part is a title within the group, and Words the values of a choice in
+	// words
+	Part  string
+	Words map[string]facts.Word
 	// Asks holds, by value, what to say before that value is set. A change
 	// can ask for other reasons too, which only the change itself tells
 	Asks map[string]string
@@ -30,11 +35,19 @@ type Entry struct {
 	Withheld bool
 	// Entries are the keys of a map, in place of the Value's own
 	Entries []Entry
+	// NoControl says one control cannot hold it, or none is offered yet
+	NoControl bool
+	// Idle is why the setting changes nothing now, "" when it does
+	Idle string
+	// Fallback is what applies once the file a change goes to no longer sets
+	// it, nil where that file does not
+	Fallback *Value
 
 	// where the setting is in the lists of the view, and whether the schema
 	// shares its value
 	key, file string
 	shared    bool
+	needs     *facts.Need
 }
 
 // ForAPI is the view with every setting of the schema and the marks of the
@@ -74,10 +87,11 @@ type describer struct {
 	t, main *target.Target
 	userDir string
 	checked map[string]string
+	files   map[string][]byte
 }
 
 func newDescriber(ctx context.Context, t *target.Target) *describer {
-	d := &describer{ctx: ctx, t: t, main: t, checked: map[string]string{}}
+	d := &describer{ctx: ctx, t: t, main: t, checked: map[string]string{}, files: map[string][]byte{}}
 
 	if main, err := mainOf(ctx, t); err == nil {
 		d.main = main
@@ -101,14 +115,90 @@ func (d *describer) named(name string, user bool) Entry {
 		v = valueOf(p)
 	}
 
-	return d.entry(p, v, user)
+	e := d.entry(p, v, user)
+	e.Idle = d.idle(p, user)
+
+	if !e.NoControl {
+		e.Fallback = d.fallback(p, v)
+	}
+
+	return e
+}
+
+// idle is what the setting waits for, "" where it counts.
+func (d *describer) idle(p facts.Place, user bool) string {
+	if p.Needs == nil {
+		return ""
+	}
+
+	v, err := Get(d.ctx, d.t, p.Needs.Name, user)
+	if err != nil || p.Needs.Met(v.Text) {
+		return ""
+	}
+
+	return p.Needs.Words
+}
+
+// fallback is what applies with the setting taken out of the file a change
+// goes to. The edition, the person or a check of the project may then decide
+// it, so the settings are built again without it.
+func (d *describer) fallback(p facts.Place, now Value) *Value {
+	w := writer{ctx: d.ctx, place: p, main: d.main, userDir: d.userDir}
+	path := w.path()
+	back := valueOf(p)
+
+	if p.File != "" {
+		if !now.Origin.Declared() {
+			return nil
+		}
+
+		if back.Text = p.Default; back.Text == "" {
+			back.Note = noteOf(p)
+		}
+
+		return &back
+	}
+
+	data, ok := d.files[path]
+	if !ok {
+		data, _ = os.ReadFile(path)
+		d.files[path] = data
+	}
+
+	head, block, tail, err := splitFile(path, data)
+	if err != nil {
+		return nil
+	}
+
+	root, err := yamledit.Parse(block)
+	if err != nil || yamledit.Lookup(root, p.PathIn(root)) == nil {
+		return nil
+	}
+
+	edited, err := yamledit.Unset(block, p.PathIn(root))
+	if err != nil {
+		return nil
+	}
+
+	eff := facts.BuildWith(
+		d.main.Layout, d.main.Probes, d.userDir, facts.Files{path: slices.Concat(head, edited, tail)},
+	)
+	back.Text, back.Origin = inForce(d.ctx, d.main, eff, p)
+	back.File = fileOf(back.Origin, layersOf(d.main.Layout))
+
+	if back.Text == "" {
+		back.Note = noteOf(p)
+	}
+
+	return &back
 }
 
 func (d *describer) entry(p facts.Place, v Value, user bool) Entry {
 	w := writer{ctx: d.ctx, place: p, main: d.main, userDir: d.userDir}
 	e := Entry{
-		Value: v, Group: p.Group, Asks: p.Asks, Person: p.File != "", Writes: w.path(), Cannot: d.cannot(w),
-		key: p.Dotted(), file: p.File, shared: p.Shared,
+		Value: v, Group: p.Section(p.File != ""), Part: p.Part, Words: p.Words, NoControl: !p.HasControl(),
+		Asks: p.Asks, Person: p.File != "", Writes: w.path(), Cannot: d.cannot(w),
+		key: p.Dotted(), file: p.File, shared: p.Shared, needs: p.Needs,
 	}
 	e.Value.Entries = nil
 
@@ -169,6 +259,56 @@ func (w *writer) broken() bool {
 	return err != nil
 }
 
+// listed is where shown lists the settings of e's place.
+func listed(e Entry, shown *View) []Setting {
+	if !e.Person {
+		return shown.Facts
+	}
+
+	for _, f := range shown.Machine {
+		if f.Name == e.file {
+			return f.Settings
+		}
+	}
+
+	return nil
+}
+
+// sharedIdle is e.Idle for another device. Whether a setting counts tells
+// the value of another one, so it is said only where that one is told.
+func sharedIdle(e Entry, shown *View) string {
+	if e.needs == nil {
+		return ""
+	}
+
+	p, err := facts.Find(e.needs.Name, e.Person)
+	if err != nil {
+		return ""
+	}
+
+	list := listed(e, shown)
+	if i := slices.IndexFunc(list, func(s Setting) bool { return s.Key == p.Dotted() }); i >= 0 {
+		if list[i].Withheld {
+			return ""
+		}
+
+		return e.Idle
+	}
+
+	// a file with a mistake in it can hide what it sets
+	if slices.ContainsFunc(shown.Problems, func(p facts.Problem) bool { return p.Error }) {
+		return ""
+	}
+
+	for _, f := range shown.Machine {
+		if f.Name == e.file && len(f.Problems) > 0 {
+			return ""
+		}
+	}
+
+	return e.Idle
+}
+
 // forDevice is list as another device reads it. The schema's words are the
 // same on every machine. A value comes only where the lists of shown, which
 // are cut already, tell it too. A map has none, because its text can hold
@@ -179,18 +319,7 @@ func forDevice(list []Entry, shown *View) []Entry {
 			return false
 		}
 
-		list := shown.Facts
-
-		if e.Person {
-			list = nil
-
-			for _, f := range shown.Machine {
-				if f.Name == e.file {
-					list = f.Settings
-				}
-			}
-		}
-
+		list := listed(e, shown)
 		i := slices.IndexFunc(list, func(s Setting) bool { return s.Key == e.key })
 		if i < 0 {
 			return e.shared && e.Origin.Kind == facts.OriginDefault
@@ -203,10 +332,24 @@ func forDevice(list []Entry, shown *View) []Entry {
 
 	for _, e := range list {
 		cut := Entry{
-			Name: e.Name, Label: e.Label, About: e.About, Kind: e.Kind, Default: e.Default,
-			DefaultNote: e.DefaultNote, Places: e.Places, ByHand: e.ByHand,
-			Origin: sharedOrigin(e.Origin), File: baseOf(e.File),
-			Group: e.Group, Asks: e.Asks, Person: e.Person, Cannot: remote.OnlyHere(),
+			Name:        e.Name,
+			Label:       e.Label,
+			About:       e.About,
+			Kind:        e.Kind,
+			Default:     e.Default,
+			DefaultNote: e.DefaultNote,
+			Places:      e.Places,
+			ByHand:      e.ByHand,
+			Origin:      sharedOrigin(e.Origin),
+			File:        baseOf(e.File),
+			Group:       e.Group,
+			Part:        e.Part,
+			Words:       e.Words,
+			NoControl:   e.NoControl,
+			Idle:        sharedIdle(e, shown),
+			Asks:        e.Asks,
+			Person:      e.Person,
+			Cannot:      remote.OnlyHere(),
 		}
 
 		nothing := e.Text == "" && len(e.Entries) == 0 && !e.Origin.Declared()

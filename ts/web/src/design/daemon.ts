@@ -1,4 +1,4 @@
-import { create } from "@bufbuild/protobuf";
+import { clone, create } from "@bufbuild/protobuf";
 import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 
 import { AgentService } from "../../../gen/agents/v1/agents_pb";
@@ -10,7 +10,7 @@ import { type Caller, CallerSchema, DaemonService } from "../../../gen/f10/v1/da
 import { type Day, DaySchema, DayService } from "../../../gen/f10/v1/day_pb";
 import { EventService } from "../../../gen/f10/v1/events_pb";
 import { NowService } from "../../../gen/f10/v1/now_pb";
-import { ProjectService } from "../../../gen/f10/v1/projects_pb";
+import { ProjectService, SettingsSchema } from "../../../gen/f10/v1/projects_pb";
 import { RecordKind, RecordService } from "../../../gen/f10/v1/records_pb";
 import { RunService } from "../../../gen/f10/v1/runs_pb";
 import { ServiceService } from "../../../gen/f10/v1/services_pb";
@@ -18,6 +18,7 @@ import { TaskService } from "../../../gen/f10/v1/tasks_pb";
 import { clientsOver, P as PROC } from "../api";
 import { matches } from "../kit/options";
 import { caller } from "../session";
+import { onDevice, SampleFiles } from "../settings/sample";
 import { api, openProject, projects } from "../store";
 import * as s from "./samples";
 
@@ -58,6 +59,7 @@ function transport(mood: Mood) {
     await pause();
     return answer;
   };
+  const files = new SampleFiles(clone(SettingsSchema, s.settings));
   const runAt = (task: string) => s.runs.filter((r) => r.run?.task === task);
   const service = (names: string[]) => ({ runs: [...s.servers, s.shared].filter((r) => names.includes(r.service)) });
 
@@ -147,7 +149,7 @@ function transport(mood: Mood) {
         await new Promise((done) => ctx.signal.addEventListener("abort", done));
       },
     });
-    serve(ProjectService, { listProjects: () => ({ projects: s.projects }), resolveProject, getDashboard: () => ({}), getSettings: () => read({ settings: s.settings }) });
+    serve(ProjectService, { listProjects: () => ({ projects: s.projects }), resolveProject, getDashboard: () => ({}), getSettings: async () => read({ settings: mood === "read-only" ? onDevice(await files.read()) : await files.read() }), changeSetting: async (r) => { await pause(); return files.change(r); } });
     serve(EventService, {
       follow: () => ({
         sources: [
