@@ -79,6 +79,19 @@ func (j *verifyJob) Finished() bool {
 	}
 }
 
+// how is how the tests ended. A red run stops at its first failure, so it
+// tells nothing of how long they take.
+func (j *verifyJob) how() string {
+	switch {
+	case j.Err != nil:
+		return workFailed
+	case j.res.Failed != "":
+		return workRed
+	}
+
+	return workOK
+}
+
 // halt stops the job and waits for its kill to land, bounded as the verify's
 // own wait is, since the process may exit right after.
 func (j *verifyJob) halt() {

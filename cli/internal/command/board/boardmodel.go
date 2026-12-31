@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/textx"
@@ -120,6 +121,11 @@ func lineOf(r lookaround.Row) BoardLine {
 		line.Next, line.NextCommand = r.Next.Command, true
 	} else {
 		line.Next = r.Next.Text
+	}
+
+	// a step under way says since when
+	if p := r.Progress; p != nil && !p.Since.IsZero() && r.Next.Text == p.Move {
+		line.Next = drivestore.Doing{Text: p.Move, Since: p.Since, SlowAt: p.SlowAt, Look: p.Look}.SlowLine(time.Now())
 	}
 
 	return line

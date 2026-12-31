@@ -50,6 +50,7 @@ func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision,
 	// a halt the user settled by finishing the task needs nobody any more
 	asks.ClearTaskHalts(asks.Dir(ctx), in.Storage.Path(), d.name, in.Task.Members()...)
 
+	in.phase(PhaseCleanup)
 	in.step("archiving the plan")
 
 	a, err := archiveTask(in.Storage, in.Task.ID, l.end, planKept(in.Storage.Plan(in.Task.ID), d.others, time.Time{}),

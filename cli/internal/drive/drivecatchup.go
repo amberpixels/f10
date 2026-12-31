@@ -51,7 +51,7 @@ func (in *DriveInput) catchupHere(
 	}
 
 	if tree.Op.Kind != "" {
-		return in.catchupPrompt(ctx, r, ws, in.inProgressSteering(ctx, r, tree.Op))
+		return in.catchupPrompt(ctx, r, ws, r.settleWork(), in.inProgressSteering(ctx, r, tree.Op))
 	}
 
 	// what the last turn left (markers, uncommitted paths) goes back to the
@@ -59,7 +59,7 @@ func (in *DriveInput) catchupHere(
 	if left := r.catchupLeft; left != "" {
 		r.catchupLeft = ""
 
-		return in.catchupPrompt(ctx, r, ws, "the last catchup turn left it unsettled: "+left+
+		return in.catchupPrompt(ctx, r, ws, r.settleWork(), "the last catchup turn left it unsettled: "+left+
 			": settle it in place, keeping both sides, and commit"+in.Catchup.VerifyClause())
 	}
 
@@ -86,12 +86,27 @@ func (in *DriveInput) catchupHere(
 	ci.ShipStopped = run != nil && (run.Status("ship") == "failed" || run.Status("ship") == "partial")
 
 	tasks := r.Task.Ref.Members()
-	p, stopped, err := in.Catchup.Integrate(
-		ctx,
-		ci,
-		in.Catchup.Message(tasks, archive.ChangeOf(in.Storage.Reviews(tasks[0]))),
+
+	var (
+		p       stack.CatchupPlan
+		stopped bool
 	)
-	if err != nil {
+
+	step := drivestore.Work{Step: drivestore.StepIntegrate, On: r.catchupOnto()}
+	if err := in.during(ctx, r, step, func() (string, error) {
+		var err error
+
+		p, stopped, err = in.Catchup.Integrate(
+			ctx,
+			ci,
+			in.Catchup.Message(tasks, archive.ChangeOf(in.Storage.Reviews(tasks[0]))),
+		)
+		if stopped || p.Method == stack.MethodNone || p.Method == stack.MethodSkip {
+			return workLeft, err
+		}
+
+		return workOK, err
+	}); err != nil {
 		return in.failed(
 			ctx,
 			r,
@@ -116,7 +131,9 @@ func (in *DriveInput) catchupHere(
 	if stopped {
 		paths, _ := gitx.Unmerged(ctx, dir)
 
-		return in.catchupPrompt(ctx, r, ws, in.Catchup.ConflictSteering(p, r.O.Branch, in.edition().CLI(), paths))
+		steering := in.Catchup.ConflictSteering(p, r.O.Branch, in.edition().CLI(), paths)
+
+		return in.catchupPrompt(ctx, r, ws, r.settleWork(), steering)
 	}
 
 	if p.Method == stack.MethodNone || p.Method == stack.MethodSkip {
@@ -152,7 +169,7 @@ func (in *DriveInput) catchupHere(
 	if in.Catchup.AgentVerifies != "" {
 		fmt.Fprintf(in.Out, "%s catchup: %s %s %s, the agent verifies\n", in.id(id), r.O.Branch, how, p.Base)
 
-		return in.catchupPrompt(ctx, r, ws, in.Catchup.CleanSteering(p.Base))
+		return in.catchupPrompt(ctx, r, ws, r.testWork(true, ""), in.Catchup.CleanSteering(p.Base))
 	}
 
 	fmt.Fprintf(in.Out, "%s catchup: %s %s %s, verifying\n", in.id(id), r.O.Branch, how, p.Base)
@@ -175,17 +192,32 @@ func (in *DriveInput) inProgressSteering(ctx context.Context, r *DriveRun, op gi
 		in.Catchup.VerifyClause())
 }
 
+// settleWork is the agent's turn on a conflict.
+func (r *DriveRun) settleWork() drivestore.Work {
+	return drivestore.Work{Step: drivestore.StepSettle, Agent: true, On: r.catchupOnto()}
+}
+
 // catchupPrompt sends /f10:catchup with steering as a new turn of the
-// catchup in flight.
+// catchup in flight, step being what the agent does in it.
 func (in *DriveInput) catchupPrompt(
 	ctx context.Context,
 	r *DriveRun,
 	ws *agentctl.Workspace,
+	step drivestore.Work,
 	steering string,
 ) error {
 	r.turn = turn{Skill: r.Skill, SentAt: in.Now(), retry: r.retry}
 
-	return in.prompt(ctx, r, ws, "catchup", steering)
+	if err := in.prompt(ctx, r, ws, "catchup", steering); err != nil {
+		return err
+	}
+
+	// one the input box held back is a wait, until it goes out
+	if r.held == "" {
+		in.begin(ctx, r, step)
+	}
+
+	return nil
 }
 
 // catchupHalt is the end a catchup that fails its last attempt gives.
@@ -208,6 +240,7 @@ func (in *DriveInput) startVerify(ctx context.Context, r *DriveRun) {
 	dir, log := r.O.Path, filepath.Join(cmp.Or(in.Root, os.TempDir()), "catchup", r.Task.Ref.ID+".log")
 
 	in.enter(r, atVerifying)
+	in.begin(ctx, r, r.testWork(false, log))
 	r.Job = startVerifyJob(ctx, func(ctx context.Context) (stack.VerifyRun, error) {
 		return in.Catchup.Verify(ctx, dir, log)
 	})
@@ -352,7 +385,9 @@ func (in *DriveInput) verified(ctx context.Context, r *DriveRun, job *verifyJob)
 			return err
 		}
 
-		return in.catchupPrompt(ctx, r, ws, fmt.Sprintf(
+		fix := drivestore.Work{Step: drivestore.StepFix, Agent: true}
+
+		return in.catchupPrompt(ctx, r, ws, fix, fmt.Sprintf(
 			"%s came in cleanly and verify is red: `%s` failed, its output is in %s: fix it by the branch's "+
 				"intent, verify, and commit the fix", p.Base, job.res.Failed, job.res.Log))
 	}
@@ -490,8 +525,31 @@ func (in *DriveInput) pushAfterCatchup(
 ) error {
 	id, branch := r.Task.Ref.ID, r.O.Branch
 
-	how, err := stack.PushCatchup(ctx, r.O.Path, branch, r.LastCatchup)
-	in.keepCatchup(r)
+	push := func() (string, error) {
+		how, err := stack.PushCatchup(ctx, r.O.Path, branch, r.LastCatchup)
+		in.keepCatchup(r)
+
+		return how, err
+	}
+
+	var (
+		how string
+		err error
+	)
+
+	// a branch origin lacks is not pushed here, so no push shows
+	if c := r.LastCatchup; c != nil && c.Origin == "" {
+		how, err = push()
+	} else {
+		err = in.during(ctx, r, drivestore.Work{Step: drivestore.StepPush}, func() (string, error) {
+			var err error
+			if how, err = push(); how == "" {
+				return workLeft, err
+			}
+
+			return workOK, err
+		})
+	}
 
 	if c := r.LastCatchup; base == "" && c != nil {
 		base = c.Base

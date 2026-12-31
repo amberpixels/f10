@@ -401,6 +401,18 @@ func (in FinishInput) step(action string) {
 	}
 }
 
+// The parts of a finish its caller hears begin, apart from the text of a step.
+const (
+	PhaseMerge   = "merge"
+	PhaseCleanup = "cleanup"
+)
+
+func (in FinishInput) phase(name string) {
+	if in.Phase != nil {
+		in.Phase(name)
+	}
+}
+
 func (in FinishInput) sweepNow(ctx context.Context) {
 	if in.Sweep != nil {
 		in.Sweep(ctx)

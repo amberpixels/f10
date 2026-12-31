@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -43,6 +44,8 @@ type TaskFacts struct {
 	Queued      bool   // its drive's cap holds it back
 	DrivePhase  string // where its running drive says it stands, a drivestore.Phase name
 	DriveChecks bool   // a waiting DrivePhase holds finish on running checks
+	// Doing is what its running batch does with it now, nil for no word of that
+	Doing *drivestore.Doing
 	// JoinWaits are a join's bases its batch has yet to see merged
 	JoinWaits []string
 	JoinPlan  bool // its batch runs --plan, so the bases owe plans

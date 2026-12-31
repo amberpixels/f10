@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { ProgressSchema } from "../../../gen/f10/v1/board_pb";
@@ -92,6 +93,14 @@ describe("Mover", () => {
     expect(mark({ mover: "agent", move: "fixing 2 findings" })).toEqual(["f-mark f-agent", "Agent: fixing 2 findings"]);
     expect(mark({ mover: "person", who: "Mara", move: "approve it" })).toEqual(["f-mark f-wait", "Mara: approve it"]);
     expect(mark({ mover: "blocked" })).toEqual(["f-mark f-wait", "Blocked"]);
+  });
+
+  it("says since when f10 works on a task, and that it is slow", () => {
+    const at = (minutes: number) => timestampFromMs(Date.now() - minutes * 60_000 - 5_000);
+    const line = (o: Parameters<typeof progress>[0]) => mount(<Mover progress={progress({ mover: "daemon", ...o })} project={P} />).textContent;
+    expect(line({ move: "testing before the push", since: at(2), slowAt: at(-13) })).toBe("f10: testing before the push, 2m");
+    expect(line({ move: "waiting for CI", since: at(65), slowAt: at(1) })).toBe("f10: waiting for CI, 1h, slow");
+    expect(sideOf(progress({ mover: "daemon" }), true)).toBe("agent");
   });
 
   it("shows a move nobody owes plain, and nothing with no move at all", () => {

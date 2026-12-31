@@ -10,6 +10,8 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	dayfold "github.com/amberpixels/f10/cli/internal/day"
+	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 )
 
@@ -514,6 +516,8 @@ func MoverText(p *f10v1.Progress) string {
 		}
 	case lookaround.MoverAgent:
 		who = "agent"
+	case lookaround.MoverDrive:
+		who = edition.CLI() // the word a person knows the daemon by
 	case lookaround.MoverBlocked:
 		who = "blocked"
 	default:
@@ -524,7 +528,16 @@ func MoverText(p *f10v1.Progress) string {
 		return who
 	}
 
-	return who + ": " + p.GetMove()
+	step := drivestore.Doing{Text: p.GetMove(), Look: p.GetLook()}
+	if p.GetSince() != nil {
+		step.Since = p.GetSince().AsTime()
+	}
+
+	if p.GetSlowAt() != nil {
+		step.SlowAt = p.GetSlowAt().AsTime()
+	}
+
+	return who + ": " + step.SlowLine(time.Now())
 }
 
 func partsText(p *f10v1.Progress) string {

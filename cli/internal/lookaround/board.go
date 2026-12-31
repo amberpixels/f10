@@ -246,6 +246,7 @@ var Steps = []string{StepIdea, StepPlanned, StepBuilt, StepReviewed, StepReady, 
 const (
 	MoverPerson  = "person"
 	MoverAgent   = "agent"
+	MoverDrive   = "daemon" // the daemon, at a step of its own
 	MoverBlocked = "blocked"
 )
 
@@ -276,6 +277,12 @@ type Progress struct {
 	// Holds are the facts that keep the current part from merging, each a
 	// Hold word, the one its move names first
 	Holds []string `json:"holds,omitempty"`
+	// Since is when the step the move names began, set only for one a running
+	// batch has on record. From SlowAt it takes longer than such steps do, and
+	// Look is what to look at then
+	Since  time.Time `json:"since,omitzero"`
+	SlowAt time.Time `json:"slow_at,omitzero"`
+	Look   string    `json:"look,omitempty"`
 }
 
 // What can hold a part back. An agent settles the first group, the checks

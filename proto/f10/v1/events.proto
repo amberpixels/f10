@@ -139,6 +139,7 @@ message Event {
     NowLanded now_landed = 50;
     ExplainChanged explain_changed = 51;
     SettingsChanged settings_changed = 52;
+    BatchStep batch_step = 53;
   }
 }
 
@@ -344,6 +345,20 @@ message BatchEnded {
   // root is the storage root and main the project's main checkout.
   string root = 4;
   string main = 5;
+}
+
+// BatchStep is ledger kind batch_step: a step of a task the daemon takes
+// itself, once as it begins and once as it ends.
+message BatchStep {
+  int32 batch = 1;
+  // step is integrate, test, push, ready, ci, merge or cleanup.
+  string step = 2;
+  // state is started, ok, red, failed or left. left is a step that ended
+  // with nothing to say of how long it takes, such as a push with nothing
+  // to send or a batch that stopped.
+  string state = 3;
+  // seconds is how long an ok step took, 0 where its start is not known.
+  int32 seconds = 4;
 }
 
 // TaskSized is ledger kind task_sized: a branch's diffstat against its base.

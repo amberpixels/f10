@@ -843,7 +843,7 @@ A batch's finish never asks, since a flow that pushes after its last `pr` entry 
 A count that cannot be read is a note on the report, never a refusal.
 A PR with no state block, or a block from before the record existed, is merged as before.
 A batch's finish does not wait itself.
-Instead the batch holds the task as `waiting on checks` and tries again each poll, for up to 20 minutes per head.
+Instead the batch holds the task as `waiting for CI` and tries again each poll, for up to 20 minutes per head.
 On red it sends `/f10:ci` to the task's agent and shows the task as `triaging checks` (**Checks triage** below).
 A batch that runs no `finish` holds a shipped PR the same way before it ends the task, so a head that turns red is triaged first.
 The watcher finishes only merged PRs, so its finish never waits on checks.
@@ -1279,6 +1279,7 @@ It applies only to the tree; a run's block prints as without it.
 | `reviewing`, `resolving` | ship running review, resolve | orange |
 | `judging`, `planning` | ship running judge; capture or plan under way | blue |
 | `planned` | the plan is saved, ship not begun | faint blue |
+| `daemon`, `agent` | its running batch has a step on record, taken by f10 or by the agent, with the step in words and its age, such as `testing before the push, 2m` ([below](#steps-the-daemon-takes)); it comes before every other stage but `asking` and a finish on record. A `slow:` line under it says what to look at | blue |
 | `waiting` | a join its batch has not opened, its step naming the bases not merged yet (`for <id> and <id> to merge`), or under `--plan` the bases whose plan is not saved (`to save a plan`); or no run yet, its `After:` base is not done, and a running batch lists it (a bundle's riders included), so the batch holds it for that base; or the record of a running batch this session launched says it parked the task for its base's code or its push (step `on <id>`) or holds its finish until the base is through (step `to finish after <id>`) | faint |
 | `not started` | nothing recorded; a task no batch lists keeps `after <id>` as its step while its base is not done | faint |
 
@@ -1796,6 +1797,36 @@ More changes a project or a program meets after the upgrade:
 - A project's `.f10/instructions/propose.md` now loads as the propose step's overlay.
 - In the proposal's `--json`, `tasks[].buildsOn` and `tasks[].afterEdit` are lists, where each was one id.
 - An MCP tool's result no longer carries a deprecated field, so `start` answers `batch` and no `drive` beside it.
+
+### Steps the daemon takes
+
+Between an agent's last word and the merge the batch works by itself, and the task's pane is idle.
+So the batch writes each such step on the task's record (`work:`), with the time it began.
+It clears the step when it ends, however it ends.
+
+| step | in words |
+|---|---|
+| brings the base in | `bringing in main` |
+| runs the project's verify after that | `testing before the push`, or `testing the branch` where origin lacks it |
+| pushes | `pushing` |
+| reads whether the request can merge | `checking that it can merge` |
+| waits for the checks on the head | `waiting for CI`, counted from the checks' own start where the host gives it |
+| merges | `merging` |
+| removes the worktree and closes the task | `cleaning up` |
+
+The agent's part of a catchup has words of its own: `settling a conflict with main` and `fixing what the tests found`.
+So do the waits, such as `waiting on <id>`, `waiting for Ann to accept <id>` and `queued`.
+
+The same words show in the [status line](statusline.md) of the task's own checkout, `f10 status`, `f10 status --batches`, the board and f10 web.
+A step counts only while its batch runs, so one that a killed batch left shows nowhere.
+The batch that takes the task up again clears it.
+The watcher's own pushes and finishes are not on a batch's record, so they show nowhere.
+
+**A slow step** is one that takes over twice the median of the project's last 10 runs of it, and over 5 minutes.
+Only runs that ended well count, which the ledger keeps as `batch_step` rows.
+With fewer than 3 of them, tests and CI are slow after 15 minutes and any other step after 3.
+A slow step says so and names what to look at: the tests' own output, which is written as they run, or the CI run.
+It is no halt, and nothing is notified.
 
 ### Upgrading from 0.77.0
 

@@ -28,6 +28,15 @@ func progressMsg(p lookaround.Progress, project string) *f10v1.Progress {
 		Holds: p.Holds,
 	}
 
+	if !p.Since.IsZero() {
+		out.Since = timestamppb.New(p.Since)
+	}
+
+	if !p.SlowAt.IsZero() {
+		out.SlowAt = timestamppb.New(p.SlowAt)
+		out.Look = p.Look
+	}
+
 	for _, part := range p.Parts {
 		m := &f10v1.Part{Number: prNumber(part.Number), Url: part.URL}
 		if m.GetUrl() == "" {

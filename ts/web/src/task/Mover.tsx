@@ -1,12 +1,27 @@
+import { useEffect, useState } from "preact/hooks";
+
 import type { Progress } from "../../../gen/f10/v1/board_pb";
 import "../kit/tone.css";
 import { fullText, MoveText } from "./links";
 import "./mover.css";
-import { cap, moverWord, type Side, sideOf } from "./progress";
+import { ageOf, cap, isSlow, moverWord, type Side, sideOf } from "./progress";
 
 /** Mark is the block of whose move it is: yellow, blue, or empty and dashed. A word always goes with it. */
 export function Mark({ side }: { side: Side }) {
   return side === "none" ? null : <span class={`f-mark f-${side}`} aria-hidden="true" />;
+}
+
+/** Age is how long the step the move names has run, kept current while it is on the page, and whether that is slow. */
+export function Age({ progress }: { progress: Progress }) {
+  const [, beat] = useState(0);
+  const timed = !!progress.since;
+  useEffect(() => {
+    if (!timed) return;
+    const t = setInterval(() => beat((n) => n + 1), 10_000);
+    return () => clearInterval(t);
+  }, [timed]);
+  if (!timed) return null;
+  return <span>{`, ${ageOf(progress)}${isSlow(progress) ? ", slow" : ""}`}</span>;
 }
 
 /**
@@ -27,6 +42,7 @@ export function MoveLine(props: { progress: Progress; mine?: boolean; project: s
     >
       {who && <span class={said ? "f-sr" : undefined}>{p.move ? `${who}: ` : who}</span>}
       {p.move && <MoveText text={said || !who ? cap(p.move) : p.move} project={project} />}
+      {p.move && <Age progress={p} />}
     </span>
   );
 }

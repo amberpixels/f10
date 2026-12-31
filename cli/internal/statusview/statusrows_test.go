@@ -106,7 +106,7 @@ func TestStageOf(t *testing.T) {
 				Run:        &state.Run{Capture: "prior", Plan: "done", Ship: "done", Final: "pr"},
 				DrivePhase: drivestore.PhaseWaiting, DriveChecks: true,
 			},
-			false, stageWaiting, "on checks",
+			false, stageWaiting, "for CI",
 		},
 		{"nothing", facts{}, false, stageNotStarted, ""},
 	} {

@@ -18,6 +18,12 @@ import (
 func (in *DriveInput) endAfterChecks(ctx context.Context, r *DriveRun, skills []string) error {
 	done := driveResult{Row: "done: " + strings.Join(skills, " ")}
 
+	defer func() {
+		if r.Phase != atWaiting {
+			in.finishWork(ctx, r, workLeft)
+		}
+	}()
+
 	if r.Finishes || in.Checks == nil || len(skills) == 0 || skills[len(skills)-1] != "ship" {
 		return endWith(done)
 	}
@@ -39,6 +45,10 @@ func (in *DriveInput) endAfterChecks(ctx context.Context, r *DriveRun, skills []
 
 	switch {
 	case url == "" || (hc.State != forge.Red && !waits):
+		if hc.State == forge.Green {
+			in.finishWork(ctx, r, workOK)
+		}
+
 		r.checks = nil
 
 		return endWith(done)
@@ -58,6 +68,7 @@ func (in *DriveInput) endAfterChecks(ctx context.Context, r *DriveRun, skills []
 		return endWith(done)
 	}
 
+	in.begin(ctx, r, ciWork(hc, url))
 	in.enter(r, atWaiting)
 	in.saveTask(r, func(t *drivestore.Task) { t.Checks = hc.SHA })
 
@@ -78,6 +89,7 @@ func (r *DriveRun) noChecksPast(now time.Time, sha string) bool {
 // moved something: the same red head with the same record halts.
 func (in *DriveInput) triage(ctx context.Context, r *DriveRun, ce finish.ChecksError, answer string) error {
 	id := r.Task.Ref.ID
+	in.finishWork(ctx, r, workRed)
 
 	// a hold with no head keeps finish's answer across the triage, and any
 	// pending head after it starts a fresh budget

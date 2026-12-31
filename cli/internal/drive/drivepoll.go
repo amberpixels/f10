@@ -82,6 +82,7 @@ func (in *DriveInput) poll(
 		}
 
 		r.Job = nil
+		in.finishWork(ctx, r, job.how())
 		in.enter(r, atRunning)
 
 		return in.verified(ctx, r, job)

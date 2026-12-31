@@ -6,6 +6,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/bundle"
+	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/prtext"
@@ -162,6 +163,8 @@ type Local struct {
 	// bundle.Key
 	SignOffs   map[string]bundle.SignOff
 	Workspaces map[string]Workspace // worktree path to the Herdr workspace on it
+	// Doing is what goes on with each task of the running batches
+	Doing []drivestore.DoingOn `json:",omitempty"`
 	// Asks is what the inbox holds of each task's question, by the task's id
 	// in upper case. It alone says whether a task asks: a run keeps its
 	// question until its turn reports, after the answer

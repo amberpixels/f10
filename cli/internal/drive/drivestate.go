@@ -329,6 +329,7 @@ func (in *DriveInput) failed(ctx context.Context, r *DriveRun, halt driveResult)
 		return err
 	}
 
+	in.finishWork(ctx, r, workLeft)
 	in.enter(r, atRetrying)
 
 	return nil

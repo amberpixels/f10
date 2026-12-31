@@ -155,7 +155,7 @@ The stage stays beside it, because it orders and groups the board.
 | `step` | `idea`, `planned`, `built`, `reviewed`, `ready` or `done`: the step the task is in. Every step before it counts as passed, whether the task took it or skipped it |
 | `guessed` | true for a `reviewed` step this clone could not compare with the request's head, so commits after the review may be unseen |
 | `round` | the review round, from the second on |
-| `mover` | `person`, `agent` or `blocked`; absent where nothing is owed |
+| `mover` | `person`, `agent`, `daemon` or `blocked`; absent where nothing is owed. `daemon` is f10 itself, at a step of its own |
 | `who` | the person a `person` move waits on: the row's `who.person`, or the reader where the request waits on their review |
 | `viewer` | true where that person is the board's reader |
 | `move` | a short line on what the move is. It names no command: that stays in `next.command` |
@@ -163,6 +163,7 @@ The stage stays beside it, because it orders and groups the board.
 | `left` | what a declared part leaves of the task, where it said |
 | `declared` | true where the task's open request is declared a part |
 | `holds` | the facts that keep the current part from merging ([Holds](#holds), below); absent with none |
+| `since`, `slow_at`, `look` | when the step the move names began, from when on it is slow, and what to look at then; absent for a move that is no step on a batch's record |
 
 **The step** is read from the row's place, never from an ask or a block over it, so a blocked task is still Built or Reviewed:
 
@@ -198,6 +199,7 @@ That happens in four cases:
 
 | the row | mover | move |
 |---|---|---|
+| a running batch has a step or a wait on record for it | `daemon`, `agent` or `blocked` | the step in words, such as `testing before the push` ([Steps the daemon takes](cli.md#steps-the-daemon-takes)) |
 | a batch holds its finish | `agent` | `its batch finishes it`, or the batch's own word |
 | `merged-unfinished` | `person` | `clean up the worktree` |
 | `asks-waiting`, an ask in the inbox | `person` | `answer the question` |
@@ -214,6 +216,9 @@ That happens in four cases:
 | `reviewed` | `person` | `settle the remote review`; `settle <n> open findings`; `changes requested`; `settle the conflicts with the base`; `bring the base in`; `fix the red checks` |
 | `reviewed`, checks running or the host's merge rules unmet | `blocked` | `waiting on the checks`; `waiting on the host's merge rules` |
 | `ready` | `person` | `sanity check and merge`; `refresh the description, then merge`; `finish it: every subtask is done` |
+
+A step on record comes before every other row but an open question and a finished task.
+Its row names no command, and the task's card offers no action while the mover is `daemon`.
 
 A request waiting on a review is the reader's own move where they are among its requested reviewers.
 It is then `person` with `who` the reader, `viewer` true and the move `review it`.

@@ -30,7 +30,7 @@ export function actionOf(t: DayTask, may: May, asked: boolean): TaskAction | und
   const p = t.progress;
   if (finished(t) || !planned(t)) return undefined;
   if (asked) return may.answer ? { kind: "answer", label: "Answer" } : undefined;
-  if (asksYou(p) || p?.mover === "agent") return undefined;
+  if (asksYou(p) || p?.mover === "agent" || p?.mover === "daemon") return undefined;
   if (t.settle) return may.forward ? { kind: "send", label: "Let agent fix it", command: t.settle } : undefined;
   if (sideOf(p, true) !== "you") return undefined;
 

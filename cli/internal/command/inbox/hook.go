@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/state"
@@ -111,12 +112,13 @@ func runInboxHook(ctx context.Context, cmd *cli.Command) error {
 	asks.Prune(asks.Dir(ctx), time.Now())
 	asks.PruneNotices(asks.Dir(ctx), time.Now())
 
-	root := ""
+	root, checkout := "", ""
 	if p.Cwd != "" {
-		root = ProjectOf(layout.Locate(ctx, p.Cwd))
+		l := layout.Locate(ctx, p.Cwd)
+		root, checkout = ProjectOf(l), l.CheckoutRoot
 	}
 
-	WriteProject(state.Dir(ctx), p.Session, root)
+	WriteProject(state.Dir(ctx), p.Session, root, checkout)
 
 	return nil
 }
@@ -132,8 +134,9 @@ func ProjectOf(l *layout.Layout) string {
 }
 
 // WriteProject records the hash of the session's project for the status
-// line, or removes it outside any project, where every project's asks count.
-func WriteProject(stateDir, session, root string) {
+// line, and on a second line its checkout's, whose task the daemon may work
+// on. Outside any project it removes the file, and every project's asks count.
+func WriteProject(stateDir, session, root, checkout string) {
 	path := state.ProjectPath(stateDir, session)
 	if root == "" {
 		_ = os.Remove(path)
@@ -142,5 +145,5 @@ func WriteProject(stateDir, session, root string) {
 	}
 
 	_ = os.MkdirAll(stateDir, 0o750)
-	_ = os.WriteFile(path, []byte(asks.ProjectHash(root)+"\n"), 0o600)
+	_ = os.WriteFile(path, []byte(asks.ProjectHash(root)+"\n"+state.CheckoutHash(gitx.Resolved(checkout))+"\n"), 0o600)
 }
