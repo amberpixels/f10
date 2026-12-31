@@ -47,13 +47,12 @@ const aboutOf = (m: SettingMistake, name: string) => (m.setting && !isOf(m, name
 const fixed = (e: SettingEntry) => !e.changeable || e.origin?.layer === "edition";
 
 const HEAD = "[data-formhead]";
-/** onward hands the focus on from a key that went with its press. */
+/** onward moves the focus on, because the key that was pressed is no longer there. */
 const onward = (root: HTMLElement | null, sel = HEAD) => requestAnimationFrame(() => root?.querySelector<HTMLElement>(sel)?.focus());
 
 /**
- * Form is one setting with what is changed in it: its name, its editor, what
- * is wrong with it as a whole, and Save. here says which mistakes the editor
- * shows itself.
+ * Form is one setting with its name, its editor and Save. Over Save stands
+ * every mistake the editor does not show at its place, which here tells.
  */
 function Form<V>(p: {
   forms: Forms;
@@ -67,12 +66,10 @@ function Form<V>(p: {
   taken?: string[];
   /** The name can be changed, or has to be given. */
   named?: { value: string; can: boolean };
-  nameLabel?: string;
   onName?: (name: string | undefined) => void;
   /** What taking it out does, where it can be. */
   removing?: { key: string; words: string };
   onGone?: () => void;
-  note?: string;
   children: ComponentChildren;
 }) {
   const { forms, subject, draft, now } = p;
@@ -146,7 +143,7 @@ function Form<V>(p: {
       )}
       {draft?.called !== undefined && (
         <div data-name>
-          <Field label={p.nameLabel ?? "Name"} hint="A short word in lower case" error={inName.map((m) => m.text).join(" ") || undefined} value={draft.called} onInput={(v) => p.onName?.(v)} />
+          <Field label="Name" hint="A short word in lower case" error={inName.map((m) => m.text).join(" ") || undefined} value={draft.called} onInput={(v) => p.onName?.(v)} />
         </div>
       )}
       {p.children}
@@ -177,7 +174,7 @@ function Form<V>(p: {
                   Save
                 </Button>
                 <Button onClick={() => (forms.drop(id), isNew ? p.onGone?.() : onward(root.current))}>{isNew ? "Leave it" : "Put it back"}</Button>
-                <span class="f-muted">{draft.asks.length ? draft.asks.join(" ") : (p.note ?? "Nothing uses this before you save it.")}</span>
+                <span class="f-muted">{draft.asks.length ? draft.asks.join(" ") : "Nothing uses this before you save it."}</span>
               </>
             )}
           </div>

@@ -47,7 +47,7 @@ async function click(el: HTMLElement) {
   el.click();
   await settled();
 }
-/** wait is past the rest of the typing before a try. */
+/** tried waits until the change was tried, which it is a moment after the typing. */
 const tried = () => settled(260);
 const words = (name: string) => files.settings.entries.find((e) => e.name === name.split(".")[0] && !e.person)!.entries.find((e) => e.name === name)?.value;
 

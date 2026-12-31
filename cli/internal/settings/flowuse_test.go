@@ -242,7 +242,7 @@ func TestATryWritesNothing(t *testing.T) {
 }
 
 func TestATrySaysWhereItIsWrong(t *testing.T) {
-	b := newBench(t, flowsInUse+"")
+	b := newBench(t, flowsInUse)
 	b.put(
 		b.project,
 		strings.Replace(

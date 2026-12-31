@@ -62,8 +62,8 @@ export type FlowEditorProps = {
 
 /**
  * FlowEditor is the steps of a flow in order. Picking one opens its options
- * and the keys that move it. It knows no step by name: what a step is and
- * where it may stand comes with known, and what is wrong with wrong.
+ * and the keys that move it. It knows no step by name, because the rules are
+ * the daemon's: known describes the steps, and wrong has the mistakes.
  */
 export function FlowEditor({ name, steps, known, wrong, disabled, picked, onChange }: FlowEditorProps) {
   const id = useId();

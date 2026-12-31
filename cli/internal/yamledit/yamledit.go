@@ -155,8 +155,8 @@ func Rename(block []byte, path []string, to string) ([]byte, error) {
 	})
 }
 
-// CommentAbove is the lines of the comment right above the key at path, which stays when
-// the key is taken out. It is nil where there is none.
+// CommentAbove is the lines of the comment right above the key at path, nil
+// where there is none. Unset leaves it in the file.
 func CommentAbove(block []byte, path []string) []string {
 	e, err := newEditor(block)
 	if err != nil || len(path) == 0 {
@@ -536,8 +536,9 @@ func (e *editor) replaceMap(old, value *yaml.Node) error {
 	return nil
 }
 
-// exchange puts value's keys where old's were, with none in common. The
-// comment beside a key goes with it, and a line of its own stays.
+// exchange puts value's keys where old's were, for two maps with no key in
+// common. A comment beside an old key goes with it, and one on a line of its
+// own stays.
 func (e *editor) exchange(old, value *yaml.Node) error {
 	start, end, err := e.span(old)
 	if err != nil {
@@ -683,8 +684,9 @@ func (e *editor) replaceList(old, value *yaml.Node) error {
 	return nil
 }
 
-// origins is where each item of now stands in was, -1 for a new one: the
-// same item, else one that is gone from that very place.
+// origins is where each item of now was in the old list, -1 for a new one. An
+// item that was not there counts as the changed form of one that is gone from
+// the same place.
 func origins(was, now []*yaml.Node) []int {
 	from := make([]int, len(now))
 	kept := make([]bool, len(was))

@@ -40,8 +40,8 @@ func (m MistakesError) orNil() error {
 	return m
 }
 
-// under is err as mistakes of key, a plain one as a single mistake. words
-// goes before the text of each.
+// under is err as mistakes of the map's key, with words before each text. An
+// error of another type becomes one mistake.
 func under(key string, err error, words string) MistakesError {
 	var list MistakesError
 	if !errors.As(err, &list) {
@@ -64,7 +64,8 @@ func inField(field string, err error) error {
 	return MistakesError{{Step: -1, Field: field, Text: err.Error()}}
 }
 
-// A Wrong is a mistake with the line a file's check gives for it.
+// A Wrong is a mistake with the line the check of a whole file prints for it,
+// which is how the two are matched.
 type Wrong struct {
 	Mistake
 

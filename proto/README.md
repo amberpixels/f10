@@ -40,7 +40,8 @@ f10's own CLI is a client of this API, and needs what only its process knows: wh
   `view` is for a client of the same release, and the typed fields beside it are for every other client.
 - **A failed call** carries the command's exit code in the `F10-Exit` metadata key.
   If the command printed something before failing, the call also carries a `Printed` error detail.
-  A `ChangeSetting` refused for the file's state or for a yes it needs carries a `SettingRefused` detail, and so does one with a wrong value, which says where each mistake is.
+  A `ChangeSetting` refused for the file's state or for a yes it needs carries a `SettingRefused` detail.
+  One refused for a wrong value carries it too, with the place of each mistake.
   If the command refused a caller outside Herdr, the call carries `F10-Error: outside-herdr`.
 
 ## Generated code
