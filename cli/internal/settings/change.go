@@ -37,8 +37,9 @@ type Change struct {
 	Unset bool
 	User  bool // in the user's own file, not in the project's
 	Yes   bool // the question the change asks was answered
-	// Mark is the file's mark when the caller read it, "" for a caller that
-	// reads and writes at once. With another one there now nothing is written
+	// Mark is the file's mark when the caller read it. Nothing is written when
+	// the file has another one by now. A caller that reads and writes at once
+	// leaves it empty
 	Mark string
 }
 

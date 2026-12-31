@@ -59,7 +59,7 @@ func (s *projectService) ChangeSetting(
 	ctx context.Context,
 	req *connect.Request[f10v1.ChangeSettingRequest],
 ) (*connect.Response[f10v1.ChangeSettingResponse], error) {
-	// the token check refuses a device already; this one holds should a
+	// the token check refuses a device already, and this one holds should a
 	// listener ever serve the call without it
 	if !daemon.OnMachine(ctx, req) {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New(remote.OnlyHere()))

@@ -183,8 +183,8 @@ func (w *settingsWatch) tell(ctx context.Context, h *heldSettings, changed []str
 	ledger.Record(ctx, e)
 }
 
-// take has the daemon act on a change now, where it would only at its next
-// pass or tick, or, for a watch turned on again, not at all.
+// take has the daemon act on a change now. By itself it would wait for its
+// next pass or tick, and never see a watch that was turned on again.
 func (w *settingsWatch) take(ctx context.Context, h *heldSettings, changed []string) {
 	named := func(name string) bool {
 		return slices.ContainsFunc(changed, func(f string) bool { return filepath.Base(f) == filepath.Base(name) })
@@ -200,9 +200,9 @@ func (w *settingsWatch) take(ctx context.Context, h *heldSettings, changed []str
 }
 
 // rewatch runs the watched project's next pass at once. A project the daemon
-// does not watch is handed to it only when its watch was turned on: a pass
-// finishes merged tasks and removes their worktrees, which no other edit
-// asks for.
+// does not watch is handed to it only when its watch was turned on. A pass
+// finishes merged tasks and removes their worktrees, and no other edit asks
+// for that.
 func (w *settingsWatch) rewatch(ctx context.Context, h *heldSettings) {
 	w.acting.Lock()
 	defer w.acting.Unlock()

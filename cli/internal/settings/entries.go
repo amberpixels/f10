@@ -38,9 +38,9 @@ type Entry struct {
 }
 
 // ForAPI is the view with every setting of the schema and the marks of the
-// files. The marks are taken before the settings are read: an edit in
-// between makes a mark too old, which refuses a save, and never too new,
-// which would lose the edit.
+// files. The marks are taken before the settings are read. An edit in between
+// then leaves a mark too old, which refuses a save. A mark too new would let
+// the save undo that edit.
 func ForAPI(ctx context.Context, t *target.Target) *View {
 	marks := marksOf(Files(ctx, t))
 
@@ -170,9 +170,9 @@ func (w *writer) broken() bool {
 }
 
 // forDevice is list as another device reads it. The schema's words are the
-// same on every machine. A value comes only for a single value or a plain
-// list, and only where the lists of shown, already cut, tell it too: the
-// text of a map can hold what they leave out, such as a service's env.
+// same on every machine. A value comes only where the lists of shown, which
+// are cut already, tell it too. A map has none, because its text can hold
+// what those lists leave out, such as a service's env.
 func forDevice(list []Entry, shown *View) []Entry {
 	told := func(e Entry) bool {
 		if !e.Kind.Single() {
