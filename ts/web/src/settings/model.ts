@@ -99,7 +99,7 @@ export function writtenOf(s: Settings, e: SettingEntry): Setting[] {
   const list = e.person ? s.machine.flatMap((f) => f.settings.map((x) => ({ f: f.name, x }))) : s.project.map((x) => ({ f: "", x }));
   // a person's setting is named after its file where its key alone says little
   const [file, ...rest] = e.name.split(".");
-  const inFile = e.person && list.some(({ f }) => f === `${file}.md`);
+  const inFile = e.person && rest.length > 0 && list.some(({ f }) => f === `${file}.md`);
   const rows = inFile ? underKey(list.filter(({ f }) => f === `${file}.md`).map(({ x }) => x), rest.join(".")) : underKey(list.map(({ x }) => x), e.name);
   return rows.filter((x) => isSet(x) && !own.has(x.key) && (e.person || x.origin?.layer !== "user"));
 }

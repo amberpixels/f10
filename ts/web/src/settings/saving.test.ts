@@ -185,8 +185,11 @@ describe("typed text", () => {
     byHand(LIMIT, "30");
     await saving.read();
     expect(saving.conflict(LIMIT)).toBe(true);
+    expect(saving.said.value).toContain("Candidates listed: It changed in the file while you typed. The file now has 30.");
+    saving.said.value = "";
     saving.commit(LIMIT);
     await settle();
+    expect(saving.said.value).toContain("The file now has 30");
     expect(files.sent).toHaveLength(0);
     saving.keepMine(LIMIT);
     await settle();
@@ -208,6 +211,16 @@ describe("typed text", () => {
     expect(value(LIMIT)).toBe("30");
     expect(saving.row(LIMIT).draft).toBe("20");
     expect(saving.conflict(LIMIT)).toBe(true);
+    expect(saving.said.value).toContain("The file now has 30");
+  });
+
+  it("is let go once it is typed back to what the file has", async () => {
+    saving.type(LIMIT, "20");
+    saving.type(LIMIT, "50");
+    expect(saving.unsaved()).toBe(false);
+    byHand(LIMIT, "30");
+    await saving.read();
+    expect(saving.conflict(LIMIT)).toBe(false);
   });
 
   it("can be sent again when the daemon gave no answer", async () => {

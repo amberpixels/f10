@@ -151,6 +151,14 @@ describe("a control", () => {
     expect(row("project catchup").contains(document.activeElement)).toBe(true);
   });
 
+  it("takes a quick way back while the first change is on its way", async () => {
+    await open("review");
+    named("project catchup", "Merge").click();
+    named("project catchup", "Rebase").click();
+    await settled();
+    expect(files.entry("project catchup").value).toBe("rebase");
+  });
+
   it("offers a reset that names what comes back, and whose it is", async () => {
     files.put("person reports", "notify");
     Object.assign(files.entry("project reports"), clone(SettingEntrySchema, { ...files.entry("project reports"), value: "notify", origin: files.entry("person reports").origin }));
@@ -274,6 +282,18 @@ describe("a typed value", () => {
     expect(route.value.path).toBe("/widgets/settings/tasks");
   });
 
+  it("goes when half a time is left, which is no value", async () => {
+    files.entry("project day_starts").idle = "";
+    await open("days");
+    const time = inRow<HTMLInputElement>("project day_starts", "input");
+    await type(time, "");
+    Object.defineProperty(time, "validity", { value: { badInput: true }, configurable: true });
+    await leaveField(time);
+    expect(time.value).toBe("05:00");
+    expect(files.sent).toHaveLength(0);
+    expect(atStake()).toBe("");
+  });
+
   it("is kept over an edit by hand, which the row tells of", async () => {
     await open("tasks");
     await type(limit(), "20");
@@ -313,6 +333,14 @@ describe("the page", () => {
     expect(q("[data-section]").dataset.section).toBe("about");
   });
 
+  it("finds what the person set in a file named like the setting", async () => {
+    const e = files.put("person agents", "{default: opus:high}");
+    files.settings.machine.find((f) => f.name === "agents.md")!.settings.push(create(SettingSchema, { key: "agents.default", value: "opus:high", origin: e.origin }));
+    await open("", "?q=models");
+    const mine = [...document.querySelectorAll('[data-byhand="agents"]')].map((x) => x.textContent!);
+    expect(mine.some((t) => t.includes("opus:high") && t.includes("agents.md"))).toBe(true);
+  });
+
   it("names in Advanced what is set with no control, and its file", async () => {
     const e = files.put("project batch_env", "MY_KEY");
     files.settings.project.push(create(SettingSchema, { key: "batch_env", value: "MY_KEY", origin: e.origin }));
@@ -335,6 +363,9 @@ describe("the page", () => {
       expect(root.textContent!.match(/only on the computer f10 runs on\./gi), slug).toHaveLength(1);
       unmountAll();
     }
+    const root = await open("", "?q=merge");
+    expect(root.textContent!.match(/only on the computer f10 runs on\./gi)).toHaveLength(1);
+    unmountAll();
     await open("notifications");
     expect(row("person notify").textContent).toContain("Shown only on the computer f10 runs on");
   });

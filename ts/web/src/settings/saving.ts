@@ -34,6 +34,9 @@ const NOTHING: Row = { busy: 0, notes: [] };
 /** idOf names an entry: a setting can be the project's and the person's. */
 export const idOf = (e: { name: string; person: boolean }) => `${e.person ? "person" : "project"} ${e.name}`;
 
+/** conflictOf says that a setting changed under what is typed. */
+export const conflictOf = (e: SettingEntry) => `It changed in the file while you typed. The file now has ${e.value || "nothing"}.`;
+
 export type Calls = {
   read: () => Promise<Settings | undefined>;
   change: (req: { name: string; person: boolean; value: string; unset: boolean; mark: string; agreed: boolean }) => Promise<ChangeSettingResponse>;
@@ -91,11 +94,13 @@ export class Saving {
     if (mine !== this.reads) return;
     this.error.value = failed;
     if (failed) return;
+    const before = [...this.rows.peek().keys()].filter((id) => this.conflict(id));
     for (const m of s?.marks ?? []) this.marks.set(m.file, m.mark);
     this.settings.value = s ?? null;
     for (const [id, row] of this.rows.peek()) {
       // an undo would take back what somebody wrote since
       if (row.saved && this.entry(id)?.value !== row.saved.as) this.patch(id, { saved: undefined, notes: [] });
+      if (this.conflict(id) && !before.includes(id)) this.tell(id);
     }
   }
 
@@ -106,7 +111,15 @@ export class Saving {
     return draft !== undefined && !busy && over !== now && draft !== now;
   }
 
+  /** tell says a conflict to a screen reader, whose person may be in another field by now. */
+  private tell(id: string) {
+    const e = this.entry(id);
+    if (e) this.said.value = `${e.label}: ${conflictOf(e)}`;
+  }
+
   type(id: string, draft: string) {
+    // typed back to what it was, there is nothing to save
+    if (!this.row(id).busy && draft === (this.entry(id)?.value ?? "")) return this.drop(id);
     this.patch(id, { draft, over: this.row(id).over ?? this.entry(id)?.value ?? "", error: undefined, again: undefined });
   }
 
@@ -117,7 +130,8 @@ export class Saving {
   /** commit saves what is typed once the field is left. One the file changed under waits for the person's word. */
   commit(id: string) {
     const { draft, refused } = this.row(id);
-    if (draft === undefined || draft === refused || this.conflict(id)) return;
+    if (draft === undefined || draft === refused) return;
+    if (this.conflict(id)) return this.tell(id);
     if (draft === (this.entry(id)?.value ?? "")) return this.drop(id);
     this.change(id, { value: draft });
   }
@@ -207,6 +221,7 @@ export class Saving {
           // only something else in the file changed
           if (same && !tries) continue;
           if (this.row(id).draft === undefined) this.refuse(id, label, "It changed in the file meanwhile, so nothing was saved. This is what the file has now.");
+          else this.tell(id);
           return;
         }
         if (code === Code.FailedPrecondition && detail?.asks.length) {

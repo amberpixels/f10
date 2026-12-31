@@ -79,7 +79,7 @@ function Found({ s, sections, saving, query }: { s: Settings; sections: Section[
           <p>Try a word of what it does, such as merge.</p>
         </EmptyState>
       )}
-      <Reasons entries={hits} />
+      {s.whole && <Reasons entries={hits} />}
       {sections.map((sec) => {
         const here = hits.filter((e) => sectionOf(e).slug === sec.slug);
         if (here.length === 0) return null;

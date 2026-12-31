@@ -1,7 +1,7 @@
 import type { SettingEntry, Settings } from "../../../gen/f10/v1/projects_pb";
 import { Button, Choices, Field, OptionGroup, Segmented, Select, Switch } from "../kit";
-import { backTo, inWords, listOf, mayReset, optionsOf, pacesFor } from "./model";
-import { idOf, type Saving } from "./saving";
+import { backTo, listOf, mayReset, optionsOf, pacesFor } from "./model";
+import { conflictOf, idOf, type Saving } from "./saving";
 import { SettingRow } from "./SettingRow";
 import { ELSEWHERE } from "./ValueRows";
 
@@ -78,6 +78,7 @@ function Typed({ e, saving, disabled, describedBy }: Drawn) {
       invalid={!!row.error}
       onInput={(text) => saving.type(id, text)}
       onCommit={() => saving.commit(id)}
+      onAbandon={() => saving.useFile(id)}
     />
   );
 }
@@ -85,7 +86,8 @@ function Typed({ e, saving, disabled, describedBy }: Drawn) {
 /** Control is an entry's control, by its kind. A kind the page does not know is written out. */
 function Control(p: Drawn) {
   const { s, e, saving, disabled, describedBy } = p;
-  const pick = (value: string) => value !== e.value && saving.change(idOf(e), { value });
+  // against the last one asked for, so a quick way back counts too
+  const pick = (value: string) => value !== (saving.row(idOf(e)).wanted ?? e.value) && saving.change(idOf(e), { value });
   const same = { label: e.label, value: e.value, disabled, describedBy, onChange: pick };
   if (isSpeed(e) || linesOf(e)) {
     return <OptionGroup {...same} legend={<span class="f-sr">{e.label}</span>} still options={isSpeed(e) ? pacesFor(s, e) : optionsOf(e)} />;
@@ -122,7 +124,7 @@ export function EntryRow({ s, e, saving }: { s: Settings; e: SettingEntry; savin
       busy={row.busy > 0}
       stack={isSpeed(e) || linesOf(e) || e.kind?.name === "command"}
       idle={e.idle}
-      error={conflict ? `It changed in the file while you typed. The file now has ${e.value ? inWords(e, e.value) : "nothing"}.` : row.error}
+      error={conflict ? conflictOf(e) : row.error}
       notes={notes}
       fix={
         conflict ? (
