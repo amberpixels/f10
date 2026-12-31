@@ -3,6 +3,7 @@ package settings
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -36,6 +37,10 @@ type Change struct {
 	Unset bool
 	User  bool // in the user's own file, not in the project's
 	Yes   bool // the question the change asks was answered
+	// Mark is the file's mark when the caller read it. Nothing is written when
+	// the file has another one by now. A caller that reads and writes at once
+	// leaves it empty
+	Mark string
 }
 
 // Changed is what a change did.
@@ -51,6 +56,19 @@ type Changed struct {
 	// Now is what is in force after it, which another file may still decide.
 	Now   Value    `json:"now"`
 	Notes []string `json:"notes,omitempty"`
+	// Mark is the mark of the file as this left it, never of an edit after it
+	Mark string `json:"-"`
+}
+
+// A StaleError is a change made for a file that changed since the caller
+// read it.
+type StaleError struct {
+	Now  Entry // the setting as it stands
+	File FileMark
+}
+
+func (e *StaleError) Error() string {
+	return filepath.Base(e.File.File) + " changed since it was read, so nothing was written"
 }
 
 // An AskError is a change that somebody has to agree to first.
@@ -80,14 +98,12 @@ func Apply(ctx context.Context, dir string, c Change) (Changed, error) {
 		return Changed{}, err
 	}
 
-	w := writer{ctx: ctx, change: c, place: p, main: here}
+	w := writer{ctx: ctx, change: c, place: p}
 
 	// the check is the main checkout's, because a worktree's own layer could
 	// hide what the change does everywhere else
-	if root := here.Layout.MainRoot; root != "" && root != here.Layout.CheckoutRoot {
-		if w.main, err = target.At(ctx, root, false, "config"); err != nil {
-			return Changed{}, err
-		}
+	if w.main, err = mainOf(ctx, here); err != nil {
+		return Changed{}, err
 	}
 
 	if w.userDir, err = storage.UserFilesDir(); err != nil && p.File != "" {
@@ -95,6 +111,11 @@ func Apply(ctx context.Context, dir string, c Change) (Changed, error) {
 	}
 
 	out, err := w.write()
+
+	if stale, ok := errors.AsType[*StaleError](err); ok {
+		stale.Now = EntryOf(ctx, here.Reread(ctx), c.Name, c.User)
+	}
+
 	if err != nil {
 		return Changed{}, err
 	}
@@ -137,19 +158,37 @@ type writer struct {
 	value   *yaml.Node
 }
 
+// path is the file the setting is written in.
+func (w *writer) path() string {
+	if w.place.File != "" {
+		return userPath(w.userDir, w.place.File)
+	}
+
+	return projectPath(w.main)
+}
+
+// ready is why no value at all can be written, before the file is read.
+func (w *writer) ready() error {
+	switch p := w.place; {
+	case p.ByHand != "":
+		return fmt.Errorf("%s is changed by hand, because %s: edit %s", p.Named, p.ByHand, w.path())
+	case p.File == "" && !fsx.IsFile(w.path()):
+		return fmt.Errorf("this project has no project.md yet: run `%s init` first", edition.CLI())
+	}
+
+	return nil
+}
+
 func (w *writer) write() (Changed, error) {
-	p := w.place
+	p, path := w.place, w.path()
 
-	path := filepath.Join(w.main.Layout.StorageRoot.Instructions(), "project.md")
 	lock := w.main.Layout.StorageRoot.SettingsLock()
-
 	if p.File != "" {
-		path = filepath.Join(w.userDir, filepath.FromSlash(p.File))
 		lock = filepath.Join(w.userDir, "settings.lock")
 	}
 
-	if p.ByHand != "" {
-		return Changed{}, fmt.Errorf("%s is changed by hand, because %s: edit %s", p.Named, p.ByHand, path)
+	if err := w.ready(); err != nil {
+		return Changed{}, err
 	}
 
 	if !w.change.Unset {
@@ -163,10 +202,6 @@ func (w *writer) write() (Changed, error) {
 
 	if p.File == facts.UserRemoteFile {
 		return w.writeRemote(path)
-	}
-
-	if p.File == "" && !fsx.IsFile(path) {
-		return Changed{}, fmt.Errorf("this project has no project.md yet: run `%s init` first", edition.CLI())
 	}
 
 	release, err := flock.Wait(lock, lockWait)
@@ -194,6 +229,12 @@ func (w *writer) once(path string) (Changed, error) {
 	if err != nil && !missing {
 		return out, err
 	}
+
+	if err := w.stale(path, data, missing); err != nil {
+		return out, err
+	}
+
+	out.Mark = markOf(data, missing)
 
 	before, err := w.check(path, data, missing)
 	if err != nil {
@@ -283,9 +324,19 @@ func (w *writer) once(path string) (Changed, error) {
 		return out, &AskError{Words: words}
 	}
 
-	out.Written = true
+	out.Written, out.Mark = true, markOf(text, false)
 
 	return out, replaceFile(path, data, missing, text)
+}
+
+// stale refuses the change when the caller read another text than data. It
+// runs under the lock, on the very text the change is made to.
+func (w *writer) stale(path string, data []byte, missing bool) error {
+	if now := markOf(data, missing); w.change.Mark != "" && w.change.Mark != now {
+		return &StaleError{File: FileMark{File: path, Mark: now}}
+	}
+
+	return nil
 }
 
 // refuseMoment stops one moment's status from turning every status write
@@ -466,15 +517,46 @@ func newly(before, after map[string]bool) []string {
 // writeRemote changes the listener's setting, which is JSON and which
 // `f10 remote` writes too.
 func (w *writer) writeRemote(path string) (Changed, error) {
-	key, dir := w.place.Path[0], filepath.Dir(path)
+	key := w.place.Path[0]
 	out := Changed{Name: w.place.Named, File: path}
 
-	keys, err := remote.ReadKeys(dir)
-	if err != nil {
+	if err := remoteBroken(path); err != nil {
 		return out, brokenError(path, err.Error())
 	}
 
-	was := w.place.Default
+	text, err := remote.Edit(filepath.Dir(path), func(raw []byte, keys map[string]json.RawMessage) (bool, error) {
+		if err := w.stale(path, raw, raw == nil); err != nil {
+			return false, err
+		}
+
+		out.Mark = markOf(raw, raw == nil)
+
+		return w.editRemote(&out, key, keys)
+	})
+	if err != nil {
+		return out, err
+	}
+
+	if text == nil {
+		return out, nil
+	}
+
+	out.Written, out.Mark = true, markOf(text, false)
+
+	note := "a running daemon takes it within a minute"
+	if key == "local_port" {
+		note = edition.CLI() + " web keeps its port until the daemon starts again"
+	}
+
+	out.Notes = append(out.Notes, note)
+
+	return out, nil
+}
+
+// editRemote makes the change in keys, and answers false where they say so
+// already.
+func (w *writer) editRemote(out *Changed, key string, keys map[string]json.RawMessage) (bool, error) {
+	was, is := w.place.Default, w.place.Default
 
 	raw, had := keys[key]
 	if had {
@@ -482,37 +564,35 @@ func (w *writer) writeRemote(path string) (Changed, error) {
 		was = out.Old
 	}
 
-	is := w.place.Default
-
-	var value any
-
-	if !w.change.Unset {
+	if w.change.Unset {
+		delete(keys, key)
+	} else {
 		out.New = w.value.Value
 		is = out.New
 
+		// a number, else on or off
+		keys[key] = json.RawMessage(strconv.FormatBool(out.New == "on"))
 		if n, err := strconv.Atoi(out.New); err == nil {
-			value = n
-		} else {
-			value = out.New == "on"
+			keys[key] = json.RawMessage(strconv.Itoa(n))
 		}
 	}
 
 	if had == !w.change.Unset && out.Old == out.New {
-		return out, nil
+		return false, nil
 	}
 
 	if ask := w.place.Asks[is]; ask != "" && was != is && !w.change.Yes {
-		return out, &AskError{Words: []string{ask}}
+		return false, &AskError{Words: []string{ask}}
 	}
 
-	if err := remote.SetKey(dir, key, value); err != nil {
-		return out, err
-	}
+	return true, nil
+}
 
-	out.Written = true
-	out.Notes = append(out.Notes, "a running daemon takes it within a minute")
+// remoteBroken is what keeps the listener's setting from being read.
+func remoteBroken(path string) error {
+	_, err := remote.ReadConfig(filepath.Dir(path))
 
-	return out, nil
+	return err
 }
 
 // splitFile is a settings file as the text before its YAML, the YAML and

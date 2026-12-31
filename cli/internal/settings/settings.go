@@ -92,6 +92,10 @@ type View struct {
 	Machine      []MachineFile        `json:"machine,omitempty"` // the user's own files, which every project shares
 	// Whole is false for a view ForDevice cut
 	Whole bool `json:"-"`
+	// Entries is every setting of the schema and Marks the files' marks. ForAPI
+	// alone fills them, so the command prints neither
+	Entries []Entry    `json:"-"`
+	Marks   []FileMark `json:"-"`
 }
 
 // A Layer is one project.md the project's settings were merged from. File is

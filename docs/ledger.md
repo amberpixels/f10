@@ -172,6 +172,9 @@ A row is written once per change, never once per read, so a request that stands 
   `state` is `running`, `done`, `failed`, `stopped` or `interrupted`.
   `run` names the run, and `record` the explain it wrote or added to. `question` says that it answers a question.
   Neither the words asked nor the answer is in the row.
+- `settings_changed` is one or more settings files of the project changed, by a call or by hand, with the source `observed`.
+  `files` has their names, such as `project.md` or `paces.md`, and nothing of what is in them.
+  The daemon writes it, and only for a project a page has open. A change of your own file gives a row in each such project.
 
 ## Readers
 
@@ -187,6 +190,7 @@ A row is written once per change, never once per read, so a request that stands 
 - The pool of candidates reads `candidate_marked`, the newest row for each task, whatever its age.
 - f10 web's Servers page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
 - f10 web's Explains pages read `explain_changed` as the sign to list the runs again, which is how an explain started on one device shows on another.
+- f10 web's Settings page reads `settings_changed` as the sign to read the settings again.
 - The saved board reads `request_changed` and `task_status_changed`.
 - The board and `f10 finish` read `task_signoff`, whatever its age: a sign-off stands until someone changes it.
   The rows recorded after the board's file was read are laid over that file.

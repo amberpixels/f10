@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/api"
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/settings"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/testkit"
@@ -107,6 +109,9 @@ func (idleDaemon) StateDir() string { return "" }
 // f10 web draws what f10 config prints: the API's view is the command's
 // --json byte for byte.
 func TestSettingsEqualConfig(t *testing.T) {
+	// the loop outlives the call, and would read this test's files once gone
+	seam.Swap(t, &api.SettingsPoll, time.Hour)
+
 	repo := paceRepo(t, "watch_ci: on\npaces:\n  fast: {demo: off}\n", "paces:\n  mine: {demo: off}\n")
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

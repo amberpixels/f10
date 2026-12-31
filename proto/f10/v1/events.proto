@@ -17,8 +17,9 @@ service EventService {
   rpc WatchEvents(WatchEventsRequest) returns (stream WatchEventsResponse);
   // Follow says a page showing project's tasks is open. The daemon reads the
   // host and the tracker for a project only while such a call is recent, and
-  // records what changed as request_changed and task_status_changed rows. A
-  // page repeats it while it is visible.
+  // records what changed as request_changed and task_status_changed rows. It
+  // also watches the project's settings files, and records an edit of one as a
+  // settings_changed row. A page repeats it while it is visible.
   rpc Follow(FollowRequest) returns (FollowResponse);
 }
 
@@ -137,6 +138,7 @@ message Event {
     NowPutOff now_put_off = 49;
     NowLanded now_landed = 50;
     ExplainChanged explain_changed = 51;
+    SettingsChanged settings_changed = 52;
   }
 }
 
@@ -767,4 +769,13 @@ message ExplainChanged {
   string record = 5;
   // question says the run answers a question.
   bool question = 6;
+}
+
+// SettingsChanged is ledger kind settings_changed: settings files of the
+// project changed, by a call or by hand, while a page had it open. A change
+// of the person's own file is one row in each such project.
+message SettingsChanged {
+  // files are the names of the files, such as project.md or paces.md. What
+  // changed in them is read with GetSettings.
+  repeated string files = 1;
 }

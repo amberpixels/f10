@@ -72,6 +72,9 @@ func (v *View) ForDevice() *View {
 		})
 	}
 
+	// no marks: a hash lets a device test its guesses of what is withheld
+	out.Entries = forDevice(v.Entries, out)
+
 	return out
 }
 

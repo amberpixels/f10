@@ -516,6 +516,88 @@ func TestManyAtOnce(t *testing.T) {
 	}
 }
 
+// Of the changes made from one reading of a file, one is written: each of the
+// others would undo what its caller has not seen.
+func TestOneReadingWritesOnce(t *testing.T) {
+	for name, c := range map[string]struct {
+		file  string
+		names func(i int) string
+	}{
+		"project": {"", func(i int) string { return fmt.Sprintf("flow_by_area.area %d", i) }},
+		"person":  {facts.UserPacesFile, func(i int) string { return fmt.Sprintf("paces.p%d.demo", i) }},
+		"remote": {facts.UserRemoteFile, func(i int) string {
+			return []string{"remote.port", "remote.local_port"}[i%2]
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := newBench(t, written)
+
+			path, value := filepath.Join(b.user, c.file), "off"
+			switch name {
+			case "project":
+				path, value = b.project, "default"
+			case "remote":
+				value = "8000"
+			}
+
+			mark := settings.MarkFile(path)
+			if (mark == settings.Absent) != (name != "project") {
+				t.Fatalf("mark = %s", mark)
+			}
+
+			var (
+				wg      sync.WaitGroup
+				mu      sync.Mutex
+				written []string
+			)
+
+			for i := range 8 {
+				wg.Go(func() {
+					out, err := b.apply(
+						settings.Change{Name: c.names(i), Value: value, User: name != "project", Yes: true, Mark: mark},
+					)
+
+					mu.Lock()
+					defer mu.Unlock()
+
+					stale, refused := errors.AsType[*settings.StaleError](err)
+
+					switch {
+					case err == nil:
+						written = append(written, out.Mark)
+					case !refused || stale.File.Mark == mark || stale.Now.Name != c.names(i):
+						t.Errorf("%d: %v", i, err)
+					}
+				})
+			}
+
+			wg.Wait()
+
+			if len(written) != 1 || written[0] != settings.MarkFile(path) {
+				t.Errorf("written %q, the file is %s", written, settings.MarkFile(path))
+			}
+		})
+	}
+}
+
+// f10 web is served on the local port, so a change of it waits.
+func TestTheNoteOfALocalPort(t *testing.T) {
+	b := newBench(t, "")
+
+	for name, want := range map[string]string{
+		"remote.local_port": "until the daemon starts again", "remote.port": "within a minute",
+	} {
+		if out := b.must(
+			settings.Change{Name: name, Value: "8000"},
+		); !strings.Contains(
+			strings.Join(out.Notes, " "),
+			want,
+		) {
+			t.Errorf("%s: %q", name, out.Notes)
+		}
+	}
+}
+
 func TestALinkStaysOne(t *testing.T) {
 	b := newBench(t, written)
 	file := filepath.Join(t.TempDir(), "inbox.md")

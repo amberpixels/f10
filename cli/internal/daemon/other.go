@@ -77,6 +77,9 @@ func (*Server) ResumeDrive(string, string, []string, int) (Started, error) {
 	return Started{}, errUnsupported
 }
 
+// ReconcileRemote has no listener to change where no daemon runs.
+func (*Server) ReconcileRemote() {}
+
 func (*Server) SessionEnv() []string { return nil }
 
 func (*Server) Remember([]string) {}

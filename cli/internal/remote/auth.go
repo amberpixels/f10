@@ -84,6 +84,14 @@ func allowed(verify func(secret string) (Token, bool), r *http.Request) (Token, 
 			fmt.Errorf("%s is served only on the daemon's local listener, with no token", proc))
 	}
 
+	if machineOnly[proc] {
+		if !tok.session {
+			return Token{}, connect.NewError(connect.CodePermissionDenied, errors.New(OnlyHere()))
+		}
+
+		return tok, nil
+	}
+
 	scope, ok := procedures[proc]
 	if !ok {
 		return Token{}, connect.NewError(

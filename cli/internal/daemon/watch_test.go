@@ -91,6 +91,46 @@ func TestWatchRunsPassesUntilNothingIsLeft(t *testing.T) {
 	}
 }
 
+// A project handed over again while its last pass runs stays watched, though
+// that pass ends saying there is nothing to watch.
+func TestWatchKeepsAProjectHandedOverDuringItsLastPass(t *testing.T) {
+	t.Parallel()
+
+	project := t.TempDir()
+	s := &Server{
+		Dir: runDir(t), Version: "v1", Child: shellChild, WatchEvery: time.Hour, Tick: time.Hour,
+		// the first pass waits to be let go and exits 7, the next ones exit 0
+		Pass: func(string) (string, []string) {
+			return "/bin/sh", []string{"-c", `[ -e passes ] && { echo pass >> passes; exit 0; }
+echo pass >> passes; while [ ! -e go ]; do sleep 0.01; done; exit 7`}
+		},
+	}
+	serve(t, s)
+
+	env := []string{"PATH=" + os.Getenv("PATH")}
+	hand := func() {
+		t.Helper()
+
+		if _, err := s.WatchProject("/r", project, env); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	hand()
+	waitFor(t, "the first pass", func() bool { return len(passes(t, project)) == 1 })
+	hand()
+
+	if err := os.WriteFile(filepath.Join(project, "go"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	waitFor(t, "another pass", func() bool { return len(passes(t, project)) == 2 })
+
+	if n := len(s.Status().Watches); n != 1 {
+		t.Errorf("%d projects are watched, want 1", n)
+	}
+}
+
 // The watch list outlives the daemon: the next one goes on with the same
 // projects and environment, no client needed.
 func TestWatchListSurvivesARestart(t *testing.T) {

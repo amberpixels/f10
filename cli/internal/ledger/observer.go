@@ -78,6 +78,10 @@ const (
 	// question under a saved one doing so
 	ExplainChanged = "explain_changed"
 
+	// SettingsChanged is a settings file changed while a page had the project
+	// open, by a call or by hand
+	SettingsChanged = "settings_changed"
+
 	PlanSaved         = "plan_saved"
 	PlanSuperseded    = "plan_superseded"
 	SpikeSaved        = "spike_saved"

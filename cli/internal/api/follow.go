@@ -27,8 +27,16 @@ func (s *eventService) Follow(
 
 	src, err := s.days.sources(ctx, req, m.GetProject(), m.GetCaller())
 	if err != nil {
+		// a mistake in the settings stops this call and not the page that shows
+		// it, which has to hear when somebody corrects the file
+		if t, terr := projectTarget(ctx, s.days.sup, m.GetProject(), "config"); terr == nil {
+			s.settings.hold(ctx, t)
+		}
+
 		return nil, err
 	}
+
+	s.settings.hold(ctx, src.target)
 
 	st := s.days.poll().Follow(src.caller(ctx), src.key, src.project())
 

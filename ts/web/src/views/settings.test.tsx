@@ -2,6 +2,7 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
+import { EventSchema } from "../../../gen/f10/v1/events_pb";
 import { type Settings, SettingsSchema } from "../../../gen/f10/v1/projects_pb";
 import { P } from "../api";
 import { mount, settled, unmountAll } from "../kit/testing";
@@ -9,7 +10,7 @@ import { navigate } from "../router";
 import { caller } from "../session";
 import { countLine, originWords } from "../settings/model";
 import { tabs } from "../shell/pages";
-import { api } from "../store";
+import { api, onEvent } from "../store";
 import { known, knowing } from "../testing";
 import { SettingsView } from "./Settings";
 
@@ -162,6 +163,21 @@ describe("the settings page", () => {
     expect(root.querySelector(".f-notice p")!.textContent).toContain("project.md has a problem.");
     expect(root.textContent).toContain("every command but those under services say");
     expect(root.querySelector(".f-setpath")).toBeNull();
+  });
+
+  it("reads again when a settings file changed, and keeps what it shows until then", async () => {
+    const read = answer(settings());
+    await open();
+    const asked = read.mock.calls.length;
+    let give = (_: unknown) => {};
+    read.mockReturnValue(new Promise((done) => (give = done)) as never);
+    onEvent(create(EventSchema, { kind: "settings_changed" }));
+    await settled(1100);
+    expect(read.mock.calls.length).toBe(asked + 1);
+    expect(row("watch_ci")!.querySelector(".value")!.textContent).toBe("on");
+    give({ settings: settings({ project: [{ key: "watch_ci", value: "off", origin: main }] }) });
+    await settled();
+    expect(row("watch_ci")!.querySelector(".value")!.textContent).toBe("off");
   });
 
   it("says why when the settings were not read", async () => {

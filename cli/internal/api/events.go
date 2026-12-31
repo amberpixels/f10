@@ -23,8 +23,11 @@ import (
 var EventPoll = 250 * time.Millisecond
 
 // eventService streams the ledger, and marks the projects a page follows
-// on the Day service's poller.
-type eventService struct{ days *dayService }
+// on the Day service's poller and the settings watch.
+type eventService struct {
+	days     *dayService
+	settings *settingsWatch
+}
 
 // WatchEvents streams the ledger's rows inserted after the request's
 // cursor, then every row as it lands, until the client goes. Started at the

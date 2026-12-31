@@ -161,6 +161,27 @@ func TestRemoteListenerFollowsTheSetting(t *testing.T) {
 	}
 }
 
+// A change the daemon was told of closes the listener with no tick and no
+// status call.
+func TestRemoteListenerFollowsAChangeAtOnce(t *testing.T) {
+	t.Parallel()
+
+	addr := freeAddr(t)
+	fr := &fakeRemote{addr: addr, on: true}
+
+	s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild, Remote: fr, Tick: time.Hour}
+	serve(t, s)
+
+	if err := remoteHello(t.Context(), addr, "ok"); err != nil {
+		t.Fatal(err)
+	}
+
+	fr.set("", false, "off")
+	s.ReconcileRemote()
+
+	eventually(t, "the listener stayed up", func() bool { return remoteHello(t.Context(), addr, "ok") != nil })
+}
+
 // A changed address rebinds on the next tick, and a missing one is
 // reported with its reason.
 func TestRemoteListenerRebindsOnTick(t *testing.T) {

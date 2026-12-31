@@ -81,9 +81,11 @@ type dayService struct {
 // their rows.
 type daySources struct {
 	place ledger.Place
-	now   time.Time
-	zone  string
-	saved func() (lookaround.Board, bool)
+	// target is the project read, nil in a read of many projects
+	target *target.Target
+	now    time.Time
+	zone   string
+	saved  func() (lookaround.Board, bool)
 	// own is the saved board's rows that are the reader's, by key in upper
 	// case, and whether the reader is known. Nil is a reader not known
 	own func() (map[string]bool, bool)
@@ -284,7 +286,7 @@ func (s *dayService) sources(
 	place := ledger.Where(ctx, main)
 
 	src := s.sourcesOf(ctx, place, main, t)
-	src.env = shell.EnvOf(ctx)
+	src.env, src.target = shell.EnvOf(ctx), t
 	src.under = func(ctx context.Context) daySources { return s.sourcesOf(ctx, place, main, t) }
 
 	return src, nil

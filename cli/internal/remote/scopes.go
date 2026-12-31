@@ -2,11 +2,13 @@ package remote
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
 	"github.com/amberpixels/f10/cli/gen/agents/v1/agentsv1connect"
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
+	"github.com/amberpixels/f10/cli/internal/edition"
 )
 
 // A Scope is what a token lets a device do.
@@ -127,6 +129,19 @@ var socketOnly = map[string]bool{
 	f10v1connect.DaemonServiceRetryCertificateProcedure: true,
 }
 
+// machineOnly are the procedures of this machine's own user: over the socket,
+// or in the browser session the local listener opened. No device token
+// reaches one, since a setting can let a device in or make the daemon act
+// with nobody watching.
+var machineOnly = map[string]bool{
+	f10v1connect.ProjectServiceChangeSettingProcedure: true,
+}
+
+// OnlyHere is why another device changes no setting, for the person at it.
+func OnlyHere() string {
+	return "Settings are changed only on the computer " + edition.CLI() + " runs on."
+}
+
 // loopbackOnly are the procedures that take no token and answer only on the
 // local listener: the code exchange is how a browser there gets its token.
 var loopbackOnly = map[string]bool{
@@ -144,6 +159,10 @@ func Procedures(tok Token) []string {
 		}
 	}
 
+	if tok.session {
+		out = slices.AppendSeq(out, maps.Keys(machineOnly))
+	}
+
 	slices.Sort(out)
 
 	return out
@@ -151,7 +170,8 @@ func Procedures(tok Token) []string {
 
 // Allows reports whether scopes reach a procedure as an operation: placed
 // in the table under one of them. Socket-only procedures and those any token
-// may call (Hello) are plumbing, so never allowed here.
+// may call (Hello) are plumbing, and those of the machine's user are not for a
+// model, so none of them is allowed here.
 func Allows(scopes []Scope) func(procedure string) bool {
 	return func(procedure string) bool {
 		scope, ok := procedures[procedure]

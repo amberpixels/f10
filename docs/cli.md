@@ -441,6 +441,36 @@ An unset asks as well when the default is such a value.
 On a terminal the command asks and takes anything but a yes for a no.
 With no terminal it writes nothing, says what the change does and exits 1, and `--yes` agrees to it.
 
+### Change a setting over the API
+
+`ChangeSetting` sets or unsets one setting through the same code, for a page or a program on this computer.
+
+- **What there is to change** is in `entries` of `GetSettings`. It lists every setting there is, set or not. One that both the project and you can hold is there twice.
+  Each entry says what the setting does, what it may hold and what its default is. It has the value as `set` takes it, and what a change asks first. It also says whether you can change it, or why not.
+- **The mark.** `marks` has one mark per settings file, made from its content. A change sends back the mark of the file it writes, and gets the new one in the answer. Two changes of one file therefore go one after the other.
+- **A file that changed since** refuses the change with `aborted`, so an edit made by hand is never undone unseen. The error's `SettingRefused` detail has the setting as it is now and the file's mark.
+- **A change that asks first** is refused with `failed_precondition`, and the detail has the words to ask. Send it again with `agreed` once a person said yes.
+- **A wrong value or name** is `invalid_argument`, in the words `f10 config set` prints.
+- **Undo** is a second change with the old value from the answer, or an unset when `was_set` is false.
+- **Only this computer.** It answers on the socket and in the browser `f10 web` opened. A device token is refused whatever its scopes, and it is no MCP tool.
+
+**A `settings_changed` event** says which settings files changed, by a call, a command or by hand.
+The daemon looks every two seconds, and only at a project a page has open: one that called `GetSettings` or `Follow` in the last 75 seconds.
+A page that comes back later is told what changed while it was away.
+
+### When a changed setting counts
+
+| what runs | when it takes the change |
+|---|---|
+| a watch pass | the next pass. A running one keeps the settings it started with. A change the daemon sees asks for a pass at once |
+| `watch` turned on after `off` | at once when the daemon sees it, else at the next `f10 start` |
+| a running batch | not at all. It reads its settings when it starts, and again when it resumes after an ask or moves to a newer daemon |
+| a task in ship | its steps are the ones its ship began with. Every other setting is read by each command as it runs |
+| the listener for your devices | `enabled` and `port` at once when the daemon sees the change, else within a minute, and `mcp` from the next request |
+| the port of `f10 web` | when the daemon starts again, because an open page is served on it |
+
+"The daemon sees it" means that the change came through the API, or that a page had the project open.
+
 ### Settings on another device
 
 `GetSettings` gives the same view over the API, and f10 web's Settings page draws it.
@@ -454,6 +484,8 @@ A device token gets less, whatever its scopes:
 - **A problem** comes with the file it is in and no message. That file's values are withheld until it is fixed, because a refused value can be anything. A default pace that nothing declares is withheld too.
 
 A setting nobody has marked as plain is withheld.
+`entries` follows the same rules. It has the words of every setting, but no value for one with several parts, such as a flow or a service, and `marks` is empty.
+A device changes no setting.
 
 ## Agents
 
@@ -2017,6 +2049,7 @@ Then it prints each watched project: the pass running now and since when, else i
   | `day` | `ProposeNow`, `EditNow`, `PutOff` |
   | `servers` | `StartService`, `StopService`, `RestartService`, `WatchServiceLogs` |
   | socket only | `StopDaemon`, `WatchProject`, `Nudge`, `RetryCertificate`, `OpenDashboard` |
+  | this computer only: the socket, or the browser `f10 web` opened | `ChangeSetting` |
   | local listener only, no token | `ExchangeDashboardCode` |
 
   `Drive`, `ListDrives` and `CancelDrive` are the old names of `StartBatch`, `ListBatches` and `StopBatch`.

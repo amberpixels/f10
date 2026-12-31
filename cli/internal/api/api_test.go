@@ -36,6 +36,10 @@ type fakeSup struct {
 	// stopping is why no work that outlives its call is taken
 	stopping error
 	stateDir string
+	// watches are the projects it watches, watched the ones handed to it
+	watches    []daemon.Watch
+	watched    []string
+	reconciled int
 }
 
 func (*fakeSup) Working() func() { return func() {} }
@@ -46,9 +50,13 @@ func (f *fakeSup) Background() (context.Context, func(), error) {
 
 func (f *fakeSup) Nudge(_, _, event string, _ bool) { f.nudges = append(f.nudges, event) }
 
-func (*fakeSup) Status() daemon.Status { return daemon.Status{} }
+func (f *fakeSup) Status() daemon.Status { return daemon.Status{Watches: f.watches} }
 
-func (*fakeSup) WatchProject(string, string, []string) (string, error) { return "", nil }
+func (f *fakeSup) WatchProject(_, dir string, env []string) (string, error) {
+	f.watched = append(f.watched, dir+" "+strings.Join(env, " "))
+
+	return "", nil
+}
 
 func (f *fakeSup) RunDrive(spec daemon.DriveSpec) (daemon.Started, error) {
 	f.drives = append(f.drives, spec)
@@ -66,6 +74,8 @@ func (f *fakeSup) Unqueue(_ string, names func([]string) bool) int {
 func (*fakeSup) ResumeDrive(string, string, []string, int) (daemon.Started, error) {
 	return daemon.Started{}, nil
 }
+
+func (f *fakeSup) ReconcileRemote() { f.reconciled++ }
 
 func (*fakeSup) SessionEnv() []string { return []string{"HERDR_ENV=1"} }
 

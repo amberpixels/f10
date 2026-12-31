@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"slices"
 	"strings"
 
@@ -12,6 +13,8 @@ import (
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/flock"
+	"github.com/amberpixels/f10/cli/internal/remote"
 	"github.com/amberpixels/f10/cli/internal/settings"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -28,7 +31,10 @@ func (s *projectService) GetSettings(
 		return nil, err
 	}
 
-	view := settings.Of(ctx, t)
+	// before the read, so an edit made while it runs is told to the page
+	s.watch.hold(ctx, t)
+
+	view := settings.ForAPI(ctx, t)
 	res := &f10v1.GetSettingsResponse{}
 
 	if daemon.OnMachine(ctx, req) {
@@ -45,6 +51,107 @@ func (s *projectService) GetSettings(
 	res.Settings = settingsMessage(view)
 
 	return connect.NewResponse(res), nil
+}
+
+// ChangeSetting makes one change through the code the config command runs,
+// and passes on its refusals in the same words.
+func (s *projectService) ChangeSetting(
+	ctx context.Context,
+	req *connect.Request[f10v1.ChangeSettingRequest],
+) (*connect.Response[f10v1.ChangeSettingResponse], error) {
+	// the token check refuses a device already, and this one holds should a
+	// listener ever serve the call without it
+	if !daemon.OnMachine(ctx, req) {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New(remote.OnlyHere()))
+	}
+
+	m := req.Msg
+
+	switch {
+	case m.GetMark() == "":
+		return nil, invalid("the change names no mark: pass the one GetSettings gave for the file")
+	case m.GetUnset() && m.GetValue() != "":
+		return nil, invalid("the change has a value and unset: pass one of the two")
+	}
+
+	t, err := projectTarget(ctx, s.sup, m.GetProject(), "config")
+	if err != nil {
+		return nil, err
+	}
+
+	s.watch.hold(ctx, t)
+
+	out, err := settings.Apply(ctx, t.Dir, settings.Change{
+		Name: m.GetName(), Value: m.GetValue(), Unset: m.GetUnset(), User: m.GetPerson(),
+		Yes: m.GetAgreed(), Mark: m.GetMark(),
+	})
+	if err != nil {
+		return nil, changeRefused(err)
+	}
+
+	s.watch.look(t)
+
+	return connect.NewResponse(&f10v1.ChangeSettingResponse{
+		Entry: entryMessage(settings.EntryOf(ctx, t.Reread(ctx), m.GetName(), m.GetPerson())),
+		Mark:  &f10v1.SettingsMark{File: out.File, Mark: out.Mark},
+		Old:   out.Old, WasSet: out.Old != "", Written: out.Written, Notes: out.Notes,
+	}), nil
+}
+
+// changeRefused is why a change was not made, its words kept.
+func changeRefused(err error) error {
+	code, detail := connect.CodeInvalidArgument, (*f10v1.SettingRefused)(nil)
+
+	if stale, ok := errors.AsType[*settings.StaleError](err); ok {
+		code, detail = connect.CodeAborted, &f10v1.SettingRefused{
+			Now:  entryMessage(stale.Now),
+			Mark: &f10v1.SettingsMark{File: stale.File.File, Mark: stale.File.Mark},
+		}
+	} else if ask, ok := errors.AsType[*settings.AskError](err); ok {
+		code, detail = connect.CodeFailedPrecondition, &f10v1.SettingRefused{Asks: ask.Words}
+	} else if _, ok := errors.AsType[flock.HeldError](err); ok {
+		code = connect.CodeUnavailable
+	}
+
+	ce := connect.NewError(code, err)
+
+	if detail != nil {
+		if d, derr := connect.NewErrorDetail(detail); derr == nil {
+			ce.AddDetail(d)
+		}
+	}
+
+	return ce
+}
+
+//nolint:lostfield // the value goes as its text, field by field
+func entryMessage(e settings.Entry) *f10v1.SettingEntry {
+	out := &f10v1.SettingEntry{
+		Name: e.Name, Label: e.Label, About: e.About, Group: e.Group, Kind: kindMessage(e.Kind),
+		Default: e.Default, DefaultNote: e.DefaultNote, Places: e.Places, Person: e.Person,
+		Value: e.Text, Note: e.Note, Origin: originMessage(e.Origin, e.File), Asks: e.Asks,
+		Changeable: e.Cannot == "", WhyNot: e.Cannot, Writes: e.Writes, Withheld: e.Withheld,
+	}
+
+	for _, one := range e.Entries {
+		out.Entries = append(out.Entries, entryMessage(one))
+	}
+
+	return out
+}
+
+func kindMessage(s facts.Shape) *f10v1.SettingKind {
+	out := &f10v1.SettingKind{Name: s.Name, Choices: s.Choices, Example: s.Example}
+
+	for _, p := range s.Parts {
+		out.Parts = append(out.Parts, &f10v1.SettingPart{Name: p.Name, Kind: kindMessage(p.Shape)})
+	}
+
+	if s.Each != nil {
+		out.Each = kindMessage(*s.Each)
+	}
+
+	return out
 }
 
 func settingsMessage(v *settings.View) *f10v1.Settings {
@@ -90,6 +197,14 @@ func settingsMessage(v *settings.View) *f10v1.Settings {
 		}
 
 		out.Machine = append(out.Machine, m)
+	}
+
+	for _, e := range v.Entries {
+		out.Entries = append(out.Entries, entryMessage(e))
+	}
+
+	for _, m := range v.Marks {
+		out.Marks = append(out.Marks, &f10v1.SettingsMark{File: m.File, Mark: m.Mark})
 	}
 
 	return out

@@ -1667,6 +1667,32 @@
       ],
       "type": "object"
     },
+    "settings_changed": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/settings_changed.v1"
+        }
+      ]
+    },
+    "settings_changed.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "spike_saved": {
       "oneOf": [
         {
