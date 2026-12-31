@@ -33,27 +33,38 @@ type CreateDecl struct {
 // IsZero reports nothing declared, for omitempty and the layer merge.
 func (c CreateDecl) IsZero() bool { return c.Status == "" && c.Labels == nil && c.Assignee == "" }
 
-// checkCreate refuses an assignee the tracker would read as something else:
-// gh and glab split the flag at commas, and glab reads a leading sign as a
-// person to add or remove.
-func (t TrackerDecl) checkCreate() []string {
-	const key = "tracker.create.assignee: "
+const assigneeKey = "tracker.create.assignee: "
 
+// checkCreate refuses an assignee that is wrong on every tracker.
+func (t TrackerDecl) checkCreate() []string {
 	who := strings.TrimSpace(t.Create.Assignee)
-	host := TrackerKind(strings.ToLower(strings.TrimSpace(t.Kind))).HostIssues()
 
 	switch {
 	case strings.EqualFold(who, "@"+AssigneeMe):
-		return []string{key + "write `me` for whoever creates the task, not " + strconv.Quote(who)}
+		return []string{assigneeKey + "write `me` for whoever creates the task, not " + strconv.Quote(who)}
 	case strings.HasPrefix(who, "@"):
-		return []string{key + "write the name without its @: " + strings.TrimPrefix(who, "@")}
+		return []string{assigneeKey + "write the name without its @: " + strings.TrimPrefix(who, "@")}
 	case strings.ContainsAny(who, "\r\n"):
-		return []string{key + "one name, on one line"}
-	case host && (strings.ContainsAny(who, ", \t") || who != "" && strings.ContainsAny(who[:1], "!+-")):
-		return []string{key + fmt.Sprintf("%q is not one login: write `me` or a login such as octocat", who)}
+		return []string{assigneeKey + "one name, on one line"}
 	}
 
 	return nil
+}
+
+// checkLogin refuses an assignee gh or glab would read as something else.
+// Both split the flag at commas, and glab reads a leading sign as a person
+// to add or remove. It runs on the resolved kind, which project.md may
+// leave out.
+func (e *Effective) checkLogin() {
+	who := e.CreateAssignee
+	if who == "" || strings.HasPrefix(who, "@") || strings.ContainsAny(who, "\r\n") {
+		return // nothing to check, or checkCreate reports it
+	}
+
+	if strings.ContainsAny(who, ", \t") || strings.ContainsAny(who[:1], "!+-") {
+		e.problem(true, "project.md frontmatter: %s%q is not one login: write `me` or a login such as octocat",
+			assigneeKey, who)
+	}
 }
 
 // checkKinds refuses a kind outside TaskKinds and a label two kinds share,

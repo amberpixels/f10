@@ -98,8 +98,15 @@ func TestCreateAssignee(t *testing.T) {
 		{"gitlab", `"-ann"`, "is not one login"},
 		{"gitlab", `"+ann"`, "is not one login"},
 		{"github", "[ann, bo]", "string"},
+		// the kind is derived from the remote where project.md leaves it out
+		{"", `"octocat,hubot"`, "is not one login"},
+		{"", "octocat", ""},
 	} {
 		eff := buildWith(t, "---\ntracker: {kind: "+tc.kind+", create: {assignee: "+tc.value+"}}\n---\n", "")
+		if tc.kind == "" {
+			eff = buildWith(t, "---\ntracker: {create: {assignee: "+tc.value+"}}\n---\n", "")
+		}
+
 		if got := eff.Errors(); (got == "") != (tc.want == "") || !strings.Contains(got, tc.want) {
 			t.Errorf("%s on %s: errors %q, want %q", tc.value, tc.kind, got, tc.want)
 		}

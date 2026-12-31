@@ -10,7 +10,9 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/hostops"
+	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/shell"
+	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 	"github.com/amberpixels/f10/cli/internal/transient"
@@ -149,7 +151,7 @@ func TestPromoteSavesTheIDBeforeItAssigns(t *testing.T) {
 	saved := filepath.Join(tg.Dir, "saved")
 	driver := "#!/bin/sh\ncase \"$1\" in\n" +
 		"create) echo 12 ;;\n" +
-		"me) cat '" + transient.Dir(root) + "'/*.md > '" + saved + "'; echo 'not signed in' >&2; exit 1 ;;\n" +
+		"me) cat '" + transient.Archive(root) + "'/*.md > '" + saved + "'; echo 'not signed in' >&2; exit 1 ;;\n" +
 		"*) exit 3 ;;\nesac\n"
 
 	if err := os.WriteFile(filepath.Join(root.Path(), "driver"), []byte(driver), 0o700); err != nil {
@@ -170,5 +172,70 @@ func TestPromoteSavesTheIDBeforeItAssigns(t *testing.T) {
 
 	if got := transient.Promoted(root, "FT-T1"); got != "FT-12" {
 		t.Errorf("alias = %q, want the promotion completed", got)
+	}
+}
+
+// A promotion cut short after its create still settles who has the task when
+// it is run again.
+func TestPromoteCompletedAssigns(t *testing.T) {
+	for _, c := range []struct {
+		name, setting string
+		owed          bool
+		p             taskwrite.Promotion
+		want, warn    string
+	}{
+		{name: "an owed default", setting: "ann", owed: true, want: "ann"},
+		{name: "nothing owed", setting: "ann", want: "eve"},
+		{name: "a named person", setting: "ann", owed: true, p: taskwrite.Promotion{Assignee: "bo"}, want: "bo"},
+		{name: "no one, in time", setting: "ann", owed: true, p: taskwrite.Promotion{Unassigned: true}, want: "eve"},
+		{
+			name: "no one, too late", setting: "ann", p: taskwrite.Promotion{Unassigned: true}, want: "eve",
+			warn: "an assignee it has stays",
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			tg, _ := promoteTarget(t)
+
+			r, _, err := tasksource.TrackerFor(tg).Create(t.Context(), io.Discard, tasksource.NewTask{
+				Doc: "# Cached\n", Props: hostops.Props{Assignee: "eve"},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			meta := map[string]string{transient.KeyPromoted: r.ID}
+			if c.owed {
+				meta[transient.KeyAssign] = transient.AssignDefault
+			}
+
+			old := ref.Ref{ID: "FT-T1", Number: "T1"}
+
+			if err := tasksource.Locked(tasksource.TransientSource(tg), func(tx tasksource.Tx) error {
+				return tx.SetMeta(old, meta)
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			var warn bytes.Buffer
+
+			tg.Effective.CreateAssignee, c.p.ID = c.setting, "FT-T1"
+
+			if _, _, err := taskwrite.Promote(t.Context(), &warn, tg, c.p); err != nil {
+				t.Fatal(err)
+			}
+
+			rows, err := tasksource.TrackerFor(tg).List(t.Context(), 0)
+			if err != nil || len(rows) != 1 || rows[0].Assignee != c.want {
+				t.Errorf("rows = %+v, %v; want one task for %s", rows, err, c.want)
+			}
+
+			if !strings.Contains(warn.String(), c.warn) || c.warn == "" && warn.Len() > 0 {
+				t.Errorf("warn = %q, want %q", warn.String(), c.warn)
+			}
+
+			if left := transient.Meta(transient.File(tg.Layout.StorageRoot, "FT-T1"), transient.KeyAssign); left != "" {
+				t.Errorf("the mark stays: %q", left)
+			}
+		})
 	}
 }

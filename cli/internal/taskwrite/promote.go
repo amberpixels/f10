@@ -67,6 +67,8 @@ func Promote(ctx context.Context, warn io.Writer, t *target.Target, p Promotion)
 	var (
 		promoted ref.Ref
 		url      string
+		existed  bool
+		owed     string
 	)
 
 	err := tasksource.Locked(store, func(tx tasksource.Tx) error {
@@ -85,7 +87,8 @@ func Promote(ctx context.Context, warn io.Writer, t *target.Target, p Promotion)
 			return err
 		}
 
-		if to == "" {
+		existed = to != ""
+		if !existed {
 			if to, url, err = createPromoted(ctx, warn, t, tx, old, doc, p); err != nil || to == "" {
 				return err
 			}
@@ -93,6 +96,10 @@ func Promote(ctx context.Context, warn io.Writer, t *target.Target, p Promotion)
 
 		if promoted, err = t.Reference(ctx, to); err != nil {
 			return fmt.Errorf("%s names %s as its tracker task: %w", old.ID, to, err)
+		}
+
+		if owed, err = tx.Meta(old, transient.KeyAssign); err != nil {
+			return err
 		}
 
 		if err := renameFiles(root, t.LoreRoot(), old.ID, promoted.ID); err != nil {
@@ -106,7 +113,44 @@ func Promote(ctx context.Context, warn io.Writer, t *target.Target, p Promotion)
 		return tx.Archive(old)
 	})
 
+	// after the lock, which other commands wait on for a few seconds only,
+	// and after a failed rename too, since the task exists by then
+	if promoted.ID != "" {
+		assignPromoted(ctx, warn, t, promoted, p, existed, owed != "")
+
+		if owed != "" {
+			// a mark that stays only has a rerun assign the task again
+			_ = tasksource.Locked(store, func(tx tasksource.Tx) error {
+				return tx.SetMeta(old, map[string]string{transient.KeyAssign: ""})
+			})
+		}
+	}
+
 	return promoted, url, err
+}
+
+// assignPromoted gives the promoted task to whom p names, else to the
+// default assignee when it is owed. A task that existed before this run
+// took no assignee in its create, so a named one is written here.
+func assignPromoted(
+	ctx context.Context, warn io.Writer, t *target.Target, r ref.Ref, p Promotion, existed, owed bool,
+) {
+	switch {
+	case existed && p.Assignee != "":
+		if err := tasksource.Assign(ctx, t, r, p.Assignee); err != nil {
+			ui.Warnf(
+				warn,
+				"%s was created earlier, and is not assigned to %s: %v; set it by hand",
+				r.ID,
+				p.Assignee,
+				err,
+			)
+		}
+	case existed && p.Unassigned && !owed:
+		ui.Warnf(warn, "%s was created earlier, so an assignee it has stays; remove it by hand", r.ID)
+	case owed && p.Assignee == "" && !p.Unassigned:
+		assignDefault(ctx, warn, t, r)
+	}
 }
 
 // createPromoted creates the tracker task and writes its id into the
@@ -148,7 +192,7 @@ func createPromoted(
 
 	doc = dropTransientAfter(doc, warn)
 
-	// the default assignee waits until the id is saved below
+	// Promote writes the default assignee, once the id is saved below
 	r, k, err := Create(ctx, warn, t, New{Doc: doc, Props: hostops.Props{Assignee: p.Assignee}, Unassigned: true})
 	if err != nil {
 		if strings.Contains(err.Error(), tasksource.MayExist) {
@@ -158,12 +202,12 @@ func createPromoted(
 		return "", "", err
 	}
 
-	err = tx.SetMeta(old, map[string]string{transient.KeyPromoted: r.ID, transient.KeyPromoting: ""})
-	if err == nil && p.Assignee == "" && !p.Unassigned {
-		assignDefault(ctx, warn, t, r)
+	saved := map[string]string{transient.KeyPromoted: r.ID, transient.KeyPromoting: ""}
+	if t.Effective.CreateAssignee != "" && p.Assignee == "" && !p.Unassigned {
+		saved[transient.KeyAssign] = transient.AssignDefault
 	}
 
-	return r.ID, k.URL, err
+	return r.ID, k.URL, tx.SetMeta(old, saved)
 }
 
 // planTitle is the title a saved plan's heading gives the task, "" for none.

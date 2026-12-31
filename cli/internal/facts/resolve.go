@@ -432,6 +432,11 @@ func (e *Effective) resolveTracker(
 		if e.CreateAssignee != "" {
 			e.Facts = append(e.Facts, Fact{Key: "tracker.create.assignee", Value: e.CreateAssignee, Origin: origin})
 		}
+
+		// a driver with no declared kind may serve a tracker with other names
+		if e.TrackerKind.HostIssues() && (fmKind != "" || !driverKept(lay)) {
+			e.checkLogin()
+		}
 	}
 
 	if e.TrackerKind == TrackerFiles {

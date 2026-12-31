@@ -3420,6 +3420,7 @@ A task id with a colon after it (`/f10:plan FT-12: keep the old flag`) names the
 
 `f10 task promote <id>` creates the tracker task, from the drafted markdown on stdin or, with no stdin, from the transient's own text under its saved plan's title.
 The task goes to `tracker.create`'s assignee, or to the one `--assignee` names, and `--assignee ""` leaves it with no one.
+Run again after an interrupt, it completes the promotion and writes an assignee that is still missing.
 `/f10:capture <id>` drafts and promotes, and so does ship, through capture, before a flow that is not `untracked` makes a branch.
 `f10 start` promotes with the text as written, because it has no model turn before the branch exists.
 `--plan` and `--discuss` never promote.

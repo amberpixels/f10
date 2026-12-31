@@ -22,6 +22,11 @@ const (
 	KeyPromoting = "promoting"
 	// Unknown is KeyPromoting's value.
 	Unknown = "unknown"
+	// KeyAssign marks a promoted task the default assignee is still owed to,
+	// so a rerun after an interrupt writes it.
+	KeyAssign = "assign"
+	// AssignDefault is KeyAssign's value.
+	AssignDefault = "default"
 	// StatusExpired is an idea archived for being idle. It still reads.
 	StatusExpired = "expired"
 )
