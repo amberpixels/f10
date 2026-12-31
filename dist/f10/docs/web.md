@@ -182,12 +182,20 @@ The addresses below leave out the project's name.
     **Run an audit** opens a panel, for a token with the `start` scope. You pick the window: since the last audit, a ref, a date or everything. The panel shows what it holds before anything starts: its commits, its tasks, where most changed and what was costly to change (`GetAuditWindow`). With no agent host running, it says so and what to do.
     The audit runs in an agent of its own ([Started skills](cli.md#started-skills)). Until it is closed, it has a row over the list, which says what it does now, or where it stopped and why. **Close** ends one that is over. The row is read every five seconds until its report is saved, and the list again then.
   - **An audit** (`/records/audits/<name>`) opens with its verdict, then its bugs and its clusters' findings. A finding is one row that opens in place to all the report says of it, and links the task it became ([`f10 audit link`](cli.md#audit)). A cluster's finding that is one of the bugs is named there and shown once. The other parts are folded. What is in no known shape is shown as text where it stands, so nothing of a report is left out.
-- **Settings** (`/settings`): what `f10 config` prints for this project and this machine. The page reads it through `GetSettings` and writes nothing.
-  The first part is the project: its flows as their steps, what each pace changes, then every other setting by subject. The second is your own files in `~/.f10`, which every project shares, a missing one included.
-  Each setting has a line on what it does, its value, and the file it is written in, or `default` and the like. "Set in a file" leaves out what nobody set, and the address keeps the choice. A setting of yours that the project sets too says that the project's wins.
-  To change one, edit the file whose path the page shows with a key to copy it. The page reads the files when it opens, and again when one of them changes.
-  A wrong or unknown key is at the top, in the words `f10 config` uses. The page opens even when that key stops the project's commands.
-  It reads the project's main checkout, so a worktree with instructions of its own can differ. [Another device](cli.md#settings-on-another-device) gets less.
+- **Settings** (`/settings`, a section at `/settings/<section>`): what this project and you are set to. Every setting that one control can hold has one. The page reads `GetSettings` and saves through `ChangeSetting`, which writes the same files as [`f10 config set`](cli.md#change-a-setting).
+  Sections go by what you want to change. This project's come first, then "You, in every project". On a phone the page opens on the list of sections.
+  - **The control follows the setting's kind**: a switch, a choice, several of a few, a number, a time or a text. A new setting shows up by itself.
+  - **A control saves at once**, and moves once it is saved. It then says "Saved" and offers **Undo**. **Reset** takes a setting out of its file, and names what comes back: the edition's value, yours or the default. "Your default" marks a value the project takes from you.
+  - **It asks first**, under the setting, before anything that acts with nobody watching, lets a device in or names f10 in public. The words are the daemon's. A yes counts only for the file as it was then, so after an edit it asks again.
+  - **A setting that waits for another** is disabled and says for which, such as "Fix failed checks" while nothing looks after tasks.
+  - **A wrong value** stays in its field with the reason under it, in the words of `f10 config set`. Typed text is kept from section to section, and leaving the page asks about it.
+  - **An edit by hand** shows up within seconds. A field you are typing in keeps your words, says what the file has now and lets you pick.
+  - **Find** (`/`) looks through every section by name and description, and the address keeps it.
+  - **Advanced** has the files with a key to copy each path. It counts the settings with no control yet, and names those that are set. Flows, speeds, models and servers are shown there, and changed in their file.
+  - **Another device** can look and change nothing. Every control is disabled, and [some values stay here](cli.md#settings-on-another-device).
+
+  A wrong or unknown key is at the top, in the words `f10 config` uses. The page opens even when that key stops the project's commands, and no setting in that file can be changed until it is fixed.
+  It reads and writes the project's main checkout, so a worktree with instructions of its own can differ.
 - **Over the page.** A document is read over the page, and a task is worked on on its own page. Every file of a task but its demo opens in a panel at the right, and so do an explain and an audit. A task that is only mentioned, such as in "waits for ABC-12", opens there too. The page under it stays as it was, with its scroll position, its search and its open rows.
   A task that heads a row of a list opens its own page, and so does a demo. So does any link clicked with Cmd or Ctrl held, or with the middle button, and **Open full page** in the panel.
   A mentioned task is shown in short. You see how far it is and whose move it is, then its facts, its text and its files. Nothing there changes anything.

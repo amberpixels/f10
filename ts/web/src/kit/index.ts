@@ -1,6 +1,7 @@
 // The controls and plain parts every page shares. Each brings its own styles.
 export { Button, type ButtonProps, IconButton, type IconButtonProps, KeyLink, type KeyLinkProps } from "./Button";
 export { Checkbox } from "./Checkbox";
+export { Choices } from "./Choices";
 export { Count } from "./Count";
 export { DateField } from "./DateField";
 export { EmptyState } from "./EmptyState";
@@ -23,6 +24,7 @@ export { Segmented } from "./Segmented";
 export { Select } from "./Select";
 export { SidePanel } from "./SidePanel";
 export { Skeleton } from "./Skeleton";
+export { Switch } from "./Switch";
 export { type Column, Table } from "./Table";
 export { Tag, type Tone } from "./Tag";
 export { Tooltip } from "./Tooltip";

@@ -6,12 +6,15 @@ import { AnsweredAsk } from "../../agents/AnsweredAsk";
 import { AnsweredRows } from "../../agents/AnsweredRows";
 import { AskCard } from "../../agents/AskCard";
 import { agentRows, type AgentRow, groupsOf } from "../../agents/rows";
-import { Button } from "../../kit";
+import { Button, Choices, Field, Segmented, Switch } from "../../kit";
 import { ServerLog } from "../../services/ServerLog";
 import { OutsideRow, ServerRow } from "../../services/ServerRow";
 import { FlowSteps } from "../../settings/FlowSteps";
 import { PaceCard } from "../../settings/PaceCard";
-import { SettingRows } from "../../settings/SettingRow";
+import { SectionNav } from "../../settings/SectionNav";
+import { SettingList } from "../../settings/SettingList";
+import { SettingRow } from "../../settings/SettingRow";
+import { ValueRows } from "../../settings/ValueRows";
 import { PanelHost } from "../../shell/PanelHost";
 import { StartTasks } from "../../shell/StartTasks";
 import { Findings } from "../../task/Findings";
@@ -146,9 +149,74 @@ export function ServerListUse() {
   );
 }
 
-export function SettingListUse() {
-  return <SettingRows rows={s.settings.project} />;
+const METHODS = ["Squash", "Merge", "Rebase"];
+
+export function SettingRowUse() {
+  const [on, setOn] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const save = (to: boolean) => {
+    setOn(to);
+    setAsk(false);
+    setSaved(true);
+  };
+  const undo = () => {
+    setOn(!on);
+    setSaved(false);
+  };
+  return (
+    <ul class="f-setrows">
+      <SettingRow
+        label="Fix failed checks"
+        about="Sends the failure to the agent."
+        onUndo={saved ? undo : undefined}
+        ask={ask ? { words: ["An agent will fix a red PR by itself, and push the fix."], onYes: () => save(true), onNo: () => setAsk(false) } : undefined}
+      >
+        {(by) => <Switch label="Fix failed checks" on={on} describedBy={by} onChange={(to) => (to ? setAsk(true) : save(false))} />}
+      </SettingRow>
+    </ul>
+  );
 }
+
+export function SettingListUse() {
+  const [method, setMethod] = useState("Squash");
+  const [picked, setPicked] = useState(["To do"]);
+  return (
+    <SettingList title="Candidates" about="Which tasks are offered for Now.">
+      <SettingRow label="Ready to pick">
+        {() => <Choices label="Ready to pick" options={["Backlog", "To do", "In progress"]} value={picked} onChange={(v, on) => setPicked(on ? [...picked, v] : picked.filter((x) => x !== v))} />}
+      </SettingRow>
+      <SettingRow label="Merge with">{() => <Segmented label="Merge with" options={METHODS} value={method} onChange={setMethod} />}</SettingRow>
+    </SettingList>
+  );
+}
+
+const nav = (...names: string[]) => names.map((name) => ({ name, href: `#${name}` }));
+
+export function SectionNavUse() {
+  const [find, setFind] = useState("");
+  const [tasks, flow, review] = nav("Tasks", "Flow", "Review and merge");
+  return (
+    <div style={{ maxWidth: 240 }}>
+      <SectionNav
+        find={find}
+        onFind={setFind}
+        groups={[
+          { name: "harbor", items: [tasks, { ...flow, active: true }, { ...review, problem: true }] },
+          { name: "You, in every project", items: nav("Notifications") },
+        ]}
+      />
+    </div>
+  );
+}
+
+const rowOf = (more: Partial<Parameters<typeof SettingRow>[0]>, disabled = false) => () => (
+  <ul class="f-setrows">
+    <SettingRow label="Merge with" about="How a finished task's PR is merged." {...more}>
+      {(by) => <Segmented label="Merge with" options={METHODS} value="Merge" disabled={disabled} describedBy={by} onChange={none} />}
+    </SettingRow>
+  </ul>
+);
 
 export function FindingsUse() {
   return <Findings rounds={s.rounds} href={(round) => `/artifact?n=${round.file?.name}`} readFix={async () => s.fix} />;
@@ -351,21 +419,68 @@ export const widgets: Page[] = [
     ],
   },
   {
+    slug: "setting-row",
+    title: "SettingRow",
+    text: "SettingRow",
+    file: "settings/SettingRow.tsx",
+    use: { SettingRowUse },
+    sheets: ["settings/settings.css", "kit/tone.css"],
+    keys: [["Escape", "Answer a question with no"]],
+    samples: [
+      { name: "At its default", draw: rowOf({}) },
+      { name: "Changed", draw: rowOf({ reset: { to: "Squash", onReset: none } }) },
+      { name: "Your default", draw: rowOf({ yours: true }) },
+      { name: "Just saved", draw: rowOf({ onUndo: none, notes: ["project.md sets it too, and that value applies here"] }) },
+      { name: "It waits for another", draw: rowOf({ idle: "Counts only while a bug is investigated first." }, true) },
+      {
+        name: "A wrong value",
+        draw: () => (
+          <ul class="f-setrows">
+            <SettingRow label="Candidates listed" about="How many candidates are listed." error={'"many" is not a positive number'}>
+              {(by) => <Field label="Candidates listed" hideLabel invalid describedBy={by} defaultValue="many" />}
+            </SettingRow>
+          </ul>
+        ),
+      },
+      {
+        name: "Changed in the file meanwhile",
+        draw: rowOf({
+          error: "It changed in the file while you typed. The file now has 20.",
+          fix: (
+            <>
+              <Button>Save mine</Button>
+              <Button>Use the file's</Button>
+            </>
+          ),
+        }),
+      },
+      { name: "A wide control", draw: rowOf({ stack: true }) },
+    ],
+  },
+  {
+    slug: "section-nav",
+    title: "SectionNav",
+    text: "SectionNav",
+    file: "settings/SectionNav.tsx",
+    use: { SectionNavUse },
+    sheets: ["settings/settings.css", "kit/tone.css"],
+    keys: [["/", "Find a setting"]],
+  },
+  {
     slug: "setting-list",
     title: "SettingList",
     text: "SettingList",
-    code: "SettingRows",
-    file: "settings/SettingRow.tsx",
+    file: "settings/SettingList.tsx",
     use: { SettingListUse },
     sheets: ["settings/settings.css"],
     samples: [
-      { name: "The project's own wins", draw: () => <SettingRows rows={s.settings.machine[0].settings} /> },
-      { name: "On another device", draw: () => <SettingRows rows={s.withheld} /> },
+      { name: "Settings to read (ValueRows)", draw: () => <ValueRows rows={s.settings.project.slice(-3)} /> },
+      { name: "On another device", draw: () => <ValueRows rows={s.withheld} /> },
       { name: "A flow (FlowSteps)", draw: () => <FlowSteps flow={s.settings.flows[0]} /> },
       {
         name: "Paces (PaceCard)",
         draw: () => (
-          <div class="f-paces">
+          <div class="f-setpaces">
             {s.settings.paces.map((pace) => (
               <PaceCard key={pace.name} pace={pace} />
             ))}

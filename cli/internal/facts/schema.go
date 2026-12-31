@@ -3,6 +3,7 @@ package facts
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,8 +28,10 @@ type Setting struct {
 	Key   string
 	Label string // a few words, for a page
 	What  string // one line, {cli} standing for the command's name
-	Group string
-	Kind  Kind
+	// Group is the section it is listed under in the project's part, and
+	// UserGroup in the person's. Part is a title within the section.
+	Group, UserGroup, Part string
+	Kind                   Kind
 	// Default is the value in force when nobody sets one. DefaultNote says
 	// it in words, for a default that is no value.
 	Default     string
@@ -41,6 +44,13 @@ type Setting struct {
 	// Asks holds, for a value that acts with nobody watching, lets a device
 	// in or shows in public, what to say before it is set.
 	Asks map[string]string
+
+	// Words has each value of a choice in words.
+	Words map[string]Word
+	Needs *Need
+	// NoControl says no page offers a control for it yet, though its kind
+	// would have one.
+	NoControl bool
 
 	// Shared lets another device read the value. It is off unless the value is
 	// a plain word that names no command, person or path.
@@ -61,16 +71,103 @@ func (s Setting) Family() bool {
 	return ok
 }
 
-// The subjects settings are listed under.
+// HasControl says one control on a page can hold the setting.
+func (s Setting) HasControl() bool {
+	shape := s.Kind.Shape()
+
+	return s.ByHand == "" && !s.NoControl && (shape.Single() || shape.Name == shapeCommand)
+}
+
+// Section is where the setting is listed, in the person's part or in the
+// project's.
+func (s Setting) Section(person bool) string {
+	if person {
+		return s.UserGroup
+	}
+
+	return s.Group
+}
+
+func wordsOf(names map[TrackerKind]string) map[string]Word {
+	out := map[string]Word{}
+	for kind, name := range names {
+		out[string(kind)] = Word{Label: name}
+	}
+
+	return out
+}
+
+// The sections settings are listed under, by what a person wants to change.
+// The last three are the person's own.
 const (
-	groupProject = "Project"
-	groupTracker = "Tracker"
-	groupFlow    = "Flows and paces"
-	groupReview  = "Review and merge"
-	groupTraces  = "Traces and lore"
-	groupDaemon  = "The daemon"
-	groupRunning = "What runs beside a task"
-	groupWeb     = "The web pages"
+	groupAbout    = "About"
+	groupTasks    = "Tasks"
+	groupFlow     = "Flow"
+	groupSpeed    = "Speed"
+	groupReview   = "Review and merge"
+	groupAgents   = "Agents"
+	groupAway     = "While you are away"
+	groupDays     = "Working days"
+	groupServers  = "Servers"
+	groupAdvanced = "Advanced"
+	groupNotify   = "Notifications"
+	groupDefaults = "Your defaults"
+	groupDevices  = "Other devices"
+)
+
+// The titles within a section.
+const (
+	partCand   = "Candidates"
+	partBugs   = "Bugs"
+	partLimits = "Limits"
+	partShows  = "Where their work shows"
+)
+
+// A Word is a value of a choice in words. Line says more about it, where the
+// label alone does not.
+type Word struct{ Label, Line string }
+
+// daysAnd is the days in words beside the words that stand for them all.
+func daysAnd(more map[string]Word) map[string]Word {
+	out := maps.Clone(dayWords)
+	maps.Copy(out, more)
+
+	return out
+}
+
+// A Need is another setting without which this one changes nothing: it has to
+// be Is, or anything but Not. Another device is told whether it holds, so it
+// names a shared setting.
+type Need struct {
+	Name    string
+	Is, Not string
+	Words   string // what to say while it does not hold
+}
+
+// Met says the need holds when its setting has value.
+func (n Need) Met(value string) bool {
+	if n.Is != "" {
+		return value == n.Is
+	}
+
+	return value != n.Not
+}
+
+const watchNeeded = "Counts only while {cli} looks after tasks nobody runs."
+
+var (
+	devicesIn = &Need{Name: "remote.enabled", Is: "on", Words: "Counts once your other devices are let in."}
+
+	projectDays = map[string]Word{
+		CalendarOn: {Label: "Your working days"}, CalendarOff: {Label: "No working days"},
+	}
+
+	dayWords = map[string]Word{
+		"mon": {Label: "Mon"}, "tue": {Label: "Tue"}, "wed": {Label: "Wed"}, "thu": {Label: "Thu"},
+		"fri": {Label: "Fri"}, "sat": {Label: "Sat"}, "sun": {Label: "Sun"},
+	}
+
+	trackerWords = wordsOf(trackerNames)
 )
 
 // The user's files beside agents.md, paces.md and inbox.md, which this
@@ -145,8 +242,13 @@ func projectSettings() []Setting {
 
 	list := []Setting{
 		{
-			Key:     "visibility",
-			Group:   groupProject,
+			Key:   "visibility",
+			Group: groupAbout,
+			Words: map[string]Word{
+				"stealth": {Label: "Keep it out"},
+				"public":  {Label: "Mention it"},
+			},
+
 			Shared:  true,
 			Label:   "Name {cli} in public",
 			What:    "Whether text that leaves this machine may name {cli}",
@@ -158,14 +260,24 @@ func projectSettings() []Setting {
 			field: func(d *Declared) *string { return &d.Visibility },
 		},
 		{
-			Key: "storage", Group: groupProject, Shared: true, Label: "Where plans are kept",
+			Key: "storage", Group: groupAdvanced,
+			Words: map[string]Word{
+				"in-repo":     {Label: "In the repo"},
+				"out-of-tree": {Label: "Outside it"},
+			},
+			Shared: true, Label: "Where plans are kept",
 			What:    "Where plans, reviews and verdicts are kept: in the repo or outside it",
 			Kind:    oneOf("in-repo", "out-of-tree"),
 			Default: "in-repo",
 			field:   func(d *Declared) *string { return &d.Storage },
 		},
 		{
-			Key: "layering", Group: groupProject, Shared: true, Label: "A worktree's own instructions",
+			Key: "layering", Group: groupAdvanced,
+			Words: map[string]Word{
+				layout.LayeringExtends:  {Label: "Extend them"},
+				layout.LayeringReplaces: {Label: "Replace them"},
+			},
+			Shared: true, Label: "A worktree's own instructions",
 			What:    "Whether a worktree's own instructions extend the main checkout's or replace them",
 			Kind:    oneOf(layout.LayeringExtends, layout.LayeringReplaces),
 			Default: layout.LayeringExtends,
@@ -173,20 +285,24 @@ func projectSettings() []Setting {
 			field:   func(d *Declared) *string { return &d.Layering },
 		},
 		{
-			Key: KeyWorkdays, Group: groupProject, Shared: true, Label: "Working days",
+			Key: KeyWorkdays, Group: groupDays,
+			Words:  daysAnd(projectDays),
+			Shared: true, Label: "Working days",
 			What:    "The days the project is worked on, which put a date on Now",
 			Kind:    daysKind(CalendarOn, CalendarOff),
 			Default: CalendarOff,
 		},
 		{
-			Key: KeyDayStarts, Group: groupProject, Shared: true, Label: "When a day starts",
+			Key: KeyDayStarts, Group: groupDays,
+			Needs:  &Need{Name: KeyWorkdays, Not: CalendarOff, Words: "Counts once the project has working days."},
+			Shared: true, Label: "When a day starts",
 			What:    "When a working day starts: work before it is the day before's",
 			Kind:    wordKind{name: shapeTime, check: discard(calendar.ParseDayStart), example: "06:00"},
 			Default: Calendar{Starts: calendar.DefaultDayStart}.StartsText(),
 			field:   func(d *Declared) *string { return &d.DayStarts },
 		},
 		{
-			Key: "edition", Group: groupProject, Shared: true, Label: "Edition",
+			Key: "edition", Group: groupAdvanced, Shared: true, Label: "Edition",
 			What:        "The edition this repo is worked with",
 			Kind:        text("acme", checkEdition),
 			DefaultNote: "none: no edition claims the repo",
@@ -194,50 +310,56 @@ func projectSettings() []Setting {
 			field:       func(d *Declared) *string { return &d.Edition },
 		},
 		{
-			Key: "standup.upkeep", Group: groupProject, Label: "Upkeep paths",
+			Key: "standup.upkeep", Group: groupAdvanced,
+			NoControl:   true,
+			Label:       "Upkeep paths",
 			What:        "Paths that make a commit upkeep when nothing else is in it",
 			Kind:        listOf(checkUpkeep, "db/schema.rb"),
 			DefaultNote: "lockfiles and generated files only",
 		},
 
 		{
-			Key: "tracker.kind", Group: groupTracker, Shared: true, Label: "Tracker",
+			Key: "tracker.kind", Group: groupTasks,
+			Words:  trackerWords,
+			Shared: true, Label: "Tracker",
 			What:        "Where the tasks live",
 			Kind:        oneOf(kindWords...),
 			DefaultNote: "the code host's issues, or local files with no host",
 		},
 		{
-			Key: "tracker.id", Group: groupTracker, Shared: true, Label: "Task ids",
+			Key: "tracker.id", Group: groupTasks, Shared: true, Label: "Task ids",
 			What:        "The letters a task's id starts with",
 			Kind:        text("ABC-###", checkID),
 			DefaultNote: "letters taken from the project's name",
 		},
 		{
-			Key: "tracker.title", Group: groupTracker, Shared: true, Label: "Title pattern",
+			Key: "tracker.title", Group: groupAdvanced,
+			NoControl: true,
+			Shared:    true, Label: "Title pattern",
 			What:        "How a task's title is written on the tracker",
 			Kind:        text("{id}: {title}", checkTitle),
 			DefaultNote: "{id}: {title} on GitHub and GitLab, the bare title elsewhere",
 		},
 		{
-			Key: "tracker.priority", Group: groupTracker, Shared: true, Label: "Priority labels",
+			Key: "tracker.priority", Group: groupAdvanced, Shared: true, Label: "Priority labels",
 			What:        "The labels that carry each priority",
 			Kind:        labelsByKind(trackerdriver.Priorities),
 			DefaultNote: "none",
 		},
 		{
-			Key: "tracker.status", Group: groupTracker, Shared: true, Label: "Statuses",
+			Key: "tracker.status", Group: groupTasks, Shared: true, Label: "Statuses",
 			What:        "The tracker's own word for each moment of a task",
 			Kind:        statusWords,
 			DefaultNote: "none: no status is written",
 		},
 		{
-			Key: "tracker.kinds", Group: groupTracker, Shared: true, Label: "Kind labels",
+			Key: "tracker.kinds", Group: groupAdvanced, Shared: true, Label: "Kind labels",
 			What:        "The labels a new task of each kind gets",
 			Kind:        labelsByKind(TaskKinds),
 			DefaultNote: "bug, refactor and spike, each its own name",
 		},
 		{
-			Key: "tracker.create", Group: groupTracker, Shared: true, Label: "New tasks",
+			Key: "tracker.create", Group: groupTasks, Shared: true, Label: "New tasks",
 			What: "The status and labels every new task gets",
 			Kind: fields(map[string]Kind{
 				"status": text("Todo", anyText), "labels": listOf(nil, "new"), "assignee": assigneeKind(),
@@ -245,37 +367,39 @@ func projectSettings() []Setting {
 			DefaultNote: "none",
 		},
 		{
-			Key: "tracker.create.assignee", Group: groupTracker, Label: "Who gets a new task",
+			Key: "tracker.create.assignee", Group: groupTasks, Label: "Who gets a new task",
 			What:        "Who every new task goes to when the call names no one",
 			Kind:        assigneeKind(),
 			DefaultNote: "nobody",
 		},
 		{
-			Key: "tracker.dir", Group: groupTracker, Label: "Task folder",
+			Key: "tracker.dir", Group: groupAdvanced,
+			NoControl:   true,
+			Label:       "Task folder",
 			What:        "The directory the task files are in",
 			Kind:        text("tasks", anyText),
 			DefaultNote: "a folder beside the plans",
 		},
 		{
-			Key: "candidates.backlog", Group: groupTracker, Shared: true, Label: "Backlog statuses",
+			Key: "candidates.backlog", Group: groupTasks, Part: partCand, Shared: true, Label: "Backlog statuses",
 			What:        "The statuses whose open tasks are the candidates",
 			Kind:        listOf(nil, "Todo"),
 			DefaultNote: "the tracker's own backlog statuses",
 		},
 		{
-			Key: "candidates.deeper", Group: groupTracker, Shared: true, Label: "Deeper statuses",
+			Key: "candidates.deeper", Group: groupTasks, Part: partCand, Shared: true, Label: "Deeper statuses",
 			What:        "The statuses whose tasks are candidates only when tied to open work",
 			Kind:        listOf(nil, "Someday"),
 			DefaultNote: "the tracker's own later statuses",
 		},
 		{
-			Key: "candidates.limit", Group: groupTracker, Shared: true, Label: "Candidates listed",
+			Key: "candidates.limit", Group: groupTasks, Part: partCand, Shared: true, Label: "Candidates listed",
 			What:    "How many candidates are listed",
 			Kind:    wordKind{name: shapeNumber, check: checkCount, example: "20"},
 			Default: "50",
 		},
 		{
-			Key: "stale_after", Group: groupTracker, Shared: true, Label: "Check an old task first",
+			Key: "stale_after", Group: groupTasks, Part: partCand, Shared: true, Label: "Check an old task first",
 			What: "A task older than this is judged before it is planned",
 			Kind: wordKind{
 				name: shapeDuration, words: []string{"off"}, check: discard(ParseStaleAfter), example: "14d",
@@ -284,14 +408,14 @@ func projectSettings() []Setting {
 			field:   func(d *Declared) *string { return &d.StaleAfter },
 		},
 		{
-			Key: "driver_timeout", Group: groupTracker, Shared: true, Label: "Tracker driver's limit",
+			Key: "driver_timeout", Group: groupAdvanced, Shared: true, Label: "Tracker driver's limit",
 			What:    "How long one call to the project's tracker driver may take",
 			Kind:    wordKind{name: shapeDuration, check: discard(ParseDriverTimeout), example: "45s"},
 			Default: trackerdriver.DefaultTimeout.String(),
 			field:   func(d *Declared) *string { return &d.DriverTimeout },
 		},
 		{
-			Key: "report_back", Group: groupTracker, Shared: true, Label: "Report on the task",
+			Key: "report_back", Group: groupTasks, Shared: true, Label: "Report on the task",
 			What:    "Whether a finished ship is reported on the task",
 			Kind:    onOff(),
 			Default: "on",
@@ -317,38 +441,50 @@ func projectSettings() []Setting {
 			DefaultNote: "the default flow for every task",
 		},
 		{
-			Key: "untracked", Group: groupFlow, Shared: true, Label: "Flows with no task",
+			Key: "untracked", Group: groupFlow,
+			NoControl: true,
+			Shared:    true, Label: "Flows with no task",
 			What:        "The flows that need no task on the tracker",
 			Kind:        listOf(nil, "local"),
 			DefaultNote: "none",
 		},
 		{
-			Key: "pace", User: UserPacesFile, Group: groupFlow, Shared: true, Label: "Speed",
+			Key: "pace", User: UserPacesFile, Group: groupSpeed, UserGroup: groupDefaults, Shared: true, Label: "Speed",
 			What:    "The pace a run takes when it names none",
 			Kind:    text("fast", checkPaceName),
 			Default: DefaultPaceName,
 			field:   func(d *Declared) *string { return &d.Pace },
 		},
 		{
-			Key: "paces", User: UserPacesFile, Group: groupFlow, Shared: true, Label: "Speeds",
+			Key:         "paces",
+			User:        UserPacesFile,
+			Group:       groupSpeed,
+			UserGroup:   groupDefaults,
+			Shared:      true,
+			Label:       "Speeds",
 			What:        "How a pace changes a step of the flow",
 			Kind:        mapOf(paceKind(), checkPaceName),
 			DefaultNote: "the built-in ones",
 		},
 		{
-			Key: "ceiling", Group: groupFlow, Shared: true, Label: "The most a speed may do",
+			Key: "ceiling", Group: groupSpeed, Part: partLimits, Shared: true, Label: "The most a speed may do",
 			What:        "The most any pace may do, and the paces it leaves out",
 			Kind:        ceilingKind(),
 			DefaultNote: "none",
 		},
 		{
-			Key: "agents", User: UserAgentsFile, Group: groupFlow, Shared: true, Label: "Models",
+			Key:         "agents",
+			User:        UserAgentsFile,
+			Group:       groupAgents,
+			UserGroup:   groupDefaults,
+			Shared:      true,
+			Label:       "Models",
 			What:        "The agent, model and effort a step runs on",
 			Kind:        agentsKind(),
 			DefaultNote: "the agent's own default",
 		},
 		{
-			Key: "debug", Group: groupFlow, Shared: true, Label: "Investigate a bug first",
+			Key: "debug", Group: groupFlow, Part: partBugs, Shared: true, Label: "Investigate a bug first",
 			What:    "Whether a bug is investigated before it is planned",
 			Kind:    onOff(),
 			Default: "on",
@@ -356,14 +492,21 @@ func projectSettings() []Setting {
 		},
 		// skip unless declared: a driven question about cost would stall the drive
 		{
-			Key: "debug_costly", Group: groupFlow, Shared: true, Label: "A bug costly to reproduce",
+			Key: "debug_costly", Group: groupFlow, Part: partBugs,
+			Needs: &Need{Name: "debug", Is: "on", Words: "Counts only while a bug is investigated first."},
+			Words: map[string]Word{
+				"skip":      {Label: "Plan from the code", Line: "It is diagnosed by reading, and the plan says so"},
+				"reproduce": {Label: "Reproduce it", Line: "Whatever it takes"},
+				"ask":       {Label: "Ask me", Line: "The run waits for your answer"},
+			},
+			Shared: true, Label: "A bug costly to reproduce",
 			What:    "What an unattended run does with a bug that is costly to reproduce",
 			Kind:    oneOf("ask", "skip", "reproduce"),
 			Default: "skip",
 			field:   func(d *Declared) *string { return &d.DebugCostly },
 		},
 		{
-			Key: "bundle_max_lines", Group: groupFlow, Shared: true, Label: "Largest bundle",
+			Key: "bundle_max_lines", Group: groupAdvanced, Shared: true, Label: "Largest bundle",
 			What:    "The most changed lines a proposed bundle may hold",
 			Kind:    wordKind{name: shapeNumber, check: discard(ParseBundleMaxLines), example: "300"},
 			Default: strconv.Itoa(DefaultBundleMaxLines),
@@ -387,14 +530,26 @@ func projectSettings() []Setting {
 			DefaultNote: "from a review workflow, else none",
 		},
 		{
-			Key: "merge_method", Group: groupReview, Shared: true, Label: "How a PR is merged",
+			Key: "merge_method", Group: groupReview,
+			Words: map[string]Word{
+				"squash": {Label: "Squash"},
+				"merge":  {Label: "Merge"},
+				"rebase": {Label: "Rebase"},
+			},
+			Shared: true, Label: "How a PR is merged",
 			What:        "How a finished task's PR is merged",
 			Kind:        oneOf("squash", "merge", "rebase"),
 			DefaultNote: "the method the repo allows, else squash",
 			field:       func(d *Declared) *string { return &d.MergeMethod },
 		},
 		{
-			Key: "catchup", Group: groupReview, Shared: true, Label: "How a branch catches up",
+			Key: "catchup", Group: groupReview,
+			Words: map[string]Word{
+				"rebase": {Label: "Rebase"},
+				"merge":  {Label: "Merge"},
+				"off":    {Label: "Never"},
+			},
+			Shared: true, Label: "How a branch catches up",
 			What:    "How a branch is brought up to date with its base",
 			Kind:    oneOf("rebase", "merge", "off"),
 			Default: "rebase",
@@ -402,7 +557,12 @@ func projectSettings() []Setting {
 		},
 		// a stacked base is merged unless the project takes the replay a rebase risks
 		{
-			Key: "catchup_stacked", Group: groupReview, Shared: true, Label: "How a stacked branch catches up",
+			Key: "catchup_stacked", Group: groupReview,
+			Words: map[string]Word{
+				"merge":  {Label: "Merge"},
+				"rebase": {Label: "Rebase"},
+			},
+			Shared: true, Label: "How a stacked branch catches up",
 			What:    "The same, when the base is another task's branch",
 			Kind:    oneOf("merge", "rebase"),
 			Default: "merge",
@@ -410,21 +570,31 @@ func projectSettings() []Setting {
 		},
 
 		{
-			Key: "traces", Group: groupTraces, Shared: true, Label: "Marks on commits and PRs",
+			Key: "traces", Group: groupReview, Shared: true, Label: "Marks on commits and PRs",
 			What:    "Whether commits and PRs carry each step's mark",
 			Kind:    onOff(),
 			Default: "off",
 			field:   func(d *Declared) *string { return &d.Traces },
 		},
 		{
-			Key: "lore", Group: groupTraces, Shared: true, Label: "Where lore is kept",
+			Key: "lore", Group: groupAdvanced,
+			Words: map[string]Word{
+				"local":     {Label: "On this machine"},
+				"committed": {Label: "Committed"},
+			},
+			Shared: true, Label: "Where lore is kept",
 			What:    "Where decisions and lessons are kept: on this machine or in the repo",
 			Kind:    oneOf("local", "committed"),
 			Default: "local",
 			field:   func(d *Declared) *string { return &d.Lore },
 		},
 		{
-			Key: "lore_gate", Group: groupTraces, Shared: true, Label: "A failing lore check",
+			Key: "lore_gate", Group: groupReview,
+			Words: map[string]Word{
+				"warn":  {Label: "Warn"},
+				"block": {Label: "Block"},
+			},
+			Shared: true, Label: "A failing lore check",
 			What:    "What finish does when the lore check fails before a merge",
 			Kind:    oneOf("warn", "block"),
 			Default: "warn",
@@ -432,10 +602,19 @@ func projectSettings() []Setting {
 		},
 
 		{
-			Key:     "watch",
-			Group:   groupDaemon,
+			Key:   "watch",
+			Group: groupAway,
+			Words: map[string]Word{
+				"finish": {
+					Label: "Finish the task",
+					Line:  "Once its PR is merged. Closes it and removes its worktree, when nothing is unsaved",
+				},
+				"report": {Label: "Tell me", Line: "You finish it"},
+				"off":    {Label: "Nothing", Line: "{cli} does not look"},
+			},
+
 			Shared:  true,
-			Label:   "Watch tasks nobody runs",
+			Label:   "Tasks nobody runs",
 			What:    "What the daemon does for tasks no batch owns",
 			Kind:    oneOf("report", "finish", "off"),
 			Default: "finish",
@@ -447,7 +626,9 @@ func projectSettings() []Setting {
 		// off unless declared: an unattended catchup pushed with a lease is the
 		// riskiest thing the watcher does
 		{
-			Key: "watch_catchup", Group: groupDaemon, Shared: true, Label: "Keep open PRs up to date",
+			Key: "watch_catchup", Group: groupAway,
+			Needs:  &Need{Name: "watch", Not: "off", Words: watchNeeded},
+			Shared: true, Label: "Keep open PRs up to date",
 			What:    "Whether the daemon also brings an open PR up to date",
 			Kind:    onOff(),
 			Default: "off",
@@ -456,7 +637,9 @@ func projectSettings() []Setting {
 		},
 		// off by default, since an unattended agent would commit and push a fix
 		{
-			Key: "watch_ci", Group: groupDaemon, Shared: true, Label: "Fix a red PR",
+			Key: "watch_ci", Group: groupAway,
+			Needs:  &Need{Name: "watch", Not: "off", Words: watchNeeded},
+			Shared: true, Label: "Fix failed checks",
 			What:    "Whether the daemon also sends a red PR to its agent",
 			Kind:    onOff(),
 			Default: "off",
@@ -465,14 +648,22 @@ func projectSettings() []Setting {
 		},
 		// status unless declared: a prompt typed into a pane starts a turn there
 		{
-			Key: "reports", User: UserInboxFile, Group: groupDaemon, Shared: true, Label: "How news reaches you",
+			Key: "reports", User: UserInboxFile, Group: groupAway, UserGroup: groupNotify,
+			Words: map[string]Word{
+				ReportsStatus: {Label: "Show it on the status line", Line: "And notify only when something stopped"},
+				ReportsNotify: {Label: "Always notify"},
+				ReportsPane:   {Label: "Write it into the conversation that started it"},
+			},
+			Shared: true, Label: "When a run ends or stops",
 			What:    "How a batch's end and halts reach you",
 			Kind:    oneOf(ReportModes...),
 			Default: ReportsStatus,
 			field:   func(d *Declared) *string { return &d.Reports },
 		},
 		{
-			Key: "batch_env", Group: groupDaemon, Label: "Extra variables",
+			Key: "batch_env", Group: groupAdvanced,
+			NoControl:   true,
+			Label:       "Extra variables",
 			What:        "Environment variables a batch passes on besides the usual ones",
 			Kind:        listOf(checkEnvKey, "MY_KEY"),
 			DefaultNote: "the usual ones only",
@@ -480,21 +671,32 @@ func projectSettings() []Setting {
 
 		// a device under `read` already gets these commands from ListServices
 		{
-			Key: "services", Group: groupRunning, Shared: true, Label: "Servers",
+			Key: "services", Group: groupServers, Shared: true, Label: "Servers",
 			What:        "A command the project runs while a task is worked on",
 			Kind:        mapOf(serviceKind(), nil),
 			DefaultNote: "none",
 		},
 		// background and chat answer exit 3, the same as a host with no panes
 		{
-			Key: "panes.commands", Group: groupRunning, Shared: true, Label: "Where a long command runs",
+			Key: "panes.commands", Group: groupAgents, Part: partShows,
+			Words: map[string]Word{
+				PanePane:       {Label: "Beside the agent"},
+				PaneBackground: {Label: "Out of sight"},
+			},
+			Shared: true, Label: "Where a long command runs",
 			What:    "Where a long command runs",
 			Kind:    oneOf(PanePane, PaneBackground),
 			Default: PanePane,
 			field:   func(d *Declared) *string { return &d.Panes.Commands },
 		},
 		{
-			Key: "panes.demo_script", Group: groupRunning, Shared: true, Label: "Where a demo's script shows",
+			Key: "panes.demo_script", Group: groupAgents, Part: partShows,
+			Words: map[string]Word{
+				PanePane:  {Label: "Beside the agent"},
+				PanePopup: {Label: "In a popup"},
+				PaneChat:  {Label: "In the chat"},
+			},
+			Shared: true, Label: "Where a demo's script shows",
 			What:    "Where a demo's script is shown",
 			Kind:    oneOf(PanePane, PanePopup, PaneChat),
 			Default: PanePane,
@@ -502,19 +704,19 @@ func projectSettings() []Setting {
 		},
 
 		{
-			Key: "web.theme.colors", Group: groupWeb, Shared: true, Label: "Colours",
+			Key: "web.theme.colors", Group: groupAdvanced, Shared: true, Label: "Colours",
 			What:        "The colours of {cli} web in this project",
 			Kind:        mapOf(text("#336699", anyText), nil),
 			DefaultNote: "the usual look",
 		},
 		{
-			Key: "web.theme.dark", Group: groupWeb, Shared: true, Label: "Colours in the dark",
+			Key: "web.theme.dark", Group: groupAdvanced, Shared: true, Label: "Colours in the dark",
 			What:        "The colours of {cli} web in this project when it is dark",
 			Kind:        mapOf(text("#336699", anyText), nil),
 			DefaultNote: "the usual look",
 		},
 		{
-			Key: "web.theme.fonts", Group: groupWeb, Shared: true, Label: "Fonts",
+			Key: "web.theme.fonts", Group: groupAdvanced, Shared: true, Label: "Fonts",
 			What:        "The fonts of {cli} web in this project",
 			Kind:        mapOf(text("body.woff2", anyText), nil),
 			DefaultNote: "the usual look",
@@ -522,14 +724,16 @@ func projectSettings() []Setting {
 		// any value loads: a logo that is missing or of the wrong kind is a
 		// problem f10 web reports, never a refused project.md
 		{
-			Key: "web.theme.logo", Group: groupWeb, Shared: true, Label: "Logo",
+			Key: "web.theme.logo", Group: groupAdvanced,
+			NoControl: true,
+			Shared:    true, Label: "Logo",
 			What:        "The logo {cli} web shows in this project",
 			Kind:        text("logo.svg", anyText),
 			DefaultNote: "none",
 			field:       func(d *Declared) *string { return &d.Dashboard.Theme.Logo },
 		},
 		{
-			Key: "web.pages", Group: groupWeb, Shared: true, Label: "What the pages show",
+			Key: "web.pages", Group: groupAdvanced, Shared: true, Label: "What the pages show",
 			What:        "The blocks a page of {cli} web shows in this project, and its own template",
 			Kind:        pagesKind(),
 			DefaultNote: "every page as it comes",
@@ -537,7 +741,16 @@ func projectSettings() []Setting {
 		// off unless declared: under a ceiling with finish off only a person
 		// merges, and the project says whether a click in f10 web is that person
 		{
-			Key: "web_finish", Group: groupWeb, Shared: true, Label: "Finish from the page",
+			Key:   "web_finish",
+			Group: groupSpeed,
+			Part:  partLimits,
+			Needs: &Need{
+				Name:  "ceiling.finish",
+				Is:    "off",
+				Words: "Counts only while no speed may finish a task by itself (ceiling.finish is off).",
+			},
+			Shared:  true,
+			Label:   "Finish from the page",
 			What:    "Whether Finish in {cli} web may merge where the ceiling turns finish off",
 			Kind:    onOff(),
 			Default: "off",
@@ -563,7 +776,7 @@ func assigneeKind() Kind {
 func userSettings() []Setting {
 	groups := func(file, what string) Setting {
 		return Setting{
-			Key: "groups", User: file, NameHidden: true, Label: "Groups", What: what,
+			Key: "groups", User: file, UserGroup: groupAdvanced, NameHidden: true, Label: "Groups", What: what,
 			Kind:        mapOf(listOf(nil, "~/code/acme/*"), nil),
 			DefaultNote: "none",
 		}
@@ -571,59 +784,69 @@ func userSettings() []Setting {
 
 	return []Setting{
 		{
-			Key: "notify", User: UserInboxFile, Label: "Notification command",
+			Key: "notify", User: UserInboxFile, UserGroup: groupNotify, Label: "Notification command",
 			What:        "The command that tells you of an ask, a halt or an end",
 			Kind:        command(),
 			DefaultNote: "a desktop notification",
 		},
 		groups(UserBoardFile, "Checkouts and repositories the board reads together"),
 		{
-			Key: "repos", User: UserBoardFile, Label: "Watched repositories",
+			Key: "repos", User: UserBoardFile, UserGroup: groupAdvanced, Label: "Watched repositories",
 			What:        "Repositories watched with no checkout here",
 			Kind:        yamlOf("repositories", "[github.com/acme/widgets]"),
 			DefaultNote: "none",
 		},
 		{
-			Key: "people", User: UserBoardFile, Label: "Who is who",
+			Key: "people", User: UserBoardFile, UserGroup: groupAdvanced, Label: "Who is who",
 			What:        "Who is who on the tracker, the host and in git",
 			Kind:        yamlOf("people", "[{name: ann, host: annl}]"),
 			DefaultNote: "none",
 		},
 		{
-			Key: KeyWorkdays, User: UserStandupFile, Shared: true, Label: "Your working days",
+			Key: KeyWorkdays, User: UserStandupFile, UserGroup: groupDefaults,
+			Words:  dayWords,
+			Shared: true, Label: "Your working days",
 			What:    "The days you work",
 			Kind:    daysKind(),
 			Default: calendar.DefaultWorkdays().String(),
 		},
 		groups(UserStandupFile, "Checkouts a standup reads together"),
 		{
-			Key: "projects", User: UserAtlasFile, NameHidden: true, Label: "Projects",
+			Key: "projects", User: UserAtlasFile, UserGroup: groupAdvanced, NameHidden: true, Label: "Projects",
 			What:        "What you say about a project: its role, status and links",
 			Kind:        mapOf(yamlOf("project", "{role: the API, status: active}"), nil),
 			DefaultNote: "nothing said",
 		},
 		{
-			Key: "enabled", User: UserRemoteFile, Shared: true, Label: "Let your other devices in",
-			What:    "Whether your other devices can reach this machine's daemon",
-			Kind:    onOff(),
-			Default: "off",
-			Asks:    map[string]string{"on": "Your other devices will reach this machine's daemon with a token."},
+			Key:       "enabled",
+			User:      UserRemoteFile,
+			UserGroup: groupDevices,
+			Shared:    true,
+			Label:     "Let your other devices in",
+			What:      "Whether your other devices can reach this machine's daemon",
+			Kind:      onOff(),
+			Default:   "off",
+			Asks:      map[string]string{"on": "Your other devices will reach this machine's daemon with a token."},
 		},
 		{
-			Key: "port", User: UserRemoteFile, Shared: true, Label: "Port for your devices",
+			Key: "port", User: UserRemoteFile, UserGroup: groupDevices,
+			Needs:  devicesIn,
+			Shared: true, Label: "Port for your devices",
 			What:    "The port they reach it on",
 			Kind:    wordKind{name: shapeNumber, check: checkPort, example: "7410"},
 			Default: "7410",
 		},
 		{
-			Key: "mcp", User: UserRemoteFile, Shared: true, Label: "Tools over MCP",
+			Key: "mcp", User: UserRemoteFile, UserGroup: groupDevices,
+			Needs:  devicesIn,
+			Shared: true, Label: "Tools over MCP",
 			What:    "Whether it also serves MCP tools there",
 			Kind:    onOff(),
 			Default: "off",
 			Asks:    map[string]string{"on": "A device with a token will also be able to use {cli} as MCP tools."},
 		},
 		{
-			Key: "local_port", User: UserRemoteFile, Shared: true, Label: "Port of {cli} web",
+			Key: "local_port", User: UserRemoteFile, UserGroup: groupDevices, Shared: true, Label: "Port of {cli} web",
 			What:    "The port {cli} web opens on this machine",
 			Kind:    wordKind{name: shapeNumber, check: checkPort, example: "7411"},
 			Default: "7411",
@@ -656,6 +879,21 @@ func (s Setting) named() Setting {
 		}
 
 		s.Asks = asks
+	}
+
+	if s.Words != nil {
+		words := map[string]Word{}
+		for value, w := range s.Words {
+			words[value] = Word{Label: name(w.Label), Line: name(w.Line)}
+		}
+
+		s.Words = words
+	}
+
+	if s.Needs != nil {
+		needs := *s.Needs
+		needs.Words = name(needs.Words)
+		s.Needs = &needs
 	}
 
 	return s

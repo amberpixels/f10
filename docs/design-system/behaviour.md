@@ -57,7 +57,7 @@ A project can have working days. Only then does the page name a day.
 - A change made by hand in the file shows up here. A field you are typing in keeps your words and says that it changed.
 - What another device may not change is disabled there: "Only on the computer f10 runs on".
 - A setting with no control is never hidden: Advanced counts those set by hand and names them.
-- These have no control yet: priority, kind and new-task labels, title pattern, task folder, statuses for duplicate, superseded and reopened, flows with no task, checks by path, upkeep paths, extra variables, edition, layering, the project's own look, board and standup groups, who is who.
+- These have no control yet: flows, speeds of your own, models, servers, statuses, limits on speeds, the reviewer on the pull request, priority, kind and new-task labels, title pattern, task folder, flows with no task, checks by path, upkeep paths, extra variables, edition, layering, the project's own look, board and standup groups, who is who.
 
 ## Shortcuts
 

@@ -447,6 +447,7 @@ With no terminal it writes nothing, says what the change does and exits 1, and `
 
 - **What there is to change** is in `entries` of `GetSettings`. It lists every setting there is, set or not. One that both the project and you can hold is there twice.
   Each entry says what the setting does, what it may hold and what its default is. It has the value as `set` takes it, and what a change asks first. It also says whether you can change it, or why not.
+  For a page it has the section and the title it stands under, its choices in words, and why it changes nothing now, such as another setting that is off. `fallback` is what an unset brings back and whose it is. `no_control` marks a setting that has several parts, is changed by hand only, or has no control designed yet.
 - **The mark.** `marks` has one mark per settings file, made from its content. A change sends back the mark of the file it writes, and gets the new one in the answer. Two changes of one file therefore go one after the other.
 - **A file that changed since** refuses the change with `aborted`, so an edit made by hand is never undone unseen. The error's `SettingRefused` detail has the setting as it is now and the file's mark.
 - **A change that asks first** is refused with `failed_precondition`, and the detail has the words to ask. Send it again with `agreed` once a person said yes.

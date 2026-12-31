@@ -1,32 +1,27 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "preact/hooks";
 
-import type { Setting, Settings, SettingsFile, SettingsProblem } from "../../../gen/f10/v1/projects_pb";
-import { message } from "../api";
-import { Fold } from "../kit/Fold";
+import type { SettingEntry, Settings, SettingsProblem } from "../../../gen/f10/v1/projects_pb";
+import { EmptyState } from "../kit/EmptyState";
+import { Icon } from "../kit/Icon";
 import { Notice } from "../kit/Notice";
-import { Segmented } from "../kit/Segmented";
 import { Skeleton } from "../kit/Skeleton";
 import { rename, route } from "../router";
-import { FlowSteps } from "../settings/FlowSteps";
-import { baseName, ceilingOf, countLine, groupsOf, isSet, named, originWords, problemsOf } from "../settings/model";
-import { PaceCard } from "../settings/PaceCard";
-import { ELSEWHERE, SettingRows, Value } from "../settings/SettingRow";
+import { Advanced } from "../settings/Advanced";
+import { EntryRow } from "../settings/Control";
+import { baseName, found, problemsOf, writtenOf } from "../settings/model";
+import { idOf, Saving } from "../settings/saving";
+import { SectionNav } from "../settings/SectionNav";
+import { ADVANCED, type Section, sectionOf, sectionsOf } from "../settings/sections";
+import { SettingList } from "../settings/SettingList";
+import { ELSEWHERE, ValueRows } from "../settings/ValueRows";
+import { onPhone } from "../shell/full";
+import { useFind } from "../shell/keys";
 import { PageFrame } from "../shell/PageFrame";
 import { api, hrefTo, keepProject, nameOf, settingsChanged } from "../store";
-import { CopyKey } from "../task/CopyKey";
 import { ExternalLink } from "../task/links";
+import { useUnsent } from "../unsent";
 
 const DOCS = "https://github.com/amberpixels/f10/blob/main/docs/project-setup.md";
-
-/** Where is a file to edit, with its path to copy. */
-function Where({ path, missing }: { path: string; missing?: boolean }) {
-  return (
-    <p class="f-setpath">
-      {missing ? "Write it as" : "Change it in"} <code>{path}</code>
-      <CopyKey text={path} label={`Copy the path of ${baseName(path)}`} />
-    </p>
-  );
-}
 
 function Problem({ p }: { p: SettingsProblem }) {
   return (
@@ -36,159 +31,188 @@ function Problem({ p }: { p: SettingsProblem }) {
   );
 }
 
-/** Written says where the project's settings are, for whoever wants to change one. */
-function Written({ s }: { s: Settings }) {
-  const files = s.layers.filter((l) => l.file);
-  if (files.length === 0) return <p class="f-muted">This project has no project.md, so every setting is a default or yours for every project.</p>;
-  if (!s.whole) return <p class="f-muted">They are changed in {files.map((l) => l.file).join(", ")}, on the computer f10 runs on.</p>;
+/** Rows is entries with a control, those of one title together. */
+function Rows({ s, entries, saving, title }: { s: Settings; entries: SettingEntry[]; saving: Saving; title?: string }) {
+  const parts = [...new Set(entries.map((e) => e.part))].sort((a, b) => Number(!!a) - Number(!!b));
   return (
     <>
-      {files.map((l) => (
-        <Where key={l.file} path={l.file} />
+      {parts.map((part) => (
+        <SettingList key={part} title={[title, part].filter(Boolean).join(": ") || undefined}>
+          {entries
+            .filter((e) => e.part === part)
+            .map((e) => (
+              <EntryRow key={idOf(e)} s={s} e={e} saving={saving} />
+            ))}
+        </SettingList>
       ))}
     </>
   );
 }
 
-function Flows({ s, onlySet }: { s: Settings; onlySet: boolean }) {
-  const flows = named(s, "flows");
-  if (!flows || (onlySet && !isSet(flows))) return null;
+/** Reasons says once why some of what is shown cannot be changed. */
+function Reasons({ entries }: { entries: SettingEntry[] }) {
+  const why = new Set(entries.filter((e) => !e.changeable && !e.noControl).map((e) => e.whyNot));
   return (
-    <section class="f-setgroup" aria-label="Flows">
-      <h3>Flows</h3>
-      <p class="f-muted">
-        {flows.about}. From {originWords(flows.origin)}.
-      </p>
-      {flows.withheld && <Value s={flows} />}
-      {s.flows.map((f) => (
-        <FlowSteps key={f.name} flow={f} />
+    <>
+      {[...why].map((w) => (
+        <Notice key={w} tone="warn">
+          {w[0]?.toUpperCase() + w.slice(1)}
+        </Notice>
       ))}
-    </section>
+    </>
   );
 }
 
-function Paces({ s, onlySet }: { s: Settings; onlySet: boolean }) {
-  const paces = onlySet
-    ? s.paces.map((p) => ({ ...p, changes: p.changes.filter(isSet) })).filter((p) => p.changes.length > 0 || p.origin?.set)
-    : s.paces;
-  const pace = named(s, "pace");
-  const own: Setting[] = [...(pace ? [pace] : []), ...ceilingOf(s)].filter((x) => !onlySet || isSet(x));
-  if (paces.length + own.length === 0) return null;
+function Found({ s, sections, saving, query }: { s: Settings; sections: Section[]; saving: Saving; query: string }) {
+  const hits = s.entries.filter((e) => found(e, query));
+  const count = `${hits.length} ${hits.length === 1 ? "setting" : "settings"} for "${query}"`;
   return (
-    <section class="f-setgroup" aria-label="Paces">
-      <h3>Paces</h3>
-      <p class="f-muted">What each pace changes in the flow it runs.</p>
-      <div class="f-paces">
-        {paces.map((p) => (
-          <PaceCard key={p.name} pace={p} />
-        ))}
-      </div>
-      {own.length > 0 && <SettingRows rows={own} />}
-    </section>
-  );
-}
-
-function Project({ s, project, onlySet }: { s: Settings; project: string; onlySet: boolean }) {
-  // a heading nobody wrote has nothing to say
-  const sections = s.sections.filter((x) => (onlySet ? isSet(x) : x.value || x.withheld));
-  const groups = groupsOf(s, onlySet);
-  return (
-    <section class="f-setpart" aria-label="This project">
-      <h2>This project: {nameOf(project)}</h2>
-      <Written s={s} />
-      <Flows s={s} onlySet={onlySet} />
-      <Paces s={s} onlySet={onlySet} />
-      {groups.map((g) => (
-        <section key={g.name} class="f-setgroup" aria-label={g.name}>
-          <h3>{g.name}</h3>
-          <SettingRows rows={g.rows} />
-        </section>
-      ))}
-      {sections.length > 0 && (
-        <Fold summary={`What project.md says in words (${sections.length})`}>
-          <SettingRows rows={sections} />
-        </Fold>
+    <>
+      <header>
+        <h2>{count}</h2>
+        <p class="f-sr" role="status">
+          {count}
+        </p>
+      </header>
+      {hits.length === 0 && (
+        <EmptyState title="No setting says that">
+          <p>Try a word of what it does, such as merge.</p>
+        </EmptyState>
       )}
-    </section>
-  );
-}
-
-function File({ f, whole, onlySet }: { f: SettingsFile; whole: boolean; onlySet: boolean }) {
-  const rows = onlySet ? f.settings.filter(isSet) : f.settings;
-  if (onlySet && rows.length + f.problems.length === 0) return null;
-  return (
-    <section class="f-setgroup" data-file={f.name} aria-label={f.name}>
-      <h3>{f.name}</h3>
-      <p class="f-muted">
-        {f.about}.{!f.exists && " Nobody has written it."}
-      </p>
-      {whole && <Where path={f.path} missing={!f.exists} />}
-      {f.problems.length > 0 && <p>It has a problem, shown at the top of the page.</p>}
-      {rows.length > 0 && <SettingRows rows={rows} />}
-    </section>
+      {s.whole && <Reasons entries={hits} />}
+      {sections.map((sec) => {
+        const here = hits.filter((e) => sectionOf(e).slug === sec.slug);
+        if (here.length === 0) return null;
+        const plain = here.filter((e) => !e.noControl);
+        const byHand = here.filter((e) => e.noControl);
+        return (
+          <div key={sec.slug} class="f-setgroup" data-found={sec.slug}>
+            {plain.length > 0 && <Rows s={s} entries={plain} saving={saving} title={sec.group} />}
+            {byHand.length > 0 && (
+              <SettingList title={plain.length ? undefined : sec.group} about="These have no control here yet. They are changed in their file.">
+                {byHand.map((e) => (
+                  <li key={idOf(e)} class="f-set stack" data-byhand={e.name}>
+                    <div class="what">
+                      <b>{e.label}</b>
+                      <span>{e.about}.</span>
+                    </div>
+                    <div class="ctl">{writtenOf(s, e).length > 0 ? <ValueRows rows={writtenOf(s, e)} /> : <span class="f-muted">Not set{e.writes && `. Its file is ${e.writes}`}</span>}</div>
+                  </li>
+                ))}
+              </SettingList>
+            )}
+          </div>
+        );
+      })}
+    </>
   );
 }
 
 /** SettingsBody is the page under its head. */
-export function SettingsBody({ s, project, onlySet }: { s: Settings; project: string; onlySet: boolean }) {
+function SettingsBody({ s, project, section, saving }: { s: Settings; project: string; section: string; saving: Saving }) {
+  const query = route.value.q.get("q") ?? "";
+  const find = useRef<HTMLInputElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  useFind(() => find.current);
+
+  const sections = sectionsOf(s.entries);
+  const at = sections.find((x) => x.slug === section) ?? sections[0];
+  const problems = problemsOf(s);
+  const href = (slug: string) => hrefTo(project, { page: "settings", section: slug }) ?? "/";
+  const wrong = new Set(s.entries.filter((e) => saving.wrong(idOf(e))).map((e) => sectionOf(e).slug));
+  const item = (x: Section) => ({ name: x.group, href: href(x.slug), active: !query && x.slug === at.slug, problem: wrong.has(x.slug) || (x.slug === ADVANCED && problems.some((p) => p.error)) });
+
+  // on a phone the link that was pressed goes with the list
+  const was = useRef(section);
+  useLayoutEffect(() => {
+    if (section && section !== was.current && onPhone()) title.current?.focus();
+    was.current = section;
+  }, [section]);
+
+  const here = s.entries.filter((e) => sectionOf(e).slug === at.slug);
+  const show = (q: string) => rename(hrefTo(project, { page: "settings", section: section || undefined }, { q }) ?? "/");
   return (
     <>
-      {problemsOf(s).map((p, i) => (
+      {problems.map((p, i) => (
         <Problem key={i} p={p} />
       ))}
-      {!s.whole && <p class="f-muted">People, paths, free text and every command but those under services say "{ELSEWHERE}".</p>}
-      <Project s={s} project={project} onlySet={onlySet} />
-      <section class="f-setpart" aria-label="This machine">
-        <h2>This machine, for every project</h2>
-        {s.machine.map((f) => (
-          <File key={f.name} f={f} whole={s.whole} onlySet={onlySet} />
-        ))}
-      </section>
-      <p class="f-muted">
-        A setting nobody set and that has no default is not listed.{" "}
-        <ExternalLink href={DOCS} icon="github" name="Every key" />
+      {!s.whole && (
+        <Notice>
+          Settings are changed only on the computer f10 runs on. People, paths, free text and most commands say "{ELSEWHERE}".
+        </Notice>
+      )}
+      <div class="f-settings" data-open={section || undefined} data-finding={query ? "" : undefined}>
+        <SectionNav
+          groups={[
+            { name: nameOf(project), items: sections.filter((x) => !x.person).map(item) },
+            { name: "You, in every project", items: sections.filter((x) => x.person).map(item) },
+          ]}
+          find={query}
+          onFind={show}
+          findRef={find}
+        />
+        <div class="body">
+          {query.trim() ? (
+            <Found s={s} sections={sections} saving={saving} query={query.trim()} />
+          ) : (
+            <section class="f-setgroup" aria-labelledby="settings-section" data-section={at.slug}>
+              <header>
+                <a class="f-setback" href={hrefTo(project, { page: "settings" }) ?? "/"}>
+                  <Icon name="left" size={14} /> All settings
+                </a>
+                <h2 id="settings-section" ref={title} tabIndex={-1}>
+                  {at.group}
+                </h2>
+                {at.lead && <p class="f-muted">{at.lead}</p>}
+              </header>
+              {s.whole && <Reasons entries={here} />}
+              <Rows s={s} entries={here.filter((e) => !e.noControl)} saving={saving} />
+              {at.slug === ADVANCED && (
+                <>
+                  <Advanced s={s} entries={here.filter((e) => e.noControl)} />
+                  <p class="f-muted">
+                    What each one takes: <ExternalLink href={DOCS} icon="github" name="Every key" />
+                  </p>
+                </>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+      <p class="f-sr" role="status" data-said>
+        {saving.said.value}
       </p>
     </>
   );
 }
 
-const ALL = "All";
-const SET = "Set in a file";
-
-/** SettingsView is what the project and this machine are set to. It reads the files when it opens and when one changed, and writes none. */
-export function SettingsView({ project }: { project: string }) {
-  const [s, setS] = useState<Settings | null>(null);
-  const [error, setError] = useState("");
-  const onlySet = route.value.q.get("set") === "1";
+/** SettingsView is what the project and the person are set to, each setting with its control. */
+export function SettingsView({ project, section = "" }: { project: string; section?: string }) {
+  const saving = useMemo(
+    () =>
+      new Saving({
+        read: async () => (await api.projects.getSettings({ project })).settings,
+        change: (c) => api.projects.changeSetting({ project, ...c }),
+      }),
+    [project],
+  );
+  const s = saving.settings.value;
+  const error = saving.error.value;
   const changed = settingsChanged.value;
+  // the rows are read below, by what draws them
+  void saving.rows.value;
 
   useEffect(() => {
     if (!project.trim()) return;
-    let gone = false;
-    api.projects.getSettings({ project }).then(
-      (res) => {
-        if (gone) return;
-        setS(res.settings ?? null);
-        setError("");
-        keepProject(project);
-      },
-      (e) => !gone && setError(message(e)),
-    );
-    return () => {
-      gone = true;
-    };
-  }, [project, changed]);
+    void saving.read().then(() => saving.settings.peek() && !saving.error.peek() && keepProject(project));
+  }, [saving, changed]);
+  useUnsent(saving.unsaved());
 
-  const show = (v: string) => rename(hrefTo(project, { page: "settings" }, { set: v === SET ? "1" : "" }) ?? "/");
   return (
-    <PageFrame
-      title="Settings"
-      lead={s ? countLine(s) : !error && <Skeleton of="line" quiet />}
-      end={<Segmented label="Which settings" options={[ALL, SET]} value={onlySet ? SET : ALL} onChange={show} />}
-    >
+    <PageFrame title="Settings" lead={s ? "Saved as you change it." : !error && <Skeleton of="line" quiet />}>
       {error && <Notice tone="bad">The settings were not read: {error}</Notice>}
       {!s && !error && <Skeleton of="text" rows={12} />}
-      {s && <SettingsBody s={s} project={project} onlySet={onlySet} />}
+      {s && <SettingsBody s={s} project={project} section={section} saving={saving} />}
     </PageFrame>
   );
 }

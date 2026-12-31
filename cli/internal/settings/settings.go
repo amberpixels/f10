@@ -126,7 +126,7 @@ type Setting struct {
 func setting(file string, fact facts.Fact, layers []Layer) Setting {
 	about, _ := facts.Describe(file, fact.Key)
 
-	return Setting{Fact: fact, Group: about.Group, About: about.What, File: fileOf(fact.Origin, layers)}
+	return Setting{Fact: fact, Group: about.Section(file != ""), About: about.What, File: fileOf(fact.Origin, layers)}
 }
 
 // fileOf is the file an origin's layer is written in.

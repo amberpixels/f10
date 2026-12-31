@@ -178,6 +178,8 @@ message SettingEntry {
   // label is a few words for a page, and about says what the setting does.
   string label = 2;
   string about = 3;
+  // group is the section a page lists it in, by what a person wants to
+  // change. The person's entry of a setting can be in another one.
   string group = 4;
   SettingKind kind = 5;
   // default is the value in force when nobody sets one. default_note says it
@@ -205,6 +207,36 @@ message SettingEntry {
   // writes is the file a change goes to, whose mark it needs.
   string writes = 17;
   bool withheld = 18;
+  // part is a title within the group, such as Candidates, or empty.
+  string part = 19;
+  // words are the values of a choice in words, in the order of its choices.
+  repeated SettingWord words = 20;
+  // no_control says a page offers no single control for it: it has several
+  // parts, it is changed by hand only, or none is designed yet.
+  bool no_control = 21;
+  // idle is why the setting changes nothing now, such as another one that is
+  // off. Empty when it counts, and for another device that may not read the
+  // other one's value.
+  string idle = 22;
+  // fallback is what applies once the file in writes no longer sets it. It is
+  // there only where that file sets it, and never for another device.
+  SettingFallback fallback = 23;
+}
+
+// SettingWord is one value of a choice in words.
+message SettingWord {
+  string value = 1;
+  string label = 2;
+  // line says more about it, where the label alone does not.
+  string line = 3;
+}
+
+// SettingFallback is a value an unset brings back, with whose it is. note
+// says it in words where there is no value.
+message SettingFallback {
+  string value = 1;
+  string note = 2;
+  SettingOrigin origin = 3;
 }
 
 // SettingKind is what a setting may hold, for whoever draws its control.
@@ -219,6 +251,9 @@ message SettingKind {
   // key of a map holds.
   repeated SettingPart parts = 4;
   SettingKind each = 5;
+  // alone are the choices that stand for the whole value and are never
+  // beside others, such as on and off for working days.
+  repeated string alone = 6;
 }
 
 message SettingPart {

@@ -173,7 +173,7 @@
       "key": "visibility",
       "value": "public",
       "origin": "declared (main, frontmatter)",
-      "group": "Project",
+      "group": "About",
       "about": "Whether text that leaves this machine may name f10",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -181,7 +181,7 @@
       "key": "storage",
       "value": "in-repo",
       "origin": "declared (main, frontmatter)",
-      "group": "Project",
+      "group": "Advanced",
       "about": "Where plans, reviews and verdicts are kept: in the repo or outside it",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -189,7 +189,7 @@
       "key": "tracker.kind",
       "value": "Jira",
       "origin": "declared (main, frontmatter)",
-      "group": "Tracker",
+      "group": "Tasks",
       "about": "Where the tasks live",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -197,7 +197,7 @@
       "key": "tracker.id",
       "value": "AB",
       "origin": "declared (main, frontmatter)",
-      "group": "Tracker",
+      "group": "Tasks",
       "about": "The letters a task's id starts with",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -229,7 +229,7 @@
       "key": "traces",
       "value": "on",
       "origin": "declared (main, frontmatter)",
-      "group": "Traces and lore",
+      "group": "Review and merge",
       "about": "Whether commits and PRs carry each step's mark",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -237,7 +237,7 @@
       "key": "lore",
       "value": "committed",
       "origin": "declared (main, frontmatter)",
-      "group": "Traces and lore",
+      "group": "Advanced",
       "about": "Where decisions and lessons are kept: on this machine or in the repo",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -245,7 +245,7 @@
       "key": "lore_gate",
       "value": "block",
       "origin": "declared (main, frontmatter)",
-      "group": "Traces and lore",
+      "group": "Review and merge",
       "about": "What finish does when the lore check fails before a merge",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -253,7 +253,7 @@
       "key": "stale_after",
       "value": "14d",
       "origin": "declared (main, frontmatter)",
-      "group": "Tracker",
+      "group": "Tasks",
       "about": "A task older than this is judged before it is planned",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -261,7 +261,7 @@
       "key": "driver_timeout",
       "value": "2m",
       "origin": "declared (main, frontmatter)",
-      "group": "Tracker",
+      "group": "Advanced",
       "about": "How long one call to the project's tracker driver may take",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -269,14 +269,14 @@
       "key": "bundle_max_lines",
       "value": "300",
       "origin": "default",
-      "group": "Flows and paces",
+      "group": "Advanced",
       "about": "The most changed lines a proposed bundle may hold"
     },
     {
       "key": "batch_env",
       "value": "FOO_TOKEN",
       "origin": "declared (main, frontmatter)",
-      "group": "The daemon",
+      "group": "Advanced",
       "about": "Environment variables a batch passes on besides the usual ones",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -284,7 +284,7 @@
       "key": "edition",
       "value": "acme",
       "origin": "declared (main, frontmatter)",
-      "group": "Project",
+      "group": "Advanced",
       "about": "The edition this repo is worked with",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -292,7 +292,7 @@
       "key": "report_back",
       "value": "off",
       "origin": "declared (main, frontmatter)",
-      "group": "Tracker",
+      "group": "Tasks",
       "about": "Whether a finished ship is reported on the task",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -300,7 +300,7 @@
       "key": "reports",
       "value": "notify",
       "origin": "declared (main, frontmatter)",
-      "group": "The daemon",
+      "group": "While you are away",
       "about": "How a batch's end and halts reach you",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -308,7 +308,7 @@
       "key": "watch",
       "value": "report",
       "origin": "declared (main, frontmatter)",
-      "group": "The daemon",
+      "group": "While you are away",
       "about": "What the daemon does for tasks no batch owns",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -316,7 +316,7 @@
       "key": "watch_catchup",
       "value": "on",
       "origin": "declared (main, frontmatter)",
-      "group": "The daemon",
+      "group": "While you are away",
       "about": "Whether the daemon also brings an open PR up to date",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -324,7 +324,7 @@
       "key": "watch_ci",
       "value": "on",
       "origin": "declared (main, frontmatter)",
-      "group": "The daemon",
+      "group": "While you are away",
       "about": "Whether the daemon also sends a red PR to its agent",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -332,7 +332,7 @@
       "key": "web_finish",
       "value": "on",
       "origin": "declared (main, frontmatter)",
-      "group": "The web pages",
+      "group": "Speed",
       "about": "Whether Finish in f10 web may merge where the ceiling turns finish off",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -340,7 +340,7 @@
       "key": "debug",
       "value": "off",
       "origin": "declared (main, frontmatter)",
-      "group": "Flows and paces",
+      "group": "Flow",
       "about": "Whether a bug is investigated before it is planned",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -348,7 +348,7 @@
       "key": "debug_costly",
       "value": "ask",
       "origin": "declared (main, frontmatter)",
-      "group": "Flows and paces",
+      "group": "Flow",
       "about": "What an unattended run does with a bug that is costly to reproduce",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -356,7 +356,7 @@
       "key": "panes.commands",
       "value": "background",
       "origin": "declared (main, frontmatter)",
-      "group": "What runs beside a task",
+      "group": "Agents",
       "about": "Where a long command runs",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -364,7 +364,7 @@
       "key": "panes.demo_script",
       "value": "popup",
       "origin": "declared (main, frontmatter)",
-      "group": "What runs beside a task",
+      "group": "Agents",
       "about": "Where a demo's script is shown",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -372,7 +372,7 @@
       "key": "standup.upkeep",
       "value": "docs/**",
       "origin": "declared (main, frontmatter)",
-      "group": "Project",
+      "group": "Advanced",
       "about": "Paths that make a commit upkeep when nothing else is in it",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -388,84 +388,84 @@
       "key": "flows",
       "value": "default: plan implement pr finish",
       "origin": "default",
-      "group": "Flows and paces",
+      "group": "Flow",
       "about": "The steps a task runs through"
     },
     {
       "key": "paces.fast.judge",
       "value": "effort low",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.fast.review",
       "value": "by local, rounds 1",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.medium",
       "value": "(no dials: flows run as declared)",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.slow.review",
       "value": "by local+ci?, rounds 2",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.cleanup",
       "value": "off",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.demo",
       "value": "off",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.judge",
       "value": "off",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.plan",
       "value": "off",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.pr",
       "value": "marker fast",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "paces.ultra.review",
       "value": "by local, depth light",
       "origin": "built-in",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "How a pace changes a step of the flow"
     },
     {
       "key": "pace",
       "value": "medium",
       "origin": "declared (main, frontmatter)",
-      "group": "Flows and paces",
+      "group": "Speed",
       "about": "The pace a run takes when it names none",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -473,7 +473,7 @@
       "key": "workdays",
       "value": "mon, tue, wed",
       "origin": "declared (main, frontmatter)",
-      "group": "Project",
+      "group": "Working days",
       "about": "The days the project is worked on, which put a date on Now",
       "file": "$REPO/.f10/instructions/project.md"
     },
@@ -481,7 +481,7 @@
       "key": "day_starts",
       "value": "06:00",
       "origin": "declared (main, frontmatter)",
-      "group": "Project",
+      "group": "Working days",
       "about": "When a working day starts: work before it is the day before's",
       "file": "$REPO/.f10/instructions/project.md"
     }
@@ -520,13 +520,14 @@
           "key": "notify",
           "value": "a desktop notification",
           "origin": "default",
+          "group": "Notifications",
           "about": "The command that tells you of an ask, a halt or an end"
         },
         {
           "key": "reports",
           "value": "status",
           "origin": "default",
-          "group": "The daemon",
+          "group": "Notifications",
           "about": "How a batch's end and halts reach you",
           "overridden": true
         }
@@ -548,6 +549,7 @@
           "key": "workdays",
           "value": "mon, tue, wed, thu, fri",
           "origin": "default",
+          "group": "Your defaults",
           "about": "The days you work"
         }
       ]
@@ -568,24 +570,28 @@
           "key": "enabled",
           "value": "off",
           "origin": "default",
+          "group": "Other devices",
           "about": "Whether your other devices can reach this machine's daemon"
         },
         {
           "key": "port",
           "value": "7410",
           "origin": "default",
+          "group": "Other devices",
           "about": "The port they reach it on"
         },
         {
           "key": "mcp",
           "value": "off",
           "origin": "default",
+          "group": "Other devices",
           "about": "Whether it also serves MCP tools there"
         },
         {
           "key": "local_port",
           "value": "7411",
           "origin": "default",
+          "group": "Other devices",
           "about": "The port f10 web opens on this machine"
         }
       ]

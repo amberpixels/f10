@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 import {
   Button,
   Checkbox,
+  Choices,
   Count,
   DateField,
   EmptyState,
@@ -25,6 +26,7 @@ import {
   Select,
   SidePanel,
   Skeleton,
+  Switch,
   Table,
   Tag,
   Tooltip,
@@ -128,6 +130,18 @@ export function PopoverUse() {
 export function SegmentedUse() {
   const [whose, setWhose] = useState("Mine");
   return <Segmented label="Whose changes" options={["Mine", "Everyone"]} value={whose} onChange={setWhose} />;
+}
+
+export function SwitchUse() {
+  const [on, setOn] = useState(true);
+  return <Switch label="Fix failed checks" on={on} onChange={setOn} />;
+}
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+export function ChoicesUse() {
+  const [days, setDays] = useState(DAYS.slice(0, 5));
+  return <Choices label="Days" options={DAYS} value={days} onChange={(day, on) => setDays(DAYS.filter((d) => (d === day ? on : days.includes(d))))} />;
 }
 
 export function OptionGroupUse() {
@@ -474,6 +488,52 @@ export const controls: Page[] = [
     samples: [{ name: "Its key", draw: keyStates(<Popover label="View">Nothing to choose</Popover>) }],
   },
   { slug: "tooltip", title: "Tooltip", text: "Tooltip", kit: ["Tooltip"], file: "kit/Tooltip.tsx", use: { TooltipUse }, sheets: ["kit/tooltip.css"], keys: [["Tab", "Show it on the control that takes the focus"], ["Escape", "Hide it"]] },
+  {
+    slug: "switch",
+    title: "Switch",
+    text: "Switch",
+    kit: ["Switch"],
+    file: "kit/Switch.tsx",
+    use: { SwitchUse },
+    sheets: ["kit/switch.css"],
+    keys: [["Space", "Turn it on or off"]],
+    samples: [
+      { name: "Off", draw: () => <Switch label="Leave notes" on={false} onChange={none} /> },
+      {
+        name: "Focus",
+        draw: () => (
+          <As state="focus" of="input">
+            <Switch label="Leave notes" on onChange={none} />
+          </As>
+        ),
+      },
+      { name: "Disabled", draw: () => <Switch label="Leave notes" on disabled onChange={none} /> },
+    ],
+  },
+  {
+    slug: "choices",
+    title: "Choices",
+    text: "Choices",
+    kit: ["Choices"],
+    file: "kit/Choices.tsx",
+    use: { ChoicesUse },
+    sheets: ["kit/choices.css"],
+    keys: [
+      ["Tab", "Go to the next choice"],
+      ["Space", "Pick it, or drop it"],
+    ],
+    samples: [
+      {
+        name: "Focus",
+        draw: () => (
+          <As state="focus" of="input">
+            <Choices label="Days" options={DAYS} value={["Tue"]} onChange={none} />
+          </As>
+        ),
+      },
+      { name: "Disabled", draw: () => <Choices label="Days" options={DAYS} value={["Mon", "Tue"]} disabled onChange={none} /> },
+    ],
+  },
   {
     slug: "segmented",
     title: "Segmented",

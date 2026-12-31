@@ -1,13 +1,11 @@
-import type { Setting, SettingOrigin, Settings, SettingsProblem } from "../../../gen/f10/v1/projects_pb";
-
-/** The settings the page draws in their own way, not as a row. */
-const DRAWN = /^(flows|pace|paces\..*|ceiling\..*)$/;
+import type { Setting, SettingEntry, SettingFallback, SettingOrigin, Settings, SettingsPace, SettingsProblem } from "../../../gen/f10/v1/projects_pb";
+import { matches, type Option } from "../kit/options";
 
 /** baseName is a path's last part. */
 export const baseName = (path: string) => path.split("/").pop() ?? path;
 
 /** isSet says somebody wrote the value in a file. */
-export const isSet = (s: Setting) => !!s.origin?.set;
+export const isSet = (s: { origin?: SettingOrigin }) => !!s.origin?.set;
 
 /** originWords says where a value comes from: the file and whose it is, or how f10 came to it. */
 export function originWords(o: SettingOrigin | undefined): string {
@@ -16,25 +14,6 @@ export function originWords(o: SettingOrigin | undefined): string {
   const whose = o.layer === "user" ? "yours, for every project" : o.layer;
   return whose ? `${baseName(o.file)} (${whose})` : baseName(o.file);
 }
-
-export type Group = { name: string; rows: Setting[] };
-
-/** groupsOf is the project's plain settings by subject, in the order the daemon lists them. */
-export function groupsOf(s: Settings, onlySet: boolean): Group[] {
-  const groups = new Map<string, Setting[]>();
-  for (const row of s.project) {
-    if (DRAWN.test(row.key) || (onlySet && !isSet(row))) continue;
-    const name = row.group || "Other";
-    groups.set(name, [...(groups.get(name) ?? []), row]);
-  }
-  return [...groups].map(([name, rows]) => ({ name, rows }));
-}
-
-/** ceilingOf is the cap on every pace. */
-export const ceilingOf = (s: Settings) => s.project.filter((x) => x.key.startsWith("ceiling."));
-
-/** named is one of the project's settings. */
-export const named = (s: Settings, key: string) => s.project.find((x) => x.key === key);
 
 /** problemsOf is every problem once: a file's own can also be among those that stop commands. */
 export function problemsOf(s: Settings): SettingsProblem[] {
@@ -46,8 +25,81 @@ export function problemsOf(s: Settings): SettingsProblem[] {
   return out;
 }
 
-/** countLine says how many of the project's settings somebody set. */
-export function countLine(s: Settings): string {
-  const set = s.project.filter(isSet).length;
-  return `${set} of ${s.project.length} settings are set in a file. The rest are defaults or detected.`;
+/** listOf is a value of several as its parts. A list of none is written []. */
+export function listOf(value: string): string[] {
+  const inner = value.trim().replace(/^\[([\s\S]*)\]$/, "$1");
+  return inner.split(",").map((x) => x.trim()).filter(Boolean);
+}
+
+/** optionsOf is an entry's choices in words, without those that stand for the whole value. */
+export function optionsOf(e: SettingEntry): Option[] {
+  const words = new Map(e.words.map((w) => [w.value, w]));
+  return (e.kind?.choices ?? [])
+    .filter((value) => !e.kind?.alone.includes(value))
+    .map((value) => ({ value, label: words.get(value)?.label || value, hint: words.get(value)?.line || undefined }));
+}
+
+/** inWords is a value of an entry as a person reads it. */
+function inWords(e: SettingEntry, value: string): string {
+  const words = new Map(e.words.map((w) => [w.value, w.label]));
+  if (e.kind?.name === "switch") return value === "on" ? "on" : "off";
+  if (e.kind?.name === "choices") return listOf(value).map((v) => words.get(v) ?? v).join(", ") || "none";
+  return words.get(value) ?? value;
+}
+
+/** backTo names what a reset brings back, and whose it is where it is somebody's. */
+export function backTo(e: SettingEntry, f: SettingFallback): string {
+  const what = f.value ? inWords(e, f.value) : f.note || "nothing";
+  if (f.origin?.layer === "user") return `${what}, your default`;
+  return f.origin?.layer === "edition" ? `${what}, the edition's` : what;
+}
+
+/** mayReset says a reset would change what applies. */
+export const mayReset = (e: SettingEntry) => !!e.fallback && (e.fallback.value !== e.value || e.fallback.value === "");
+
+/** found says a setting answers what is looked for, by its name or what it says of itself. */
+export const found = (e: SettingEntry, query: string) => matches(`${e.label} ${e.about} ${e.name} ${e.group} ${e.words.map((w) => w.label).join(" ")}`, query);
+
+const builtIn = (p: SettingsPace) => [p.origin, ...p.changes.map((c) => c.origin)].some((o) => o?.text === "built-in");
+
+/**
+ * pacesFor is the speeds an entry may take. The person's own default runs in
+ * every project, so it is offered none that this project alone has.
+ */
+export function pacesFor(s: Settings, e: SettingEntry): Option[] {
+  const own = s.machine.flatMap((f) => f.settings.map((x) => x.key.split("."))).filter(([top]) => top === "paces").map(([, name]) => name);
+  const offered = s.paces.filter((p) => !e.person || builtIn(p) || own.includes(p.name));
+  const out: Option[] = offered.map((p) => ({ value: p.name, label: p.name[0].toUpperCase() + p.name.slice(1), hint: doesOf(p) }));
+  return e.value && !out.some((o) => o.value === e.value) ? [...out, { value: e.value, hint: "No speed has this name here" }] : out;
+}
+
+/** doesOf is what a speed changes, in a line. */
+function doesOf(p: SettingsPace): string {
+  const skips = p.changes.filter((c) => c.value === "off").map((c) => c.key);
+  const tunes = p.changes.filter((c) => c.value !== "off").map((c) => (c.withheld ? c.key : `${c.key}: ${c.value}`));
+  const all = [skips.length ? `skips ${skips.join(", ")}` : "", ...tunes].filter(Boolean).join("; ");
+  return all ? all[0].toUpperCase() + all.slice(1) : "Every step as the flow says";
+}
+
+/** The settings Advanced draws in a way of their own. */
+const DRAWN = ["flows", "paces", "ceiling", "agents", "services"];
+
+/** drawn says an entry has a picture of its own in Advanced. */
+export const drawn = (e: SettingEntry) => DRAWN.includes(e.name);
+
+/** underKey is the settings at key and below it. */
+export const underKey = (list: Setting[], key: string) => list.filter((x) => x.key === key || x.key.startsWith(`${key}.`));
+
+/**
+ * writtenOf is what the files say of an entry that has no control. It comes
+ * from the lists f10 config prints, which hold what another device may read.
+ */
+export function writtenOf(s: Settings, e: SettingEntry): Setting[] {
+  const own = new Set(s.entries.filter((x) => x !== e && x.person === e.person).map((x) => x.name));
+  const list = e.person ? s.machine.flatMap((f) => f.settings.map((x) => ({ f: f.name, x }))) : s.project.map((x) => ({ f: "", x }));
+  // a person's setting is named after its file where its key alone says little
+  const [file, ...rest] = e.name.split(".");
+  const inFile = e.person && rest.length > 0 && list.some(({ f }) => f === `${file}.md`);
+  const rows = inFile ? underKey(list.filter(({ f }) => f === `${file}.md`).map(({ x }) => x), rest.join(".")) : underKey(list.map(({ x }) => x), e.name);
+  return rows.filter((x) => isSet(x) && !own.has(x.key) && (e.person || x.origin?.layer !== "user"));
 }

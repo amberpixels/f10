@@ -83,13 +83,8 @@ func Get(ctx context.Context, t *target.Target, name string, user bool) (Value, 
 	}
 
 	v := valueOf(p)
-	v.Text, v.Origin = t.Effective.InForce(p)
+	v.Text, v.Origin = inForce(ctx, t, t.Effective, p)
 	v.File = fileOf(v.Origin, layersOf(t.Layout))
-
-	// working days can be on with no key, for a project that saved a Day
-	if p.Dotted() == facts.KeyWorkdays && t.Effective.Calendar.Mode == "" && savedDay(ctx, t) {
-		v.Text, v.Origin = facts.CalendarOn, facts.OriginOf(facts.OriginSavedDay)
-	}
 
 	if v.Text == "" {
 		v.Note = noteOf(p)
@@ -102,6 +97,16 @@ func Get(ctx context.Context, t *target.Target, name string, user bool) (Value, 
 	}
 
 	return v, nil
+}
+
+// inForce is the value in force at p in t's project, read as eff.
+func inForce(ctx context.Context, t *target.Target, eff *facts.Effective, p facts.Place) (string, facts.Origin) {
+	// working days can be on with no key, for a project that saved a Day
+	if p.Dotted() == facts.KeyWorkdays && eff.Calendar.Mode == "" && savedDay(ctx, t) {
+		return facts.CalendarOn, facts.OriginOf(facts.OriginSavedDay)
+	}
+
+	return eff.InForce(p)
 }
 
 func noteOf(p facts.Place) string {

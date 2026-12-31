@@ -53,10 +53,16 @@ export function atStake(): Held {
 /** overPage says a part over the page would lose something. */
 const overPage = () => [...over].some((id) => held.peek().has(id));
 
+/** settingsOf is the Settings page an address is in, its project included. */
+const settingsOf = (path: string) => /^\/[^/]+\/settings(?=\/|$)/.exec(path)?.[0] ?? "";
+
 /** staysOn says an address is of the page that is up, with another agent's panel or none. That page keeps its text. */
 function staysOn(to: string): boolean {
   const { path, q } = route.peek();
   const next = new URL(to, location.origin);
+  // the sections of Settings are one page, which keeps what is typed in each
+  const page = settingsOf(path);
+  if (page && settingsOf(next.pathname) === page) return true;
   const rest = (from: URLSearchParams) => [...from].filter(([k]) => k !== "a").sort().join("&");
   return next.pathname === path && rest(next.searchParams) === rest(q);
 }

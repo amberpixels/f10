@@ -1,78 +1,267 @@
-.f-setpart {
+/* the sections at the left, and one of them at the right */
+.f-settings {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
 }
 
-.f-setpart h2,
-.f-setpart h3,
-.f-setpart h4,
-.f-setpart p {
+.f-settings > .body {
+  min-width: 0;
+  max-width: 940px;
+}
+
+.f-settings > .body > * + * {
+  margin-top: var(--space-5);
+}
+
+.f-settings h2,
+.f-settings h3,
+.f-settings h4,
+.f-settings p {
   margin: 0;
 }
 
-.f-setpart section {
-  min-width: 0;
+.f-settings .f-opts {
+  width: 100%;
+  max-width: 680px;
+}
+
+.f-settings .f-opts legend {
+  padding: 0;
 }
 
 .f-setgroup {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
-.f-setpath {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+/* a title further down the section starts a new part of it */
+.f-setgroup .f-setgroup,
+.f-setgroup .f-setlist + .f-setlist {
+  margin-top: var(--space-4);
+}
+
+.f-setback {
+  display: none;
+}
+
+/* it takes the focus for a screen reader alone */
+.f-settings h2:focus {
+  outline: none;
+}
+
+.f-secnav {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.f-secnav h2 {
+  padding: 0 10px 6px;
   color: var(--muted);
+  font: var(--text-small);
+  font-weight: 600;
 }
 
-.f-setpath code {
-  overflow-wrap: anywhere;
-}
-
-.f-settings {
+.f-secnav ul,
+.f-setlist > ul,
+.f-setrows,
+.f-setfiles,
+.f-setvalues {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.f-settings > li {
+.f-secnav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control);
+  padding: 0 10px;
+  border-radius: var(--radius-m);
+  font: var(--text-body);
+  text-decoration: none;
+}
+
+.f-secnav a:hover {
+  background: var(--stripe);
+}
+
+.f-secnav a[aria-current] {
+  background: var(--raised);
+  font-weight: 600;
+}
+
+.f-setlist > h3,
+.f-setgroup > h3 {
+  color: var(--text);
+}
+
+.f-setlist > p {
+  max-width: 68ch;
+}
+
+.f-setlist > ul {
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.f-set {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px) 112px;
+  gap: 6px 28px;
+  align-items: start;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.f-set > .what {
+  max-width: 52ch;
+  padding-top: 7px;
+}
+
+.f-set > .what b {
+  display: block;
+  font: var(--text-row-title);
+}
+
+.f-set > .what span {
+  display: block;
+  color: var(--muted);
+  font: var(--text-small);
+}
+
+.f-set > .ctl {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.f-set > .ctl > .f-field:not(:has(.f-select)),
+.f-set > .ctl > .f-setvalues {
+  width: 100%;
+}
+
+.f-set .said {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  font: var(--text-small);
+  /* an error of the daemon can have several lines */
+  white-space: pre-line;
+}
+
+.f-set .said > .f-bad,
+.f-set > .src > .f-ok {
+  display: flex;
+  gap: 6px;
+}
+
+.f-set .said .f-icon,
+.f-set > .src .f-icon {
+  flex: none;
+  margin-top: 3px;
+}
+
+.f-set .fix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.f-set > .src {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  justify-content: flex-end;
+  padding-top: 8px;
+  font: var(--text-small);
+  text-align: right;
+}
+
+.f-setkey {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.f-setkey:hover {
+  text-decoration-color: var(--text);
+}
+
+.f-set.stack > .ctl {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+.f-set.stack > .src {
+  grid-column: 3;
+}
+
+.f-set > .sure {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+}
+
+.f-set > .sure p {
+  flex: 1 1 320px;
+}
+
+.f-setfiles > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  align-items: center;
+  min-height: var(--control);
+}
+
+.f-setfiles code {
+  overflow-wrap: anywhere;
+}
+
+.f-setvalues > li {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 3fr);
   gap: var(--space-2) var(--space-4);
   padding: var(--space-2) var(--space-3);
 }
 
-.f-settings > li:nth-child(even) {
+.f-setvalues > li:nth-child(even) {
   background: var(--stripe);
 }
 
-.f-settings b,
-.f-settings .value {
+.f-setvalues b,
+.f-setvalues .value {
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
 }
 
-.f-settings b {
+.f-setvalues b,
+.f-setvalues strong {
   font-weight: 600;
 }
 
-.f-settings .value,
-.f-prose {
+.f-setvalues .value {
   white-space: pre-wrap;
 }
 
-.f-settings p,
-.f-settings .origin {
+.f-setvalues p,
+.f-setvalues .origin {
+  overflow-wrap: anywhere;
   color: var(--muted);
   font: var(--text-small);
-}
-
-.f-settings .origin {
-  overflow-wrap: anywhere;
 }
 
 .f-flowsteps ol {
@@ -102,8 +291,9 @@
   font: var(--text-small);
 }
 
-.f-paces {
+.f-setpaces {
   display: grid;
+  align-items: start;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: var(--space-4);
 }
@@ -127,8 +317,63 @@
   font: var(--text-small);
 }
 
+/* the control goes under its words before it gets too narrow */
+@media (max-width: 900px) {
+  .f-settings {
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .f-set {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .f-set > .ctl {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .f-set > .what,
+  .f-set > .src {
+    padding-top: 0;
+  }
+
+  .f-set.stack > .src {
+    grid-column: 2;
+  }
+}
+
+/* a phone shows the list of sections, or one section with a link back */
 @media (max-width: 600px) {
-  .f-settings > li {
+  .f-settings {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .f-settings:not([data-open], [data-finding]) > .body,
+  .f-settings[data-open]:not([data-finding]) > .f-secnav,
+  .f-settings[data-finding] > .f-secnav > div:not(.f-search) {
+    display: none;
+  }
+
+  /* no section is open under the list */
+  .f-settings:not([data-open]) a[aria-current] {
+    background: none;
+    font-weight: 400;
+  }
+
+  .f-setback {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-height: var(--control);
+  }
+
+  .f-setvalues > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .f-setkey {
+    min-height: var(--control);
+    padding: 0 4px;
   }
 }

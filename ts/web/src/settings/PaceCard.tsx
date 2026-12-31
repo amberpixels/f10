@@ -1,6 +1,6 @@
 import type { Setting, SettingsPace } from "../../../gen/f10/v1/projects_pb";
 import { originWords } from "./model";
-import { Value } from "./SettingRow";
+import { Value } from "./ValueRows";
 import "./settings.css";
 
 /** Change is one step a pace touches: skipped, or tuned with the value as `f10 config` prints it. */

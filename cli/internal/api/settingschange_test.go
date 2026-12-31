@@ -1,6 +1,8 @@
 package api
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -10,6 +12,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/encoding/protojson"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
@@ -19,7 +22,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/remote"
 	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/settings"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
 func entryNamed(list []*f10v1.SettingEntry, name string, person bool) *f10v1.SettingEntry {
@@ -349,6 +354,76 @@ func TestEntriesOnADevice(t *testing.T) {
 			name != "services" && name != "tracker.create" {
 			t.Errorf("%s = %v, want it withheld", name, e)
 		}
+	}
+}
+
+// A device is told that a setting waits for another one only where it may
+// read that one, and never what a reset brings back.
+func TestWhatADeviceIsToldOfAWaitingSetting(t *testing.T) {
+	read := map[string][]remote.Scope{"phone": {remote.ScopeRead}}
+
+	for keys, told := range map[string]bool{"watch: off\n": true, "watch: off\nnope: 1\n": false} {
+		dir := secretProject(t, keys)
+		c := settingsServer(t, read)
+
+		here := entryNamed(settingsOf(t, c["machine"], dir).GetSettings().GetEntries(), "watch_ci", false)
+		there := settingsOf(t, c["phone"], dir).GetSettings().GetEntries()
+
+		if told && here.GetIdle() == "" {
+			t.Errorf("%q: watch_ci counts here", keys)
+		}
+
+		if got := entryNamed(there, "watch_ci", false); (got.GetIdle() != "") != told || got.GetGroup() == "" {
+			t.Errorf("%q: a device reads %v, want it told: %t", keys, got, told)
+		}
+
+		if got := entryNamed(there, "watch", false); got.GetFallback() != nil || len(got.GetWords()) != 3 {
+			t.Errorf("%q: watch = %v, want its words and no fallback", keys, got)
+		}
+	}
+}
+
+// fixture is what the tests and the stylebook of f10 web draw the settings
+// page from, so a setting the page leaves out fails there.
+const fixture = "../../../ts/web/src/settings/testdata/settings.json"
+
+func TestSettingsFixture(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv(storage.UserDirEnv, filepath.Join(home, ".f10"))
+
+	dir := filepath.Join(home, "widgets")
+	write(t, projectMD(dir), "---\ntracker: {kind: github, id: WG-###}\n---\n# widgets\n")
+
+	s := settingsOf(t, settingsServer(t, nil)["machine"], dir).GetSettings()
+	for _, m := range s.GetMarks() {
+		m.Mark = "mark of " + filepath.Base(m.GetFile())
+	}
+
+	raw, err := protojson.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// protojson spaces its output at random
+	var b bytes.Buffer
+	if err := json.Indent(&b, raw, "", "  "); err != nil {
+		t.Fatal(err)
+	}
+
+	linked, err := filepath.EvalSymlinks(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := strings.NewReplacer(linked, "/home/ann", home, "/home/ann").Replace(b.String()) + "\n"
+
+	if *testkit.UpdateGolden {
+		write(t, fixture, got)
+	}
+
+	if textOf(t, fixture) != got {
+		t.Errorf("%s is not what the schema gives now: rerun with -update and run the page's tests", fixture)
 	}
 }
 
