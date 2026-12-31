@@ -40,8 +40,8 @@ var notTaskFiles = map[string]string{
 	"state":        "f10's own bookkeeping",
 }
 
-// Every folder the storage root gives a path in is a kind's folder or one
-// known to hold no task files, so a new kind cannot be left out of the lists.
+// Every folder the storage root names is a kind's or is known to hold no task
+// files, so a new kind cannot be left out of the lists.
 func TestEveryStorageFolderIsKnown(t *testing.T) {
 	t.Parallel()
 

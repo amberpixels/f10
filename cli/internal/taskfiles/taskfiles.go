@@ -1,7 +1,6 @@
-// Package taskfiles is the registry of the files kept for a task: the one
-// place that says what kinds there are, where each kind's files lie, what
-// they are called and in what order they are listed. The API, the task's
-// card, f10 web and `task report` all draw the list it gives.
+// Package taskfiles is the registry of the files kept for a task. It alone
+// says what kinds there are, where their files lie, their names and their
+// order. The API, the task's card, f10 web and `task report` draw its list.
 package taskfiles
 
 import (

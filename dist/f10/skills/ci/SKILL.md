@@ -66,7 +66,8 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
   Its id never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it.
   Only f10's own metadata carries it, such as the `Task:` trailer and the PR's hidden state block.
 - Independent calls go in one message, because a run's cost is its turns.
-- A success report opens with the facts block `f10 task report <id>` prints, task files included; flags add other rows (`--help` lists them).
+- A success report opens with the facts block `f10 task report <id>` prints, task files included.
+  Flags add other rows (`--help` lists them).
   A row no flag covers follows its shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
 
 ## When a step fails
