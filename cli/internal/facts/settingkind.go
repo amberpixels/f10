@@ -67,6 +67,14 @@ const (
 	shapeFields   = "fields"
 )
 
+// Single says a value is one word or a plain list, whose text holds nothing
+// but the value: no fields and no keys of its own.
+func (s Shape) Single() bool {
+	return slices.Contains([]string{
+		shapeSwitch, shapeChoice, shapeChoices, shapeNumber, shapeDuration, shapeTime, shapeText, shapeList, shapeAgent,
+	}, s.Name)
+}
+
 func textNode(text string) *yaml.Node {
 	return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: text}
 }

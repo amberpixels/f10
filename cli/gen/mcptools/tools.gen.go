@@ -530,7 +530,7 @@ var Tools = []Tool{
 	{
 		Name:        "follow",
 		Procedure:   "/f10.v1.EventService/Follow",
-		Description: "Follow says a page showing project's tasks is open. The daemon reads the host and the tracker for a project only while such a call is recent, and records what changed as request_changed and task_status_changed rows. A page repeats it while it is visible.",
+		Description: "Follow says a page showing project's tasks is open. The daemon reads the host and the tracker for a project only while such a call is recent, and records what changed as request_changed and task_status_changed rows. It also watches the project's settings files, and records an edit of one as a settings_changed row. A page repeats it while it is visible.",
 		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project is the main checkout's path.\",\"type\":\"string\"}},\"type\":\"object\"}",
 		NewRequest:  func() proto.Message { return &v11.FollowRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
@@ -850,6 +850,21 @@ var Tools = []Tool{
 		NewRequest:  func() proto.Message { return &v11.GetSettingsRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewProjectServiceClient(hc, baseURL, opts...).GetSettings(ctx, connect.NewRequest(req.(*v11.GetSettingsRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "change_setting",
+		Procedure:   "/f10.v1.ProjectService/ChangeSetting",
+		Description: "ChangeSetting sets or unsets one setting, as f10 config set and unset do and with their refusals. Only a caller on this computer may: a device token is refused with permission_denied, whatever its scopes. A file that changed since the caller read it is refused with aborted, and a change that needs a yes first with failed_precondition, both with a SettingRefused detail. A wrong value or name is invalid_argument. An undo is a second call with the old value, or an unset where there was none.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"agreed\":{\"description\":\"agreed says a person said yes to what the change asks.\",\"type\":\"boolean\"},\"mark\":{\"description\":\"mark is the mark the file had when the caller read it. It is required.\",\"type\":\"string\"},\"name\":{\"description\":\"name is the setting as SettingEntry names it.\",\"type\":\"string\"},\"person\":{\"description\":\"person writes the person's own file and not the project's.\",\"type\":\"boolean\"},\"project\":{\"description\":\"project is a project id or the path of its main checkout, also for a change of the person's own file, which is checked against it.\",\"type\":\"string\"},\"unset\":{\"type\":\"boolean\"},\"value\":{\"description\":\"value is what to set, and unset takes the setting out. One of the two.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.ChangeSettingRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewProjectServiceClient(hc, baseURL, opts...).ChangeSetting(ctx, connect.NewRequest(req.(*v11.ChangeSettingRequest)))
 			if err != nil {
 				return nil, err
 			}

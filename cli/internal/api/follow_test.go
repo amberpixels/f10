@@ -72,7 +72,7 @@ func followedWith(t *testing.T, remote string) *followedProject {
 	// the loop never ticks: on a busy machine it would take a due read just
 	// before a test's own call, which then skips it
 	f.days = &dayService{sup: f.sup, poller: &follow.Poller{Now: func() time.Time { return f.now }, Tick: time.Hour}}
-	f.events = &eventService{days: f.days}
+	f.events = &eventService{days: f.days, settings: &settingsWatch{sup: f.sup}}
 
 	read := f.now.Add(-time.Hour)
 	snap := boardsnap.Snapshot{

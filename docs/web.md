@@ -185,7 +185,7 @@ The addresses below leave out the project's name.
 - **Settings** (`/settings`): what `f10 config` prints for this project and this machine. The page reads it through `GetSettings` and writes nothing.
   The first part is the project: its flows as their steps, what each pace changes, then every other setting by subject. The second is your own files in `~/.f10`, which every project shares, a missing one included.
   Each setting has a line on what it does, its value, and the file it is written in, or `default` and the like. "Set in a file" leaves out what nobody set, and the address keeps the choice. A setting of yours that the project sets too says that the project's wins.
-  To change one, edit the file whose path the page shows with a key to copy it, then reload. The files are read each time the page opens.
+  To change one, edit the file whose path the page shows with a key to copy it. The page reads the files when it opens, and again when one of them changes.
   A wrong or unknown key is at the top, in the words `f10 config` uses. The page opens even when that key stops the project's commands.
   It reads the project's main checkout, so a worktree with instructions of its own can differ. [Another device](cli.md#settings-on-another-device) gets less.
 - **Over the page.** A document is read over the page, and a task is worked on on its own page. Every file of a task but its demo opens in a panel at the right, and so do an explain and an audit. A task that is only mentioned, such as in "waits for ABC-12", opens there too. The page under it stays as it was, with its scroll position, its search and its open rows.

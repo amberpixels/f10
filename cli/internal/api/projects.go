@@ -21,6 +21,7 @@ import (
 
 type projectService struct {
 	sup   Supervisor
+	watch *settingsWatch
 	names *projectname.Store
 }
 

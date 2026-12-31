@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/projects.proto.
  */
 export const file_f10_v1_projects: GenFile = /*@__PURE__*/
-  fileDesc("ChVmMTAvdjEvcHJvamVjdHMucHJvdG8SBmYxMC52MSJZCgxLbm93blByb2plY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgd3YXRjaGVkGAMgASgIEgwKBHNsdWcYBCABKAkSEAoIY2hlY2tvdXQYBSABKAkiFQoTTGlzdFByb2plY3RzUmVxdWVzdCI+ChRMaXN0UHJvamVjdHNSZXNwb25zZRImCghwcm9qZWN0cxgBIAMoCzIULmYxMC52MS5Lbm93blByb2plY3QiKAoVUmVzb2x2ZVByb2plY3RSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiZgoWUmVzb2x2ZVByb2plY3RSZXNwb25zZRIlCgdwcm9qZWN0GAEgASgLMhQuZjEwLnYxLktub3duUHJvamVjdBIlCgdjaG9pY2VzGAIgAygLMhQuZjEwLnYxLktub3duUHJvamVjdCJqCglEYXNoYm9hcmQSJQoFdGhlbWUYASABKAsyFi5mMTAudjEuRGFzaGJvYXJkVGhlbWUSJAoFcGFnZXMYAiADKAsyFS5mMTAudjEuRGFzaGJvYXJkUGFnZRIQCghwcm9ibGVtcxgDIAMoCSK+AgoORGFzaGJvYXJkVGhlbWUSMgoGY29sb3JzGAEgAygLMiIuZjEwLnYxLkRhc2hib2FyZFRoZW1lLkNvbG9yc0VudHJ5Ei4KBGRhcmsYAiADKAsyIC5mMTAudjEuRGFzaGJvYXJkVGhlbWUuRGFya0VudHJ5EjAKBWZvbnRzGAMgAygLMiEuZjEwLnYxLkRhc2hib2FyZFRoZW1lLkZvbnRzRW50cnkSDAoEbG9nbxgEIAEoCRotCgtDb2xvcnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGisKCURhcmtFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGiwKCkZvbnRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJQCg1EYXNoYm9hcmRQYWdlEgwKBG5hbWUYASABKAkSDgoGYmxvY2tzGAIgAygJEg8KB2NhdGFsb2cYAyADKAkSEAoIdGVtcGxhdGUYBCABKAkiJgoTR2V0RGFzaGJvYXJkUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJIjwKFEdldERhc2hib2FyZFJlc3BvbnNlEiQKCWRhc2hib2FyZBgBIAEoCzIRLmYxMC52MS5EYXNoYm9hcmQiOAoXR2V0RGFzaGJvYXJkRmlsZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJIk8KGEdldERhc2hib2FyZEZpbGVSZXNwb25zZRIMCgRuYW1lGAEgASgJEhQKDGNvbnRlbnRfdHlwZRgCIAEoCRIPCgdjb250ZW50GAMgASgMIiUKEkdldFNldHRpbmdzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJIkcKE0dldFNldHRpbmdzUmVzcG9uc2USIgoIc2V0dGluZ3MYASABKAsyEC5mMTAudjEuU2V0dGluZ3MSDAoEdmlldxgCIAEoDCKhAgoIU2V0dGluZ3MSDQoFd2hvbGUYASABKAgSIAoHcHJvamVjdBgCIAMoCzIPLmYxMC52MS5TZXR0aW5nEiEKCHNlY3Rpb25zGAMgAygLMg8uZjEwLnYxLlNldHRpbmcSIwoFZmxvd3MYBCADKAsyFC5mMTAudjEuU2V0dGluZ3NGbG93EiMKBXBhY2VzGAUgAygLMhQuZjEwLnYxLlNldHRpbmdzUGFjZRIlCgZsYXllcnMYBiADKAsyFS5mMTAudjEuU2V0dGluZ3NMYXllchIlCgdtYWNoaW5lGAcgAygLMhQuZjEwLnYxLlNldHRpbmdzRmlsZRIpCghwcm9ibGVtcxgIIAMoCzIXLmYxMC52MS5TZXR0aW5nc1Byb2JsZW0inwEKB1NldHRpbmcSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJEg0KBWFib3V0GAMgASgJEg0KBWdyb3VwGAQgASgJEiUKBm9yaWdpbhgFIAEoCzIVLmYxMC52MS5TZXR0aW5nT3JpZ2luEhIKCm92ZXJyaWRkZW4YBiABKAgSEAoId2l0aGhlbGQYByABKAgSDQoFY291bnQYCCABKAUiRwoNU2V0dGluZ09yaWdpbhIMCgR0ZXh0GAEgASgJEgsKA3NldBgCIAEoCBINCgVsYXllchgDIAEoCRIMCgRmaWxlGAQgASgJIisKDFNldHRpbmdzRmxvdxIMCgRuYW1lGAEgASgJEg0KBXN0ZXBzGAIgAygJInYKDFNldHRpbmdzUGFjZRIMCgRuYW1lGAEgASgJEg8KB2RlZmF1bHQYAiABKAgSIAoHY2hhbmdlcxgDIAMoCzIPLmYxMC52MS5TZXR0aW5nEiUKBm9yaWdpbhgEIAEoCzIVLmYxMC52MS5TZXR0aW5nT3JpZ2luIiwKDVNldHRpbmdzTGF5ZXISDQoFbGFiZWwYASABKAkSDAoEZmlsZRgCIAEoCSKXAQoMU2V0dGluZ3NGaWxlEgwKBG5hbWUYASABKAkSDAoEcGF0aBgCIAEoCRINCgVhYm91dBgDIAEoCRIOCgZleGlzdHMYBCABKAgSIQoIc2V0dGluZ3MYBSADKAsyDy5mMTAudjEuU2V0dGluZxIpCghwcm9ibGVtcxgGIAMoCzIXLmYxMC52MS5TZXR0aW5nc1Byb2JsZW0iPwoPU2V0dGluZ3NQcm9ibGVtEg8KB21lc3NhZ2UYASABKAkSDQoFZXJyb3IYAiABKAgSDAoEZmlsZRgDIAEoCTKWAwoOUHJvamVjdFNlcnZpY2USSQoMTGlzdFByb2plY3RzEhsuZjEwLnYxLkxpc3RQcm9qZWN0c1JlcXVlc3QaHC5mMTAudjEuTGlzdFByb2plY3RzUmVzcG9uc2USTwoOUmVzb2x2ZVByb2plY3QSHS5mMTAudjEuUmVzb2x2ZVByb2plY3RSZXF1ZXN0Gh4uZjEwLnYxLlJlc29sdmVQcm9qZWN0UmVzcG9uc2USSQoMR2V0RGFzaGJvYXJkEhsuZjEwLnYxLkdldERhc2hib2FyZFJlcXVlc3QaHC5mMTAudjEuR2V0RGFzaGJvYXJkUmVzcG9uc2USVQoQR2V0RGFzaGJvYXJkRmlsZRIfLmYxMC52MS5HZXREYXNoYm9hcmRGaWxlUmVxdWVzdBogLmYxMC52MS5HZXREYXNoYm9hcmRGaWxlUmVzcG9uc2USRgoLR2V0U2V0dGluZ3MSGi5mMTAudjEuR2V0U2V0dGluZ3NSZXF1ZXN0GhsuZjEwLnYxLkdldFNldHRpbmdzUmVzcG9uc2VChQEKCmNvbS5mMTAudjFCDVByb2plY3RzUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM");
+  fileDesc("ChVmMTAvdjEvcHJvamVjdHMucHJvdG8SBmYxMC52MSJZCgxLbm93blByb2plY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgd3YXRjaGVkGAMgASgIEgwKBHNsdWcYBCABKAkSEAoIY2hlY2tvdXQYBSABKAkiFQoTTGlzdFByb2plY3RzUmVxdWVzdCI+ChRMaXN0UHJvamVjdHNSZXNwb25zZRImCghwcm9qZWN0cxgBIAMoCzIULmYxMC52MS5Lbm93blByb2plY3QiKAoVUmVzb2x2ZVByb2plY3RSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiZgoWUmVzb2x2ZVByb2plY3RSZXNwb25zZRIlCgdwcm9qZWN0GAEgASgLMhQuZjEwLnYxLktub3duUHJvamVjdBIlCgdjaG9pY2VzGAIgAygLMhQuZjEwLnYxLktub3duUHJvamVjdCJqCglEYXNoYm9hcmQSJQoFdGhlbWUYASABKAsyFi5mMTAudjEuRGFzaGJvYXJkVGhlbWUSJAoFcGFnZXMYAiADKAsyFS5mMTAudjEuRGFzaGJvYXJkUGFnZRIQCghwcm9ibGVtcxgDIAMoCSK+AgoORGFzaGJvYXJkVGhlbWUSMgoGY29sb3JzGAEgAygLMiIuZjEwLnYxLkRhc2hib2FyZFRoZW1lLkNvbG9yc0VudHJ5Ei4KBGRhcmsYAiADKAsyIC5mMTAudjEuRGFzaGJvYXJkVGhlbWUuRGFya0VudHJ5EjAKBWZvbnRzGAMgAygLMiEuZjEwLnYxLkRhc2hib2FyZFRoZW1lLkZvbnRzRW50cnkSDAoEbG9nbxgEIAEoCRotCgtDb2xvcnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGisKCURhcmtFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGiwKCkZvbnRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJQCg1EYXNoYm9hcmRQYWdlEgwKBG5hbWUYASABKAkSDgoGYmxvY2tzGAIgAygJEg8KB2NhdGFsb2cYAyADKAkSEAoIdGVtcGxhdGUYBCABKAkiJgoTR2V0RGFzaGJvYXJkUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJIjwKFEdldERhc2hib2FyZFJlc3BvbnNlEiQKCWRhc2hib2FyZBgBIAEoCzIRLmYxMC52MS5EYXNoYm9hcmQiOAoXR2V0RGFzaGJvYXJkRmlsZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJIk8KGEdldERhc2hib2FyZEZpbGVSZXNwb25zZRIMCgRuYW1lGAEgASgJEhQKDGNvbnRlbnRfdHlwZRgCIAEoCRIPCgdjb250ZW50GAMgASgMIiUKEkdldFNldHRpbmdzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJIkcKE0dldFNldHRpbmdzUmVzcG9uc2USIgoIc2V0dGluZ3MYASABKAsyEC5mMTAudjEuU2V0dGluZ3MSDAoEdmlldxgCIAEoDCLtAgoIU2V0dGluZ3MSDQoFd2hvbGUYASABKAgSIAoHcHJvamVjdBgCIAMoCzIPLmYxMC52MS5TZXR0aW5nEiEKCHNlY3Rpb25zGAMgAygLMg8uZjEwLnYxLlNldHRpbmcSIwoFZmxvd3MYBCADKAsyFC5mMTAudjEuU2V0dGluZ3NGbG93EiMKBXBhY2VzGAUgAygLMhQuZjEwLnYxLlNldHRpbmdzUGFjZRIlCgZsYXllcnMYBiADKAsyFS5mMTAudjEuU2V0dGluZ3NMYXllchIlCgdtYWNoaW5lGAcgAygLMhQuZjEwLnYxLlNldHRpbmdzRmlsZRIpCghwcm9ibGVtcxgIIAMoCzIXLmYxMC52MS5TZXR0aW5nc1Byb2JsZW0SJQoHZW50cmllcxgJIAMoCzIULmYxMC52MS5TZXR0aW5nRW50cnkSIwoFbWFya3MYCiADKAsyFC5mMTAudjEuU2V0dGluZ3NNYXJrIioKDFNldHRpbmdzTWFyaxIMCgRmaWxlGAEgASgJEgwKBG1hcmsYAiABKAkiwAMKDFNldHRpbmdFbnRyeRIMCgRuYW1lGAEgASgJEg0KBWxhYmVsGAIgASgJEg0KBWFib3V0GAMgASgJEg0KBWdyb3VwGAQgASgJEiEKBGtpbmQYBSABKAsyEy5mMTAudjEuU2V0dGluZ0tpbmQSDwoHZGVmYXVsdBgGIAEoCRIUCgxkZWZhdWx0X25vdGUYByABKAkSDgoGcGxhY2VzGAggAygJEg4KBnBlcnNvbhgJIAEoCBINCgV2YWx1ZRgKIAEoCRIMCgRub3RlGAsgASgJEiUKBm9yaWdpbhgMIAEoCzIVLmYxMC52MS5TZXR0aW5nT3JpZ2luEiUKB2VudHJpZXMYDSADKAsyFC5mMTAudjEuU2V0dGluZ0VudHJ5EiwKBGFza3MYDiADKAsyHi5mMTAudjEuU2V0dGluZ0VudHJ5LkFza3NFbnRyeRISCgpjaGFuZ2VhYmxlGA8gASgIEg8KB3doeV9ub3QYECABKAkSDgoGd3JpdGVzGBEgASgJEhAKCHdpdGhoZWxkGBIgASgIGisKCUFza3NFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIoQBCgtTZXR0aW5nS2luZBIMCgRuYW1lGAEgASgJEg8KB2Nob2ljZXMYAiADKAkSDwoHZXhhbXBsZRgDIAEoCRIiCgVwYXJ0cxgEIAMoCzITLmYxMC52MS5TZXR0aW5nUGFydBIhCgRlYWNoGAUgASgLMhMuZjEwLnYxLlNldHRpbmdLaW5kIj4KC1NldHRpbmdQYXJ0EgwKBG5hbWUYASABKAkSIQoEa2luZBgCIAEoCzITLmYxMC52MS5TZXR0aW5nS2luZCKBAQoUQ2hhbmdlU2V0dGluZ1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJEg4KBnBlcnNvbhgDIAEoCBINCgV2YWx1ZRgEIAEoCRINCgV1bnNldBgFIAEoCBIMCgRtYXJrGAYgASgJEg4KBmFncmVlZBgHIAEoCCKeAQoVQ2hhbmdlU2V0dGluZ1Jlc3BvbnNlEiMKBWVudHJ5GAEgASgLMhQuZjEwLnYxLlNldHRpbmdFbnRyeRIiCgRtYXJrGAIgASgLMhQuZjEwLnYxLlNldHRpbmdzTWFyaxILCgNvbGQYAyABKAkSDwoHd2FzX3NldBgEIAEoCBIPCgd3cml0dGVuGAUgASgIEg0KBW5vdGVzGAYgAygJImUKDlNldHRpbmdSZWZ1c2VkEiEKA25vdxgBIAEoCzIULmYxMC52MS5TZXR0aW5nRW50cnkSIgoEbWFyaxgCIAEoCzIULmYxMC52MS5TZXR0aW5nc01hcmsSDAoEYXNrcxgDIAMoCSKfAQoHU2V0dGluZxILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAkSDQoFYWJvdXQYAyABKAkSDQoFZ3JvdXAYBCABKAkSJQoGb3JpZ2luGAUgASgLMhUuZjEwLnYxLlNldHRpbmdPcmlnaW4SEgoKb3ZlcnJpZGRlbhgGIAEoCBIQCgh3aXRoaGVsZBgHIAEoCBINCgVjb3VudBgIIAEoBSJHCg1TZXR0aW5nT3JpZ2luEgwKBHRleHQYASABKAkSCwoDc2V0GAIgASgIEg0KBWxheWVyGAMgASgJEgwKBGZpbGUYBCABKAkiKwoMU2V0dGluZ3NGbG93EgwKBG5hbWUYASABKAkSDQoFc3RlcHMYAiADKAkidgoMU2V0dGluZ3NQYWNlEgwKBG5hbWUYASABKAkSDwoHZGVmYXVsdBgCIAEoCBIgCgdjaGFuZ2VzGAMgAygLMg8uZjEwLnYxLlNldHRpbmcSJQoGb3JpZ2luGAQgASgLMhUuZjEwLnYxLlNldHRpbmdPcmlnaW4iLAoNU2V0dGluZ3NMYXllchINCgVsYWJlbBgBIAEoCRIMCgRmaWxlGAIgASgJIpcBCgxTZXR0aW5nc0ZpbGUSDAoEbmFtZRgBIAEoCRIMCgRwYXRoGAIgASgJEg0KBWFib3V0GAMgASgJEg4KBmV4aXN0cxgEIAEoCBIhCghzZXR0aW5ncxgFIAMoCzIPLmYxMC52MS5TZXR0aW5nEikKCHByb2JsZW1zGAYgAygLMhcuZjEwLnYxLlNldHRpbmdzUHJvYmxlbSI/Cg9TZXR0aW5nc1Byb2JsZW0SDwoHbWVzc2FnZRgBIAEoCRINCgVlcnJvchgCIAEoCBIMCgRmaWxlGAMgASgJMuQDCg5Qcm9qZWN0U2VydmljZRJJCgxMaXN0UHJvamVjdHMSGy5mMTAudjEuTGlzdFByb2plY3RzUmVxdWVzdBocLmYxMC52MS5MaXN0UHJvamVjdHNSZXNwb25zZRJPCg5SZXNvbHZlUHJvamVjdBIdLmYxMC52MS5SZXNvbHZlUHJvamVjdFJlcXVlc3QaHi5mMTAudjEuUmVzb2x2ZVByb2plY3RSZXNwb25zZRJJCgxHZXREYXNoYm9hcmQSGy5mMTAudjEuR2V0RGFzaGJvYXJkUmVxdWVzdBocLmYxMC52MS5HZXREYXNoYm9hcmRSZXNwb25zZRJVChBHZXREYXNoYm9hcmRGaWxlEh8uZjEwLnYxLkdldERhc2hib2FyZEZpbGVSZXF1ZXN0GiAuZjEwLnYxLkdldERhc2hib2FyZEZpbGVSZXNwb25zZRJGCgtHZXRTZXR0aW5ncxIaLmYxMC52MS5HZXRTZXR0aW5nc1JlcXVlc3QaGy5mMTAudjEuR2V0U2V0dGluZ3NSZXNwb25zZRJMCg1DaGFuZ2VTZXR0aW5nEhwuZjEwLnYxLkNoYW5nZVNldHRpbmdSZXF1ZXN0Gh0uZjEwLnYxLkNoYW5nZVNldHRpbmdSZXNwb25zZUKFAQoKY29tLmYxMC52MUINUHJvamVjdHNQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw");
 
 /**
  * A KnownProject is a project the daemon watches or runs a batch in.
@@ -443,6 +443,22 @@ export type Settings = Message<"f10.v1.Settings"> & {
    * @generated from field: repeated f10.v1.SettingsProblem problems = 8;
    */
   problems: SettingsProblem[];
+
+  /**
+   * entries are every setting there is, set or not, once for each place it
+   * can be written in: what a page needs to offer a change of it.
+   *
+   * @generated from field: repeated f10.v1.SettingEntry entries = 9;
+   */
+  entries: SettingEntry[];
+
+  /**
+   * marks are the files the settings are read from or written to, a missing
+   * one included. Empty for another device.
+   *
+   * @generated from field: repeated f10.v1.SettingsMark marks = 10;
+   */
+  marks: SettingsMark[];
 };
 
 /**
@@ -451,6 +467,377 @@ export type Settings = Message<"f10.v1.Settings"> & {
  */
 export const SettingsSchema: GenMessage<Settings> = /*@__PURE__*/
   messageDesc(file_f10_v1_projects, 14);
+
+/**
+ * SettingsMark is the version of one settings file, by its content.
+ *
+ * @generated from message f10.v1.SettingsMark
+ */
+export type SettingsMark = Message<"f10.v1.SettingsMark"> & {
+  /**
+   * @generated from field: string file = 1;
+   */
+  file: string;
+
+  /**
+   * mark is opaque: send it back with a change of the file.
+   *
+   * @generated from field: string mark = 2;
+   */
+  mark: string;
+};
+
+/**
+ * Describes the message f10.v1.SettingsMark.
+ * Use `create(SettingsMarkSchema)` to create a new message.
+ */
+export const SettingsMarkSchema: GenMessage<SettingsMark> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 15);
+
+/**
+ * A SettingEntry is one setting in one place, with a value ChangeSetting
+ * takes where Setting has it worded for a person.
+ *
+ * @generated from message f10.v1.SettingEntry
+ */
+export type SettingEntry = Message<"f10.v1.SettingEntry"> & {
+  /**
+   * name is what ChangeSetting takes, such as merge_method or agents.review.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * label is a few words for a page, and about says what the setting does.
+   *
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: string about = 3;
+   */
+  about: string;
+
+  /**
+   * @generated from field: string group = 4;
+   */
+  group: string;
+
+  /**
+   * @generated from field: f10.v1.SettingKind kind = 5;
+   */
+  kind?: SettingKind | undefined;
+
+  /**
+   * default is the value in force when nobody sets one. default_note says it
+   * in words, for a default that is no value.
+   *
+   * @generated from field: string default = 6;
+   */
+  default: string;
+
+  /**
+   * @generated from field: string default_note = 7;
+   */
+  defaultNote: string;
+
+  /**
+   * places are where it may be written: project, person or both.
+   *
+   * @generated from field: repeated string places = 8;
+   */
+  places: string[];
+
+  /**
+   * person is true for the entry of the person's own file, false for the
+   * value in force in the project.
+   *
+   * @generated from field: bool person = 9;
+   */
+  person: boolean;
+
+  /**
+   * @generated from field: string value = 10;
+   */
+  value: string;
+
+  /**
+   * note says in words what applies where there is no value.
+   *
+   * @generated from field: string note = 11;
+   */
+  note: string;
+
+  /**
+   * @generated from field: f10.v1.SettingOrigin origin = 12;
+   */
+  origin?: SettingOrigin | undefined;
+
+  /**
+   * entries are the keys of a map, each a setting of its own. Another device
+   * gets none, and no value of a setting with several parts.
+   *
+   * @generated from field: repeated f10.v1.SettingEntry entries = 13;
+   */
+  entries: SettingEntry[];
+
+  /**
+   * asks holds, by value, what to say before that value is set. A change can
+   * need a yes for other reasons, which its refusal tells.
+   *
+   * @generated from field: map<string, string> asks = 14;
+   */
+  asks: { [key: string]: string };
+
+  /**
+   * changeable is whether the caller may change it, else why_not says why.
+   *
+   * @generated from field: bool changeable = 15;
+   */
+  changeable: boolean;
+
+  /**
+   * @generated from field: string why_not = 16;
+   */
+  whyNot: string;
+
+  /**
+   * writes is the file a change goes to, whose mark it needs.
+   *
+   * @generated from field: string writes = 17;
+   */
+  writes: string;
+
+  /**
+   * @generated from field: bool withheld = 18;
+   */
+  withheld: boolean;
+};
+
+/**
+ * Describes the message f10.v1.SettingEntry.
+ * Use `create(SettingEntrySchema)` to create a new message.
+ */
+export const SettingEntrySchema: GenMessage<SettingEntry> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 16);
+
+/**
+ * SettingKind is what a setting may hold, for whoever draws its control.
+ *
+ * @generated from message f10.v1.SettingKind
+ */
+export type SettingKind = Message<"f10.v1.SettingKind"> & {
+  /**
+   * name is the kind: switch, choice, choices, number, duration, time, text,
+   * command, list, agent, flow, map, fields or one for a value of its own.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: repeated string choices = 2;
+   */
+  choices: string[];
+
+  /**
+   * example is a value, for a kind whose choices are no list.
+   *
+   * @generated from field: string example = 3;
+   */
+  example: string;
+
+  /**
+   * parts are the fields of a value that has several, and each is what every
+   * key of a map holds.
+   *
+   * @generated from field: repeated f10.v1.SettingPart parts = 4;
+   */
+  parts: SettingPart[];
+
+  /**
+   * @generated from field: f10.v1.SettingKind each = 5;
+   */
+  each?: SettingKind | undefined;
+};
+
+/**
+ * Describes the message f10.v1.SettingKind.
+ * Use `create(SettingKindSchema)` to create a new message.
+ */
+export const SettingKindSchema: GenMessage<SettingKind> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 17);
+
+/**
+ * @generated from message f10.v1.SettingPart
+ */
+export type SettingPart = Message<"f10.v1.SettingPart"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: f10.v1.SettingKind kind = 2;
+   */
+  kind?: SettingKind | undefined;
+};
+
+/**
+ * Describes the message f10.v1.SettingPart.
+ * Use `create(SettingPartSchema)` to create a new message.
+ */
+export const SettingPartSchema: GenMessage<SettingPart> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 18);
+
+/**
+ * @generated from message f10.v1.ChangeSettingRequest
+ */
+export type ChangeSettingRequest = Message<"f10.v1.ChangeSettingRequest"> & {
+  /**
+   * project is a project id or the path of its main checkout, also for a
+   * change of the person's own file, which is checked against it.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * name is the setting as SettingEntry names it.
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * person writes the person's own file and not the project's.
+   *
+   * @generated from field: bool person = 3;
+   */
+  person: boolean;
+
+  /**
+   * value is what to set, and unset takes the setting out. One of the two.
+   *
+   * @generated from field: string value = 4;
+   */
+  value: string;
+
+  /**
+   * @generated from field: bool unset = 5;
+   */
+  unset: boolean;
+
+  /**
+   * mark is the mark the file had when the caller read it. It is required.
+   *
+   * @generated from field: string mark = 6;
+   */
+  mark: string;
+
+  /**
+   * agreed says a person said yes to what the change asks.
+   *
+   * @generated from field: bool agreed = 7;
+   */
+  agreed: boolean;
+};
+
+/**
+ * Describes the message f10.v1.ChangeSettingRequest.
+ * Use `create(ChangeSettingRequestSchema)` to create a new message.
+ */
+export const ChangeSettingRequestSchema: GenMessage<ChangeSettingRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 19);
+
+/**
+ * @generated from message f10.v1.ChangeSettingResponse
+ */
+export type ChangeSettingResponse = Message<"f10.v1.ChangeSettingResponse"> & {
+  /**
+   * entry is the setting as it now stands. Another file can still decide it.
+   *
+   * @generated from field: f10.v1.SettingEntry entry = 1;
+   */
+  entry?: SettingEntry | undefined;
+
+  /**
+   * mark is the file's new mark, for the next change of it.
+   *
+   * @generated from field: f10.v1.SettingsMark mark = 2;
+   */
+  mark?: SettingsMark | undefined;
+
+  /**
+   * old is what the file said before, and was_set is false where it said
+   * nothing, so an undo unsets it.
+   *
+   * @generated from field: string old = 3;
+   */
+  old: string;
+
+  /**
+   * @generated from field: bool was_set = 4;
+   */
+  wasSet: boolean;
+
+  /**
+   * written is false when the file said so already.
+   *
+   * @generated from field: bool written = 5;
+   */
+  written: boolean;
+
+  /**
+   * @generated from field: repeated string notes = 6;
+   */
+  notes: string[];
+};
+
+/**
+ * Describes the message f10.v1.ChangeSettingResponse.
+ * Use `create(ChangeSettingResponseSchema)` to create a new message.
+ */
+export const ChangeSettingResponseSchema: GenMessage<ChangeSettingResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 20);
+
+/**
+ * SettingRefused is the detail of a change that was refused for the file's
+ * state or for a yes it needs.
+ *
+ * @generated from message f10.v1.SettingRefused
+ */
+export type SettingRefused = Message<"f10.v1.SettingRefused"> & {
+  /**
+   * now is the setting as it stands and mark the file's, for a file that
+   * changed since the caller read it.
+   *
+   * @generated from field: f10.v1.SettingEntry now = 1;
+   */
+  now?: SettingEntry | undefined;
+
+  /**
+   * @generated from field: f10.v1.SettingsMark mark = 2;
+   */
+  mark?: SettingsMark | undefined;
+
+  /**
+   * asks are the lines to put to a person before the change is sent again
+   * with agreed set.
+   *
+   * @generated from field: repeated string asks = 3;
+   */
+  asks: string[];
+};
+
+/**
+ * Describes the message f10.v1.SettingRefused.
+ * Use `create(SettingRefusedSchema)` to create a new message.
+ */
+export const SettingRefusedSchema: GenMessage<SettingRefused> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 21);
 
 /**
  * @generated from message f10.v1.Setting
@@ -514,7 +901,7 @@ export type Setting = Message<"f10.v1.Setting"> & {
  * Use `create(SettingSchema)` to create a new message.
  */
 export const SettingSchema: GenMessage<Setting> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 15);
+  messageDesc(file_f10_v1_projects, 22);
 
 /**
  * @generated from message f10.v1.SettingOrigin
@@ -555,7 +942,7 @@ export type SettingOrigin = Message<"f10.v1.SettingOrigin"> & {
  * Use `create(SettingOriginSchema)` to create a new message.
  */
 export const SettingOriginSchema: GenMessage<SettingOrigin> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 16);
+  messageDesc(file_f10_v1_projects, 23);
 
 /**
  * @generated from message f10.v1.SettingsFlow
@@ -579,7 +966,7 @@ export type SettingsFlow = Message<"f10.v1.SettingsFlow"> & {
  * Use `create(SettingsFlowSchema)` to create a new message.
  */
 export const SettingsFlowSchema: GenMessage<SettingsFlow> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 17);
+  messageDesc(file_f10_v1_projects, 24);
 
 /**
  * @generated from message f10.v1.SettingsPace
@@ -619,7 +1006,7 @@ export type SettingsPace = Message<"f10.v1.SettingsPace"> & {
  * Use `create(SettingsPaceSchema)` to create a new message.
  */
 export const SettingsPaceSchema: GenMessage<SettingsPace> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 18);
+  messageDesc(file_f10_v1_projects, 25);
 
 /**
  * @generated from message f10.v1.SettingsLayer
@@ -643,7 +1030,7 @@ export type SettingsLayer = Message<"f10.v1.SettingsLayer"> & {
  * Use `create(SettingsLayerSchema)` to create a new message.
  */
 export const SettingsLayerSchema: GenMessage<SettingsLayer> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 19);
+  messageDesc(file_f10_v1_projects, 26);
 
 /**
  * @generated from message f10.v1.SettingsFile
@@ -691,7 +1078,7 @@ export type SettingsFile = Message<"f10.v1.SettingsFile"> & {
  * Use `create(SettingsFileSchema)` to create a new message.
  */
 export const SettingsFileSchema: GenMessage<SettingsFile> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 20);
+  messageDesc(file_f10_v1_projects, 27);
 
 /**
  * @generated from message f10.v1.SettingsProblem
@@ -722,7 +1109,7 @@ export type SettingsProblem = Message<"f10.v1.SettingsProblem"> & {
  * Use `create(SettingsProblemSchema)` to create a new message.
  */
 export const SettingsProblemSchema: GenMessage<SettingsProblem> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 21);
+  messageDesc(file_f10_v1_projects, 28);
 
 /**
  * ProjectService names the projects this machine works on, so a client can
@@ -789,6 +1176,22 @@ export const ProjectService: GenService<{
     methodKind: "unary";
     input: typeof GetSettingsRequestSchema;
     output: typeof GetSettingsResponseSchema;
+  },
+  /**
+   * ChangeSetting sets or unsets one setting, as f10 config set and unset do
+   * and with their refusals. Only a caller on this computer may: a device
+   * token is refused with permission_denied, whatever its scopes. A file that
+   * changed since the caller read it is refused with aborted, and a change
+   * that needs a yes first with failed_precondition, both with a
+   * SettingRefused detail. A wrong value or name is invalid_argument. An undo
+   * is a second call with the old value, or an unset where there was none.
+   *
+   * @generated from rpc f10.v1.ProjectService.ChangeSetting
+   */
+  changeSetting: {
+    methodKind: "unary";
+    input: typeof ChangeSettingRequestSchema;
+    output: typeof ChangeSettingResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_projects, 0);

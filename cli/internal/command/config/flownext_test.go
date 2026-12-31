@@ -202,6 +202,23 @@ func TestFlowNextWalksTheFlow(t *testing.T) {
 	}
 }
 
+// A task in ship keeps the steps its ship began with, whatever the project's
+// flow becomes.
+func TestFlowNextKeepsItsStepsWhenTheFlowChanges(t *testing.T) {
+	f := newNextFixture(t, "  default: implement commit\n")
+	f.must("--start", "default", "--task", "FT-1")
+
+	write(
+		t,
+		filepath.Join(f.repo, ".f10", "instructions", "project.md"),
+		"---\nflows:\n  default: implement pr cleanup\n---\n",
+	)
+
+	if out := f.must(); !strings.Contains(out, "flow next: commit") {
+		t.Errorf("the next unit is not commit:\n%s", out)
+	}
+}
+
 // A plan judge that folds its changes into the plan file writes it while ship
 // runs; the hook's plan write must leave the place, so implement comes next.
 func TestFlowNextMovesOnAfterTheJudgeEditsThePlan(t *testing.T) {

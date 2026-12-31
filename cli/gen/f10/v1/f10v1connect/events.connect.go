@@ -51,8 +51,9 @@ type EventServiceClient interface {
 	WatchEvents(context.Context, *connect.Request[v1.WatchEventsRequest]) (*connect.ServerStreamForClient[v1.WatchEventsResponse], error)
 	// Follow says a page showing project's tasks is open. The daemon reads the
 	// host and the tracker for a project only while such a call is recent, and
-	// records what changed as request_changed and task_status_changed rows. A
-	// page repeats it while it is visible.
+	// records what changed as request_changed and task_status_changed rows. It
+	// also watches the project's settings files, and records an edit of one as a
+	// settings_changed row. A page repeats it while it is visible.
 	Follow(context.Context, *connect.Request[v1.FollowRequest]) (*connect.Response[v1.FollowResponse], error)
 }
 
@@ -107,8 +108,9 @@ type EventServiceHandler interface {
 	WatchEvents(context.Context, *connect.Request[v1.WatchEventsRequest], *connect.ServerStream[v1.WatchEventsResponse]) error
 	// Follow says a page showing project's tasks is open. The daemon reads the
 	// host and the tracker for a project only while such a call is recent, and
-	// records what changed as request_changed and task_status_changed rows. A
-	// page repeats it while it is visible.
+	// records what changed as request_changed and task_status_changed rows. It
+	// also watches the project's settings files, and records an edit of one as a
+	// settings_changed row. A page repeats it while it is visible.
 	Follow(context.Context, *connect.Request[v1.FollowRequest]) (*connect.Response[v1.FollowResponse], error)
 }
 

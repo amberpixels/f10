@@ -52,6 +52,7 @@ type (
 	NowPutOffPayload         = f10v1.NowPutOff
 	NowLandedPayload         = f10v1.NowLanded
 	ExplainChangedPayload    = f10v1.ExplainChanged
+	SettingsChangedPayload   = f10v1.SettingsChanged
 
 	// AgentProfile and the four below are the messages payloads nest.
 	AgentProfile = f10v1.AgentProfile
@@ -117,6 +118,7 @@ func init() {
 	register[*NowPutOffPayload](kinds, NowPutOff)
 	register[*NowLandedPayload](kinds, NowLanded)
 	register[*ExplainChangedPayload](kinds, ExplainChanged)
+	register[*SettingsChangedPayload](kinds, SettingsChanged)
 
 	// v2 of each added the run context's keys
 	additive(kinds, RunStarted, 2)

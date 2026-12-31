@@ -24,6 +24,14 @@ service ProjectService {
   // services, which ListServices gives too: such settings come with withheld
   // set and no value.
   rpc GetSettings(GetSettingsRequest) returns (GetSettingsResponse);
+  // ChangeSetting sets or unsets one setting, as f10 config set and unset do
+  // and with their refusals. Only a caller on this computer may: a device
+  // token is refused with permission_denied, whatever its scopes. A file that
+  // changed since the caller read it is refused with aborted, and a change
+  // that needs a yes first with failed_precondition, both with a
+  // SettingRefused detail. A wrong value or name is invalid_argument. An undo
+  // is a second call with the old value, or an unset where there was none.
+  rpc ChangeSetting(ChangeSettingRequest) returns (ChangeSettingResponse);
 }
 
 // A KnownProject is a project the daemon watches or runs a batch in.
@@ -147,6 +155,118 @@ message Settings {
   // problems are the wrong or unknown keys. An error stops every command
   // that acts on the settings.
   repeated SettingsProblem problems = 8;
+  // entries are every setting there is, set or not, once for each place it
+  // can be written in: what a page needs to offer a change of it.
+  repeated SettingEntry entries = 9;
+  // marks are the files the settings are read from or written to, a missing
+  // one included. Empty for another device.
+  repeated SettingsMark marks = 10;
+}
+
+// SettingsMark is the version of one settings file, by its content.
+message SettingsMark {
+  string file = 1;
+  // mark is opaque: send it back with a change of the file.
+  string mark = 2;
+}
+
+// A SettingEntry is one setting in one place, with a value ChangeSetting
+// takes where Setting has it worded for a person.
+message SettingEntry {
+  // name is what ChangeSetting takes, such as merge_method or agents.review.
+  string name = 1;
+  // label is a few words for a page, and about says what the setting does.
+  string label = 2;
+  string about = 3;
+  string group = 4;
+  SettingKind kind = 5;
+  // default is the value in force when nobody sets one. default_note says it
+  // in words, for a default that is no value.
+  string default = 6;
+  string default_note = 7;
+  // places are where it may be written: project, person or both.
+  repeated string places = 8;
+  // person is true for the entry of the person's own file, false for the
+  // value in force in the project.
+  bool person = 9;
+  string value = 10;
+  // note says in words what applies where there is no value.
+  string note = 11;
+  SettingOrigin origin = 12;
+  // entries are the keys of a map, each a setting of its own. Another device
+  // gets none, and no value of a setting with several parts.
+  repeated SettingEntry entries = 13;
+  // asks holds, by value, what to say before that value is set. A change can
+  // need a yes for other reasons, which its refusal tells.
+  map<string, string> asks = 14;
+  // changeable is whether the caller may change it, else why_not says why.
+  bool changeable = 15;
+  string why_not = 16;
+  // writes is the file a change goes to, whose mark it needs.
+  string writes = 17;
+  bool withheld = 18;
+}
+
+// SettingKind is what a setting may hold, for whoever draws its control.
+message SettingKind {
+  // name is the kind: switch, choice, choices, number, duration, time, text,
+  // command, list, agent, flow, map, fields or one for a value of its own.
+  string name = 1;
+  repeated string choices = 2;
+  // example is a value, for a kind whose choices are no list.
+  string example = 3;
+  // parts are the fields of a value that has several, and each is what every
+  // key of a map holds.
+  repeated SettingPart parts = 4;
+  SettingKind each = 5;
+}
+
+message SettingPart {
+  string name = 1;
+  SettingKind kind = 2;
+}
+
+message ChangeSettingRequest {
+  // project is a project id or the path of its main checkout, also for a
+  // change of the person's own file, which is checked against it.
+  string project = 1;
+  // name is the setting as SettingEntry names it.
+  string name = 2;
+  // person writes the person's own file and not the project's.
+  bool person = 3;
+  // value is what to set, and unset takes the setting out. One of the two.
+  string value = 4;
+  bool unset = 5;
+  // mark is the mark the file had when the caller read it. It is required.
+  string mark = 6;
+  // agreed says a person said yes to what the change asks.
+  bool agreed = 7;
+}
+
+message ChangeSettingResponse {
+  // entry is the setting as it now stands. Another file can still decide it.
+  SettingEntry entry = 1;
+  // mark is the file's new mark, for the next change of it.
+  SettingsMark mark = 2;
+  // old is what the file said before, and was_set is false where it said
+  // nothing, so an undo unsets it.
+  string old = 3;
+  bool was_set = 4;
+  // written is false when the file said so already.
+  bool written = 5;
+  repeated string notes = 6;
+}
+
+// SettingRefused is the detail of a change that was refused for the file's
+// state or for a yes it needs.
+message SettingRefused {
+  // now is the setting as it stands and mark the file's, for a file that
+  // changed since the caller read it.
+  SettingEntry now = 1;
+  SettingsMark mark = 2;
+  // asks are the lines to put to a person before the change is sent again
+  // with agreed set.
+  repeated string asks = 3;
 }
 
 message Setting {

@@ -189,6 +189,16 @@ func At(ctx context.Context, dir string, scoped bool, cmdName string) (*Target, 
 	return &Target{Dir: dir, Layout: lay, Probes: pb, Effective: eff, scoped: scoped}, nil
 }
 
+// Reread is t with its settings read again, for a caller that has to know
+// they are no older than something it did since.
+func (t *Target) Reread(ctx context.Context) *Target {
+	userDir, _ := storage.UserFilesDir()
+	eff := facts.Build(t.Layout, t.Probes, userDir)
+	eff.CheckEdition(edition.From(ctx))
+
+	return &Target{Dir: t.Dir, Layout: t.Layout, Probes: t.Probes, Effective: eff, scoped: t.scoped}
+}
+
 // Refusal is the error a command that acts on facts stops with when one is
 // declared wrong, nil when none is.
 func Refusal(eff *facts.Effective) error {

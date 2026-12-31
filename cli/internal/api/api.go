@@ -37,6 +37,8 @@ type Supervisor interface {
 	// Background is a context for work that outlives its call, ended with the
 	// daemon. A daemon that is draining refuses with daemon.ErrStopping
 	Background() (context.Context, func(), error)
+	// ReconcileRemote has the tailnet listener follow its setting now
+	ReconcileRemote()
 	SessionEnv() []string
 	Remember(env []string)
 	// StateDir is where the daemon keeps its files, "" for none
@@ -53,14 +55,16 @@ func Handler(sup Supervisor) http.Handler {
 	mux.Handle(f10v1connect.NewBoardServiceHandler(&boardService{sup: sup}, opts...))
 	// one poller, so Now's check and a followed page share a read
 	days := &dayService{sup: sup, poller: &follow.Poller{Work: sup.Working}}
+	// one watch, so a call and an open page tell a change once
+	watch := &settingsWatch{sup: sup}
 
-	mux.Handle(f10v1connect.NewEventServiceHandler(&eventService{days: days}, opts...))
+	mux.Handle(f10v1connect.NewEventServiceHandler(&eventService{days: days, settings: watch}, opts...))
 	mux.Handle(f10v1connect.NewArtifactServiceHandler(&artifactService{sup: sup, kinds: taskfiles.All()}, opts...))
 	mux.Handle(f10v1connect.NewRecordServiceHandler(&recordService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewExplainServiceHandler(newExplainService(sup), opts...))
 	mux.Handle(
 		f10v1connect.NewProjectServiceHandler(
-			&projectService{sup: sup, names: &projectname.Store{Dir: sup.StateDir()}},
+			&projectService{sup: sup, watch: watch, names: &projectname.Store{Dir: sup.StateDir()}},
 			opts...),
 	)
 	mux.Handle(f10v1connect.NewDayServiceHandler(days, opts...))

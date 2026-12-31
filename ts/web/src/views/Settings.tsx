@@ -12,7 +12,7 @@ import { baseName, ceilingOf, countLine, groupsOf, isSet, named, originWords, pr
 import { PaceCard } from "../settings/PaceCard";
 import { ELSEWHERE, SettingRows, Value } from "../settings/SettingRow";
 import { PageFrame } from "../shell/PageFrame";
-import { api, hrefTo, keepProject, nameOf } from "../store";
+import { api, hrefTo, keepProject, nameOf, settingsChanged } from "../store";
 import { CopyKey } from "../task/CopyKey";
 import { ExternalLink } from "../task/links";
 
@@ -155,11 +155,12 @@ export function SettingsBody({ s, project, onlySet }: { s: Settings; project: st
 const ALL = "All";
 const SET = "Set in a file";
 
-/** SettingsView is what the project and this machine are set to. It reads the files when it opens, and writes none. */
+/** SettingsView is what the project and this machine are set to. It reads the files when it opens and when one changed, and writes none. */
 export function SettingsView({ project }: { project: string }) {
   const [s, setS] = useState<Settings | null>(null);
   const [error, setError] = useState("");
   const onlySet = route.value.q.get("set") === "1";
+  const changed = settingsChanged.value;
 
   useEffect(() => {
     if (!project.trim()) return;
@@ -176,7 +177,7 @@ export function SettingsView({ project }: { project: string }) {
     return () => {
       gone = true;
     };
-  }, [project]);
+  }, [project, changed]);
 
   const show = (v: string) => rename(hrefTo(project, { page: "settings" }, { set: v === SET ? "1" : "" }) ?? "/");
   return (

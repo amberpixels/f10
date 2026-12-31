@@ -99,50 +99,56 @@ func Update(dir string, change func(*Config)) (Config, error) {
 	return c, WriteConfig(dir, c)
 }
 
-// SetKey writes one key of the setting in dir, or takes it out where value
-// is nil, so its default applies again.
-func SetKey(dir, key string, value any) error {
+// Edit changes the keys of the setting in dir under its lock. change gets the
+// file as it is, nil for none, and its keys, which it changes in place. The
+// answer is the text written, nil where change answers false or fails.
+func Edit(dir string, change func(raw []byte, keys map[string]json.RawMessage) (bool, error)) ([]byte, error) {
 	release, err := lock(dir)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer release()
 
-	if _, err := ReadConfig(dir); err != nil {
-		return err
+	raw, err := os.ReadFile(configPath(dir))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
 	}
 
-	keys, err := ReadKeys(dir)
+	keys, err := keysOf(dir, raw)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	if value == nil {
-		delete(keys, key)
-	} else if keys[key], err = json.Marshal(value); err != nil {
-		return err
+	if ok, err := change(raw, keys); err != nil || !ok {
+		return nil, err
 	}
 
-	raw, err := json.MarshalIndent(keys, "", "  ")
+	text, err := json.MarshalIndent(keys, "", "  ")
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	return writeFile(configPath(dir), append(raw, '\n'))
+	text = append(text, '\n')
+
+	return text, writeFile(configPath(dir), text)
 }
 
 // ReadKeys is what the file in dir holds, key by key, so an off that
 // somebody wrote is told from one nobody did.
 func ReadKeys(dir string) (map[string]json.RawMessage, error) {
-	keys := map[string]json.RawMessage{}
-
 	raw, err := os.ReadFile(configPath(dir))
-	if errors.Is(err, fs.ErrNotExist) {
-		return keys, nil
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
 	}
 
-	if err != nil {
-		return nil, err
+	return keysOf(dir, raw)
+}
+
+// keysOf is the keys of raw, none for a file that is not there.
+func keysOf(dir string, raw []byte) (map[string]json.RawMessage, error) {
+	keys := map[string]json.RawMessage{}
+	if raw == nil {
+		return keys, nil
 	}
 
 	if err := json.Unmarshal(raw, &keys); err != nil {

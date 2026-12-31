@@ -297,6 +297,9 @@ func (InProcess) ResumeDrive(string, string, []string, int) (daemon.Started, err
 	return daemon.Started{}, errNoDaemon
 }
 
+// ReconcileRemote changes nothing: only a daemon has the listener.
+func (InProcess) ReconcileRemote() {}
+
 func (InProcess) SessionEnv() []string { return nil }
 
 func (InProcess) Remember([]string) {}

@@ -48,6 +48,9 @@ const (
 	// ProjectServiceGetSettingsProcedure is the fully-qualified name of the ProjectService's
 	// GetSettings RPC.
 	ProjectServiceGetSettingsProcedure = "/f10.v1.ProjectService/GetSettings"
+	// ProjectServiceChangeSettingProcedure is the fully-qualified name of the ProjectService's
+	// ChangeSetting RPC.
+	ProjectServiceChangeSettingProcedure = "/f10.v1.ProjectService/ChangeSetting"
 )
 
 // ProjectServiceClient is a client for the f10.v1.ProjectService service.
@@ -71,6 +74,14 @@ type ProjectServiceClient interface {
 	// services, which ListServices gives too: such settings come with withheld
 	// set and no value.
 	GetSettings(context.Context, *connect.Request[v1.GetSettingsRequest]) (*connect.Response[v1.GetSettingsResponse], error)
+	// ChangeSetting sets or unsets one setting, as f10 config set and unset do
+	// and with their refusals. Only a caller on this computer may: a device
+	// token is refused with permission_denied, whatever its scopes. A file that
+	// changed since the caller read it is refused with aborted, and a change
+	// that needs a yes first with failed_precondition, both with a
+	// SettingRefused detail. A wrong value or name is invalid_argument. An undo
+	// is a second call with the old value, or an unset where there was none.
+	ChangeSetting(context.Context, *connect.Request[v1.ChangeSettingRequest]) (*connect.Response[v1.ChangeSettingResponse], error)
 }
 
 // NewProjectServiceClient constructs a client for the f10.v1.ProjectService service. By default, it
@@ -114,6 +125,12 @@ func NewProjectServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(projectServiceMethods.ByName("GetSettings")),
 			connect.WithClientOptions(opts...),
 		),
+		changeSetting: connect.NewClient[v1.ChangeSettingRequest, v1.ChangeSettingResponse](
+			httpClient,
+			baseURL+ProjectServiceChangeSettingProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ChangeSetting")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -124,6 +141,7 @@ type projectServiceClient struct {
 	getDashboard     *connect.Client[v1.GetDashboardRequest, v1.GetDashboardResponse]
 	getDashboardFile *connect.Client[v1.GetDashboardFileRequest, v1.GetDashboardFileResponse]
 	getSettings      *connect.Client[v1.GetSettingsRequest, v1.GetSettingsResponse]
+	changeSetting    *connect.Client[v1.ChangeSettingRequest, v1.ChangeSettingResponse]
 }
 
 // ListProjects calls f10.v1.ProjectService.ListProjects.
@@ -151,6 +169,11 @@ func (c *projectServiceClient) GetSettings(ctx context.Context, req *connect.Req
 	return c.getSettings.CallUnary(ctx, req)
 }
 
+// ChangeSetting calls f10.v1.ProjectService.ChangeSetting.
+func (c *projectServiceClient) ChangeSetting(ctx context.Context, req *connect.Request[v1.ChangeSettingRequest]) (*connect.Response[v1.ChangeSettingResponse], error) {
+	return c.changeSetting.CallUnary(ctx, req)
+}
+
 // ProjectServiceHandler is an implementation of the f10.v1.ProjectService service.
 type ProjectServiceHandler interface {
 	// ListProjects lists the projects the daemon watches or runs a batch in,
@@ -172,6 +195,14 @@ type ProjectServiceHandler interface {
 	// services, which ListServices gives too: such settings come with withheld
 	// set and no value.
 	GetSettings(context.Context, *connect.Request[v1.GetSettingsRequest]) (*connect.Response[v1.GetSettingsResponse], error)
+	// ChangeSetting sets or unsets one setting, as f10 config set and unset do
+	// and with their refusals. Only a caller on this computer may: a device
+	// token is refused with permission_denied, whatever its scopes. A file that
+	// changed since the caller read it is refused with aborted, and a change
+	// that needs a yes first with failed_precondition, both with a
+	// SettingRefused detail. A wrong value or name is invalid_argument. An undo
+	// is a second call with the old value, or an unset where there was none.
+	ChangeSetting(context.Context, *connect.Request[v1.ChangeSettingRequest]) (*connect.Response[v1.ChangeSettingResponse], error)
 }
 
 // NewProjectServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -211,6 +242,12 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 		connect.WithSchema(projectServiceMethods.ByName("GetSettings")),
 		connect.WithHandlerOptions(opts...),
 	)
+	projectServiceChangeSettingHandler := connect.NewUnaryHandler(
+		ProjectServiceChangeSettingProcedure,
+		svc.ChangeSetting,
+		connect.WithSchema(projectServiceMethods.ByName("ChangeSetting")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.ProjectService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ProjectServiceListProjectsProcedure:
@@ -223,6 +260,8 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 			projectServiceGetDashboardFileHandler.ServeHTTP(w, r)
 		case ProjectServiceGetSettingsProcedure:
 			projectServiceGetSettingsHandler.ServeHTTP(w, r)
+		case ProjectServiceChangeSettingProcedure:
+			projectServiceChangeSettingHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -250,4 +289,8 @@ func (UnimplementedProjectServiceHandler) GetDashboardFile(context.Context, *con
 
 func (UnimplementedProjectServiceHandler) GetSettings(context.Context, *connect.Request[v1.GetSettingsRequest]) (*connect.Response[v1.GetSettingsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ProjectService.GetSettings is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ChangeSetting(context.Context, *connect.Request[v1.ChangeSettingRequest]) (*connect.Response[v1.ChangeSettingResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ProjectService.ChangeSetting is not implemented"))
 }

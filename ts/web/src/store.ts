@@ -650,6 +650,9 @@ export const boardChanged = signal(0);
 /** explainsChanged counts the rows of explains that started or ended, on any device. */
 export const explainsChanged = signal(0);
 
+/** settingsChanged counts what can make a page of settings old: a settings file that changed, a wake, and a stream that came back. */
+export const settingsChanged = signal(0);
+
 /** The kinds that count for boardChanged. */
 const BOARD_KINDS = new Set([
   "request_changed",
@@ -701,6 +704,7 @@ const later = debounced(1000, (key) => {
   else if (key === "agents") void refreshAgents();
   else if (key === "servers") void refreshServers();
   else if (key === "explains") explainsChanged.value++;
+  else if (key === "settings") settingsChanged.value++;
   else void refreshRuns();
 });
 
@@ -731,6 +735,7 @@ export function onEvent(e: Event) {
   if (BOARD_KINDS.has(e.kind)) later("board");
   if (e.kind === "service_changed") later("servers");
   if (e.kind === "explain_changed") later("explains");
+  if (e.kind === "settings_changed") later("settings");
   later("runs");
   // an agent's runs and asks move with these events, but its idle or
   // working status raises none, so the Agents screen also polls
@@ -750,11 +755,15 @@ export function start(): () => void {
   void settle(true);
   reload();
   if (can(caller.value, P.events)) {
+    let lost = false;
     void runLive(
       {
         watch: (after, tail, signal) => api.events.watchEvents({ after, tail }, { signal }),
         onEvent,
         onState: (s) => {
+          // a daemon that was away recorded no edit
+          if (s === "live" && lost) later("settings");
+          lost = s === "down" || (lost && s !== "live");
           live.value = s;
         },
         onRefused: dropToken,
@@ -767,6 +776,7 @@ export function start(): () => void {
   const onVisible = () => {
     if (document.visibilityState !== "visible") return;
     reload();
+    later("settings");
     void follow();
   };
   document.addEventListener("visibilitychange", onVisible);

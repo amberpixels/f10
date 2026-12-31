@@ -88,6 +88,21 @@ func (s *Server) reconcileRemote() {
 	s.remoteAt = RemoteState{Enabled: on, Reason: why}
 }
 
+// ReconcileRemote is reconcileRemote behind the caller, who may be on the
+// listener that closes, or have to wait for a certificate.
+func (s *Server) ReconcileRemote() {
+	_, done, err := s.Background()
+	if err != nil {
+		return // draining: the next daemon reads the setting as it starts
+	}
+
+	go func() {
+		defer done()
+
+		s.reconcileRemote()
+	}()
+}
+
 // retryRemoteTLS fetches the listener's certificate now and reconciles, so
 // a certificate that lands rebinds the listener over HTTPS at once.
 func (s *Server) retryRemoteTLS() RemoteState {

@@ -99,7 +99,7 @@ func secretProject(t *testing.T, frontmatter string) string {
 	return dir
 }
 
-const secretKeys = "tracker: {kind: files, create: {assignee: " + secret + "}}\nbatch_env: [" + secret + "]\nverify: [{run: " + secret + "}]\n" +
+const secretKeys = "tracker: {kind: files, create: {status: Todo, assignee: " + secret + "}}\nbatch_env: [" + secret + "]\nverify: [{run: " + secret + "}]\n" +
 	"review: {reviewer: bot " + secret + ", arrives: review, trigger: manual say " + secret + ", done: check " + secret + "}\n" +
 	"standup: {upkeep: [" + secret + "/**]}\nwatch_ci: on\n" +
 	"services: {web: {command: run it, env: {" + secret + ": " + secret + "}}}\n"
@@ -152,6 +152,17 @@ func TestSettingsWithheldFromDevices(t *testing.T) {
 					t.Errorf("%s reads %q", device, text[max(0, at-60):at+len(secret)])
 				}
 
+				if len(res.GetSettings().GetMarks()) > 0 {
+					t.Errorf("%s was given marks, which test a guess", device)
+				}
+
+				for _, e := range res.GetSettings().GetEntries() {
+					if e.GetChangeable() || e.GetWhyNot() != remote.OnlyHere() || e.GetWrites() != "" ||
+						len(e.GetEntries()) > 0 {
+						t.Errorf("%s may change %v", device, e)
+					}
+				}
+
 				if res.GetSettings().GetWhole() || len(res.GetView()) > 0 {
 					t.Errorf("%s was given the whole view", device)
 				}
@@ -162,6 +173,34 @@ func TestSettingsWithheldFromDevices(t *testing.T) {
 				t.Error("this machine's session was not given the whole view")
 			}
 		})
+	}
+}
+
+// The person's files that no project's settings are made of are checked by
+// nobody before a value is read from them.
+func TestSettingsWithholdWhatAPersonsFileHoldsWrong(t *testing.T) {
+	dir := secretProject(t, "")
+	home := filepath.Dir(dir)
+	testkit.WriteUserFile(t, home, "standup.md", "---\nworkdays: "+secret+"\n---\n")
+	testkit.WriteUserFile(t, home, "remote/config.json", "{\"port\": \""+secret+"\"}\n")
+
+	clients := settingsServer(t, map[string][]remote.Scope{"phone": {remote.ScopeRead}})
+
+	raw, err := proto.Marshal(settingsOf(t, clients["phone"], dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains(string(raw), secret) {
+		t.Error("a device reads a wrong value")
+	}
+
+	s := settingsOf(t, clients["machine"], dir).GetSettings()
+	for _, name := range []string{"workdays", "remote.port"} {
+		if e := entryNamed(s.GetEntries(), name, true); e.GetChangeable() ||
+			!strings.Contains(e.GetWhyNot(), "has a mistake in it") {
+			t.Errorf("%s = %v, want it kept from a change", name, e)
+		}
 	}
 }
 
