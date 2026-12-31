@@ -658,5 +658,11 @@ export const settings = (() => {
   return fromJson(SettingsSchema, JSON.parse(at(JSON.stringify(toJson(SettingsSchema, s)))));
 })();
 
+const partsIn = (name: string) => settings.entries.find((e) => e.name === name)?.kind?.each?.parts ?? [];
+/** What the daemon says of a flow's steps, of an agent and of a server. */
+export const flowSteps = settings.entries.find((e) => e.name === "flows")!.steps;
+export const modelParts = partsIn("agents");
+export const serverParts = partsIn("services");
+
 /** withheld is a setting as another device reads it. */
 export const withheld = [create(SettingSchema, { key: "verify", withheld: true, about: "The commands that check a change", origin: { text: "declared (main)", set: true, layer: "main", file: "project.md" } })];

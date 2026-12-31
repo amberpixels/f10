@@ -203,7 +203,7 @@
   grid-column: 3;
 }
 
-.f-set > .sure {
+.f-sure {
   display: flex;
   flex-wrap: wrap;
   grid-column: 1 / -1;
@@ -215,7 +215,7 @@
   background: var(--surface);
 }
 
-.f-set > .sure p {
+.f-sure p {
   flex: 1 1 320px;
 }
 
@@ -317,6 +317,253 @@
   font: var(--text-small);
 }
 
+/* a form: a setting of several parts, saved as a whole */
+.f-setforms {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.f-setform {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--line);
+}
+
+.f-setform > header,
+.f-flowed .open > .head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.f-setform > header > div:first-child,
+.f-flowed .open > .head > div:first-child {
+  flex: 1 1 260px;
+  max-width: 68ch;
+}
+
+.f-setform .keys,
+.f-setform > .foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.f-setform > .foot > span {
+  flex: 1 1 240px;
+  font: var(--text-small);
+}
+
+.f-setform h3 {
+  color: var(--text);
+}
+
+.f-setforms + .f-setlist {
+  margin-top: var(--space-4);
+}
+
+.f-setform h3:focus {
+  outline: none;
+}
+
+.f-setform [data-name] {
+  max-width: 360px;
+}
+
+.f-wrong {
+  display: grid;
+  gap: 4px;
+  font: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.f-wrong p {
+  display: flex;
+  gap: 6px;
+}
+
+.f-wrong .f-icon,
+.f-flowed .why .f-icon {
+  flex: none;
+  margin-top: 3px;
+}
+
+.f-flowed {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.f-flowed .chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-flowed .chain > li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.f-flowed .chain > li > .f-icon {
+  flex: none;
+  margin-top: calc((var(--control) - 14px) / 2);
+}
+
+.f-flowed .step {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  min-height: var(--control);
+  max-width: 260px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  text-align: left;
+}
+
+.f-flowed .step:hover {
+  background: var(--stripe);
+}
+
+.f-flowed .step[aria-expanded="true"] {
+  border-color: var(--text);
+  background: var(--raised);
+}
+
+.f-flowed .step.bad {
+  border-color: var(--bad);
+}
+
+.f-flowed .step b {
+  font-weight: 600;
+}
+
+.f-flowed .step small {
+  color: var(--muted);
+  font: var(--text-small);
+}
+
+.f-flowed .step .why {
+  display: flex;
+  gap: 6px;
+  color: var(--bad);
+  font: var(--text-small);
+}
+
+.f-flowed .open {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+}
+
+.f-flowed .open b {
+  font: var(--text-row-title);
+}
+
+.f-flowed .open > .f-field {
+  max-width: 420px;
+}
+
+.f-steparg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.f-steparg legend,
+.f-flowed .open .f-opts legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font: var(--text-small);
+  font-weight: 600;
+}
+
+.f-steparg small {
+  flex-basis: 100%;
+}
+
+.f-models th[scope="row"] {
+  padding: var(--space-2) var(--space-3);
+  background: none;
+  font: var(--text-body);
+  vertical-align: top;
+  white-space: normal;
+}
+
+.f-models tbody tr:nth-child(even) th {
+  background: var(--stripe);
+}
+
+.f-models th[scope="row"] b {
+  display: block;
+  font: var(--text-row-title);
+}
+
+.f-models th[scope="row"] small {
+  color: var(--muted);
+  font: var(--text-small);
+}
+
+.f-models .src {
+  font: var(--text-small);
+  text-align: right;
+}
+
+.f-models td > .f-field + .f-field {
+  margin-top: var(--space-2);
+}
+
+.f-partsform {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-3) var(--space-5);
+  align-items: start;
+}
+
+.f-partsform > .wide {
+  grid-column: 1 / -1;
+}
+
+.f-partsform > div {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.f-partsform > div > .f-field:not(:has(.f-select)) {
+  width: 100%;
+}
+
+.f-partsform .name {
+  font: var(--text-small);
+  font-weight: 600;
+}
+
+.f-adding {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
 /* the control goes under its words before it gets too narrow */
 @media (max-width: 900px) {
   .f-settings {
@@ -359,6 +606,60 @@
   .f-settings:not([data-open]) a[aria-current] {
     background: none;
     font-weight: 400;
+  }
+
+  /* each step is a block with its two controls under it */
+  .f-models,
+  .f-models tbody,
+  .f-models tr,
+  .f-models th[scope="row"] {
+    display: block;
+  }
+
+  .f-models thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .f-models td {
+    display: inline-block;
+    border: 0;
+    vertical-align: top;
+  }
+
+  /* the head is out of sight, so each control says which it is */
+  .f-models td[data-label]::before {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    content: attr(data-label) / "";
+    font: var(--text-small);
+  }
+
+  .f-models tbody tr:nth-child(even) {
+    background: var(--stripe);
+  }
+
+  .f-models tbody tr:nth-child(even) :is(td, th) {
+    background: none;
+  }
+
+  .f-models th[scope="row"] {
+    border: 0;
+  }
+
+  .f-flowed .chain,
+  .f-flowed .chain > li,
+  .f-flowed .step {
+    width: 100%;
+    max-width: none;
+  }
+
+  .f-flowed .chain > li > .f-icon {
+    display: none;
   }
 
   .f-setback {

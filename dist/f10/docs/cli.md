@@ -441,6 +441,22 @@ An unset asks as well when the default is such a value.
 On a terminal the command asks and takes anything but a yes for a no.
 With no terminal it writes nothing, says what the change does and exits 1, and `--yes` agrees to it.
 
+#### A flow in use
+
+A task's branch records the flow it runs, and so does its batch.
+`f10 config unset flows.<name>` looks at both, and so does a rename on f10 web's Settings page:
+
+| what names the flow | a rename | taking it out |
+|---|---|---|
+| `flow_by_area` or `untracked` | changes with it | is refused |
+| the branch of a task no running batch holds | the record changes with it | asks first, because the task then goes on with the flow of its run, else the one its area picks or `default` |
+| a batch that is neither done nor stopped for good, or a task that a running one holds | is refused | is refused |
+| the name is `local` | is refused, because `--local` takes it by name | asks first |
+| the name is `default` | is refused, because a task that names no flow takes it | brings the built-in steps back |
+
+An edit by hand goes past all of this.
+A comment above a flow, a server or a model you take out stays in the file, and the answer names it.
+
 ### Change a setting over the API
 
 `ChangeSetting` sets or unsets one setting through the same code, for a page or a program on this computer.
@@ -448,6 +464,9 @@ With no terminal it writes nothing, says what the change does and exits 1, and `
 - **What there is to change** is in `entries` of `GetSettings`. It lists every setting there is, set or not. One that both the project and you can hold is there twice.
   Each entry says what the setting does, what it may hold and what its default is. It has the value as `set` takes it, and what a change asks first. It also says whether you can change it, or why not.
   For a page it has the section and the title it stands under, its choices in words, and why it changes nothing now, such as another setting that is off. `fallback` is what an unset brings back and whose it is. `no_control` marks a setting that has several parts, is changed by hand only, or has no control designed yet.
+- **A value in parts.** A flow, a model and a server come in `parts_json` too, as JSON that `value` takes back: a flow is a list of `{step, arg, label}`, a model `{model, effort}`, and a server its fields. `steps` says what a flow can be made of, with each step's options and whether it stands first or last. `keys` says which steps the models map can name.
+- **Trying a change.** `CheckSetting` takes the same change and writes nothing. It gives what is wrong, what would be asked and what would be noted. Each mistake has the setting it is about, which can be another flow, and its step or field. A refused `ChangeSetting` has the same list in its detail.
+- **A new name.** `rename` gives a flow another name, alone or with new steps, by the rules of [a flow in use](#a-flow-in-use).
 - **The mark.** `marks` has one mark per settings file, made from its content. A change sends back the mark of the file it writes, and gets the new one in the answer. Two changes of one file therefore go one after the other.
 - **A file that changed since** refuses the change with `aborted`, so an edit made by hand is never undone unseen. The error's `SettingRefused` detail has the setting as it is now and the file's mark.
 - **A change that asks first** is refused with `failed_precondition`, and the detail has the words to ask. Send it again with `agreed` once a person said yes.
@@ -2081,7 +2100,7 @@ Then it prints each watched project: the pass running now and since when, else i
   | `day` | `ProposeNow`, `EditNow`, `PutOff` |
   | `servers` | `StartService`, `StopService`, `RestartService`, `WatchServiceLogs` |
   | socket only | `StopDaemon`, `WatchProject`, `Nudge`, `RetryCertificate`, `OpenDashboard` |
-  | this computer only: the socket, or the browser `f10 web` opened | `ChangeSetting` |
+  | this computer only: the socket, or the browser `f10 web` opened | `ChangeSetting`, `CheckSetting` |
   | local listener only, no token | `ExchangeDashboardCode` |
 
   `Drive`, `ListDrives` and `CancelDrive` are the old names of `StartBatch`, `ListBatches` and `StopBatch`.

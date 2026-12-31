@@ -390,7 +390,12 @@
         "implement",
         "pr",
         "finish"
-      ]
+      ],
+      "taken": [
+        "A task that names no flow takes this one."
+      ],
+      "keepsName": true,
+      "always": true
     }
   ],
   "paces": [
@@ -1303,12 +1308,127 @@
           },
           "changeable": true,
           "writes": "/home/ann/widgets/.f10/instructions/project.md",
-          "noControl": true
+          "noControl": true,
+          "partsJson": "[{\"step\":\"plan\"},{\"step\":\"implement\"},{\"step\":\"pr\"},{\"step\":\"finish\"}]"
         }
       ],
       "changeable": true,
       "writes": "/home/ann/widgets/.f10/instructions/project.md",
-      "noControl": true
+      "noControl": true,
+      "steps": [
+        {
+          "name": "plan",
+          "label": "Plan",
+          "about": "Writes how the task will be built, before any code.",
+          "stands": "first"
+        },
+        {
+          "name": "judge",
+          "label": "Judge",
+          "about": "Doubts the plan, or after the build the change itself, and corrects it."
+        },
+        {
+          "name": "implement",
+          "label": "Build",
+          "about": "Writes the code and runs the checks."
+        },
+        {
+          "name": "cleanup",
+          "label": "Clean up",
+          "about": "Cuts leftovers, long comments and unclear text.",
+          "argLabel": "What to clean",
+          "args": [
+            {
+              "value": "code",
+              "label": "Code"
+            },
+            {
+              "value": "comments",
+              "label": "Comments"
+            },
+            {
+              "value": "prose",
+              "label": "Text"
+            }
+          ],
+          "several": true
+        },
+        {
+          "name": "commit",
+          "label": "Commit",
+          "about": "Commits the work here. Nothing leaves this computer."
+        },
+        {
+          "name": "push",
+          "label": "Push",
+          "about": "Pushes the branch, with no pull request."
+        },
+        {
+          "name": "pr",
+          "label": "Pull request",
+          "about": "Opens the pull request, or brings an open one up to date."
+        },
+        {
+          "name": "review",
+          "label": "Review",
+          "about": "Finds bugs, then settles each finding.",
+          "argLabel": "Who reviews",
+          "args": [
+            {
+              "label": "As the speed says",
+              "line": "An agent here, where the speed names nobody"
+            },
+            {
+              "value": "local",
+              "label": "An agent here"
+            },
+            {
+              "value": "host",
+              "label": "The agent's own review",
+              "line": "Such as the one Claude Code has"
+            },
+            {
+              "value": "ci",
+              "label": "The review on the pull request"
+            },
+            {
+              "value": "local+ci",
+              "label": "An agent here, and the review on the pull request"
+            },
+            {
+              "value": "ci?",
+              "label": "The review on the pull request, if the project has one"
+            },
+            {
+              "value": "local+ci?",
+              "label": "An agent here, and the review on the pull request if the project has one"
+            }
+          ]
+        },
+        {
+          "name": "demo",
+          "label": "Demo",
+          "about": "Shows what the change does."
+        },
+        {
+          "name": "handoff",
+          "label": "Hand-off",
+          "about": "Writes what to run or set once it ships."
+        },
+        {
+          "name": "deploy",
+          "label": "Deploy",
+          "about": "Puts the change on a running environment.",
+          "argLabel": "Where to",
+          "example": "staging"
+        },
+        {
+          "name": "finish",
+          "label": "Finish",
+          "about": "Merges the pull request and cleans up after the task.",
+          "stands": "last"
+        }
+      ]
     },
     {
       "name": "flow_by_area",
@@ -1978,7 +2098,77 @@
         "name": "map",
         "each": {
           "name": "agent",
-          "example": "opus:high"
+          "example": "opus:high",
+          "parts": [
+            {
+              "name": "model",
+              "kind": {
+                "name": "text",
+                "choices": [
+                  "opus",
+                  "sonnet",
+                  "haiku",
+                  "fable"
+                ],
+                "example": "claude-opus-5"
+              },
+              "label": "Model",
+              "words": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                }
+              ]
+            },
+            {
+              "name": "effort",
+              "kind": {
+                "name": "choice",
+                "choices": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              "label": "Effort",
+              "words": [
+                {
+                  "value": "low",
+                  "label": "Low"
+                },
+                {
+                  "value": "medium",
+                  "label": "Medium"
+                },
+                {
+                  "value": "high",
+                  "label": "High"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "Very high"
+                },
+                {
+                  "value": "max",
+                  "label": "Most"
+                }
+              ]
+            }
+          ]
         }
       },
       "defaultNote": "the agent's own default",
@@ -1992,7 +2182,39 @@
       },
       "changeable": true,
       "writes": "/home/ann/widgets/.f10/instructions/project.md",
-      "noControl": true
+      "noControl": true,
+      "keys": [
+        {
+          "value": "default",
+          "label": "Every step",
+          "line": "Planning and building run on this one."
+        },
+        {
+          "value": "explain",
+          "label": "Explain",
+          "line": "The explains started on these pages."
+        },
+        {
+          "value": "audit",
+          "label": "Audit",
+          "line": "The agents that look over what shipped."
+        },
+        {
+          "value": "cleanup",
+          "label": "Clean up",
+          "line": "The agent that checks the rules of the text."
+        },
+        {
+          "value": "judge",
+          "label": "Judge",
+          "line": "The agent that doubts the plan."
+        },
+        {
+          "value": "review",
+          "label": "Review",
+          "line": "The agent that looks for bugs."
+        }
+      ]
     },
     {
       "name": "agents",
@@ -2003,7 +2225,77 @@
         "name": "map",
         "each": {
           "name": "agent",
-          "example": "opus:high"
+          "example": "opus:high",
+          "parts": [
+            {
+              "name": "model",
+              "kind": {
+                "name": "text",
+                "choices": [
+                  "opus",
+                  "sonnet",
+                  "haiku",
+                  "fable"
+                ],
+                "example": "claude-opus-5"
+              },
+              "label": "Model",
+              "words": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                }
+              ]
+            },
+            {
+              "name": "effort",
+              "kind": {
+                "name": "choice",
+                "choices": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              "label": "Effort",
+              "words": [
+                {
+                  "value": "low",
+                  "label": "Low"
+                },
+                {
+                  "value": "medium",
+                  "label": "Medium"
+                },
+                {
+                  "value": "high",
+                  "label": "High"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "Very high"
+                },
+                {
+                  "value": "max",
+                  "label": "Most"
+                }
+              ]
+            }
+          ]
         }
       },
       "defaultNote": "the agent's own default",
@@ -2018,7 +2310,39 @@
       },
       "changeable": true,
       "writes": "/home/ann/.f10/agents.md",
-      "noControl": true
+      "noControl": true,
+      "keys": [
+        {
+          "value": "default",
+          "label": "Every step",
+          "line": "Planning and building run on this one."
+        },
+        {
+          "value": "explain",
+          "label": "Explain",
+          "line": "The explains started on these pages."
+        },
+        {
+          "value": "audit",
+          "label": "Audit",
+          "line": "The agents that look over what shipped."
+        },
+        {
+          "value": "cleanup",
+          "label": "Clean up",
+          "line": "The agent that checks the rules of the text."
+        },
+        {
+          "value": "judge",
+          "label": "Judge",
+          "line": "The agent that doubts the plan."
+        },
+        {
+          "value": "review",
+          "label": "Review",
+          "line": "The agent that looks for bugs."
+        }
+      ]
     },
     {
       "name": "debug",
@@ -2609,7 +2933,9 @@
               "name": "command",
               "kind": {
                 "name": "command"
-              }
+              },
+              "label": "Command",
+              "about": "One line of shell. It reads its port as $PORT."
             },
             {
               "name": "port",
@@ -2620,20 +2946,30 @@
                   "free"
                 ],
                 "example": "3000"
-              }
+              },
+              "label": "Port",
+              "about": "With none, the server listens on no port.",
+              "words": [
+                {
+                  "value": "task",
+                  "label": "One per task"
+                },
+                {
+                  "value": "free",
+                  "label": "Any free one"
+                }
+              ]
             },
             {
               "name": "port_base",
               "kind": {
-                "name": "number"
-              }
-            },
-            {
-              "name": "ready",
-              "kind": {
-                "name": "text",
-                "example": "http /up"
-              }
+                "name": "number",
+                "example": "3000"
+              },
+              "label": "Counted from",
+              "about": "A task's port is this plus its number. Two servers need numbers a thousand apart.",
+              "needs": "port",
+              "needsValue": "task"
             },
             {
               "name": "scope",
@@ -2643,19 +2979,44 @@
                   "task",
                   "shared"
                 ]
-              }
+              },
+              "label": "Who has it",
+              "words": [
+                {
+                  "value": "task",
+                  "label": "Each task"
+                },
+                {
+                  "value": "shared",
+                  "label": "The whole project"
+                }
+              ]
             },
             {
               "name": "dir",
               "kind": {
-                "name": "text"
-              }
+                "name": "text",
+                "example": "admin"
+              },
+              "label": "Folder",
+              "about": "Inside the checkout."
+            },
+            {
+              "name": "ready",
+              "kind": {
+                "name": "text",
+                "example": "http /up"
+              },
+              "label": "Ready when",
+              "about": "The word port, or http and a path, or log and a pattern."
             },
             {
               "name": "env",
               "kind": {
                 "name": "map"
-              }
+              },
+              "label": "Extra variables",
+              "noControl": true
             }
           ]
         }

@@ -2,6 +2,8 @@ package yamledit
 
 import (
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -32,6 +34,9 @@ flows:
 agents: { default: opus, review: 'claude:opus' }
 верс: x
 `
+
+const steps = "l:\n  - plan\n  # the work\n  # itself\n  - build # long\n  - pr # opens it\n" +
+	"  - judge\n  # again\n  - pr\nm: x\n"
 
 func TestSet(t *testing.T) {
 	t.Parallel()
@@ -85,6 +90,35 @@ func TestSet(t *testing.T) {
 		{"the first keys in brackets", "m: {a: x, b: y, c: z}\n", "m", "{c: z}", "m: {c: z}\n"},
 		{"last keys for another", "m: {a: x, b: y, c: z}\n", "m", "{a: x, d: w}", "m: {a: x, d: w}\n"},
 		{"a name in another case", "g: {Work: a}\n", "g.work", "b", "g: {Work: a, work: b}\n"},
+		{
+			"another key alone", "m:\n  # above\n  a: x # beside\nn: y\n", "m", "{b: z}",
+			"m:\n  # above\n  b: z\nn: y\n",
+		},
+		{"other keys", "m:\n  a: x # c\n  # d\n  e: y\n", "m", "{b: z}", "m:\n  # d\n  b: z\n"},
+		{"keys gone around a comment", "m:\n  a: x\n  b: y # b\n  # d\n  c: z\n", "m", "{a: x}", "m:\n  a: x\n  # d\n"},
+		{"another key with no last line break", "m:\n  a: x", "m", "{b: z}", "m:\n  b: z\n"},
+		{
+			"an item earlier", steps, "l", "[plan, pr, build, judge, pr]",
+			"l:\n  - plan\n  - pr # opens it\n  # the work\n  # itself\n  - build # long\n  - judge\n  # again\n  - pr\nm: x\n",
+		},
+		{
+			"an item last", steps, "l", "[plan, pr, judge, pr, build]",
+			"l:\n  - plan\n  - pr # opens it\n  - judge\n  # again\n  - pr\n  # the work\n  # itself\n  - build # long\nm: x\n",
+		},
+		{
+			"an item gone between others", steps, "l", "[plan, pr, judge, pr]",
+			"l:\n  - plan\n  # the work\n  # itself\n  - pr # opens it\n  - judge\n  # again\n  - pr\nm: x\n",
+		},
+		{
+			"an item put between others", steps, "l", "[plan, build, pr, clean, judge, pr]",
+			"l:\n  - plan\n  # the work\n  # itself\n  - build # long\n  - pr # opens it\n  - clean\n  - judge\n  # again\n  - pr\nm: x\n",
+		},
+		{
+			"one gone and one new elsewhere", "l:\n  - a\n  - b # two\n  - c\n", "l", "[a, c, d]",
+			"l:\n  - a\n  - c\n  - d\n",
+		},
+		{"moved with no last line break", "l:\n- a\n- b # two", "l", "[b, a]", "l:\n- b # two\n- a\n"},
+		{"moved, CRLF", "l:\r\n- a # one\r\n- b\r\n", "l", "[b, a]", "l:\r\n- b\r\n- a # one\r\n"},
 		{"a list emptied", "l:\n  - a\nm: x\n", "l", "[]", "l: []\nm: x\n"},
 		{"a list in brackets", "l: [a, b] # c\n", "l", "[a, 'x, y']", "l: [a, \"x, y\"] # c\n"},
 		{"a folded text", "a: >-\n  one\n  two\n\n# c\nb: y\n", "a", "z", "a: z\n\n# c\nb: y\n"},
@@ -135,6 +169,54 @@ func TestUnset(t *testing.T) {
 	}
 }
 
+func TestRename(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct{ name, in, path, to, want string }{
+		{"a line with comments", "m:\n  # up\n  a: x # why\n  b: y\n", "m.a", "c", "m:\n  # up\n  c: x # why\n  b: y\n"},
+		{"over a list", "m:\n  a:\n    - x # one\n", "m.a", "c", "m:\n  c:\n    - x # one\n"},
+		{"in brackets", "m: { a: x, b: y } # c\n", "m.b", "c", "m: { a: x, c: y } # c\n"},
+		{"in quotes", "m:\n  'a': x\n", "m.a", "c", "m:\n  'c': x\n"},
+		{"CRLF", "m:\r\n  a: x\r\n", "m.a", "c", "m:\r\n  c: x\r\n"},
+	} {
+		got, err := Rename([]byte(c.in), split(c.path), c.to)
+		if err != nil || string(got) != c.want {
+			t.Errorf("%s: got %q, %v\nwant %q", c.name, got, err, c.want)
+		}
+	}
+
+	for _, c := range [][2]string{{"m: {a: x, b: y}\n", "m.a"}, {"m: {c: x}\n", "m.a"}, {"a: x\n", "m.a"}, {"m: &x {a: y}\nn: *x\n", "m.a"}} {
+		if got, err := Rename([]byte(c[0]), split(c[1]), "b"); err == nil {
+			t.Errorf("%s in %q was renamed: %q", c[1], c[0], got)
+		}
+	}
+}
+
+func TestCommentAbove(t *testing.T) {
+	t.Parallel()
+
+	in := []byte("m:\n  # one\n  # two\n  a: x\n  b: y\n# n\nn: {c: z}\n")
+	for path, want := range map[string]string{"m.a": "one two", "m.b": "", "n": "n", "n.c": "", "q": ""} {
+		if got := strings.Join(CommentAbove(in, split(path)), " "); got != want {
+			t.Errorf("above %s: %q, want %q", path, got, want)
+		}
+	}
+}
+
+// A map with no style of its own gets a line per key.
+func TestSetABlock(t *testing.T) {
+	t.Parallel()
+
+	value := node(t, "{command: bin/dev, env: {A: b}}")
+	value.Style = 0
+
+	got, err := Set([]byte("s:\n    web: x\n"), []string{"s", "new"}, value)
+	if want := "s:\n    web: x\n    new:\n        command: bin/dev\n        env: {A: b}\n"; err != nil ||
+		string(got) != want {
+		t.Errorf("got %q, %v\nwant %q", got, err, want)
+	}
+}
+
 // What cannot be edited in place is refused, never damaged.
 func TestRefused(t *testing.T) {
 	t.Parallel()
@@ -152,7 +234,7 @@ func TestRefused(t *testing.T) {
 
 	// a comment that writing the value anew would lose
 	for in, value := range map[string]string{
-		"a: [\n  b, # c\n  d,\n]\n": "[b]", "a:\n  b: x # c\n  e: y\n": "{d: x}",
+		"a: [\n  b, # c\n  d,\n]\n": "[b]", "a: {\n  b: x, # c\n  e: y\n}\n": "{d: x}",
 	} {
 		if got, err := Set([]byte(in), []string{"a"}, node(t, value)); !errors.Is(err, ErrLayout) || got != nil {
 			t.Errorf("%q: got %q, %v", in, got, err)
@@ -241,4 +323,84 @@ func FuzzSet(f *testing.F) {
 			}
 		}
 	})
+}
+
+// However the items of a list are moved, dropped and added, the comment
+// beside one stays beside it, and no comment line is lost.
+func FuzzReorder(f *testing.F) {
+	f.Add([]byte{3, 1, 0, 2})
+	f.Add([]byte{0, 9, 1, 1, 3})
+	f.Add([]byte{2, 8, 0})
+
+	names := []string{"a", "b", "c", "d", "a"}
+
+	var text strings.Builder
+
+	text.WriteString("l:\n")
+
+	for i, name := range names {
+		fmt.Fprintf(&text, "  # over %s%d\n  - %s # by %s\n", name, i, name, name)
+	}
+
+	text.WriteString("# after\nm: x\n")
+
+	in := text.String()
+
+	f.Fuzz(func(t *testing.T, order []byte) {
+		if len(order) == 0 || len(order) > 12 {
+			return
+		}
+
+		value := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
+
+		for _, b := range order {
+			value.Content = append(value.Content, &yaml.Node{
+				Kind: yaml.ScalarNode, Tag: "!!str", Value: string(rune('a' + b%10)),
+			})
+		}
+
+		out, err := Set([]byte(in), []string{"l"}, value)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for i, name := range names {
+			if line := "# over " + name + string(rune('0'+i)); !strings.Contains(string(out), line) {
+				t.Errorf("%q lost %q", out, line)
+			}
+		}
+
+		// an item written over another keeps its comment, so only one that
+		// was in the list before is looked at
+		for line := range strings.SplitSeq(string(out), "\n") {
+			item, comment, ok := strings.Cut(strings.TrimPrefix(strings.TrimSpace(line), "- "), " # by ")
+			if ok && item != comment && slices.Contains(names, item) && count(order, item) <= count2(names, item) {
+				t.Errorf("%q stands beside %q in %q", comment, item, out)
+			}
+		}
+	})
+}
+
+func count(order []byte, name string) int {
+	n := 0
+
+	for _, b := range order {
+		if string(rune('a'+b%10)) == name {
+			n++
+		}
+	}
+
+	return n
+}
+
+func count2(names []string, name string) int {
+	n := 0
+
+	for _, have := range names {
+		if have == name {
+			n++
+		}
+	}
+
+	return n
 }

@@ -861,10 +861,25 @@ var Tools = []Tool{
 		Name:        "change_setting",
 		Procedure:   "/f10.v1.ProjectService/ChangeSetting",
 		Description: "ChangeSetting sets or unsets one setting, as f10 config set and unset do and with their refusals. Only a caller on this computer may: a device token is refused with permission_denied, whatever its scopes. A file that changed since the caller read it is refused with aborted, and a change that needs a yes first with failed_precondition, both with a SettingRefused detail. A wrong value or name is invalid_argument. An undo is a second call with the old value, or an unset where there was none.",
-		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"agreed\":{\"description\":\"agreed says a person said yes to what the change asks.\",\"type\":\"boolean\"},\"mark\":{\"description\":\"mark is the mark the file had when the caller read it. It is required.\",\"type\":\"string\"},\"name\":{\"description\":\"name is the setting as SettingEntry names it.\",\"type\":\"string\"},\"person\":{\"description\":\"person writes the person's own file and not the project's.\",\"type\":\"boolean\"},\"project\":{\"description\":\"project is a project id or the path of its main checkout, also for a change of the person's own file, which is checked against it.\",\"type\":\"string\"},\"unset\":{\"type\":\"boolean\"},\"value\":{\"description\":\"value is what to set, and unset takes the setting out. One of the two.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"agreed\":{\"description\":\"agreed says a person said yes to what the change asks.\",\"type\":\"boolean\"},\"mark\":{\"description\":\"mark is the mark the file had when the caller read it. It is required.\",\"type\":\"string\"},\"name\":{\"description\":\"name is the setting as SettingEntry names it.\",\"type\":\"string\"},\"person\":{\"description\":\"person writes the person's own file and not the project's.\",\"type\":\"boolean\"},\"project\":{\"description\":\"project is a project id or the path of its main checkout, also for a change of the person's own file, which is checked against it.\",\"type\":\"string\"},\"rename\":{\"description\":\"rename is a flow's new name. value is then its steps, empty to keep them. The areas, the list and the unfinished tasks that name it follow.\",\"type\":\"string\"},\"unset\":{\"type\":\"boolean\"},\"value\":{\"description\":\"value is what to set, and unset takes the setting out. One of the two.\",\"type\":\"string\"}},\"type\":\"object\"}",
 		NewRequest:  func() proto.Message { return &v11.ChangeSettingRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewProjectServiceClient(hc, baseURL, opts...).ChangeSetting(ctx, connect.NewRequest(req.(*v11.ChangeSettingRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "check_setting",
+		Procedure:   "/f10.v1.ProjectService/CheckSetting",
+		Description: "CheckSetting says what ChangeSetting would meet and writes nothing: what is wrong with the value and where, what it asks first and what it would note. A form calls it as it is filled in. Only a caller on this computer may.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"name\":{\"type\":\"string\"},\"person\":{\"type\":\"boolean\"},\"project\":{\"description\":\"The fields are those of ChangeSettingRequest.\",\"type\":\"string\"},\"rename\":{\"type\":\"string\"},\"unset\":{\"type\":\"boolean\"},\"value\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.CheckSettingRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewProjectServiceClient(hc, baseURL, opts...).CheckSetting(ctx, connect.NewRequest(req.(*v11.CheckSettingRequest)))
 			if err != nil {
 				return nil, err
 			}

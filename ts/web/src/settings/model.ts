@@ -82,7 +82,7 @@ function doesOf(p: SettingsPace): string {
 }
 
 /** The settings Advanced draws in a way of their own. */
-const DRAWN = ["flows", "paces", "ceiling", "agents", "services"];
+const DRAWN = ["paces", "ceiling"];
 
 /** drawn says an entry has a picture of its own in Advanced. */
 export const drawn = (e: SettingEntry) => DRAWN.includes(e.name);

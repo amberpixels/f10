@@ -2,12 +2,16 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "preact/hooks";
 
 import type { SettingEntry, Settings, SettingsProblem } from "../../../gen/f10/v1/projects_pb";
 import { EmptyState } from "../kit/EmptyState";
+import { KeyLink } from "../kit/Button";
 import { Icon } from "../kit/Icon";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
 import { rename, route } from "../router";
 import { Advanced } from "../settings/Advanced";
 import { EntryRow } from "../settings/Control";
+import { Forms } from "../settings/draft";
+import { hasEditor } from "../settings/editor";
+import { Editor } from "../settings/Editors";
 import { baseName, found, problemsOf, writtenOf } from "../settings/model";
 import { idOf, Saving } from "../settings/saving";
 import { SectionNav } from "../settings/SectionNav";
@@ -51,7 +55,7 @@ function Rows({ s, entries, saving, title }: { s: Settings; entries: SettingEntr
 
 /** Reasons says once why some of what is shown cannot be changed. */
 function Reasons({ entries }: { entries: SettingEntry[] }) {
-  const why = new Set(entries.filter((e) => !e.changeable && !e.noControl).map((e) => e.whyNot));
+  const why = new Set(entries.filter((e) => !e.changeable && (!e.noControl || hasEditor(e))).map((e) => e.whyNot));
   return (
     <>
       {[...why].map((w) => (
@@ -63,7 +67,7 @@ function Reasons({ entries }: { entries: SettingEntry[] }) {
   );
 }
 
-function Found({ s, sections, saving, query }: { s: Settings; sections: Section[]; saving: Saving; query: string }) {
+function Found({ s, sections, saving, query, href }: { s: Settings; sections: Section[]; saving: Saving; query: string; href: (slug: string) => string }) {
   const hits = s.entries.filter((e) => found(e, query));
   const count = `${hits.length} ${hits.length === 1 ? "setting" : "settings"} for "${query}"`;
   return (
@@ -84,10 +88,26 @@ function Found({ s, sections, saving, query }: { s: Settings; sections: Section[
         const here = hits.filter((e) => sectionOf(e).slug === sec.slug);
         if (here.length === 0) return null;
         const plain = here.filter((e) => !e.noControl);
-        const byHand = here.filter((e) => e.noControl);
+        const formed = here.filter(hasEditor);
+        const byHand = here.filter((e) => e.noControl && !hasEditor(e));
         return (
           <div key={sec.slug} class="f-setgroup" data-found={sec.slug}>
             {plain.length > 0 && <Rows s={s} entries={plain} saving={saving} title={sec.group} />}
+            {formed.length > 0 && (
+              <SettingList title={plain.length ? undefined : sec.group}>
+                {formed.map((e) => (
+                  <li key={idOf(e)} class="f-set" data-formed={idOf(e)}>
+                    <div class="what">
+                      <b>{e.label}</b>
+                      <span>{e.about}.</span>
+                    </div>
+                    <div class="ctl">
+                      <KeyLink href={href(sec.slug)}>Open {sec.group}</KeyLink>
+                    </div>
+                  </li>
+                ))}
+              </SettingList>
+            )}
             {byHand.length > 0 && (
               <SettingList title={plain.length ? undefined : sec.group} about="These have no control here yet. They are changed in their file.">
                 {byHand.map((e) => (
@@ -109,7 +129,7 @@ function Found({ s, sections, saving, query }: { s: Settings; sections: Section[
 }
 
 /** SettingsBody is the page under its head. */
-function SettingsBody({ s, project, section, saving }: { s: Settings; project: string; section: string; saving: Saving }) {
+function SettingsBody({ s, project, section, saving, forms }: { s: Settings; project: string; section: string; saving: Saving; forms: Forms }) {
   const query = route.value.q.get("q") ?? "";
   const find = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -153,7 +173,7 @@ function SettingsBody({ s, project, section, saving }: { s: Settings; project: s
         />
         <div class="body">
           {query.trim() ? (
-            <Found s={s} sections={sections} saving={saving} query={query.trim()} />
+            <Found s={s} sections={sections} saving={saving} query={query.trim()} href={href} />
           ) : (
             <section class="f-setgroup" aria-labelledby="settings-section" data-section={at.slug}>
               <header>
@@ -166,10 +186,13 @@ function SettingsBody({ s, project, section, saving }: { s: Settings; project: s
                 {at.lead && <p class="f-muted">{at.lead}</p>}
               </header>
               {s.whole && <Reasons entries={here} />}
+              {here.filter(hasEditor).map((e) => (
+                <Editor key={idOf(e)} s={s} e={e} forms={forms} />
+              ))}
               <Rows s={s} entries={here.filter((e) => !e.noControl)} saving={saving} />
               {at.slug === ADVANCED && (
                 <>
-                  <Advanced s={s} entries={here.filter((e) => e.noControl)} />
+                  <Advanced s={s} entries={here.filter((e) => e.noControl && !hasEditor(e))} />
                   <p class="f-muted">
                     What each one takes: <ExternalLink href={DOCS} icon="github" name="Every key" />
                   </p>
@@ -196,6 +219,7 @@ export function SettingsView({ project, section = "" }: { project: string; secti
       }),
     [project],
   );
+  const forms = useMemo(() => new Forms(saving, (c) => api.projects.checkSetting({ project, ...c })), [saving]);
   const s = saving.settings.value;
   const error = saving.error.value;
   const changed = settingsChanged.value;
@@ -206,13 +230,13 @@ export function SettingsView({ project, section = "" }: { project: string; secti
     if (!project.trim()) return;
     void saving.read().then(() => saving.settings.peek() && !saving.error.peek() && keepProject(project));
   }, [saving, changed]);
-  useUnsent(saving.unsaved());
+  useUnsent(saving.unsaved() || forms.unsaved());
 
   return (
-    <PageFrame title="Settings" lead={s ? "Saved as you change it." : !error && <Skeleton of="line" quiet />}>
+    <PageFrame title="Settings" lead={s ? "Saved as you change it. What has a Save key waits for it." : !error && <Skeleton of="line" quiet />}>
       {error && <Notice tone="bad">The settings were not read: {error}</Notice>}
       {!s && !error && <Skeleton of="text" rows={12} />}
-      {s && <SettingsBody s={s} project={project} section={section} saving={saving} />}
+      {s && <SettingsBody s={s} project={project} section={section} saving={saving} forms={forms} />}
     </PageFrame>
   );
 }

@@ -608,3 +608,82 @@ func TestTheDaemonTakesAChange(t *testing.T) {
 		t.Errorf("the listener was reconciled %d times, want once", sup.reconciled)
 	}
 }
+
+// A form tries a change as it is filled in: nothing is written, and each
+// mistake comes with its place, as it does when the change is refused.
+func TestCheckSetting(t *testing.T) {
+	dir := secretProject(t, "traces: off\nflows: {slow: plan implement pr}\nflow_by_area: {money: slow}\n")
+	clients := settingsServer(t, map[string][]remote.Scope{"phone": remote.Scopes})
+	p := openPage(t, clients["machine"], dir)
+	before := textOf(t, projectMD(dir))
+
+	check := func(c f10v1connect.ProjectServiceClient, req *f10v1.CheckSettingRequest) (*f10v1.CheckSettingResponse, error) {
+		req.Project = dir
+
+		res, err := c.CheckSetting(t.Context(), connect.NewRequest(req))
+		if err != nil {
+			return nil, err
+		}
+
+		return res.Msg, nil
+	}
+
+	wrong := `[{"step":"implement"},{"step":"plan"}]`
+
+	res, err := check(clients["machine"], &f10v1.CheckSettingRequest{Name: "flows.slow", Value: wrong})
+	if err != nil || len(res.GetMistakes()) != 1 || res.GetMistakes()[0].GetStep() != 2 ||
+		res.GetMistakes()[0].GetSetting() != "flows.slow" {
+		t.Errorf("%v, %v", res, err)
+	}
+
+	_, err = p.change("project.md", &f10v1.ChangeSettingRequest{Name: "flows.slow", Value: wrong})
+	if got := refusedDetail(t, err).GetMistakes(); len(got) != 1 || got[0].GetText() != res.GetMistakes()[0].GetText() {
+		t.Errorf("the save says %v", got)
+	}
+
+	res, err = check(clients["machine"], &f10v1.CheckSettingRequest{Name: "flows.slow", Value: "implement pr finish"})
+	if err != nil || len(res.GetMistakes()) > 0 || len(res.GetAsks()) != 1 {
+		t.Errorf("a flow that merges: %v, %v", res, err)
+	}
+
+	if _, err := check(
+		clients["phone"],
+		&f10v1.CheckSettingRequest{Name: "traces", Value: "on"},
+	); connect.CodeOf(
+		err,
+	) != connect.CodePermissionDenied {
+		t.Errorf("a device tried a change: %v", err)
+	}
+
+	if textOf(t, projectMD(dir)) != before {
+		t.Error("a try changed the file")
+	}
+
+	got := p.must("project.md", &f10v1.ChangeSettingRequest{Name: "flows.slow", Rename: "careful"})
+	if got.GetEntry().GetName() != "flows.careful" || got.GetEntry().GetPartsJson() == "" {
+		t.Errorf("renamed: %v", got.GetEntry())
+	}
+
+	s := p.read()
+	if e := entryNamed(s.GetEntries(), "flows", false); len(e.GetSteps()) == 0 {
+		t.Error("flows says no steps")
+	}
+
+	for _, f := range s.GetFlows() {
+		if f.GetName() == "careful" && (len(f.GetTaken()) != 1 || !strings.Contains(f.GetTaken()[0], "money")) {
+			t.Errorf("careful is taken %q", f.GetTaken())
+		}
+	}
+}
+
+// The value in parts would tell a device what its text may not.
+func TestPartsStayOnThisComputer(t *testing.T) {
+	dir := secretProject(t, secretKeys+"flows: {default: plan implement pr}\nagents: {review: opus}\n")
+	clients := settingsServer(t, map[string][]remote.Scope{"phone": {remote.ScopeRead}})
+
+	for _, e := range settingsOf(t, clients["phone"], dir).GetSettings().GetEntries() {
+		if e.GetPartsJson() != "" || len(e.GetSteps())+len(e.GetKeys()) > 0 {
+			t.Errorf("a device is given %v", e)
+		}
+	}
+}

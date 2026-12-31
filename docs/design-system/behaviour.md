@@ -49,7 +49,8 @@ A project can have working days. Only then does the page name a day.
 ## Settings
 
 - Sections are by what you want to change, never by file. This project first, then you in every project. Other projects are not listed.
-- A single control saves at once and offers Undo. A flow or a server has several parts, so it has Save, and nothing uses it before that.
+- A single control saves at once and offers Undo. A flow, the models and a server have several parts, so each has Save, and nothing uses it before that. What is wrong shows at its step, row or field while it is changed.
+- Taking out a flow or a server asks first. It has no Undo, because its comments and its place would not come back.
 - A setting at its default says nothing. A changed one has Reset, and one taken from you says "Your default".
 - A setting that depends on another stays in sight, disabled, and says on what.
 - It asks first before anything that acts with nobody watching, lets a device in, or names f10 in public. The control moves only after the yes.
@@ -57,7 +58,7 @@ A project can have working days. Only then does the page name a day.
 - A change made by hand in the file shows up here. A field you are typing in keeps your words and says that it changed.
 - What another device may not change is disabled there: "Only on the computer f10 runs on".
 - A setting with no control is never hidden: Advanced counts those set by hand and names them.
-- These have no control yet: flows, speeds of your own, models, servers, statuses, limits on speeds, the reviewer on the pull request, priority, kind and new-task labels, title pattern, task folder, flows with no task, checks by path, upkeep paths, extra variables, edition, layering, the project's own look, board and standup groups, who is who.
+- These have no control yet: speeds of your own, flows by area, statuses, limits on speeds, the reviewer on the pull request, priority, kind and new-task labels, title pattern, task folder, flows with no task, checks by path, upkeep paths, extra variables, edition, layering, the project's own look, board and standup groups, who is who.
 
 ## Shortcuts
 

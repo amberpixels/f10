@@ -21,6 +21,10 @@ import (
 // DefaultFlow is the flow a project that declares none runs.
 const DefaultFlow = "plan implement pr finish"
 
+// FlowDefault is the flow a task takes when it names none, which every
+// project has.
+const FlowDefault = "default"
+
 // Flow is one declared flow's entries as written, before flow.Of parses
 // them: a list, or one string split on whitespace and arrows, never on
 // commas, which an argument may hold.
@@ -144,48 +148,71 @@ var (
 )
 
 // checkFlowName reports why a flow cannot take the name.
-func checkFlowName(name string) []string {
-	var bad []string
+func checkFlowName(name string) []string { return flowLines(name, flowNameMistakes(name)) }
+
+const fieldName = "name"
+
+// flowNameMistakes is why a flow cannot take the name.
+func flowNameMistakes(name string) MistakesError {
+	var bad MistakesError
+
+	wrong := func(format string, args ...any) {
+		bad = append(bad, Mistake{Step: -1, Field: fieldName, Text: fmt.Sprintf(format, args...)})
+	}
 
 	if !flowNameRE.MatchString(name) {
-		bad = append(bad, fmt.Sprintf("flows: %q is not a lowercase name", name))
+		wrong("%q is not a lowercase name", name)
 	}
 
 	// `flow next` is a command, so `flow next` could never list this flow
 	if name == ReservedFlowName {
-		bad = append(
-			bad,
-			fmt.Sprintf("flows: %q is reserved for the `flow next` command; name the flow otherwise", name),
-		)
+		wrong("%q is reserved for the `flow next` command; name the flow otherwise", name)
 	}
 
 	// `hotfix-2: text` typed to a skill reads as the task hotfix-2
 	if taskid.IsWord(name) {
-		bad = append(
-			bad,
-			fmt.Sprintf(
-				"flows: %q has the shape of a task id, so a skill would read it as a task; name the flow otherwise",
-				name,
-			),
-		)
+		wrong("%q has the shape of a task id, so a skill would read it as a task; name the flow otherwise", name)
 	}
 
 	return bad
 }
 
-// checkFlow reports what is wrong with one flow. Step names are not checked
+// flowLine is a flow's mistake as the check of a file words it.
+func flowLine(name string, m Mistake) string {
+	if m.Field == fieldName {
+		return "flows: " + m.Text
+	}
+
+	return "flows." + name + ": " + m.Text
+}
+
+func flowLines(name string, bad MistakesError) []string {
+	var out []string
+	for _, m := range bad {
+		out = append(out, flowLine(name, m))
+	}
+
+	return out
+}
+
+// checkFlow is flowMistakes as the check of a file words them.
+func checkFlow(name string, written []string, localOnly bool, others ...string) []string {
+	return flowLines(name, flowMistakes(name, written, localOnly, others...))
+}
+
+// flowMistakes reports what is wrong with one flow. Step names are not checked
 // against a vocabulary: a project-defined step is any overlay's name. others
 // is every step the declared flows name, which no label may take. A
 // localOnly flow's finish may follow a commit, since it lands the branch here.
-func checkFlow(name string, written []string, localOnly bool, others ...string) []string {
-	bad := checkFlowName(name)
+func flowMistakes(name string, written []string, localOnly bool, others ...string) MistakesError {
+	bad := flowNameMistakes(name)
 
 	if len(written) == 0 {
-		return append(bad, fmt.Sprintf("flows.%s: no entries", name))
+		return append(bad, Mistake{Step: -1, Text: "no entries"})
 	}
 
 	parsed := flow.Of(written)
-	bad = append(bad, checkLabels(name, written, parsed, others)...)
+	bad = append(bad, checkLabels(written, parsed, others)...)
 
 	for i, entry := range parsed {
 		// the written text, since a parsed `review:` has lost its colon
@@ -193,34 +220,34 @@ func checkFlow(name string, written []string, localOnly bool, others ...string) 
 		step, arg := entry.Step, entry.Arg
 		colon := strings.Contains(e, ":")
 
+		wrong := func(format string, args ...any) {
+			bad = append(bad, Mistake{Step: i, Text: fmt.Sprintf(format, args...)})
+		}
+
 		switch {
 		case !stepNameRE.MatchString(step):
-			bad = append(bad, fmt.Sprintf("flows.%s: %q is not a step name", name, e))
+			wrong("%q is not a step name", e)
 		case colon && arg == "":
-			bad = append(bad, fmt.Sprintf("flows.%s: %q has a colon and no argument", name, e))
+			wrong("%q has a colon and no argument", e)
 		case step == "review" && !validBy(arg):
-			bad = append(bad, fmt.Sprintf("flows.%s: %q names no reviewer; write review:local, review:host, "+
-				"review:ci, review:local+ci, review:ci? or review:local+ci?", name, e))
+			wrong("%q names no reviewer; write review:local, review:host, "+
+				"review:ci, review:local+ci, review:ci? or review:local+ci?", e)
 		case step == "catchup":
-			bad = append(bad, fmt.Sprintf("flows.%s: catchup is never an entry: ship catches up before implement, "+
-				"pr and a change judge; the catchup key picks merge, rebase or off", name))
-		case step == "plan" && i > 0:
-			bad = append(bad, fmt.Sprintf("flows.%s: plan comes first, since ship runs only the entries after it; "+
-				"stale_after judges a task before planning it", name))
-		case step == "finish" && arg != "":
-			bad = append(bad, fmt.Sprintf("flows.%s: %q: finish takes no argument", name, e))
-		case step == "finish" && i < len(parsed)-1:
-			bad = append(
-				bad,
-				fmt.Sprintf("flows.%s: finish comes last, since the daemon runs it once ship is done", name),
-			)
-		case step == "finish" && !slices.ContainsFunc(parsed[:i], func(e flow.Entry) bool {
+			wrong("catchup is never an entry: ship catches up before implement, " +
+				"pr and a change judge; the catchup key picks merge, rebase or off")
+		case stands(step, StandsFirst) && i > 0:
+			wrong("%s comes first, since ship runs only the entries after it; "+
+				"stale_after judges a task before planning it", step)
+		case step == finishStep && arg != "":
+			wrong("%q: finish takes no argument", e)
+		case stands(step, StandsLast) && i < len(parsed)-1:
+			wrong("%s comes last, since the daemon runs it once ship is done", step)
+		case step == finishStep && !slices.ContainsFunc(parsed[:i], func(e flow.Entry) bool {
 			return e.Step == "pr" || localOnly && e.Step == "commit"
 		}):
-			bad = append(bad, fmt.Sprintf("flows.%s: finish merges an open PR, so a pr entry comes before it", name))
+			wrong("finish merges an open PR, so a pr entry comes before it")
 		case step == "judge" && !parsed.Plans() && parsed.JudgeKind(i) == "plan":
-			bad = append(bad, fmt.Sprintf("flows.%s: a judge before implement judges the plan, "+
-				"and the flow writes none; lead with plan", name))
+			wrong("a judge before implement judges the plan, and the flow writes none; lead with plan")
 		}
 	}
 
@@ -229,27 +256,29 @@ func checkFlow(name string, written []string, localOnly bool, others ...string) 
 
 // checkLabels reports a label that is not lower kebab-case, repeats in its
 // flow, or names a step.
-func checkLabels(name string, written []string, parsed flow.Flow, others []string) []string {
-	var bad []string
+func checkLabels(written []string, parsed flow.Flow, others []string) MistakesError {
+	var bad MistakesError
 
 	seen := map[string]bool{}
 
 	for i := range written {
 		label, entry := parsed[i].Label, strings.TrimSpace(written[i])
 
+		wrong := func(format string, args ...any) {
+			bad = append(bad, Mistake{Step: i, Field: "label", Text: fmt.Sprintf(format, args...)})
+		}
+
 		switch {
 		case label == "" && strings.ContainsAny(entry, "[]"):
-			bad = append(bad, fmt.Sprintf("flows.%s: %q: a label is a name in brackets after the entry, "+
-				"as pr[pr-polish]", name, entry))
+			wrong("%q: a label is a name in brackets after the entry, as pr[pr-polish]", entry)
 		case label == "":
 			continue
 		case !labelNameRE.MatchString(label):
-			bad = append(bad, fmt.Sprintf("flows.%s: %q: label %q is not lower kebab-case", name, entry, label))
+			wrong("%q: label %q is not lower kebab-case", entry, label)
 		case slices.Contains(flow.GenericSteps, label) || slices.Contains(others, label):
-			bad = append(bad, fmt.Sprintf("flows.%s: %q: label %q is a step's name, "+
-				"so status would show a step that did not run", name, entry, label))
+			wrong("%q: label %q is a step's name, so status would show a step that did not run", entry, label)
 		case seen[label]:
-			bad = append(bad, fmt.Sprintf("flows.%s: label %q names two entries", name, label))
+			wrong("label %q names two entries", label)
 		}
 
 		seen[label] = true

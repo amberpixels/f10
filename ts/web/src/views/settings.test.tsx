@@ -18,7 +18,7 @@ import { known, knowing } from "../testing";
 import { atStake, leave } from "../unsent";
 import { SettingsView } from "./Settings";
 
-const SLUGS = ["about", "tasks", "flow", "speed", "review", "agents", "away", "days", "advanced", "notifications", "defaults", "devices"];
+const SLUGS = ["about", "tasks", "flow", "speed", "review", "agents", "away", "days", "servers", "advanced", "notifications", "defaults", "devices"];
 let files: SampleFiles;
 
 function Page() {
@@ -66,8 +66,9 @@ async function type(el: HTMLInputElement, text: string) {
 }
 
 describe("every setting", () => {
-  it("is on the page once, with a control or counted in Advanced", async () => {
+  it("is on the page once, with a control, in a form or counted in Advanced", async () => {
     const drawn: string[] = [];
+    const formed: string[] = [];
     let counted = 0;
     for (const slug of SLUGS) {
       const root = await open(slug);
@@ -76,12 +77,14 @@ describe("every setting", () => {
         drawn.push(li.dataset.setting!);
         expect(li.querySelector(".ctl :is(input, textarea, button)"), li.dataset.setting).not.toBeNull();
       }
+      formed.push(...[...root.querySelectorAll<HTMLElement>("[data-editor]")].map((x) => x.dataset.editor!));
       counted += Number(root.querySelector<HTMLElement>("[data-count]")?.dataset.count ?? 0);
       unmountAll();
     }
     const plain = files.settings.entries.filter((e) => !e.noControl);
     expect(drawn.sort()).toEqual(plain.map(idOf).sort());
-    expect(counted).toBe(files.settings.entries.length - plain.length);
+    expect(formed.sort()).toEqual(["person agents", "project agents", "project flows", "project services"]);
+    expect(counted).toBe(files.settings.entries.length - plain.length - formed.length);
     expect(q(".f-secnav")).toBeNull();
   });
 
@@ -183,9 +186,9 @@ describe("a control", () => {
     await click(ci());
     expect(ci().checked).toBe(false);
     expect(document.activeElement?.textContent).toBe("Keep it as it is");
-    expect(inRow("project watch_ci", ".sure").textContent).toContain("An agent will fix a red PR by itself");
+    expect(inRow("project watch_ci", ".f-sure").textContent).toContain("An agent will fix a red PR by itself");
     await press("Escape");
-    expect(inRow("project watch_ci", ".sure")).toBeNull();
+    expect(inRow("project watch_ci", ".f-sure")).toBeNull();
     expect(document.activeElement).toBe(ci());
     await click(ci());
     await click(named("project watch_ci", "Yes, change it"));
@@ -334,11 +337,17 @@ describe("the page", () => {
   });
 
   it("finds what the person set in a file named like the setting", async () => {
-    const e = files.put("person agents", "{default: opus:high}");
-    files.settings.machine.find((f) => f.name === "agents.md")!.settings.push(create(SettingSchema, { key: "agents.default", value: "opus:high", origin: e.origin }));
+    const e = files.put("person paces", "{mine: {demo: off}}");
+    files.settings.machine.find((f) => f.name === "paces.md")!.settings.push(create(SettingSchema, { key: "paces.mine.demo", value: "off", origin: e.origin }));
+    await open("", "?q=speeds");
+    const mine = [...document.querySelectorAll('[data-byhand="paces"]')].map((x) => x.textContent!);
+    expect(mine.some((t) => t.includes("off") && t.includes("paces.md"))).toBe(true);
+  });
+
+  it("finds what has a form, and leads to it", async () => {
     await open("", "?q=models");
-    const mine = [...document.querySelectorAll('[data-byhand="agents"]')].map((x) => x.textContent!);
-    expect(mine.some((t) => t.includes("opus:high") && t.includes("agents.md"))).toBe(true);
+    const to = (id: string) => q(`[data-formed="${id}"] a`).getAttribute("href");
+    expect([to("project agents"), to("person agents")]).toEqual(["/widgets/settings/agents", "/widgets/settings/defaults"]);
   });
 
   it("names in Advanced what is set with no control, and its file", async () => {

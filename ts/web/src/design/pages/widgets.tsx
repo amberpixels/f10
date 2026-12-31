@@ -9,11 +9,16 @@ import { agentRows, type AgentRow, groupsOf } from "../../agents/rows";
 import { Button, Choices, Field, Segmented, Switch } from "../../kit";
 import { ServerLog } from "../../services/ServerLog";
 import { OutsideRow, ServerRow } from "../../services/ServerRow";
+import { FlowEditor } from "../../settings/FlowEditor";
 import { FlowSteps } from "../../settings/FlowSteps";
+import { ModelTable, type ModelRow } from "../../settings/ModelTable";
 import { PaceCard } from "../../settings/PaceCard";
+import { keyed, type Profile } from "../../settings/parts";
+import { PartsForm } from "../../settings/PartsForm";
 import { SectionNav } from "../../settings/SectionNav";
 import { SettingList } from "../../settings/SettingList";
 import { SettingRow } from "../../settings/SettingRow";
+import { Sure } from "../../settings/Sure";
 import { ValueRows } from "../../settings/ValueRows";
 import { PanelHost } from "../../shell/PanelHost";
 import { StartTasks } from "../../shell/StartTasks";
@@ -176,6 +181,27 @@ export function SettingRowUse() {
       </SettingRow>
     </ul>
   );
+}
+
+const CARE = keyed([{ step: "plan" }, { step: "implement" }, { step: "review", arg: "local" }, { step: "pr" }, { step: "finish" }]);
+
+const TWICE = keyed([{ step: "implement" }, { step: "cleanup", arg: "prose" }, { step: "pr" }, { step: "cleanup", arg: "code,comments", label: "tidy" }]);
+
+export function FlowEditorUse() {
+  const [steps, setSteps] = useState(CARE);
+  return <FlowEditor name="careful" steps={steps} known={s.flowSteps} picked={2} onChange={setSteps} />;
+}
+
+const MODELS: ModelRow[] = [
+  { key: "default", label: "Every step", about: "Planning and building run on this one.", first: true, own: { model: "opus", effort: "high" } },
+  { key: "review", label: "Review", about: "The agent that looks for bugs." },
+  { key: "cleanup", label: "Clean up", about: "The agent that checks the rules of the text.", under: { value: { model: "haiku" }, whose: "Your default" } },
+];
+
+export function ModelTableUse() {
+  const [rows, setRows] = useState(MODELS);
+  const change = (key: string, own: Profile | undefined) => setRows(rows.map((r) => (r.key === key ? { ...r, own } : r)));
+  return <ModelTable label="The project's models" parts={s.modelParts} rows={rows} onChange={change} />;
 }
 
 export function SettingListUse() {
@@ -455,6 +481,43 @@ export const widgets: Page[] = [
         }),
       },
       { name: "A wide control", draw: rowOf({ stack: true }) },
+    ],
+  },
+  {
+    slug: "flow-editor",
+    title: "FlowEditor",
+    text: "FlowEditor",
+    file: "settings/FlowEditor.tsx",
+    use: { FlowEditorUse },
+    sheets: ["settings/settings.css", "kit/tone.css"],
+    keys: [["Enter", "Open a step, or press one of its keys"]],
+    samples: [
+      { name: "Nothing open", draw: () => <FlowEditor name="careful" steps={CARE} known={s.flowSteps} onChange={none} /> },
+      {
+        name: "A step that cannot stand there",
+        draw: () => {
+          const steps = [...CARE.slice(0, 3), CARE[4], CARE[3]];
+          return <FlowEditor name="careful" steps={steps} known={s.flowSteps} picked={3} wrong={new Map([[3, ["finish comes last, since the daemon runs it once ship is done"]]])} onChange={none} />;
+        },
+      },
+      { name: "A step with several options, twice in the flow", draw: () => <FlowEditor name="text" steps={TWICE} known={s.flowSteps} picked={1} onChange={none} /> },
+      { name: "One that cannot be changed here", draw: () => <FlowEditor name="careful" steps={CARE} known={s.flowSteps} picked={2} disabled onChange={none} /> },
+      { name: "A question before it is saved (Sure)", draw: () => <Sure words={["A run will now merge its PR by itself, with nobody asked: careful."]} yes="Yes, save it" onYes={none} onNo={none} /> },
+    ],
+  },
+  {
+    slug: "model-table",
+    title: "ModelTable",
+    text: "ModelTable",
+    file: "settings/ModelTable.tsx",
+    use: { ModelTableUse },
+    sheets: ["settings/settings.css", "kit/table.css"],
+    samples: [
+      { name: "A wrong row", draw: () => <ModelTable label="A wrong row" parts={s.modelParts} rows={[{ ...MODELS[1], own: { model: "gpt" }, wrong: ["no flow has a review entry"] }]} onChange={none} /> },
+      { name: "A full model name", draw: () => <ModelTable label="A full model name" parts={s.modelParts} rows={[{ ...MODELS[1], own: { model: "claude-opus-5", effort: "max" } }]} onChange={none} /> },
+      { name: "One that cannot be changed here", draw: () => <ModelTable label="Not changed here" parts={s.modelParts} rows={MODELS} disabled onChange={none} /> },
+      { name: "A server's parts (PartsForm)", draw: () => <PartsForm parts={s.serverParts} value={{ command: "bin/dev -p $PORT", port: "task", env: { A: "b" } }} onChange={none} /> },
+      { name: "A wrong part", draw: () => <PartsForm parts={s.serverParts} value={{ command: "bin/dev", port: "80a" }} wrong={new Map([["port", ['port: "80a" is not task, free or a port number']]])} onChange={none} /> },
     ],
   },
   {

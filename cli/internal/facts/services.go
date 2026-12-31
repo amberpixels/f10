@@ -120,16 +120,24 @@ var serviceNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 
 var envNameRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
+func checkServiceName(name string) error {
+	if !serviceNameRe.MatchString(name) {
+		return errors.New("the name takes 1-32 lowercase letters, digits, - or _")
+	}
+
+	return nil
+}
+
 // settle reads one declaration. Its error names what is wrong with it.
 func (d ServiceDecl) settle(name string) (Service, error) {
 	s := Service{Name: name, Command: strings.TrimSpace(d.Command), Dir: d.Dir, Env: d.Env}
 
-	if !serviceNameRe.MatchString(name) {
-		return s, errors.New("the name takes 1-32 lowercase letters, digits, - or _")
+	if err := checkServiceName(name); err != nil {
+		return s, inField(fieldName, err)
 	}
 
 	if s.Command == "" {
-		return s, errors.New("command: is missing")
+		return s, inField("command", errors.New("command: is missing"))
 	}
 
 	switch d.Scope {
@@ -137,24 +145,29 @@ func (d ServiceDecl) settle(name string) (Service, error) {
 	case ServiceScopeShared:
 		s.Shared = true
 	default:
-		return s, fmt.Errorf("scope: %q is not one of %s, %s", d.Scope, ServiceScopeTask, ServiceScopeShared)
+		return s, inField(
+			"scope",
+			fmt.Errorf("scope: %q is not one of %s, %s", d.Scope, ServiceScopeTask, ServiceScopeShared),
+		)
 	}
 
 	if err := d.settlePort(&s); err != nil {
-		return s, err
+		field, _, _ := strings.Cut(err.Error(), ":") // port or port_base, which the words open with
+
+		return s, inField(field, err)
 	}
 
 	if err := d.settleReady(&s); err != nil {
-		return s, err
+		return s, inField("ready", err)
 	}
 
 	if d.Dir != "" && !filepath.IsLocal(d.Dir) {
-		return s, fmt.Errorf("dir: %q leaves the checkout", d.Dir)
+		return s, inField("dir", fmt.Errorf("dir: %q leaves the checkout", d.Dir))
 	}
 
 	for _, key := range slices.Sorted(maps.Keys(d.Env)) {
 		if !envNameRe.MatchString(key) {
-			return s, fmt.Errorf("env: %q is not a variable name", key)
+			return s, inField("env", fmt.Errorf("env: %q is not a variable name", key))
 		}
 	}
 
@@ -251,28 +264,54 @@ func (d ServiceDecl) settleReady(s *Service) error {
 func checkServices(decls map[string]ServiceDecl) []string {
 	var bad []string
 
+	for _, w := range serviceMistakes(decls) {
+		// a clash of two is a mistake at each of them and one line
+		if !slices.Contains(bad, w.Line) {
+			bad = append(bad, w.Line)
+		}
+	}
+
+	return bad
+}
+
+func serviceMistakes(decls map[string]ServiceDecl) []Wrong {
+	var bad []Wrong
+
 	settled := settleServices(decls, func(name string, err error) {
-		bad = append(bad, fmt.Sprintf("services.%s: %v", name, err))
+		for _, m := range In("services."+name, err) {
+			bad = append(bad, Wrong{Mistake: m, Line: m.Setting + ": " + m.Text})
+		}
 	})
+
+	clash := func(a, b Service, field, format string, args ...any) {
+		text := fmt.Sprintf(format, append([]any{a.Name, b.Name}, args...)...)
+		for _, s := range []Service{a, b} {
+			bad = append(bad, Wrong{
+				Setting: "services." + s.Name, Step: -1, Field: field, Text: text,
+				Line: "services: " + text,
+			})
+		}
+	}
 
 	for i, a := range settled {
 		for _, b := range settled[i+1:] {
 			switch {
 			case a.PortKind == PortFixed && b.PortKind == PortFixed && a.Port == b.Port:
-				bad = append(bad, fmt.Sprintf("services: %s and %s both take port %d", a.Name, b.Name, a.Port))
+				clash(a, b, "port", "%s and %s both take port %d", a.Port)
 			case a.PortKind != PortTask || b.PortKind != PortTask:
 			case a.Port == 0 && b.Port == 0:
-				bad = append(bad, fmt.Sprintf(
-					"services: %s and %s would both take the task's number as their port: only one may have port_base 0",
-					a.Name,
-					b.Name,
-				))
+				clash(a, b, "port_base", "%s and %s would both take the task's number as their port: "+
+					"only one may have port_base 0")
 			case a.Port == 0 || b.Port == 0:
 				// they meet for some numbers alone, and the start refuses a taken port
 			case abs(a.Port-b.Port) < PortRange:
-				bad = append(bad, fmt.Sprintf(
-					"services: %s and %s would take the same port in every task: give each a port_base %d apart",
-					a.Name, b.Name, PortRange))
+				clash(
+					a,
+					b,
+					"port_base",
+					"%s and %s would take the same port in every task: give each a port_base %d apart",
+					PortRange,
+				)
 			}
 		}
 	}

@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flock"
 	"github.com/amberpixels/f10/cli/internal/remote"
+	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/settings"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -83,7 +84,7 @@ func (s *projectService) ChangeSetting(
 
 	out, err := settings.Apply(ctx, t.Dir, settings.Change{
 		Name: m.GetName(), Value: m.GetValue(), Unset: m.GetUnset(), User: m.GetPerson(),
-		Yes: m.GetAgreed(), Mark: m.GetMark(),
+		Yes: m.GetAgreed(), Mark: m.GetMark(), Rename: m.GetRename(),
 	})
 	if err != nil {
 		return nil, changeRefused(err)
@@ -91,11 +92,59 @@ func (s *projectService) ChangeSetting(
 
 	s.watch.look(t)
 
+	name := m.GetName()
+	if m.GetRename() != "" {
+		name = "flows." + m.GetRename()
+	}
+
 	return connect.NewResponse(&f10v1.ChangeSettingResponse{
-		Entry: entryMessage(settings.EntryOf(ctx, t.Reread(ctx), m.GetName(), m.GetPerson())),
+		Entry: entryMessage(settings.EntryOf(ctx, t.Reread(ctx), name, m.GetPerson())),
 		Mark:  &f10v1.SettingsMark{File: out.File, Mark: out.Mark},
 		Old:   out.Old, WasSet: out.Old != "", Written: out.Written, Notes: out.Notes,
 	}), nil
+}
+
+// CheckSetting runs a change up to the write.
+func (s *projectService) CheckSetting(
+	ctx context.Context,
+	req *connect.Request[f10v1.CheckSettingRequest],
+) (*connect.Response[f10v1.CheckSettingResponse], error) {
+	// as in ChangeSetting: the words of a mistake can quote the file
+	if !daemon.OnMachine(ctx, req) {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New(remote.OnlyHere()))
+	}
+
+	m := req.Msg
+	if m.GetUnset() && m.GetValue() != "" {
+		return nil, invalid("the change has a value and unset: pass one of the two")
+	}
+
+	t, err := projectTarget(ctx, s.sup, m.GetProject(), "config")
+	if err != nil {
+		return nil, err
+	}
+
+	out, err := settings.Try(ctx, t.Dir, settings.Change{
+		Name: m.GetName(), Value: m.GetValue(), Unset: m.GetUnset(), User: m.GetPerson(), Rename: m.GetRename(),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(&f10v1.CheckSettingResponse{
+		Mistakes: mistakeMessages(out.Mistakes), Asks: out.Asks, Notes: out.Notes,
+	}), nil
+}
+
+func mistakeMessages(list facts.MistakesError) []*f10v1.SettingMistake {
+	out := make([]*f10v1.SettingMistake, 0, len(list))
+	for _, m := range list {
+		out = append(out, &f10v1.SettingMistake{
+			Setting: m.Setting, Step: int32(m.Step + 1), Field: m.Field, Text: m.Text, //nolint:gosec // a flow's steps
+		})
+	}
+
+	return out
 }
 
 // changeRefused is why a change was not made, its words kept.
@@ -109,6 +158,8 @@ func changeRefused(err error) error {
 		}
 	} else if ask, ok := errors.AsType[*settings.AskError](err); ok {
 		code, detail = connect.CodeFailedPrecondition, &f10v1.SettingRefused{Asks: ask.Words}
+	} else if wrong, ok := errors.AsType[*settings.WrongError](err); ok {
+		detail = &f10v1.SettingRefused{Mistakes: mistakeMessages(wrong.Mistakes)}
 	} else if _, ok := errors.AsType[flock.HeldError](err); ok {
 		code = connect.CodeUnavailable
 	}
@@ -131,13 +182,17 @@ func entryMessage(e settings.Entry) *f10v1.SettingEntry {
 		Default: e.Default, DefaultNote: e.DefaultNote, Places: e.Places, Person: e.Person,
 		Value: e.Text, Note: e.Note, Origin: originMessage(e.Origin, e.File), Asks: e.Asks,
 		Changeable: e.Cannot == "", WhyNot: e.Cannot, Writes: e.Writes, Withheld: e.Withheld,
-		Part: e.Part, NoControl: e.NoControl, Idle: e.Idle,
+		Part: e.Part, NoControl: e.NoControl, Idle: e.Idle, PartsJson: e.Parts,
 	}
 
-	for _, value := range e.Kind.Choices {
-		if w, ok := e.Words[value]; ok {
-			out.Words = append(out.Words, &f10v1.SettingWord{Value: value, Label: w.Label, Line: w.Line})
-		}
+	out.Words = wordMessages(e.Kind.Choices, e.Words)
+
+	for _, s := range e.Steps {
+		out.Steps = append(out.Steps, stepMessage(s))
+	}
+
+	for _, k := range e.Keys {
+		out.Keys = append(out.Keys, &f10v1.SettingWord{Value: k.Name, Label: k.Label, Line: k.About})
 	}
 
 	if f := e.Fallback; f != nil {
@@ -153,11 +208,45 @@ func entryMessage(e settings.Entry) *f10v1.SettingEntry {
 	return out
 }
 
+// wordMessages is each choice that has words, in the order of the choices.
+func wordMessages(choices []string, words map[string]facts.Word) []*f10v1.SettingWord {
+	var out []*f10v1.SettingWord
+
+	for _, value := range choices {
+		if w, ok := words[value]; ok {
+			out = append(out, &f10v1.SettingWord{Value: value, Label: w.Label, Line: w.Line})
+		}
+	}
+
+	return out
+}
+
+func stepMessage(s facts.Step) *f10v1.SettingFlowStep {
+	out := &f10v1.SettingFlowStep{
+		Name: s.Name, Label: s.Label, About: s.About, Stands: s.Stands,
+		ArgLabel: s.ArgLabel, Example: s.Example, Several: s.Several, Own: s.Own,
+	}
+
+	for _, a := range s.Args {
+		out.Args = append(out.Args, &f10v1.SettingWord{Value: a.Value, Label: a.Label, Line: a.Line})
+	}
+
+	return out
+}
+
 func kindMessage(s facts.Shape) *f10v1.SettingKind {
 	out := &f10v1.SettingKind{Name: s.Name, Choices: s.Choices, Example: s.Example, Alone: s.Alone}
 
 	for _, p := range s.Parts {
-		out.Parts = append(out.Parts, &f10v1.SettingPart{Name: p.Name, Kind: kindMessage(p.Shape)})
+		part := &f10v1.SettingPart{
+			Name: p.Name, Kind: kindMessage(p.Shape), Label: p.Label, About: p.About,
+			Words: wordMessages(p.Shape.Choices, p.Words), NoControl: p.NoControl,
+		}
+		if p.Needs != nil {
+			part.Needs, part.NeedsValue = p.Needs.Name, p.Needs.Is
+		}
+
+		out.Parts = append(out.Parts, part)
 	}
 
 	if s.Each != nil {
@@ -185,8 +274,17 @@ func settingsMessage(v *settings.View) *f10v1.Settings {
 		})
 	}
 
+	// another device reads the areas in the lists, where they can be withheld
+	var areas map[string]string
+	if v.Whole {
+		areas = v.FlowByArea
+	}
+
 	for _, name := range (&facts.Effective{Flows: v.Flows}).FlowNames() {
-		out.Flows = append(out.Flows, &f10v1.SettingsFlow{Name: name, Steps: v.Flows[name].Written()})
+		out.Flows = append(out.Flows, &f10v1.SettingsFlow{
+			Name: name, Steps: v.Flows[name].Written(), Taken: runplan.Taken(name, areas),
+			KeepsName: name == facts.FlowDefault || name == runplan.LocalFlow, Always: name == facts.FlowDefault,
+		})
 	}
 
 	for _, l := range v.Layers {

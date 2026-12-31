@@ -1,7 +1,6 @@
 import type { SettingEntry, Settings } from "../../../gen/f10/v1/projects_pb";
 import { Fold } from "../kit/Fold";
 import { CopyKey } from "../task/CopyKey";
-import { FlowSteps } from "./FlowSteps";
 import { baseName, drawn, isSet, originWords, underKey, writtenOf } from "./model";
 import { PaceCard } from "./PaceCard";
 import { Value, ValueRows } from "./ValueRows";
@@ -77,33 +76,9 @@ function Unruled({ s, entries }: { s: Settings; entries: SettingEntry[] }) {
 
 /** Pictures is what has an editor of its own to come, shown as f10 config has it. */
 function Pictures({ s }: { s: Settings }) {
-  const flows = s.project.find((x) => x.key === "flows");
-  const list = (title: string, about: string, key: string) => {
-    const rows = [...underKey(s.project, key), ...s.machine.flatMap((f) => underKey(f.settings, key))];
-    return (
-      rows.length > 0 && (
-        <section class="f-setgroup" aria-label={title}>
-          <h3>{title}</h3>
-          <p class="f-muted">{about}</p>
-          <ValueRows rows={rows} />
-        </section>
-      )
-    );
-  };
+  const limits = underKey(s.project, "ceiling");
   return (
     <>
-      {flows && (
-        <section class="f-setgroup" aria-label="Flows">
-          <h3>Flows</h3>
-          <p class="f-muted">
-            {flows.about}. From {originWords(flows.origin)}.
-          </p>
-          {flows.withheld && <Value s={flows} />}
-          {s.flows.map((f) => (
-            <FlowSteps key={f.name} flow={f} />
-          ))}
-        </section>
-      )}
       {s.paces.length > 0 && (
         <section class="f-setgroup" aria-label="Speeds">
           <h3>Speeds</h3>
@@ -115,9 +90,13 @@ function Pictures({ s }: { s: Settings }) {
           </div>
         </section>
       )}
-      {list("Limits", "The most any speed may do here.", "ceiling")}
-      {list("Models", "The agent, model and effort each step runs on.", "agents")}
-      {list("Servers", "What the project runs while a task is worked on.", "services")}
+      {limits.length > 0 && (
+        <section class="f-setgroup" aria-label="Limits">
+          <h3>Limits</h3>
+          <p class="f-muted">The most any speed may do here.</p>
+          <ValueRows rows={limits} />
+        </section>
+      )}
     </>
   );
 }
