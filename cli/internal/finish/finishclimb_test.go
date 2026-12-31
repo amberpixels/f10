@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/forge"
+	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/seam"
@@ -556,5 +557,42 @@ func TestAPersonsYesNamesTheParentAbove(t *testing.T) {
 
 	if !slices.Equal(*recorded, []string{"GH-8"}) {
 		t.Errorf("recorded %v, want GH-8 left open", *recorded)
+	}
+}
+
+// A janitor pass lists the open requests once, however many parents it checks.
+func TestCloseLeftListsTheRequestsOnce(t *testing.T) {
+	f, input, recorded, rows := besides(t)
+	*rows = append(*rows, left("GH-5", ledger.ParentLeft, time.Now()), left("GH-6", ledger.ParentLeft, time.Now()))
+
+	f.Script(refsOf("GH-6"), "")
+	f.Script(testkit.GhOpenAll, "[]")
+
+	in := input("GH-1")
+	in.Task, in.Caller, in.Host = ref.Ref{}, CallerJanitor, hostops.NewHost("gh", in.Main)
+	in.Parent = func(context.Context, ref.Ref) (ref.Ref, error) { return ref.Ref{}, nil }
+	in.Subtasks = func(context.Context, ref.Ref) ([]stack.ChildRow, error) {
+		return []stack.ChildRow{{ID: "GH-3", State: "closed"}}, nil
+	}
+
+	f.Script(refsOf("GH-3"), "")
+
+	closeLeft(
+		t.Context(),
+		in,
+		func(_ context.Context, id string) (ref.Ref, error) { return ref.Ref{ID: id}, nil },
+		false,
+	)
+
+	listed := 0
+
+	for _, call := range f.Calls {
+		if strings.HasPrefix(call, "gh pr list") {
+			listed++
+		}
+	}
+
+	if listed != 1 || !slices.Equal(*recorded, []string{"GH-5 closed", "GH-6 closed"}) {
+		t.Errorf("listed %d times, recorded %v", listed, *recorded)
 	}
 }

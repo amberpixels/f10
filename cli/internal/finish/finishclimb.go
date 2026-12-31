@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/bundle"
@@ -60,13 +61,13 @@ type climb struct {
 	ask       bool // a person's finish: name the finish that closes a parent, close none
 	finishing []string
 	seen      map[string]bool
-	requests  func() ([]string, error) // the tasks of every open request
+	requests  func() ([]string, error) // the tasks of every open request, listed once
 }
 
 func newClimb(ctx context.Context, in FinishInput, finishing []string) *climb {
 	return &climb{
 		in: in, finishing: slices.Clone(finishing), seen: map[string]bool{},
-		requests: func() ([]string, error) {
+		requests: sync.OnceValues(func() ([]string, error) {
 			if in.Host.Local || in.Host.Name == "" {
 				return nil, nil
 			}
@@ -74,7 +75,7 @@ func newClimb(ctx context.Context, in FinishInput, finishing []string) *climb {
 			prs, err := in.Host.OpenRequests(ctx)
 
 			return bundle.TasksOf(prefixOf(in), prs), err
-		},
+		}),
 	}
 }
 
