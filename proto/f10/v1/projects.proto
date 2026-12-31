@@ -32,6 +32,11 @@ service ProjectService {
   // SettingRefused detail. A wrong value or name is invalid_argument. An undo
   // is a second call with the old value, or an unset where there was none.
   rpc ChangeSetting(ChangeSettingRequest) returns (ChangeSettingResponse);
+  // CheckSetting says what ChangeSetting would meet and writes nothing: what
+  // is wrong with the value and where, what it asks first and what it would
+  // note. A form calls it as it is filled in. Only a caller on this computer
+  // may.
+  rpc CheckSetting(CheckSettingRequest) returns (CheckSettingResponse);
 }
 
 // A KnownProject is a project the daemon watches or runs a batch in.
@@ -221,6 +226,47 @@ message SettingEntry {
   // fallback is what applies once the file in writes no longer sets it. It is
   // there only where that file sets it, and never for another device.
   SettingFallback fallback = 23;
+  // parts_json is the value in parts, for one that has several, as JSON that
+  // value of ChangeSetting takes too: a flow is a list of {step, arg, label},
+  // an agent {model, effort}, and a service its fields. Never for another
+  // device.
+  string parts_json = 24;
+  // steps are what a flow can be made of, on the entry of flows.
+  repeated SettingFlowStep steps = 25;
+  // keys are what the models map can name, on the entry of agents: those that
+  // change something, and each other one that is set.
+  repeated SettingWord keys = 26;
+}
+
+// SettingFlowStep is a step a flow can have, in words.
+message SettingFlowStep {
+  string name = 1;
+  string label = 2;
+  string about = 3;
+  // stands is first or last for a step that has its place, else empty.
+  string stands = 4;
+  // arg_label asks for the step's argument, empty for a step that takes none.
+  string arg_label = 5;
+  // args are the arguments it takes, an empty value being none, and example
+  // is one that is written out.
+  repeated SettingWord args = 6;
+  string example = 7;
+  // several lets it take more than one of args, with commas between them.
+  bool several = 8;
+  // own says the project defines the step itself.
+  bool own = 9;
+}
+
+// SettingMistake is what is wrong with a change, and where.
+message SettingMistake {
+  // setting is the one it is about. It can be another one than was changed,
+  // such as a second flow, and empty for the file as a whole.
+  string setting = 1;
+  // step is the flow's step it is about, from 1, and 0 for none.
+  int32 step = 2;
+  // field is the part of the value, or name for the setting's own name.
+  string field = 3;
+  string text = 4;
 }
 
 // SettingWord is one value of a choice in words.
@@ -259,6 +305,16 @@ message SettingKind {
 message SettingPart {
   string name = 1;
   SettingKind kind = 2;
+  string label = 3;
+  string about = 4;
+  // words are its choices in words.
+  repeated SettingWord words = 5;
+  // needs is the part that has to have the value needs_value for this one to
+  // be there.
+  string needs = 6;
+  string needs_value = 7;
+  // no_control says a page keeps it as it is and offers no control for it.
+  bool no_control = 8;
 }
 
 message ChangeSettingRequest {
@@ -276,6 +332,26 @@ message ChangeSettingRequest {
   string mark = 6;
   // agreed says a person said yes to what the change asks.
   bool agreed = 7;
+  // rename is a flow's new name. value is then its steps, empty to keep them.
+  // The areas, the list and the unfinished tasks that name it follow.
+  string rename = 8;
+}
+
+message CheckSettingRequest {
+  // The fields are those of ChangeSettingRequest.
+  string project = 1;
+  string name = 2;
+  bool person = 3;
+  string value = 4;
+  bool unset = 5;
+  string rename = 6;
+}
+
+message CheckSettingResponse {
+  // mistakes is empty when the change would be made.
+  repeated SettingMistake mistakes = 1;
+  repeated string asks = 2;
+  repeated string notes = 3;
 }
 
 message ChangeSettingResponse {
@@ -302,6 +378,8 @@ message SettingRefused {
   // asks are the lines to put to a person before the change is sent again
   // with agreed set.
   repeated string asks = 3;
+  // mistakes are what is wrong with the value, each with its place.
+  repeated SettingMistake mistakes = 4;
 }
 
 message Setting {
@@ -338,6 +416,12 @@ message SettingsFlow {
   string name = 1;
   // steps are the flow's entries in order, such as review:local.
   repeated string steps = 2;
+  // taken says when a task takes it, such as when it names no flow.
+  repeated string taken = 3;
+  // keeps_name is true for a flow a command looks up by its name, and always
+  // for the one every project has: taken out, its built-in steps are back.
+  bool keeps_name = 4;
+  bool always = 5;
 }
 
 message SettingsPace {

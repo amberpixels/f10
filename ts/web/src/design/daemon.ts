@@ -18,7 +18,7 @@ import { TaskService } from "../../../gen/f10/v1/tasks_pb";
 import { clientsOver, P as PROC } from "../api";
 import { matches } from "../kit/options";
 import { caller } from "../session";
-import { onDevice, SampleFiles } from "../settings/sample";
+import { formed, onDevice, SampleFiles } from "../settings/sample";
 import { api, openProject, projects } from "../store";
 import * as s from "./samples";
 
@@ -59,7 +59,7 @@ function transport(mood: Mood) {
     await pause();
     return answer;
   };
-  const files = new SampleFiles(clone(SettingsSchema, s.settings));
+  const files = formed(new SampleFiles(clone(SettingsSchema, s.settings)));
   const runAt = (task: string) => s.runs.filter((r) => r.run?.task === task);
   const service = (names: string[]) => ({ runs: [...s.servers, s.shared].filter((r) => names.includes(r.service)) });
 
@@ -149,7 +149,7 @@ function transport(mood: Mood) {
         await new Promise((done) => ctx.signal.addEventListener("abort", done));
       },
     });
-    serve(ProjectService, { listProjects: () => ({ projects: s.projects }), resolveProject, getDashboard: () => ({}), getSettings: async () => read({ settings: mood === "read-only" ? onDevice(await files.read()) : await files.read() }), changeSetting: async (r) => { await pause(); return files.change(r); } });
+    serve(ProjectService, { listProjects: () => ({ projects: s.projects }), resolveProject, getDashboard: () => ({}), getSettings: async () => read({ settings: mood === "read-only" ? onDevice(await files.read()) : await files.read() }), changeSetting: async (r) => { await pause(); return files.change(r); }, checkSetting: (r) => files.check(r) });
     serve(EventService, {
       follow: () => ({
         sources: [

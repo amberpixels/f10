@@ -1031,7 +1031,17 @@ type SettingEntry struct {
 	Idle string `protobuf:"bytes,22,opt,name=idle,proto3" json:"idle,omitempty"`
 	// fallback is what applies once the file in writes no longer sets it. It is
 	// there only where that file sets it, and never for another device.
-	Fallback      *SettingFallback `protobuf:"bytes,23,opt,name=fallback,proto3" json:"fallback,omitempty"`
+	Fallback *SettingFallback `protobuf:"bytes,23,opt,name=fallback,proto3" json:"fallback,omitempty"`
+	// parts_json is the value in parts, for one that has several, as JSON that
+	// value of ChangeSetting takes too: a flow is a list of {step, arg, label},
+	// an agent {model, effort}, and a service its fields. Never for another
+	// device.
+	PartsJson string `protobuf:"bytes,24,opt,name=parts_json,json=partsJson,proto3" json:"parts_json,omitempty"`
+	// steps are what a flow can be made of, on the entry of flows.
+	Steps []*SettingFlowStep `protobuf:"bytes,25,rep,name=steps,proto3" json:"steps,omitempty"`
+	// keys are what the models map can name, on the entry of agents: those that
+	// change something, and each other one that is set.
+	Keys          []*SettingWord `protobuf:"bytes,26,rep,name=keys,proto3" json:"keys,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1227,6 +1237,215 @@ func (x *SettingEntry) GetFallback() *SettingFallback {
 	return nil
 }
 
+func (x *SettingEntry) GetPartsJson() string {
+	if x != nil {
+		return x.PartsJson
+	}
+	return ""
+}
+
+func (x *SettingEntry) GetSteps() []*SettingFlowStep {
+	if x != nil {
+		return x.Steps
+	}
+	return nil
+}
+
+func (x *SettingEntry) GetKeys() []*SettingWord {
+	if x != nil {
+		return x.Keys
+	}
+	return nil
+}
+
+// SettingFlowStep is a step a flow can have, in words.
+type SettingFlowStep struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Label string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	About string                 `protobuf:"bytes,3,opt,name=about,proto3" json:"about,omitempty"`
+	// stands is first or last for a step that has its place, else empty.
+	Stands string `protobuf:"bytes,4,opt,name=stands,proto3" json:"stands,omitempty"`
+	// arg_label asks for the step's argument, empty for a step that takes none.
+	ArgLabel string `protobuf:"bytes,5,opt,name=arg_label,json=argLabel,proto3" json:"arg_label,omitempty"`
+	// args are the arguments it takes, an empty value being none, and example
+	// is one that is written out.
+	Args    []*SettingWord `protobuf:"bytes,6,rep,name=args,proto3" json:"args,omitempty"`
+	Example string         `protobuf:"bytes,7,opt,name=example,proto3" json:"example,omitempty"`
+	// several lets it take more than one of args, with commas between them.
+	Several bool `protobuf:"varint,8,opt,name=several,proto3" json:"several,omitempty"`
+	// own says the project defines the step itself.
+	Own           bool `protobuf:"varint,9,opt,name=own,proto3" json:"own,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettingFlowStep) Reset() {
+	*x = SettingFlowStep{}
+	mi := &file_f10_v1_projects_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettingFlowStep) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettingFlowStep) ProtoMessage() {}
+
+func (x *SettingFlowStep) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettingFlowStep.ProtoReflect.Descriptor instead.
+func (*SettingFlowStep) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SettingFlowStep) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SettingFlowStep) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *SettingFlowStep) GetAbout() string {
+	if x != nil {
+		return x.About
+	}
+	return ""
+}
+
+func (x *SettingFlowStep) GetStands() string {
+	if x != nil {
+		return x.Stands
+	}
+	return ""
+}
+
+func (x *SettingFlowStep) GetArgLabel() string {
+	if x != nil {
+		return x.ArgLabel
+	}
+	return ""
+}
+
+func (x *SettingFlowStep) GetArgs() []*SettingWord {
+	if x != nil {
+		return x.Args
+	}
+	return nil
+}
+
+func (x *SettingFlowStep) GetExample() string {
+	if x != nil {
+		return x.Example
+	}
+	return ""
+}
+
+func (x *SettingFlowStep) GetSeveral() bool {
+	if x != nil {
+		return x.Several
+	}
+	return false
+}
+
+func (x *SettingFlowStep) GetOwn() bool {
+	if x != nil {
+		return x.Own
+	}
+	return false
+}
+
+// SettingMistake is what is wrong with a change, and where.
+type SettingMistake struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// setting is the one it is about. It can be another one than was changed,
+	// such as a second flow, and empty for the file as a whole.
+	Setting string `protobuf:"bytes,1,opt,name=setting,proto3" json:"setting,omitempty"`
+	// step is the flow's step it is about, from 1, and 0 for none.
+	Step int32 `protobuf:"varint,2,opt,name=step,proto3" json:"step,omitempty"`
+	// field is the part of the value, or name for the setting's own name.
+	Field         string `protobuf:"bytes,3,opt,name=field,proto3" json:"field,omitempty"`
+	Text          string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettingMistake) Reset() {
+	*x = SettingMistake{}
+	mi := &file_f10_v1_projects_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettingMistake) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettingMistake) ProtoMessage() {}
+
+func (x *SettingMistake) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettingMistake.ProtoReflect.Descriptor instead.
+func (*SettingMistake) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *SettingMistake) GetSetting() string {
+	if x != nil {
+		return x.Setting
+	}
+	return ""
+}
+
+func (x *SettingMistake) GetStep() int32 {
+	if x != nil {
+		return x.Step
+	}
+	return 0
+}
+
+func (x *SettingMistake) GetField() string {
+	if x != nil {
+		return x.Field
+	}
+	return ""
+}
+
+func (x *SettingMistake) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
 // SettingWord is one value of a choice in words.
 type SettingWord struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1240,7 +1459,7 @@ type SettingWord struct {
 
 func (x *SettingWord) Reset() {
 	*x = SettingWord{}
-	mi := &file_f10_v1_projects_proto_msgTypes[17]
+	mi := &file_f10_v1_projects_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1252,7 +1471,7 @@ func (x *SettingWord) String() string {
 func (*SettingWord) ProtoMessage() {}
 
 func (x *SettingWord) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[17]
+	mi := &file_f10_v1_projects_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1265,7 +1484,7 @@ func (x *SettingWord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingWord.ProtoReflect.Descriptor instead.
 func (*SettingWord) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{17}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SettingWord) GetValue() string {
@@ -1302,7 +1521,7 @@ type SettingFallback struct {
 
 func (x *SettingFallback) Reset() {
 	*x = SettingFallback{}
-	mi := &file_f10_v1_projects_proto_msgTypes[18]
+	mi := &file_f10_v1_projects_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1314,7 +1533,7 @@ func (x *SettingFallback) String() string {
 func (*SettingFallback) ProtoMessage() {}
 
 func (x *SettingFallback) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[18]
+	mi := &file_f10_v1_projects_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1327,7 +1546,7 @@ func (x *SettingFallback) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingFallback.ProtoReflect.Descriptor instead.
 func (*SettingFallback) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{18}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SettingFallback) GetValue() string {
@@ -1373,7 +1592,7 @@ type SettingKind struct {
 
 func (x *SettingKind) Reset() {
 	*x = SettingKind{}
-	mi := &file_f10_v1_projects_proto_msgTypes[19]
+	mi := &file_f10_v1_projects_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1385,7 +1604,7 @@ func (x *SettingKind) String() string {
 func (*SettingKind) ProtoMessage() {}
 
 func (x *SettingKind) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[19]
+	mi := &file_f10_v1_projects_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1398,7 +1617,7 @@ func (x *SettingKind) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingKind.ProtoReflect.Descriptor instead.
 func (*SettingKind) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{19}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SettingKind) GetName() string {
@@ -1444,16 +1663,26 @@ func (x *SettingKind) GetAlone() []string {
 }
 
 type SettingPart struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Kind          *SettingKind           `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Kind  *SettingKind           `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	Label string                 `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
+	About string                 `protobuf:"bytes,4,opt,name=about,proto3" json:"about,omitempty"`
+	// words are its choices in words.
+	Words []*SettingWord `protobuf:"bytes,5,rep,name=words,proto3" json:"words,omitempty"`
+	// needs is the part that has to have the value needs_value for this one to
+	// be there.
+	Needs      string `protobuf:"bytes,6,opt,name=needs,proto3" json:"needs,omitempty"`
+	NeedsValue string `protobuf:"bytes,7,opt,name=needs_value,json=needsValue,proto3" json:"needs_value,omitempty"`
+	// no_control says a page keeps it as it is and offers no control for it.
+	NoControl     bool `protobuf:"varint,8,opt,name=no_control,json=noControl,proto3" json:"no_control,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SettingPart) Reset() {
 	*x = SettingPart{}
-	mi := &file_f10_v1_projects_proto_msgTypes[20]
+	mi := &file_f10_v1_projects_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1465,7 +1694,7 @@ func (x *SettingPart) String() string {
 func (*SettingPart) ProtoMessage() {}
 
 func (x *SettingPart) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[20]
+	mi := &file_f10_v1_projects_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1478,7 +1707,7 @@ func (x *SettingPart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingPart.ProtoReflect.Descriptor instead.
 func (*SettingPart) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{20}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SettingPart) GetName() string {
@@ -1493,6 +1722,48 @@ func (x *SettingPart) GetKind() *SettingKind {
 		return x.Kind
 	}
 	return nil
+}
+
+func (x *SettingPart) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *SettingPart) GetAbout() string {
+	if x != nil {
+		return x.About
+	}
+	return ""
+}
+
+func (x *SettingPart) GetWords() []*SettingWord {
+	if x != nil {
+		return x.Words
+	}
+	return nil
+}
+
+func (x *SettingPart) GetNeeds() string {
+	if x != nil {
+		return x.Needs
+	}
+	return ""
+}
+
+func (x *SettingPart) GetNeedsValue() string {
+	if x != nil {
+		return x.NeedsValue
+	}
+	return ""
+}
+
+func (x *SettingPart) GetNoControl() bool {
+	if x != nil {
+		return x.NoControl
+	}
+	return false
 }
 
 type ChangeSettingRequest struct {
@@ -1510,14 +1781,17 @@ type ChangeSettingRequest struct {
 	// mark is the mark the file had when the caller read it. It is required.
 	Mark string `protobuf:"bytes,6,opt,name=mark,proto3" json:"mark,omitempty"`
 	// agreed says a person said yes to what the change asks.
-	Agreed        bool `protobuf:"varint,7,opt,name=agreed,proto3" json:"agreed,omitempty"`
+	Agreed bool `protobuf:"varint,7,opt,name=agreed,proto3" json:"agreed,omitempty"`
+	// rename is a flow's new name. value is then its steps, empty to keep them.
+	// The areas, the list and the unfinished tasks that name it follow.
+	Rename        string `protobuf:"bytes,8,opt,name=rename,proto3" json:"rename,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ChangeSettingRequest) Reset() {
 	*x = ChangeSettingRequest{}
-	mi := &file_f10_v1_projects_proto_msgTypes[21]
+	mi := &file_f10_v1_projects_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1529,7 +1803,7 @@ func (x *ChangeSettingRequest) String() string {
 func (*ChangeSettingRequest) ProtoMessage() {}
 
 func (x *ChangeSettingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[21]
+	mi := &file_f10_v1_projects_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1542,7 +1816,7 @@ func (x *ChangeSettingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeSettingRequest.ProtoReflect.Descriptor instead.
 func (*ChangeSettingRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{21}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ChangeSettingRequest) GetProject() string {
@@ -1594,6 +1868,159 @@ func (x *ChangeSettingRequest) GetAgreed() bool {
 	return false
 }
 
+func (x *ChangeSettingRequest) GetRename() string {
+	if x != nil {
+		return x.Rename
+	}
+	return ""
+}
+
+type CheckSettingRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The fields are those of ChangeSettingRequest.
+	Project       string `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Person        bool   `protobuf:"varint,3,opt,name=person,proto3" json:"person,omitempty"`
+	Value         string `protobuf:"bytes,4,opt,name=value,proto3" json:"value,omitempty"`
+	Unset         bool   `protobuf:"varint,5,opt,name=unset,proto3" json:"unset,omitempty"`
+	Rename        string `protobuf:"bytes,6,opt,name=rename,proto3" json:"rename,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckSettingRequest) Reset() {
+	*x = CheckSettingRequest{}
+	mi := &file_f10_v1_projects_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckSettingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckSettingRequest) ProtoMessage() {}
+
+func (x *CheckSettingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckSettingRequest.ProtoReflect.Descriptor instead.
+func (*CheckSettingRequest) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *CheckSettingRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *CheckSettingRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CheckSettingRequest) GetPerson() bool {
+	if x != nil {
+		return x.Person
+	}
+	return false
+}
+
+func (x *CheckSettingRequest) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *CheckSettingRequest) GetUnset() bool {
+	if x != nil {
+		return x.Unset
+	}
+	return false
+}
+
+func (x *CheckSettingRequest) GetRename() string {
+	if x != nil {
+		return x.Rename
+	}
+	return ""
+}
+
+type CheckSettingResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// mistakes is empty when the change would be made.
+	Mistakes      []*SettingMistake `protobuf:"bytes,1,rep,name=mistakes,proto3" json:"mistakes,omitempty"`
+	Asks          []string          `protobuf:"bytes,2,rep,name=asks,proto3" json:"asks,omitempty"`
+	Notes         []string          `protobuf:"bytes,3,rep,name=notes,proto3" json:"notes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckSettingResponse) Reset() {
+	*x = CheckSettingResponse{}
+	mi := &file_f10_v1_projects_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckSettingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckSettingResponse) ProtoMessage() {}
+
+func (x *CheckSettingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_projects_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckSettingResponse.ProtoReflect.Descriptor instead.
+func (*CheckSettingResponse) Descriptor() ([]byte, []int) {
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *CheckSettingResponse) GetMistakes() []*SettingMistake {
+	if x != nil {
+		return x.Mistakes
+	}
+	return nil
+}
+
+func (x *CheckSettingResponse) GetAsks() []string {
+	if x != nil {
+		return x.Asks
+	}
+	return nil
+}
+
+func (x *CheckSettingResponse) GetNotes() []string {
+	if x != nil {
+		return x.Notes
+	}
+	return nil
+}
+
 type ChangeSettingResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// entry is the setting as it now stands. Another file can still decide it.
@@ -1613,7 +2040,7 @@ type ChangeSettingResponse struct {
 
 func (x *ChangeSettingResponse) Reset() {
 	*x = ChangeSettingResponse{}
-	mi := &file_f10_v1_projects_proto_msgTypes[22]
+	mi := &file_f10_v1_projects_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1625,7 +2052,7 @@ func (x *ChangeSettingResponse) String() string {
 func (*ChangeSettingResponse) ProtoMessage() {}
 
 func (x *ChangeSettingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[22]
+	mi := &file_f10_v1_projects_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1638,7 +2065,7 @@ func (x *ChangeSettingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeSettingResponse.ProtoReflect.Descriptor instead.
 func (*ChangeSettingResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{22}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ChangeSettingResponse) GetEntry() *SettingEntry {
@@ -1693,14 +2120,16 @@ type SettingRefused struct {
 	Mark *SettingsMark `protobuf:"bytes,2,opt,name=mark,proto3" json:"mark,omitempty"`
 	// asks are the lines to put to a person before the change is sent again
 	// with agreed set.
-	Asks          []string `protobuf:"bytes,3,rep,name=asks,proto3" json:"asks,omitempty"`
+	Asks []string `protobuf:"bytes,3,rep,name=asks,proto3" json:"asks,omitempty"`
+	// mistakes are what is wrong with the value, each with its place.
+	Mistakes      []*SettingMistake `protobuf:"bytes,4,rep,name=mistakes,proto3" json:"mistakes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SettingRefused) Reset() {
 	*x = SettingRefused{}
-	mi := &file_f10_v1_projects_proto_msgTypes[23]
+	mi := &file_f10_v1_projects_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1712,7 +2141,7 @@ func (x *SettingRefused) String() string {
 func (*SettingRefused) ProtoMessage() {}
 
 func (x *SettingRefused) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[23]
+	mi := &file_f10_v1_projects_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1725,7 +2154,7 @@ func (x *SettingRefused) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingRefused.ProtoReflect.Descriptor instead.
 func (*SettingRefused) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{23}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SettingRefused) GetNow() *SettingEntry {
@@ -1745,6 +2174,13 @@ func (x *SettingRefused) GetMark() *SettingsMark {
 func (x *SettingRefused) GetAsks() []string {
 	if x != nil {
 		return x.Asks
+	}
+	return nil
+}
+
+func (x *SettingRefused) GetMistakes() []*SettingMistake {
+	if x != nil {
+		return x.Mistakes
 	}
 	return nil
 }
@@ -1772,7 +2208,7 @@ type Setting struct {
 
 func (x *Setting) Reset() {
 	*x = Setting{}
-	mi := &file_f10_v1_projects_proto_msgTypes[24]
+	mi := &file_f10_v1_projects_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1784,7 +2220,7 @@ func (x *Setting) String() string {
 func (*Setting) ProtoMessage() {}
 
 func (x *Setting) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[24]
+	mi := &file_f10_v1_projects_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1797,7 +2233,7 @@ func (x *Setting) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Setting.ProtoReflect.Descriptor instead.
 func (*Setting) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{24}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *Setting) GetKey() string {
@@ -1873,7 +2309,7 @@ type SettingOrigin struct {
 
 func (x *SettingOrigin) Reset() {
 	*x = SettingOrigin{}
-	mi := &file_f10_v1_projects_proto_msgTypes[25]
+	mi := &file_f10_v1_projects_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1885,7 +2321,7 @@ func (x *SettingOrigin) String() string {
 func (*SettingOrigin) ProtoMessage() {}
 
 func (x *SettingOrigin) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[25]
+	mi := &file_f10_v1_projects_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1898,7 +2334,7 @@ func (x *SettingOrigin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingOrigin.ProtoReflect.Descriptor instead.
 func (*SettingOrigin) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{25}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *SettingOrigin) GetText() string {
@@ -1933,14 +2369,20 @@ type SettingsFlow struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// steps are the flow's entries in order, such as review:local.
-	Steps         []string `protobuf:"bytes,2,rep,name=steps,proto3" json:"steps,omitempty"`
+	Steps []string `protobuf:"bytes,2,rep,name=steps,proto3" json:"steps,omitempty"`
+	// taken says when a task takes it, such as when it names no flow.
+	Taken []string `protobuf:"bytes,3,rep,name=taken,proto3" json:"taken,omitempty"`
+	// keeps_name is true for a flow a command looks up by its name, and always
+	// for the one every project has: taken out, its built-in steps are back.
+	KeepsName     bool `protobuf:"varint,4,opt,name=keeps_name,json=keepsName,proto3" json:"keeps_name,omitempty"`
+	Always        bool `protobuf:"varint,5,opt,name=always,proto3" json:"always,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SettingsFlow) Reset() {
 	*x = SettingsFlow{}
-	mi := &file_f10_v1_projects_proto_msgTypes[26]
+	mi := &file_f10_v1_projects_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1952,7 +2394,7 @@ func (x *SettingsFlow) String() string {
 func (*SettingsFlow) ProtoMessage() {}
 
 func (x *SettingsFlow) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[26]
+	mi := &file_f10_v1_projects_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1965,7 +2407,7 @@ func (x *SettingsFlow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsFlow.ProtoReflect.Descriptor instead.
 func (*SettingsFlow) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{26}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SettingsFlow) GetName() string {
@@ -1980,6 +2422,27 @@ func (x *SettingsFlow) GetSteps() []string {
 		return x.Steps
 	}
 	return nil
+}
+
+func (x *SettingsFlow) GetTaken() []string {
+	if x != nil {
+		return x.Taken
+	}
+	return nil
+}
+
+func (x *SettingsFlow) GetKeepsName() bool {
+	if x != nil {
+		return x.KeepsName
+	}
+	return false
+}
+
+func (x *SettingsFlow) GetAlways() bool {
+	if x != nil {
+		return x.Always
+	}
+	return false
 }
 
 type SettingsPace struct {
@@ -1999,7 +2462,7 @@ type SettingsPace struct {
 
 func (x *SettingsPace) Reset() {
 	*x = SettingsPace{}
-	mi := &file_f10_v1_projects_proto_msgTypes[27]
+	mi := &file_f10_v1_projects_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2011,7 +2474,7 @@ func (x *SettingsPace) String() string {
 func (*SettingsPace) ProtoMessage() {}
 
 func (x *SettingsPace) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[27]
+	mi := &file_f10_v1_projects_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2024,7 +2487,7 @@ func (x *SettingsPace) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsPace.ProtoReflect.Descriptor instead.
 func (*SettingsPace) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{27}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SettingsPace) GetName() string {
@@ -2066,7 +2529,7 @@ type SettingsLayer struct {
 
 func (x *SettingsLayer) Reset() {
 	*x = SettingsLayer{}
-	mi := &file_f10_v1_projects_proto_msgTypes[28]
+	mi := &file_f10_v1_projects_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2078,7 +2541,7 @@ func (x *SettingsLayer) String() string {
 func (*SettingsLayer) ProtoMessage() {}
 
 func (x *SettingsLayer) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[28]
+	mi := &file_f10_v1_projects_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2091,7 +2554,7 @@ func (x *SettingsLayer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsLayer.ProtoReflect.Descriptor instead.
 func (*SettingsLayer) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{28}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SettingsLayer) GetLabel() string {
@@ -2125,7 +2588,7 @@ type SettingsFile struct {
 
 func (x *SettingsFile) Reset() {
 	*x = SettingsFile{}
-	mi := &file_f10_v1_projects_proto_msgTypes[29]
+	mi := &file_f10_v1_projects_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2137,7 +2600,7 @@ func (x *SettingsFile) String() string {
 func (*SettingsFile) ProtoMessage() {}
 
 func (x *SettingsFile) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[29]
+	mi := &file_f10_v1_projects_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2150,7 +2613,7 @@ func (x *SettingsFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsFile.ProtoReflect.Descriptor instead.
 func (*SettingsFile) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{29}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SettingsFile) GetName() string {
@@ -2208,7 +2671,7 @@ type SettingsProblem struct {
 
 func (x *SettingsProblem) Reset() {
 	*x = SettingsProblem{}
-	mi := &file_f10_v1_projects_proto_msgTypes[30]
+	mi := &file_f10_v1_projects_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2220,7 +2683,7 @@ func (x *SettingsProblem) String() string {
 func (*SettingsProblem) ProtoMessage() {}
 
 func (x *SettingsProblem) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_projects_proto_msgTypes[30]
+	mi := &file_f10_v1_projects_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2233,7 +2696,7 @@ func (x *SettingsProblem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SettingsProblem.ProtoReflect.Descriptor instead.
 func (*SettingsProblem) Descriptor() ([]byte, []int) {
-	return file_f10_v1_projects_proto_rawDescGZIP(), []int{30}
+	return file_f10_v1_projects_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SettingsProblem) GetMessage() string {
@@ -2330,7 +2793,7 @@ const file_f10_v1_projects_proto_rawDesc = "" +
 	" \x03(\v2\x14.f10.v1.SettingsMarkR\x05marks\"6\n" +
 	"\fSettingsMark\x12\x12\n" +
 	"\x04file\x18\x01 \x01(\tR\x04file\x12\x12\n" +
-	"\x04mark\x18\x02 \x01(\tR\x04mark\"\x84\x06\n" +
+	"\x04mark\x18\x02 \x01(\tR\x04mark\"\xfb\x06\n" +
 	"\fSettingEntry\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12\x14\n" +
@@ -2358,10 +2821,29 @@ const file_f10_v1_projects_proto_rawDesc = "" +
 	"\n" +
 	"no_control\x18\x15 \x01(\bR\tnoControl\x12\x12\n" +
 	"\x04idle\x18\x16 \x01(\tR\x04idle\x123\n" +
-	"\bfallback\x18\x17 \x01(\v2\x17.f10.v1.SettingFallbackR\bfallback\x1a7\n" +
+	"\bfallback\x18\x17 \x01(\v2\x17.f10.v1.SettingFallbackR\bfallback\x12\x1d\n" +
+	"\n" +
+	"parts_json\x18\x18 \x01(\tR\tpartsJson\x12-\n" +
+	"\x05steps\x18\x19 \x03(\v2\x17.f10.v1.SettingFlowStepR\x05steps\x12'\n" +
+	"\x04keys\x18\x1a \x03(\v2\x13.f10.v1.SettingWordR\x04keys\x1a7\n" +
 	"\tAsksEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"M\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xf5\x01\n" +
+	"\x0fSettingFlowStep\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x14\n" +
+	"\x05about\x18\x03 \x01(\tR\x05about\x12\x16\n" +
+	"\x06stands\x18\x04 \x01(\tR\x06stands\x12\x1b\n" +
+	"\targ_label\x18\x05 \x01(\tR\bargLabel\x12'\n" +
+	"\x04args\x18\x06 \x03(\v2\x13.f10.v1.SettingWordR\x04args\x12\x18\n" +
+	"\aexample\x18\a \x01(\tR\aexample\x12\x18\n" +
+	"\aseveral\x18\b \x01(\bR\aseveral\x12\x10\n" +
+	"\x03own\x18\t \x01(\bR\x03own\"h\n" +
+	"\x0eSettingMistake\x12\x18\n" +
+	"\asetting\x18\x01 \x01(\tR\asetting\x12\x12\n" +
+	"\x04step\x18\x02 \x01(\x05R\x04step\x12\x14\n" +
+	"\x05field\x18\x03 \x01(\tR\x05field\x12\x12\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\"M\n" +
 	"\vSettingWord\x12\x14\n" +
 	"\x05value\x18\x01 \x01(\tR\x05value\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12\x12\n" +
@@ -2376,10 +2858,18 @@ const file_f10_v1_projects_proto_rawDesc = "" +
 	"\aexample\x18\x03 \x01(\tR\aexample\x12)\n" +
 	"\x05parts\x18\x04 \x03(\v2\x13.f10.v1.SettingPartR\x05parts\x12'\n" +
 	"\x04each\x18\x05 \x01(\v2\x13.f10.v1.SettingKindR\x04each\x12\x14\n" +
-	"\x05alone\x18\x06 \x03(\tR\x05alone\"J\n" +
+	"\x05alone\x18\x06 \x03(\tR\x05alone\"\xf7\x01\n" +
 	"\vSettingPart\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12'\n" +
-	"\x04kind\x18\x02 \x01(\v2\x13.f10.v1.SettingKindR\x04kind\"\xb4\x01\n" +
+	"\x04kind\x18\x02 \x01(\v2\x13.f10.v1.SettingKindR\x04kind\x12\x14\n" +
+	"\x05label\x18\x03 \x01(\tR\x05label\x12\x14\n" +
+	"\x05about\x18\x04 \x01(\tR\x05about\x12)\n" +
+	"\x05words\x18\x05 \x03(\v2\x13.f10.v1.SettingWordR\x05words\x12\x14\n" +
+	"\x05needs\x18\x06 \x01(\tR\x05needs\x12\x1f\n" +
+	"\vneeds_value\x18\a \x01(\tR\n" +
+	"needsValue\x12\x1d\n" +
+	"\n" +
+	"no_control\x18\b \x01(\bR\tnoControl\"\xcc\x01\n" +
 	"\x14ChangeSettingRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
@@ -2387,18 +2877,31 @@ const file_f10_v1_projects_proto_rawDesc = "" +
 	"\x05value\x18\x04 \x01(\tR\x05value\x12\x14\n" +
 	"\x05unset\x18\x05 \x01(\bR\x05unset\x12\x12\n" +
 	"\x04mark\x18\x06 \x01(\tR\x04mark\x12\x16\n" +
-	"\x06agreed\x18\a \x01(\bR\x06agreed\"\xc8\x01\n" +
+	"\x06agreed\x18\a \x01(\bR\x06agreed\x12\x16\n" +
+	"\x06rename\x18\b \x01(\tR\x06rename\"\x9f\x01\n" +
+	"\x13CheckSettingRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
+	"\x06person\x18\x03 \x01(\bR\x06person\x12\x14\n" +
+	"\x05value\x18\x04 \x01(\tR\x05value\x12\x14\n" +
+	"\x05unset\x18\x05 \x01(\bR\x05unset\x12\x16\n" +
+	"\x06rename\x18\x06 \x01(\tR\x06rename\"t\n" +
+	"\x14CheckSettingResponse\x122\n" +
+	"\bmistakes\x18\x01 \x03(\v2\x16.f10.v1.SettingMistakeR\bmistakes\x12\x12\n" +
+	"\x04asks\x18\x02 \x03(\tR\x04asks\x12\x14\n" +
+	"\x05notes\x18\x03 \x03(\tR\x05notes\"\xc8\x01\n" +
 	"\x15ChangeSettingResponse\x12*\n" +
 	"\x05entry\x18\x01 \x01(\v2\x14.f10.v1.SettingEntryR\x05entry\x12(\n" +
 	"\x04mark\x18\x02 \x01(\v2\x14.f10.v1.SettingsMarkR\x04mark\x12\x10\n" +
 	"\x03old\x18\x03 \x01(\tR\x03old\x12\x17\n" +
 	"\awas_set\x18\x04 \x01(\bR\x06wasSet\x12\x18\n" +
 	"\awritten\x18\x05 \x01(\bR\awritten\x12\x14\n" +
-	"\x05notes\x18\x06 \x03(\tR\x05notes\"v\n" +
+	"\x05notes\x18\x06 \x03(\tR\x05notes\"\xaa\x01\n" +
 	"\x0eSettingRefused\x12&\n" +
 	"\x03now\x18\x01 \x01(\v2\x14.f10.v1.SettingEntryR\x03now\x12(\n" +
 	"\x04mark\x18\x02 \x01(\v2\x14.f10.v1.SettingsMarkR\x04mark\x12\x12\n" +
-	"\x04asks\x18\x03 \x03(\tR\x04asks\"\xde\x01\n" +
+	"\x04asks\x18\x03 \x03(\tR\x04asks\x122\n" +
+	"\bmistakes\x18\x04 \x03(\v2\x16.f10.v1.SettingMistakeR\bmistakes\"\xde\x01\n" +
 	"\aSetting\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value\x12\x14\n" +
@@ -2414,10 +2917,14 @@ const file_f10_v1_projects_proto_rawDesc = "" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x10\n" +
 	"\x03set\x18\x02 \x01(\bR\x03set\x12\x14\n" +
 	"\x05layer\x18\x03 \x01(\tR\x05layer\x12\x12\n" +
-	"\x04file\x18\x04 \x01(\tR\x04file\"8\n" +
+	"\x04file\x18\x04 \x01(\tR\x04file\"\x85\x01\n" +
 	"\fSettingsFlow\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
-	"\x05steps\x18\x02 \x03(\tR\x05steps\"\x96\x01\n" +
+	"\x05steps\x18\x02 \x03(\tR\x05steps\x12\x14\n" +
+	"\x05taken\x18\x03 \x03(\tR\x05taken\x12\x1d\n" +
+	"\n" +
+	"keeps_name\x18\x04 \x01(\bR\tkeepsName\x12\x16\n" +
+	"\x06always\x18\x05 \x01(\bR\x06always\"\x96\x01\n" +
 	"\fSettingsPace\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\adefault\x18\x02 \x01(\bR\adefault\x12)\n" +
@@ -2436,14 +2943,15 @@ const file_f10_v1_projects_proto_rawDesc = "" +
 	"\x0fSettingsProblem\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\bR\x05error\x12\x12\n" +
-	"\x04file\x18\x03 \x01(\tR\x04file2\xe4\x03\n" +
+	"\x04file\x18\x03 \x01(\tR\x04file2\xaf\x04\n" +
 	"\x0eProjectService\x12I\n" +
 	"\fListProjects\x12\x1b.f10.v1.ListProjectsRequest\x1a\x1c.f10.v1.ListProjectsResponse\x12O\n" +
 	"\x0eResolveProject\x12\x1d.f10.v1.ResolveProjectRequest\x1a\x1e.f10.v1.ResolveProjectResponse\x12I\n" +
 	"\fGetDashboard\x12\x1b.f10.v1.GetDashboardRequest\x1a\x1c.f10.v1.GetDashboardResponse\x12U\n" +
 	"\x10GetDashboardFile\x12\x1f.f10.v1.GetDashboardFileRequest\x1a .f10.v1.GetDashboardFileResponse\x12F\n" +
 	"\vGetSettings\x12\x1a.f10.v1.GetSettingsRequest\x1a\x1b.f10.v1.GetSettingsResponse\x12L\n" +
-	"\rChangeSetting\x12\x1c.f10.v1.ChangeSettingRequest\x1a\x1d.f10.v1.ChangeSettingResponseB\x85\x01\n" +
+	"\rChangeSetting\x12\x1c.f10.v1.ChangeSettingRequest\x1a\x1d.f10.v1.ChangeSettingResponse\x12I\n" +
+	"\fCheckSetting\x12\x1b.f10.v1.CheckSettingRequest\x1a\x1c.f10.v1.CheckSettingResponseB\x85\x01\n" +
 	"\n" +
 	"com.f10.v1B\rProjectsProtoP\x01Z/github.com/amberpixels/f10/cli/gen/f10/v1;f10v1\xa2\x02\x03FXX\xaa\x02\x06F10.V1\xca\x02\x06F10\\V1\xe2\x02\x12F10\\V1\\GPBMetadata\xea\x02\aF10::V1b\x06proto3"
 
@@ -2459,7 +2967,7 @@ func file_f10_v1_projects_proto_rawDescGZIP() []byte {
 	return file_f10_v1_projects_proto_rawDescData
 }
 
-var file_f10_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_f10_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
 var file_f10_v1_projects_proto_goTypes = []any{
 	(*KnownProject)(nil),             // 0: f10.v1.KnownProject
 	(*ListProjectsRequest)(nil),      // 1: f10.v1.ListProjectsRequest
@@ -2478,24 +2986,28 @@ var file_f10_v1_projects_proto_goTypes = []any{
 	(*Settings)(nil),                 // 14: f10.v1.Settings
 	(*SettingsMark)(nil),             // 15: f10.v1.SettingsMark
 	(*SettingEntry)(nil),             // 16: f10.v1.SettingEntry
-	(*SettingWord)(nil),              // 17: f10.v1.SettingWord
-	(*SettingFallback)(nil),          // 18: f10.v1.SettingFallback
-	(*SettingKind)(nil),              // 19: f10.v1.SettingKind
-	(*SettingPart)(nil),              // 20: f10.v1.SettingPart
-	(*ChangeSettingRequest)(nil),     // 21: f10.v1.ChangeSettingRequest
-	(*ChangeSettingResponse)(nil),    // 22: f10.v1.ChangeSettingResponse
-	(*SettingRefused)(nil),           // 23: f10.v1.SettingRefused
-	(*Setting)(nil),                  // 24: f10.v1.Setting
-	(*SettingOrigin)(nil),            // 25: f10.v1.SettingOrigin
-	(*SettingsFlow)(nil),             // 26: f10.v1.SettingsFlow
-	(*SettingsPace)(nil),             // 27: f10.v1.SettingsPace
-	(*SettingsLayer)(nil),            // 28: f10.v1.SettingsLayer
-	(*SettingsFile)(nil),             // 29: f10.v1.SettingsFile
-	(*SettingsProblem)(nil),          // 30: f10.v1.SettingsProblem
-	nil,                              // 31: f10.v1.DashboardTheme.ColorsEntry
-	nil,                              // 32: f10.v1.DashboardTheme.DarkEntry
-	nil,                              // 33: f10.v1.DashboardTheme.FontsEntry
-	nil,                              // 34: f10.v1.SettingEntry.AsksEntry
+	(*SettingFlowStep)(nil),          // 17: f10.v1.SettingFlowStep
+	(*SettingMistake)(nil),           // 18: f10.v1.SettingMistake
+	(*SettingWord)(nil),              // 19: f10.v1.SettingWord
+	(*SettingFallback)(nil),          // 20: f10.v1.SettingFallback
+	(*SettingKind)(nil),              // 21: f10.v1.SettingKind
+	(*SettingPart)(nil),              // 22: f10.v1.SettingPart
+	(*ChangeSettingRequest)(nil),     // 23: f10.v1.ChangeSettingRequest
+	(*CheckSettingRequest)(nil),      // 24: f10.v1.CheckSettingRequest
+	(*CheckSettingResponse)(nil),     // 25: f10.v1.CheckSettingResponse
+	(*ChangeSettingResponse)(nil),    // 26: f10.v1.ChangeSettingResponse
+	(*SettingRefused)(nil),           // 27: f10.v1.SettingRefused
+	(*Setting)(nil),                  // 28: f10.v1.Setting
+	(*SettingOrigin)(nil),            // 29: f10.v1.SettingOrigin
+	(*SettingsFlow)(nil),             // 30: f10.v1.SettingsFlow
+	(*SettingsPace)(nil),             // 31: f10.v1.SettingsPace
+	(*SettingsLayer)(nil),            // 32: f10.v1.SettingsLayer
+	(*SettingsFile)(nil),             // 33: f10.v1.SettingsFile
+	(*SettingsProblem)(nil),          // 34: f10.v1.SettingsProblem
+	nil,                              // 35: f10.v1.DashboardTheme.ColorsEntry
+	nil,                              // 36: f10.v1.DashboardTheme.DarkEntry
+	nil,                              // 37: f10.v1.DashboardTheme.FontsEntry
+	nil,                              // 38: f10.v1.SettingEntry.AsksEntry
 }
 var file_f10_v1_projects_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.ListProjectsResponse.projects:type_name -> f10.v1.KnownProject
@@ -2503,56 +3015,64 @@ var file_f10_v1_projects_proto_depIdxs = []int32{
 	0,  // 2: f10.v1.ResolveProjectResponse.choices:type_name -> f10.v1.KnownProject
 	6,  // 3: f10.v1.Dashboard.theme:type_name -> f10.v1.DashboardTheme
 	7,  // 4: f10.v1.Dashboard.pages:type_name -> f10.v1.DashboardPage
-	31, // 5: f10.v1.DashboardTheme.colors:type_name -> f10.v1.DashboardTheme.ColorsEntry
-	32, // 6: f10.v1.DashboardTheme.dark:type_name -> f10.v1.DashboardTheme.DarkEntry
-	33, // 7: f10.v1.DashboardTheme.fonts:type_name -> f10.v1.DashboardTheme.FontsEntry
+	35, // 5: f10.v1.DashboardTheme.colors:type_name -> f10.v1.DashboardTheme.ColorsEntry
+	36, // 6: f10.v1.DashboardTheme.dark:type_name -> f10.v1.DashboardTheme.DarkEntry
+	37, // 7: f10.v1.DashboardTheme.fonts:type_name -> f10.v1.DashboardTheme.FontsEntry
 	5,  // 8: f10.v1.GetDashboardResponse.dashboard:type_name -> f10.v1.Dashboard
 	14, // 9: f10.v1.GetSettingsResponse.settings:type_name -> f10.v1.Settings
-	24, // 10: f10.v1.Settings.project:type_name -> f10.v1.Setting
-	24, // 11: f10.v1.Settings.sections:type_name -> f10.v1.Setting
-	26, // 12: f10.v1.Settings.flows:type_name -> f10.v1.SettingsFlow
-	27, // 13: f10.v1.Settings.paces:type_name -> f10.v1.SettingsPace
-	28, // 14: f10.v1.Settings.layers:type_name -> f10.v1.SettingsLayer
-	29, // 15: f10.v1.Settings.machine:type_name -> f10.v1.SettingsFile
-	30, // 16: f10.v1.Settings.problems:type_name -> f10.v1.SettingsProblem
+	28, // 10: f10.v1.Settings.project:type_name -> f10.v1.Setting
+	28, // 11: f10.v1.Settings.sections:type_name -> f10.v1.Setting
+	30, // 12: f10.v1.Settings.flows:type_name -> f10.v1.SettingsFlow
+	31, // 13: f10.v1.Settings.paces:type_name -> f10.v1.SettingsPace
+	32, // 14: f10.v1.Settings.layers:type_name -> f10.v1.SettingsLayer
+	33, // 15: f10.v1.Settings.machine:type_name -> f10.v1.SettingsFile
+	34, // 16: f10.v1.Settings.problems:type_name -> f10.v1.SettingsProblem
 	16, // 17: f10.v1.Settings.entries:type_name -> f10.v1.SettingEntry
 	15, // 18: f10.v1.Settings.marks:type_name -> f10.v1.SettingsMark
-	19, // 19: f10.v1.SettingEntry.kind:type_name -> f10.v1.SettingKind
-	25, // 20: f10.v1.SettingEntry.origin:type_name -> f10.v1.SettingOrigin
+	21, // 19: f10.v1.SettingEntry.kind:type_name -> f10.v1.SettingKind
+	29, // 20: f10.v1.SettingEntry.origin:type_name -> f10.v1.SettingOrigin
 	16, // 21: f10.v1.SettingEntry.entries:type_name -> f10.v1.SettingEntry
-	34, // 22: f10.v1.SettingEntry.asks:type_name -> f10.v1.SettingEntry.AsksEntry
-	17, // 23: f10.v1.SettingEntry.words:type_name -> f10.v1.SettingWord
-	18, // 24: f10.v1.SettingEntry.fallback:type_name -> f10.v1.SettingFallback
-	25, // 25: f10.v1.SettingFallback.origin:type_name -> f10.v1.SettingOrigin
-	20, // 26: f10.v1.SettingKind.parts:type_name -> f10.v1.SettingPart
-	19, // 27: f10.v1.SettingKind.each:type_name -> f10.v1.SettingKind
-	19, // 28: f10.v1.SettingPart.kind:type_name -> f10.v1.SettingKind
-	16, // 29: f10.v1.ChangeSettingResponse.entry:type_name -> f10.v1.SettingEntry
-	15, // 30: f10.v1.ChangeSettingResponse.mark:type_name -> f10.v1.SettingsMark
-	16, // 31: f10.v1.SettingRefused.now:type_name -> f10.v1.SettingEntry
-	15, // 32: f10.v1.SettingRefused.mark:type_name -> f10.v1.SettingsMark
-	25, // 33: f10.v1.Setting.origin:type_name -> f10.v1.SettingOrigin
-	24, // 34: f10.v1.SettingsPace.changes:type_name -> f10.v1.Setting
-	25, // 35: f10.v1.SettingsPace.origin:type_name -> f10.v1.SettingOrigin
-	24, // 36: f10.v1.SettingsFile.settings:type_name -> f10.v1.Setting
-	30, // 37: f10.v1.SettingsFile.problems:type_name -> f10.v1.SettingsProblem
-	1,  // 38: f10.v1.ProjectService.ListProjects:input_type -> f10.v1.ListProjectsRequest
-	3,  // 39: f10.v1.ProjectService.ResolveProject:input_type -> f10.v1.ResolveProjectRequest
-	8,  // 40: f10.v1.ProjectService.GetDashboard:input_type -> f10.v1.GetDashboardRequest
-	10, // 41: f10.v1.ProjectService.GetDashboardFile:input_type -> f10.v1.GetDashboardFileRequest
-	12, // 42: f10.v1.ProjectService.GetSettings:input_type -> f10.v1.GetSettingsRequest
-	21, // 43: f10.v1.ProjectService.ChangeSetting:input_type -> f10.v1.ChangeSettingRequest
-	2,  // 44: f10.v1.ProjectService.ListProjects:output_type -> f10.v1.ListProjectsResponse
-	4,  // 45: f10.v1.ProjectService.ResolveProject:output_type -> f10.v1.ResolveProjectResponse
-	9,  // 46: f10.v1.ProjectService.GetDashboard:output_type -> f10.v1.GetDashboardResponse
-	11, // 47: f10.v1.ProjectService.GetDashboardFile:output_type -> f10.v1.GetDashboardFileResponse
-	13, // 48: f10.v1.ProjectService.GetSettings:output_type -> f10.v1.GetSettingsResponse
-	22, // 49: f10.v1.ProjectService.ChangeSetting:output_type -> f10.v1.ChangeSettingResponse
-	44, // [44:50] is the sub-list for method output_type
-	38, // [38:44] is the sub-list for method input_type
-	38, // [38:38] is the sub-list for extension type_name
-	38, // [38:38] is the sub-list for extension extendee
-	0,  // [0:38] is the sub-list for field type_name
+	38, // 22: f10.v1.SettingEntry.asks:type_name -> f10.v1.SettingEntry.AsksEntry
+	19, // 23: f10.v1.SettingEntry.words:type_name -> f10.v1.SettingWord
+	20, // 24: f10.v1.SettingEntry.fallback:type_name -> f10.v1.SettingFallback
+	17, // 25: f10.v1.SettingEntry.steps:type_name -> f10.v1.SettingFlowStep
+	19, // 26: f10.v1.SettingEntry.keys:type_name -> f10.v1.SettingWord
+	19, // 27: f10.v1.SettingFlowStep.args:type_name -> f10.v1.SettingWord
+	29, // 28: f10.v1.SettingFallback.origin:type_name -> f10.v1.SettingOrigin
+	22, // 29: f10.v1.SettingKind.parts:type_name -> f10.v1.SettingPart
+	21, // 30: f10.v1.SettingKind.each:type_name -> f10.v1.SettingKind
+	21, // 31: f10.v1.SettingPart.kind:type_name -> f10.v1.SettingKind
+	19, // 32: f10.v1.SettingPart.words:type_name -> f10.v1.SettingWord
+	18, // 33: f10.v1.CheckSettingResponse.mistakes:type_name -> f10.v1.SettingMistake
+	16, // 34: f10.v1.ChangeSettingResponse.entry:type_name -> f10.v1.SettingEntry
+	15, // 35: f10.v1.ChangeSettingResponse.mark:type_name -> f10.v1.SettingsMark
+	16, // 36: f10.v1.SettingRefused.now:type_name -> f10.v1.SettingEntry
+	15, // 37: f10.v1.SettingRefused.mark:type_name -> f10.v1.SettingsMark
+	18, // 38: f10.v1.SettingRefused.mistakes:type_name -> f10.v1.SettingMistake
+	29, // 39: f10.v1.Setting.origin:type_name -> f10.v1.SettingOrigin
+	28, // 40: f10.v1.SettingsPace.changes:type_name -> f10.v1.Setting
+	29, // 41: f10.v1.SettingsPace.origin:type_name -> f10.v1.SettingOrigin
+	28, // 42: f10.v1.SettingsFile.settings:type_name -> f10.v1.Setting
+	34, // 43: f10.v1.SettingsFile.problems:type_name -> f10.v1.SettingsProblem
+	1,  // 44: f10.v1.ProjectService.ListProjects:input_type -> f10.v1.ListProjectsRequest
+	3,  // 45: f10.v1.ProjectService.ResolveProject:input_type -> f10.v1.ResolveProjectRequest
+	8,  // 46: f10.v1.ProjectService.GetDashboard:input_type -> f10.v1.GetDashboardRequest
+	10, // 47: f10.v1.ProjectService.GetDashboardFile:input_type -> f10.v1.GetDashboardFileRequest
+	12, // 48: f10.v1.ProjectService.GetSettings:input_type -> f10.v1.GetSettingsRequest
+	23, // 49: f10.v1.ProjectService.ChangeSetting:input_type -> f10.v1.ChangeSettingRequest
+	24, // 50: f10.v1.ProjectService.CheckSetting:input_type -> f10.v1.CheckSettingRequest
+	2,  // 51: f10.v1.ProjectService.ListProjects:output_type -> f10.v1.ListProjectsResponse
+	4,  // 52: f10.v1.ProjectService.ResolveProject:output_type -> f10.v1.ResolveProjectResponse
+	9,  // 53: f10.v1.ProjectService.GetDashboard:output_type -> f10.v1.GetDashboardResponse
+	11, // 54: f10.v1.ProjectService.GetDashboardFile:output_type -> f10.v1.GetDashboardFileResponse
+	13, // 55: f10.v1.ProjectService.GetSettings:output_type -> f10.v1.GetSettingsResponse
+	26, // 56: f10.v1.ProjectService.ChangeSetting:output_type -> f10.v1.ChangeSettingResponse
+	25, // 57: f10.v1.ProjectService.CheckSetting:output_type -> f10.v1.CheckSettingResponse
+	51, // [51:58] is the sub-list for method output_type
+	44, // [44:51] is the sub-list for method input_type
+	44, // [44:44] is the sub-list for extension type_name
+	44, // [44:44] is the sub-list for extension extendee
+	0,  // [0:44] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_projects_proto_init() }
@@ -2566,7 +3086,7 @@ func file_f10_v1_projects_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_projects_proto_rawDesc), len(file_f10_v1_projects_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   35,
+			NumMessages:   39,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

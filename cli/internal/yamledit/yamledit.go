@@ -106,6 +106,92 @@ func Unset(block []byte, path []string) ([]byte, error) {
 	return e.finish(func(root *yaml.Node) *yaml.Node { return without(root, path) })
 }
 
+// Rename is block with the key at path called to, its value and all around it
+// as they were.
+func Rename(block []byte, path []string, to string) ([]byte, error) {
+	e, err := newEditor(block)
+	if err != nil {
+		return nil, err
+	}
+
+	above, last := path[:len(path)-1], path[len(path)-1]
+
+	m := Lookup(e.root, above)
+	if m == nil || m.Kind != yaml.MappingNode || indexOf(m, last) < 0 {
+		return nil, fmt.Errorf("%s is not there", strings.Join(path, "."))
+	}
+
+	if indexOf(m, to) >= 0 {
+		return nil, fmt.Errorf("there is a %s already", to)
+	}
+
+	if m.Anchor != "" {
+		return nil, ErrLayout // it would change wherever the map is reused
+	}
+
+	i := indexOf(m, last)
+	k := m.Content[i]
+
+	start, end, err := e.span(k)
+	if err != nil {
+		return nil, err
+	}
+
+	text, err := scalar(to, k, inline(m))
+	if err != nil {
+		return nil, err
+	}
+
+	e.add(start, end, text)
+
+	return e.finish(func(root *yaml.Node) *yaml.Node {
+		renamed := *m
+		renamed.Content = slices.Clone(m.Content)
+		key := *k
+		key.Value = to
+		renamed.Content[i] = &key
+
+		return withValue(root, above, &renamed)
+	})
+}
+
+// CommentAbove is the lines of the comment right above the key at path, nil
+// where there is none. Unset leaves it in the file.
+func CommentAbove(block []byte, path []string) []string {
+	e, err := newEditor(block)
+	if err != nil || len(path) == 0 {
+		return nil
+	}
+
+	m := Lookup(e.root, path[:len(path)-1])
+	if m == nil || m.Kind != yaml.MappingNode || inline(m) {
+		return nil
+	}
+
+	i := indexOf(m, path[len(path)-1])
+	if i < 0 {
+		return nil
+	}
+
+	var lines []string
+
+	for at := e.lines[m.Content[i].Line-1]; at > 0; {
+		up := bytes.LastIndexByte(e.src[:at-1], '\n') + 1
+
+		text, ok := strings.CutPrefix(strings.TrimSpace(string(e.src[up:at])), "#")
+		if !ok {
+			break
+		}
+
+		lines = append(lines, strings.TrimSpace(text))
+		at = up
+	}
+
+	slices.Reverse(lines)
+
+	return lines
+}
+
 // A splice replaces the bytes from one offset to another.
 type splice struct {
 	from, to int
@@ -158,27 +244,12 @@ func inline(n *yaml.Node) bool { return n.Style&yaml.FlowStyle != 0 }
 // finish applies the splices and proves the result against the tree the
 // change should give.
 func (e *editor) finish(change func(*yaml.Node) *yaml.Node) ([]byte, error) {
-	slices.SortStableFunc(e.splices, func(a, b splice) int { return a.from - b.from })
-
-	var (
-		out bytes.Buffer
-		at  int
-	)
-
-	for _, s := range e.splices {
-		if s.from < at || s.to < s.from {
-			return nil, ErrLayout
-		}
-
-		out.Write(e.src[at:s.from])
-		out.WriteString(s.text)
-
-		at = s.to
+	out, err := spliced(e.src, e.splices)
+	if err != nil {
+		return nil, err
 	}
 
-	out.Write(e.src[at:])
-
-	got, err := Parse(out.Bytes())
+	got, err := Parse(out)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrLayout, err)
 	}
@@ -191,6 +262,31 @@ func (e *editor) finish(change func(*yaml.Node) *yaml.Node) ([]byte, error) {
 	if !Equal(got, want) {
 		return nil, ErrLayout
 	}
+
+	return out, nil
+}
+
+// spliced is src with the splices made.
+func spliced(src []byte, list []splice) ([]byte, error) {
+	slices.SortStableFunc(list, func(a, b splice) int { return a.from - b.from })
+
+	var (
+		out bytes.Buffer
+		at  int
+	)
+
+	for _, s := range list {
+		if s.from < at || s.to < s.from {
+			return nil, ErrLayout
+		}
+
+		out.Write(src[at:s.from])
+		out.WriteString(s.text)
+
+		at = s.to
+	}
+
+	out.Write(src[at:])
 
 	return out.Bytes(), nil
 }
@@ -398,36 +494,7 @@ func (e *editor) replaceMap(old, value *yaml.Node) error {
 	}
 
 	if !common {
-		if lost, err := e.hasComment(old); err != nil || lost {
-			return ErrLayout
-		}
-
-		start, end, err := e.span(old)
-		if err != nil {
-			return err
-		}
-
-		if inline(old) {
-			text, err := render(value, nil, true)
-			e.add(start, end, text)
-
-			return err
-		}
-
-		var lines []string
-
-		for i := 0; i < len(value.Content); i += 2 {
-			text, err := e.nested([]string{value.Content[i].Value}, value.Content[i+1], old.Column-1)
-			if err != nil {
-				return err
-			}
-
-			lines = append(lines, text)
-		}
-
-		e.add(start, end, strings.TrimLeft(strings.Join(lines, e.eol), " "))
-
-		return nil
+		return e.exchange(old, value)
 	}
 
 	// neighbours go together, since each takes the comma beside it
@@ -435,6 +502,11 @@ func (e *editor) replaceMap(old, value *yaml.Node) error {
 		last := i
 		for last < len(old.Content) && indexOf(value, old.Content[last].Value) < 0 {
 			last += 2
+
+			// on lines of their own each goes alone, and what stands between stays
+			if !inline(old) {
+				break
+			}
 		}
 
 		if last > i {
@@ -442,7 +514,7 @@ func (e *editor) replaceMap(old, value *yaml.Node) error {
 				return err
 			}
 
-			i = last
+			i = last - 2
 		}
 	}
 
@@ -464,75 +536,272 @@ func (e *editor) replaceMap(old, value *yaml.Node) error {
 	return nil
 }
 
-// replaceList changes the items between the ones both lists start and end
-// with.
-func (e *editor) replaceList(old, value *yaml.Node) error {
-	a, b := old.Content, value.Content
-
-	head := 0
-	for head < len(a) && head < len(b) && Equal(a[head], b[head]) {
-		head++
+// exchange puts value's keys where old's were, for two maps with no key in
+// common. A comment beside an old key goes with it, and one on a line of its
+// own stays.
+func (e *editor) exchange(old, value *yaml.Node) error {
+	start, end, err := e.span(old)
+	if err != nil {
+		return err
 	}
 
-	tail := 0
-	for tail < len(a)-head && tail < len(b)-head && Equal(a[len(a)-1-tail], b[len(b)-1-tail]) {
-		tail++
-	}
-
-	gone, fresh := a[head:len(a)-tail], b[head:len(b)-tail]
-	both := min(len(gone), len(fresh))
-
-	for i := range both {
-		if err := e.replace(gone[i], gone[i], fresh[i], false); err != nil {
-			return err
-		}
-	}
-
-	if len(gone) > both {
-		from := e.lines[gone[both].Line-1]
-		if dash := string(e.src[from:e.offset(gone[both])]); strings.TrimSpace(dash) != "-" {
+	if inline(old) || !e.aloneOnLine(start) {
+		if lost, err := e.hasComment(old); err != nil || lost {
 			return ErrLayout
 		}
 
-		_, end, err := e.span(gone[len(gone)-1])
+		// the comment beside the last key would pass to a new one
+		if !inline(old) && bytes.IndexByte(e.src[end:e.lineEnd(end)], '#') >= 0 {
+			return ErrLayout
+		}
+	}
+
+	if inline(old) {
+		text, err := render(value, nil, true)
+		e.add(start, end, text)
+
+		return err
+	}
+
+	lines := make([]string, 0, len(value.Content)/2)
+
+	for i := 0; i < len(value.Content); i += 2 {
+		text, err := e.nested([]string{value.Content[i].Value}, value.Content[i+1], old.Column-1)
 		if err != nil {
 			return err
 		}
 
-		e.add(from, e.nextLine(end), "")
+		lines = append(lines, text)
+	}
+
+	text := strings.Join(lines, e.eol)
+
+	if !e.aloneOnLine(start) {
+		e.add(start, end, strings.TrimLeft(text, " "))
 
 		return nil
 	}
 
-	if len(fresh) == both {
-		return nil
-	}
-
-	var lines strings.Builder
-
-	for _, item := range fresh[both:] {
-		one, err := render(item, nil, false)
-		if err != nil {
+	for i := 0; i < len(old.Content); i += 2 {
+		if err := e.removeKeys(old, i, i); err != nil {
 			return err
 		}
-
-		lines.WriteString(strings.Repeat(" ", old.Column-1) + "- " + one + e.eol)
 	}
 
-	at := e.lines[a[0].Line-1]
-
-	if head+both > 0 {
-		_, end, err := e.span(a[head+both-1])
-		if err != nil {
-			return err
-		}
-
-		at = e.nextLine(end)
-	}
-
-	e.add(at, at, e.lineBreak(at)+lines.String())
+	at := e.nextLine(end)
+	e.add(at, at, text+e.eol)
 
 	return nil
+}
+
+// aloneOnLine says nothing but spaces stands before the offset on its line.
+func (e *editor) aloneOnLine(at int) bool {
+	line := bytes.LastIndexByte(e.src[:at], '\n') + 1
+
+	return len(bytes.TrimSpace(e.src[line:at])) == 0
+}
+
+// An item is one entry of a list on lines of its own.
+type item struct {
+	above string // the lines between it and the one before
+	body  string // its own lines, a comment beside it included
+}
+
+// replaceList changes the items that differ. One that only moved takes its
+// comments along, and one written over keeps them.
+func (e *editor) replaceList(old, value *yaml.Node) error {
+	from := origins(old.Content, value.Content)
+
+	inPlace := len(old.Content) == len(value.Content)
+	for j, i := range from {
+		inPlace = inPlace && i == j
+	}
+
+	if inPlace {
+		for i, v := range value.Content {
+			if err := e.replace(old.Content[i], old.Content[i], v, false); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	}
+
+	start, end, items, err := e.items(old)
+	if err != nil {
+		return err
+	}
+
+	// the lines above an item that goes stay where they are, above the next
+	// one that is kept
+	below := ""
+
+	for i := range slices.Backward(items) {
+		if slices.Contains(from, i) {
+			continue
+		}
+
+		next := i + 1
+		for next < len(items) && !slices.Contains(from, next) {
+			next++
+		}
+
+		if next < len(items) {
+			items[next].above = items[i].above + items[next].above
+		} else {
+			below = items[i].above + below
+		}
+	}
+
+	var out strings.Builder
+
+	for j, i := range from {
+		v := value.Content[j]
+
+		if i < 0 {
+			one, err := render(v, nil, false)
+			if err != nil {
+				return err
+			}
+
+			out.WriteString(strings.Repeat(" ", old.Column-1) + "- " + one + e.eol)
+
+			continue
+		}
+
+		body := items[i].body
+		if !Equal(old.Content[i], v) {
+			if body, err = e.bodyWith(old.Content[i], v); err != nil {
+				return err
+			}
+		}
+
+		out.WriteString(items[i].above + body)
+	}
+
+	e.add(start, end, out.String()+below)
+
+	return nil
+}
+
+// origins is where each item of now was in the old list, -1 for a new one. An
+// item that was not there counts as the changed form of one that is gone from
+// the same place.
+func origins(was, now []*yaml.Node) []int {
+	from := make([]int, len(now))
+	kept := make([]bool, len(was))
+
+	for j, v := range now {
+		from[j] = -1
+
+		for i, w := range was {
+			if !kept[i] && Equal(w, v) {
+				from[j], kept[i] = i, true
+
+				break
+			}
+		}
+	}
+
+	for j := range now {
+		if from[j] >= 0 {
+			continue
+		}
+
+		before, after := 0, len(was)-1
+		if j > 0 {
+			before = from[j-1] + 1
+		}
+
+		if j+1 < len(now) {
+			after = from[j+1] - 1
+		}
+
+		switch {
+		case before < len(was) && !kept[before] && (j == 0 || from[j-1] >= 0):
+			from[j], kept[before] = before, true
+		case after >= 0 && !kept[after]:
+			from[j], kept[after] = after, true
+		}
+	}
+
+	return from
+}
+
+// items cuts a list into its items, and says where it starts and ends.
+func (e *editor) items(list *yaml.Node) (int, int, []item, error) {
+	out := make([]item, len(list.Content))
+	start, at := 0, 0
+
+	for i, n := range list.Content {
+		line := e.lines[n.Line-1]
+		if dash := string(e.src[line:e.offset(n)]); strings.TrimSpace(dash) != "-" {
+			return 0, 0, nil, ErrLayout
+		}
+
+		if i == 0 {
+			// the comments right above the first one are its own
+			start = line
+			for start > 0 {
+				up := bytes.LastIndexByte(e.src[:start-1], '\n') + 1
+				if !bytes.HasPrefix(bytes.TrimSpace(e.src[up:start]), []byte("#")) {
+					break
+				}
+
+				start = up
+			}
+
+			at = start
+		}
+
+		body, end, err := e.bodyOf(n)
+		if err != nil {
+			return 0, 0, nil, err
+		}
+
+		out[i] = item{above: string(e.src[at:line]), body: body}
+		at = end
+	}
+
+	return start, at, out, nil
+}
+
+// bodyOf is the lines of a list's item, and where the next line starts.
+func (e *editor) bodyOf(n *yaml.Node) (string, int, error) {
+	_, end, err := e.span(n)
+	if err != nil {
+		return "", 0, err
+	}
+
+	end = e.nextLine(end)
+
+	return string(e.src[e.lines[n.Line-1]:end]) + e.lineBreak(end), end, nil
+}
+
+// bodyWith is the lines of a list's item with value in its place.
+func (e *editor) bodyWith(n, value *yaml.Node) (string, error) {
+	before := e.splices
+	e.splices = nil
+
+	err := e.replace(n, n, value, false)
+	mine := e.splices
+	e.splices = before
+
+	if err != nil {
+		return "", err
+	}
+
+	_, end, err := e.bodyOf(n)
+	if err != nil {
+		return "", err
+	}
+
+	text, err := spliced(e.src[:end], mine)
+	if err != nil {
+		return "", err
+	}
+
+	return string(text[e.lines[n.Line-1]:]) + e.lineBreak(end), nil
 }
 
 // hasComment says a comment stands somewhere inside n, which writing n anew
@@ -630,6 +899,22 @@ func (e *editor) nested(path []string, value *yaml.Node, indent int) (string, er
 		rest, err := e.nested(path[1:], value, indent+e.step)
 
 		return head + e.eol + rest, err
+	}
+
+	// a map in no style of its own has a line per key
+	if value.Kind == yaml.MappingNode && !inline(value) && len(value.Content) > 0 {
+		lines := []string{head}
+
+		for i := 0; i < len(value.Content); i += 2 {
+			line, err := e.nested([]string{value.Content[i].Value}, value.Content[i+1], indent+e.step)
+			if err != nil {
+				return "", err
+			}
+
+			lines = append(lines, line)
+		}
+
+		return strings.Join(lines, e.eol), nil
 	}
 
 	text, err := render(value, nil, false)

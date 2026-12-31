@@ -280,3 +280,28 @@ func byAreaFlow(eff *facts.Effective, set *facts.PaceSet, pace string) ShipFlow 
 
 	return fl
 }
+
+// Taken says when a task takes the flow, a line for each way.
+func Taken(name string, byArea map[string]string) []string {
+	var out []string
+
+	if name == "default" {
+		out = append(out, "A task that names no flow takes this one.")
+	}
+
+	for _, area := range sortedKeys(byArea) {
+		if strings.EqualFold(byArea[area], name) {
+			out = append(out, "A task about "+area+" takes it.")
+		}
+	}
+
+	if name == LocalFlow {
+		out = append(out, edition.CLI()+" start --local takes it.")
+	}
+
+	if len(out) == 0 {
+		out = append(out, "A task takes it when it is named, with --flow "+name+".")
+	}
+
+	return out
+}

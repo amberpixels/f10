@@ -51,6 +51,9 @@ const (
 	// ProjectServiceChangeSettingProcedure is the fully-qualified name of the ProjectService's
 	// ChangeSetting RPC.
 	ProjectServiceChangeSettingProcedure = "/f10.v1.ProjectService/ChangeSetting"
+	// ProjectServiceCheckSettingProcedure is the fully-qualified name of the ProjectService's
+	// CheckSetting RPC.
+	ProjectServiceCheckSettingProcedure = "/f10.v1.ProjectService/CheckSetting"
 )
 
 // ProjectServiceClient is a client for the f10.v1.ProjectService service.
@@ -82,6 +85,11 @@ type ProjectServiceClient interface {
 	// SettingRefused detail. A wrong value or name is invalid_argument. An undo
 	// is a second call with the old value, or an unset where there was none.
 	ChangeSetting(context.Context, *connect.Request[v1.ChangeSettingRequest]) (*connect.Response[v1.ChangeSettingResponse], error)
+	// CheckSetting says what ChangeSetting would meet and writes nothing: what
+	// is wrong with the value and where, what it asks first and what it would
+	// note. A form calls it as it is filled in. Only a caller on this computer
+	// may.
+	CheckSetting(context.Context, *connect.Request[v1.CheckSettingRequest]) (*connect.Response[v1.CheckSettingResponse], error)
 }
 
 // NewProjectServiceClient constructs a client for the f10.v1.ProjectService service. By default, it
@@ -131,6 +139,12 @@ func NewProjectServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(projectServiceMethods.ByName("ChangeSetting")),
 			connect.WithClientOptions(opts...),
 		),
+		checkSetting: connect.NewClient[v1.CheckSettingRequest, v1.CheckSettingResponse](
+			httpClient,
+			baseURL+ProjectServiceCheckSettingProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("CheckSetting")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -142,6 +156,7 @@ type projectServiceClient struct {
 	getDashboardFile *connect.Client[v1.GetDashboardFileRequest, v1.GetDashboardFileResponse]
 	getSettings      *connect.Client[v1.GetSettingsRequest, v1.GetSettingsResponse]
 	changeSetting    *connect.Client[v1.ChangeSettingRequest, v1.ChangeSettingResponse]
+	checkSetting     *connect.Client[v1.CheckSettingRequest, v1.CheckSettingResponse]
 }
 
 // ListProjects calls f10.v1.ProjectService.ListProjects.
@@ -174,6 +189,11 @@ func (c *projectServiceClient) ChangeSetting(ctx context.Context, req *connect.R
 	return c.changeSetting.CallUnary(ctx, req)
 }
 
+// CheckSetting calls f10.v1.ProjectService.CheckSetting.
+func (c *projectServiceClient) CheckSetting(ctx context.Context, req *connect.Request[v1.CheckSettingRequest]) (*connect.Response[v1.CheckSettingResponse], error) {
+	return c.checkSetting.CallUnary(ctx, req)
+}
+
 // ProjectServiceHandler is an implementation of the f10.v1.ProjectService service.
 type ProjectServiceHandler interface {
 	// ListProjects lists the projects the daemon watches or runs a batch in,
@@ -203,6 +223,11 @@ type ProjectServiceHandler interface {
 	// SettingRefused detail. A wrong value or name is invalid_argument. An undo
 	// is a second call with the old value, or an unset where there was none.
 	ChangeSetting(context.Context, *connect.Request[v1.ChangeSettingRequest]) (*connect.Response[v1.ChangeSettingResponse], error)
+	// CheckSetting says what ChangeSetting would meet and writes nothing: what
+	// is wrong with the value and where, what it asks first and what it would
+	// note. A form calls it as it is filled in. Only a caller on this computer
+	// may.
+	CheckSetting(context.Context, *connect.Request[v1.CheckSettingRequest]) (*connect.Response[v1.CheckSettingResponse], error)
 }
 
 // NewProjectServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -248,6 +273,12 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 		connect.WithSchema(projectServiceMethods.ByName("ChangeSetting")),
 		connect.WithHandlerOptions(opts...),
 	)
+	projectServiceCheckSettingHandler := connect.NewUnaryHandler(
+		ProjectServiceCheckSettingProcedure,
+		svc.CheckSetting,
+		connect.WithSchema(projectServiceMethods.ByName("CheckSetting")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.ProjectService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ProjectServiceListProjectsProcedure:
@@ -262,6 +293,8 @@ func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.Handler
 			projectServiceGetSettingsHandler.ServeHTTP(w, r)
 		case ProjectServiceChangeSettingProcedure:
 			projectServiceChangeSettingHandler.ServeHTTP(w, r)
+		case ProjectServiceCheckSettingProcedure:
+			projectServiceCheckSettingHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -293,4 +326,8 @@ func (UnimplementedProjectServiceHandler) GetSettings(context.Context, *connect.
 
 func (UnimplementedProjectServiceHandler) ChangeSetting(context.Context, *connect.Request[v1.ChangeSettingRequest]) (*connect.Response[v1.ChangeSettingResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ProjectService.ChangeSetting is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) CheckSetting(context.Context, *connect.Request[v1.CheckSettingRequest]) (*connect.Response[v1.CheckSettingResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ProjectService.CheckSetting is not implemented"))
 }

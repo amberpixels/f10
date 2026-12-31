@@ -45,7 +45,7 @@ export const screens: Page[] = [
   { slug: "agents", title: "Agents", frames: "one", samples: moods(at({ page: "agents" })) },
   { slug: "inbox", title: "Inbox", frames: "one", samples: moods(at({ page: "inbox" })) },
   { slug: "servers", title: "Servers", frames: "one", samples: [...moods(at({ page: "servers" })), { name: "A log open", at: at({ page: "servers" }, { t: "HB-221", s: "web" }), height: HEIGHT, draw: Screen }] },
-  { slug: "settings", title: "Settings", frames: "one", samples: [...moods(at({ page: "settings" }), ["Full", "Loading", "Failed", "Read-only"]), ...["tasks", "speed", "away", "days", "advanced", "devices"].map((section) => ({ name: `Section: ${section}`, at: at({ page: "settings", section }), height: HEIGHT, draw: Screen })), { name: "Find", at: at({ page: "settings" }, { q: "merge" }), height: HEIGHT, draw: Screen }] },
+  { slug: "settings", title: "Settings", frames: "one", samples: [...moods(at({ page: "settings" }), ["Full", "Loading", "Failed", "Read-only"]), ...["tasks", "flow", "speed", "agents", "away", "days", "servers", "advanced", "devices"].map((section) => ({ name: `Section: ${section}`, at: at({ page: "settings", section }), height: HEIGHT, draw: Screen })), { name: "Find", at: at({ page: "settings" }, { q: "merge" }), height: HEIGHT, draw: Screen }] },
   { slug: "task", title: "A task", frames: "one", samples: moods(at({ page: "task", task: "HB-221" })) },
   { slug: "file", title: "A file", frames: "one", samples: moods(at({ page: "file", task: "HB-221", kind: "plan", name: "HB-221.md" }), ["Full", "Loading", "Failed"]) },
   {

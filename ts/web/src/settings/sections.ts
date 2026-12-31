@@ -1,4 +1,5 @@
 import type { SettingEntry } from "../../../gen/f10/v1/projects_pb";
+import { hasEditor } from "./editor";
 
 /** A Section is a part of the page. Which settings are in it comes with each setting. */
 export type Section = { slug: string; group: string; person: boolean; lead: string };
@@ -24,9 +25,9 @@ const KNOWN: Section[] = [
 
 const slugOf = (group: string) => group.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-/** sectionOf is where an entry is drawn. One with no control waits under Advanced, whatever its subject. */
+/** sectionOf is where an entry is drawn. One with no control and no form of its own waits under Advanced, whatever its subject. */
 export function sectionOf(e: SettingEntry): Section {
-  const group = e.noControl ? "Advanced" : e.group;
+  const group = e.noControl && !hasEditor(e) ? "Advanced" : e.group;
   return (
     KNOWN.find((s) => s.group === group && (s.slug === ADVANCED || s.person === e.person)) ?? {
       slug: `${e.person ? "your-" : ""}${slugOf(group) || "other"}`, group: group || "Other", person: e.person, lead: "",

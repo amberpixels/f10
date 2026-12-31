@@ -1,7 +1,7 @@
 import { signal } from "@preact/signals";
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import { type ChangeSettingResponse, type SettingEntry, type SettingRefused, SettingRefusedSchema, type Settings } from "../../../gen/f10/v1/projects_pb";
+import { type ChangeSettingResponse, type SettingEntry, type SettingMistake, type SettingRefused, SettingRefusedSchema, type Settings } from "../../../gen/f10/v1/projects_pb";
 import { message } from "../api";
 
 /** What to do to a setting: give it a value, or take it out of its file. */
@@ -39,8 +39,27 @@ export const conflictOf = (e: SettingEntry) => `It changed in the file while you
 
 export type Calls = {
   read: () => Promise<Settings | undefined>;
-  change: (req: { name: string; person: boolean; value: string; unset: boolean; mark: string; agreed: boolean }) => Promise<ChangeSettingResponse>;
+  change: (req: { name: string; person: boolean; value: string; unset: boolean; mark: string; agreed: boolean; rename?: string }) => Promise<ChangeSettingResponse>;
 };
+
+/** What a form sends: a value whole, for a file that may have changed since. */
+export type Whole = {
+  name: string; person: boolean; value: string; unset: boolean; rename: string; file: string;
+  /** What the file said of the setting when the form began, and how to read that off an entry. */
+  was: string;
+  text: (e: SettingEntry | undefined) => string;
+  /** The mark of the file whose question was answered with a yes. */
+  agreed?: string;
+};
+
+export type Outcome =
+  | { is: "done"; entry?: SettingEntry; notes: string[] }
+  | { is: "asks"; words: string[]; mark: string }
+  | { is: "stale" }
+  | { is: "refused"; text: string; mistakes: SettingMistake[] };
+
+/** sayOf is what a screen reader is told of a setting. */
+export const sayOf = (label: string, what: string) => `${label}: ${what}`;
 
 const refusedOf = (e: unknown): { code: Code; detail?: SettingRefused } => {
   const ce = ConnectError.from(e);
@@ -203,7 +222,7 @@ export class Saving {
     for (let tries = 0; ; tries++) {
       const shown = this.entry(id);
       if (!shown) return;
-      const mark = this.marks.get(file) ?? "";
+      const mark = this.markOf(file);
       try {
         const res = await this.calls.change({
           name: shown.name, person: shown.person,
@@ -231,6 +250,44 @@ export class Saving {
         this.refuse(id, label, message(e));
         if (typed !== undefined) this.patch(id, code === Code.InvalidArgument ? { refused: typed } : { again: to });
         return;
+      }
+    }
+  }
+
+  markOf = (file: string) => this.marks.get(file) ?? "";
+
+  /** submit sends a form's value in its turn, and says what came of it. */
+  submit(w: Whole): Promise<Outcome> {
+    this.said.value = "";
+    this.pending++;
+    this.reads++;
+    const before = this.queue.get(w.file) ?? Promise.resolve();
+    const mine = before.then(() => this.hand(w));
+    this.queue.set(w.file, mine.then(() => {}));
+    return mine.finally(async () => {
+      this.pending--;
+      // the form goes when its value is on the page, not before
+      if (!this.pending) await this.read();
+    });
+  }
+
+  private async hand(w: Whole): Promise<Outcome> {
+    const { name, person, value, unset, rename, file } = w;
+    for (let tries = 0; ; tries++) {
+      const mark = this.markOf(file);
+      try {
+        const res = await this.calls.change({ name, person, value, unset, rename, mark, agreed: w.agreed !== undefined && w.agreed === mark });
+        if (res.mark) this.marks.set(res.mark.file, res.mark.mark);
+        return { is: "done", entry: res.entry, notes: res.notes };
+      } catch (e) {
+        const { code, detail } = refusedOf(e);
+        if (code === Code.Aborted && detail?.mark) {
+          this.marks.set(file, detail.mark.mark);
+          if (!tries && w.text(detail.now) === w.was) continue;
+          return { is: "stale" };
+        }
+        if (code === Code.FailedPrecondition && detail?.asks.length) return { is: "asks", words: detail.asks, mark };
+        return { is: "refused", text: message(e), mistakes: detail?.mistakes ?? [] };
       }
     }
   }

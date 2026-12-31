@@ -430,7 +430,7 @@ func projectSettings() []Setting {
 			What:   "The steps a task runs through",
 			Kind: mapOf(
 				newFlowKind(),
-				func(name string) error { return joined(checkFlowName(name), "flows: ") },
+				func(name string) error { return flowNameMistakes(name).orNil() },
 			),
 			DefaultNote: "default: " + DefaultFlow,
 		},
@@ -673,7 +673,7 @@ func projectSettings() []Setting {
 		{
 			Key: "services", Group: groupServers, Shared: true, Label: "Servers",
 			What:        "A command the project runs while a task is worked on",
-			Kind:        mapOf(serviceKind(), nil),
+			Kind:        mapOf(serviceKind(), checkServiceName),
 			DefaultNote: "none",
 		},
 		// background and chat answer exit 3, the same as a host with no panes

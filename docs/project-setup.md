@@ -415,6 +415,7 @@ flow_by_area:
 
 A flow the user names still wins; a task whose areas map to nothing ships through `default`.
 Each value must name a declared flow.
+A flow renamed on f10 web's Settings page takes the map, `untracked` and the unfinished tasks along ([a flow in use](cli.md#a-flow-in-use)).
 Never map an area to a flow with `push`: `push` runs only in a flow the user picked.
 With the map declared and no flow named, `f10 start` sends `/f10:ship <id>` alone and record no flow on the branch: ship picks the flow from the task's area and plans as that flow says.
 

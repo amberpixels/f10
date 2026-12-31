@@ -135,6 +135,7 @@ var socketOnly = map[string]bool{
 // with nobody watching.
 var machineOnly = map[string]bool{
 	f10v1connect.ProjectServiceChangeSettingProcedure: true,
+	f10v1connect.ProjectServiceCheckSettingProcedure:  true,
 }
 
 // OnlyHere is why another device changes no setting, for the person at it.

@@ -41,6 +41,11 @@ type Change struct {
 	// the file has another one by now. A caller that reads and writes at once
 	// leaves it empty
 	Mark string
+	// Rename is the new name of a flow, and Value then its steps, "" for the
+	// ones it has. What names the flow follows.
+	Rename string
+
+	try bool // stop before the write
 }
 
 // Changed is what a change did.
@@ -72,7 +77,11 @@ func (e *StaleError) Error() string {
 }
 
 // An AskError is a change that somebody has to agree to first.
-type AskError struct{ Words []string }
+type AskError struct {
+	Words []string
+
+	notes []string
+}
 
 func (e *AskError) Error() string { return strings.Join(e.Words, " ") }
 
@@ -89,7 +98,10 @@ var errMoved = errors.New("the file changed while this was being written; try ag
 //nolint:lostfield // makes a change and reports it, and converts nothing
 func Apply(ctx context.Context, dir string, c Change) (Changed, error) {
 	p, err := facts.Find(c.Name, c.User)
-	if err != nil {
+	if mistake := errors.Unwrap(err); mistake != nil {
+		// a map refused the last part of the name, such as a new flow's
+		return Changed{}, wrongName(c.Name, mistake, err)
+	} else if err != nil {
 		return Changed{}, err
 	}
 
@@ -110,6 +122,10 @@ func Apply(ctx context.Context, dir string, c Change) (Changed, error) {
 		return Changed{}, err
 	}
 
+	if err := w.renamable(); err != nil {
+		return Changed{}, err
+	}
+
 	out, err := w.write()
 
 	if stale, ok := errors.AsType[*StaleError](err); ok {
@@ -120,13 +136,17 @@ func Apply(ctx context.Context, dir string, c Change) (Changed, error) {
 		return Changed{}, err
 	}
 
+	if c.try {
+		return out, nil
+	}
+
 	after, err := target.At(ctx, dir, false, "config")
 	if err != nil {
 		return Changed{}, err
 	}
 
 	// what is in force in the project, also for a write to the user's file
-	if out.Now, err = Get(ctx, after, c.Name, c.User && !p.Project); err != nil {
+	if out.Now, err = Get(ctx, after, c.now(), c.User && !p.Project); err != nil {
 		return Changed{}, err
 	}
 
@@ -135,6 +155,15 @@ func Apply(ctx context.Context, dir string, c Change) (Changed, error) {
 	}
 
 	return out, nil
+}
+
+// now is the setting's name once the change is made.
+func (c Change) now() string {
+	if c.Rename != "" {
+		return keyFlows + "." + c.Rename
+	}
+
+	return c.Name
 }
 
 // notInForce says whose value wins over the one just written.
@@ -156,6 +185,7 @@ type writer struct {
 	main    *target.Target
 	userDir string
 	value   *yaml.Node
+	users   []flowUser // the branches that name a renamed flow
 }
 
 // path is the file the setting is written in.
@@ -191,10 +221,10 @@ func (w *writer) write() (Changed, error) {
 		return Changed{}, err
 	}
 
-	if !w.change.Unset {
+	if !w.change.Unset && (w.change.Rename == "" || w.change.Value != "") {
 		value, err := p.Kind.Parse(w.change.Value)
 		if err != nil {
-			return Changed{}, fmt.Errorf("%s: %w", p.Named, err)
+			return Changed{}, wrongValue(p.Named, err, fmt.Errorf("%s: %w", p.Named, err))
 		}
 
 		w.value = value
@@ -202,6 +232,10 @@ func (w *writer) write() (Changed, error) {
 
 	if p.File == facts.UserRemoteFile {
 		return w.writeRemote(path)
+	}
+
+	if w.change.try {
+		return w.once(path)
 	}
 
 	release, err := flock.Wait(lock, lockWait)
@@ -261,11 +295,14 @@ func (w *writer) once(path string) (Changed, error) {
 		return out, err
 	}
 
-	var edited []byte
+	edited := block
 
-	if w.change.Unset {
+	switch {
+	case w.change.Unset:
 		edited, err = yamledit.Unset(block, at)
-	} else {
+	case w.value == nil: // it keeps its steps and takes a new name
+		out.New = out.Old
+	default:
 		value := facts.Like(p.Kind, w.value, old)
 		out.New = p.Kind.Format(value)
 
@@ -277,6 +314,10 @@ func (w *writer) once(path string) (Changed, error) {
 		}
 
 		edited, err = yamledit.Set(block, at, value)
+	}
+
+	if err == nil && w.change.Rename != "" {
+		edited, err = w.rename(edited)
 	}
 
 	if err != nil {
@@ -291,16 +332,23 @@ func (w *writer) once(path string) (Changed, error) {
 		return out, nil
 	}
 
+	// under a new name the flow still has its comment
+	if w.change.Rename == "" {
+		out.Notes = append(out.Notes, commentsLeft(block, edited, at)...)
+	}
+
 	text := slices.Concat(head, edited, tail)
 
 	after, err := w.check(path, text, false)
 	if err != nil {
-		return out, fmt.Errorf("nothing was written, because %s would then be wrong:\n%w", filepath.Base(path), err)
+		return out, wrongFile(edited, strings.Split(err.Error(), "\n"),
+			fmt.Errorf("nothing was written, because %s would then be wrong:\n%w", filepath.Base(path), err))
 	}
 
 	for _, problem := range after.elsewhere {
 		if !slices.Contains(before.elsewhere, problem) {
-			return out, fmt.Errorf("nothing was written, because this project would then be wrong:\n%s", problem)
+			return out, wrongFile(edited, []string{problem},
+				fmt.Errorf("nothing was written, because this project would then be wrong:\n%s", problem))
 		}
 	}
 
@@ -320,13 +368,74 @@ func (w *writer) once(path string) (Changed, error) {
 		out.Notes = append(out.Notes, problem)
 	}
 
-	if words := w.asks(before, after); len(words) > 0 && !w.change.Yes {
-		return out, &AskError{Words: words}
+	leaving, err := w.leaveFlows(before, after)
+	if err != nil {
+		return out, err
+	}
+
+	if words := slices.Concat(leaving, w.asks(before, after)); len(words) > 0 && !w.change.Yes {
+		return out, &AskError{Words: words, notes: out.Notes}
+	}
+
+	if w.change.try {
+		return out, nil
 	}
 
 	out.Written, out.Mark = true, markOf(text, false)
 
-	return out, replaceFile(path, data, missing, text)
+	if err := replaceFile(path, data, missing, text); err != nil {
+		return out, err
+	}
+
+	if w.change.Rename != "" {
+		out.Notes = append(out.Notes, w.carry()...)
+	}
+
+	return out, nil
+}
+
+// commentsLeft names each comment that stood above a key the change took
+// out. It stays, because nobody but its writer knows whose it is.
+func commentsLeft(block, edited []byte, at []string) []string {
+	was, err := yamledit.Parse(block)
+	if err != nil {
+		return nil
+	}
+
+	is, err := yamledit.Parse(edited)
+	if err != nil {
+		return nil
+	}
+
+	gone := [][]string{}
+
+	switch old := yamledit.Lookup(was, at); {
+	case old == nil:
+	case yamledit.Lookup(is, at) == nil:
+		gone = append(gone, at)
+	default:
+		for _, key := range keysOf(old) {
+			if path := append(slices.Clone(at), key); yamledit.Lookup(is, path) == nil {
+				gone = append(gone, path)
+			}
+		}
+	}
+
+	var notes []string
+
+	for _, path := range gone {
+		lines := yamledit.CommentAbove(block, path)
+		// a map left empty goes with all that was in it
+		if len(lines) == 0 || !bytes.Contains(edited, []byte(lines[len(lines)-1])) {
+			continue
+		}
+
+		notes = append(notes, fmt.Sprintf(
+			"the comment above %s stays in the file: %s", path[len(path)-1], strings.Join(lines, " "),
+		))
+	}
+
+	return notes
 }
 
 // stale refuses the change when the caller read another text than data. It
@@ -522,6 +631,15 @@ func (w *writer) writeRemote(path string) (Changed, error) {
 
 	if err := remoteBroken(path); err != nil {
 		return out, brokenError(path, err.Error())
+	}
+
+	if w.change.try {
+		keys, err := remote.ReadKeys(filepath.Dir(path))
+		if err == nil {
+			_, err = w.editRemote(&out, key, keys)
+		}
+
+		return out, err
 	}
 
 	text, err := remote.Edit(filepath.Dir(path), func(raw []byte, keys map[string]json.RawMessage) (bool, error) {

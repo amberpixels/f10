@@ -1,10 +1,10 @@
 import type { ComponentChildren } from "preact";
 import { useId, useLayoutEffect, useRef } from "preact/hooks";
 
-import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
 import "../kit/tone.css";
 import "./settings.css";
+import { Sure } from "./Sure";
 
 type RowProps = {
   /** What happens, in words. Never the key. */
@@ -47,9 +47,6 @@ export function SettingRow(props: RowProps) {
   const { error, idle, notes = [], ask } = props;
   const described = !!(error || idle || notes.length);
 
-  useLayoutEffect(() => {
-    if (ask) row.current?.querySelector<HTMLElement>("[data-key=no]")?.focus();
-  }, [!!ask]);
   useLayoutEffect(() => {
     const gone = last.current;
     if (!gone || gone.isConnected) return;
@@ -116,26 +113,7 @@ export function SettingRow(props: RowProps) {
           props.yours && <span class="f-muted">Your default</span>
         )}
       </div>
-      {ask && (
-        <div
-          class="sure"
-          role="group"
-          aria-labelledby={`${id}-ask`}
-          onKeyDown={(e) => {
-            if (e.key !== "Escape") return;
-            e.stopPropagation();
-            ask.onNo();
-          }}
-        >
-          <p id={`${id}-ask`}>{ask.words.join(" ")}</p>
-          <Button data-key="no" aria-describedby={`${id}-ask`} onClick={ask.onNo}>
-            Keep it as it is
-          </Button>
-          <Button data-key="yes" onClick={ask.onYes}>
-            Yes, change it
-          </Button>
-        </div>
-      )}
+      {ask && <Sure {...ask} />}
     </li>
   );
 }

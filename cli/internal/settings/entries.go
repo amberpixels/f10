@@ -6,7 +6,9 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/remote"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -42,6 +44,13 @@ type Entry struct {
 	// Fallback is what applies once the file a change goes to no longer sets
 	// it, nil where that file does not
 	Fallback *Value
+	// Parts is the value in parts, as JSON that a change takes too, "" for a
+	// value that has none
+	Parts string
+	// Steps are what a flow can be made of, and Keys what the models map can
+	// name, on the entry of the whole map
+	Steps []facts.Step
+	Keys  []facts.AgentKey
 
 	// where the setting is in the lists of the view, and whether the schema
 	// shares its value
@@ -82,6 +91,8 @@ func EntryOf(ctx context.Context, t *target.Target, name string, user bool) Entr
 	return newDescriber(ctx, t).named(name, user)
 }
 
+const keyAgents = "agents"
+
 type describer struct {
 	ctx     context.Context //nolint:containedctx // one read's worth of state
 	t, main *target.Target
@@ -117,6 +128,18 @@ func (d *describer) named(name string, user bool) Entry {
 
 	e := d.entry(p, v, user)
 	e.Idle = d.idle(p, user)
+
+	switch p.Dotted() {
+	case keyFlows:
+		e.Steps = d.t.Effective.StepsFor(d.t.Layout.ProjectLayers(), edition.From(d.ctx))
+	case keyAgents:
+		var set []string
+		for _, one := range v.Entries {
+			set = append(set, strings.TrimPrefix(one.Name, p.Named+"."))
+		}
+
+		e.Keys = facts.AgentKeys(set)
+	}
 
 	if !e.NoControl {
 		e.Fallback = d.fallback(p, v)
@@ -198,7 +221,8 @@ func (d *describer) entry(p facts.Place, v Value, user bool) Entry {
 	e := Entry{
 		Value: v, Group: p.Section(p.File != ""), Part: p.Part, Words: p.Words, NoControl: !p.HasControl(),
 		Asks: p.Asks, Person: p.File != "", Writes: w.path(), Cannot: d.cannot(w),
-		key: p.Dotted(), file: p.File, shared: p.Shared, needs: p.Needs,
+		Parts: facts.PartsOf(p.Kind, v.Text),
+		key:   p.Dotted(), file: p.File, shared: p.Shared, needs: p.Needs,
 	}
 	e.Value.Entries = nil
 

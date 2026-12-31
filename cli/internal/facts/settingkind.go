@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/dashboard"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/standup"
 	"github.com/amberpixels/f10/cli/internal/tasktitle"
 	"github.com/amberpixels/f10/cli/internal/yamledit"
@@ -49,6 +50,14 @@ type Shape struct {
 type Part struct {
 	Name  string `json:"name"`
 	Shape Shape  `json:"kind"`
+	// Label and About are its words for a page, and Words those of its choices
+	Label string          `json:"label,omitempty"`
+	About string          `json:"about,omitempty"`
+	Words map[string]Word `json:"-"`
+	// Needs is the value another part has to have for this one to count
+	Needs *Need `json:"-"`
+	// NoControl says a page keeps it as it is and offers no control
+	NoControl bool `json:"-"`
 }
 
 // The names a Shape has.
@@ -272,7 +281,10 @@ func (k yamlKind) Parse(text string) (*yaml.Node, error) {
 	}
 
 	if k.into != nil {
-		if err := k.into(node); err != nil {
+		err := k.into(node)
+		if list, ok := errors.AsType[MistakesError](err); ok {
+			return nil, list
+		} else if err != nil {
 			return nil, errors.New(plainYAMLError(err, k.shape.Example))
 		}
 	}
@@ -304,9 +316,36 @@ func newFlowKind() Kind {
 			}
 
 			// the name is checked where the flow has one
-			return joined(checkFlow("default", f, false), "flows.default: ")
+			return flowMistakes("default", f, false).orNil()
 		},
 	}}
+}
+
+// Parse also reads a flow in parts, a list of {step, arg, label}.
+func (k flowKind) Parse(text string) (*yaml.Node, error) {
+	var parts []FlowPart
+	if !strings.HasPrefix(strings.TrimSpace(text), "[") || !inParts(text, &parts) {
+		return k.yamlKind.Parse(text)
+	}
+
+	written := make([]string, len(parts))
+
+	for i, p := range parts {
+		written[i] = flow.Entry(p).Written()
+
+		// the flow is written as words, so a space would cut the entry in two
+		if len(strings.Fields(written[i])) != 1 {
+			return nil, MistakesError{
+				{Step: i, Text: fmt.Sprintf("%q: a step is one word, with no space in it", written[i])},
+			}
+		}
+	}
+
+	if err := flowMistakes("default", written, false).orNil(); err != nil {
+		return nil, err
+	}
+
+	return textNode(strings.Join(written, " ")), nil
 }
 
 func (k flowKind) Format(n *yaml.Node) string {
@@ -383,20 +422,34 @@ func (k mapKind) Parse(text string) (*yaml.Node, error) {
 
 	node := doc.Content[0]
 
+	if !k.parts {
+		node.Style = 0 // a map a person would write with a line per key
+	}
+
+	var bad MistakesError
+
 	for i := 0; i+1 < len(node.Content); i += 2 {
 		key := node.Content[i].Value
 
 		kind, err := k.entry(key)
 		if err != nil {
-			return nil, err
+			bad = append(bad, under(key, err, "")...)
+
+			continue
 		}
 
 		value, err := kind.Parse(kind.Format(node.Content[i+1]))
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", key, err)
+			bad = append(bad, under(key, err, key+": ")...)
+
+			continue
 		}
 
 		node.Content[i+1] = value
+	}
+
+	if len(bad) > 0 {
+		return nil, bad
 	}
 
 	return node, nil
@@ -504,8 +557,64 @@ func ceilingKind() Kind {
 	}}
 }
 
+// profileKind is an agent profile, a word such as opus:high.
+type profileKind struct{ wordKind }
+
 func agentKind() Kind {
-	return wordKind{name: shapeAgent, check: discard(agentctl.ParseProfile), example: "opus:high"}
+	return profileKind{wordKind{name: shapeAgent, check: discard(agentctl.ParseProfile), example: "opus:high"}}
+}
+
+// Parse also reads a profile in parts, {model, effort}.
+func (k profileKind) Parse(text string) (*yaml.Node, error) {
+	var p ProfilePart
+	if !strings.HasPrefix(strings.TrimSpace(text), "{") || !inParts(text, &p) {
+		return k.wordKind.Parse(text)
+	}
+
+	// alone, a segment is an effort only when it is exactly such a word
+	efforts := agentctl.Kinds[agentctl.DefaultKind].Efforts
+	if p.Effort != "" && !slices.Contains(efforts, p.Effort) {
+		return nil, inField("effort", fmt.Errorf("%q is not an effort (%s)", p.Effort, strings.Join(efforts, ", ")))
+	}
+
+	if slices.Contains(efforts, strings.ToLower(p.Model)) {
+		return nil, inField("model", fmt.Errorf("%q is an effort and no model", p.Model))
+	}
+
+	segs := []string{p.Model, p.Effort}
+	// a kind is written only in front of both, else it would read as a model
+	if p.Kind != "" && p.Model != "" && p.Effort != "" {
+		segs = append([]string{p.Kind}, segs...)
+	} else if p.Kind != "" && p.Kind != agentctl.DefaultKind {
+		return nil, fmt.Errorf("%s needs a model and an effort", p.Kind)
+	}
+
+	return k.wordKind.Parse(strings.Join(slices.DeleteFunc(segs, func(s string) bool { return s == "" }), ":"))
+}
+
+func (k profileKind) Shape() Shape {
+	s := k.wordKind.Shape()
+	efforts := agentctl.Kinds[agentctl.DefaultKind].Efforts
+	models := map[string]Word{}
+
+	for _, m := range agentctl.ModelFamilies {
+		models[m] = Word{Label: strings.ToUpper(m[:1]) + m[1:]}
+	}
+
+	s.Parts = []Part{
+		{
+			Name: "model", Label: "Model", Words: models,
+			Shape: Shape{Name: shapeText, Choices: agentctl.ModelFamilies, Example: "claude-opus-5"},
+		},
+		{Name: "effort", Label: "Effort", Words: effortWords, Shape: Shape{Name: shapeChoice, Choices: efforts}},
+	}
+
+	return s
+}
+
+var effortWords = map[string]Word{
+	"low": {Label: "Low"}, "medium": {Label: "Medium"}, "high": {Label: "High"},
+	"xhigh": {Label: "Very high"}, "max": {Label: "Most"},
 }
 
 func agentsKind() Kind {
@@ -519,24 +628,65 @@ func agentsKind() Kind {
 	})
 }
 
+// aService is a service, whose parts a person writes on a line each.
+type aService struct{ yamlKind }
+
+func (k aService) Parse(text string) (*yaml.Node, error) {
+	n, err := k.yamlKind.Parse(text)
+	if err == nil {
+		n.Style = 0
+	}
+
+	return n, err
+}
+
 func serviceKind() Kind {
-	return yamlKind{
+	return aService{yamlKind{
 		shape: Shape{
 			Name: "service", Example: "{command: bin/dev, port: task}",
 			Parts: []Part{
-				{Name: "command", Shape: command().Shape()},
-				{Name: "port", Shape: Shape{Name: shapeText, Choices: []string{PortTask, PortFree}, Example: "3000"}},
-				{Name: "port_base", Shape: Shape{Name: shapeNumber}},
-				{Name: "ready", Shape: Shape{Name: shapeText, Example: "http /up"}},
 				{
-					Name:  "scope",
-					Shape: Shape{Name: shapeChoice, Choices: []string{ServiceScopeTask, ServiceScopeShared}},
+					Name: "command", Shape: command().Shape(), Label: "Command",
+					About: "One line of shell. It reads its port as $PORT.",
 				},
-				{Name: "dir", Shape: Shape{Name: shapeText}},
-				{Name: "env", Shape: Shape{Name: shapeMap}},
+				{
+					Name: "port", Label: "Port", About: "With none, the server listens on no port.",
+					Shape: Shape{Name: shapeText, Choices: []string{PortTask, PortFree}, Example: "3000"},
+					Words: map[string]Word{PortTask: {Label: "One per task"}, PortFree: {Label: "Any free one"}},
+				},
+				{
+					Name:  "port_base",
+					Label: "Counted from",
+					Shape: Shape{Name: shapeNumber, Example: strconv.Itoa(DefaultPortBase)},
+					About: "A task's port is this plus its number. Two servers need numbers a thousand apart.",
+					Needs: &Need{Name: "port", Is: PortTask},
+				},
+				{
+					Name: "scope", Label: "Who has it", About: "",
+					Shape: Shape{Name: shapeChoice, Choices: []string{ServiceScopeTask, ServiceScopeShared}},
+					Words: map[string]Word{
+						ServiceScopeTask: {Label: "Each task"}, ServiceScopeShared: {Label: "The whole project"},
+					},
+				},
+				{
+					Name:  "dir",
+					Label: "Folder",
+					About: "Inside the checkout.",
+					Shape: Shape{Name: shapeText, Example: "admin"},
+				},
+				{
+					Name: "ready", Label: "Ready when", Shape: Shape{Name: shapeText, Example: "http /up"},
+					About: "The word port, or http and a path, or log and a pattern.",
+				},
+				{Name: "env", Label: "Extra variables", Shape: Shape{Name: shapeMap}, NoControl: true},
 			},
 		},
 		into: func(n *yaml.Node) error {
+			// a value in parts is all text, and this one is a number
+			if base := yamledit.Lookup(n, []string{"port_base"}); base != nil {
+				base.Tag, base.Style = "", 0
+			}
+
 			var d ServiceDecl
 			if err := decodeStrict(n, &d); err != nil {
 				return err
@@ -546,7 +696,7 @@ func serviceKind() Kind {
 
 			return err
 		},
-	}
+	}}
 }
 
 func checksKind() Kind {

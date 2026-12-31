@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/projects.proto.
  */
 export const file_f10_v1_projects: GenFile = /*@__PURE__*/
-  fileDesc("ChVmMTAvdjEvcHJvamVjdHMucHJvdG8SBmYxMC52MSJZCgxLbm93blByb2plY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgd3YXRjaGVkGAMgASgIEgwKBHNsdWcYBCABKAkSEAoIY2hlY2tvdXQYBSABKAkiFQoTTGlzdFByb2plY3RzUmVxdWVzdCI+ChRMaXN0UHJvamVjdHNSZXNwb25zZRImCghwcm9qZWN0cxgBIAMoCzIULmYxMC52MS5Lbm93blByb2plY3QiKAoVUmVzb2x2ZVByb2plY3RSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiZgoWUmVzb2x2ZVByb2plY3RSZXNwb25zZRIlCgdwcm9qZWN0GAEgASgLMhQuZjEwLnYxLktub3duUHJvamVjdBIlCgdjaG9pY2VzGAIgAygLMhQuZjEwLnYxLktub3duUHJvamVjdCJqCglEYXNoYm9hcmQSJQoFdGhlbWUYASABKAsyFi5mMTAudjEuRGFzaGJvYXJkVGhlbWUSJAoFcGFnZXMYAiADKAsyFS5mMTAudjEuRGFzaGJvYXJkUGFnZRIQCghwcm9ibGVtcxgDIAMoCSK+AgoORGFzaGJvYXJkVGhlbWUSMgoGY29sb3JzGAEgAygLMiIuZjEwLnYxLkRhc2hib2FyZFRoZW1lLkNvbG9yc0VudHJ5Ei4KBGRhcmsYAiADKAsyIC5mMTAudjEuRGFzaGJvYXJkVGhlbWUuRGFya0VudHJ5EjAKBWZvbnRzGAMgAygLMiEuZjEwLnYxLkRhc2hib2FyZFRoZW1lLkZvbnRzRW50cnkSDAoEbG9nbxgEIAEoCRotCgtDb2xvcnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGisKCURhcmtFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGiwKCkZvbnRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJQCg1EYXNoYm9hcmRQYWdlEgwKBG5hbWUYASABKAkSDgoGYmxvY2tzGAIgAygJEg8KB2NhdGFsb2cYAyADKAkSEAoIdGVtcGxhdGUYBCABKAkiJgoTR2V0RGFzaGJvYXJkUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJIjwKFEdldERhc2hib2FyZFJlc3BvbnNlEiQKCWRhc2hib2FyZBgBIAEoCzIRLmYxMC52MS5EYXNoYm9hcmQiOAoXR2V0RGFzaGJvYXJkRmlsZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJIk8KGEdldERhc2hib2FyZEZpbGVSZXNwb25zZRIMCgRuYW1lGAEgASgJEhQKDGNvbnRlbnRfdHlwZRgCIAEoCRIPCgdjb250ZW50GAMgASgMIiUKEkdldFNldHRpbmdzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJIkcKE0dldFNldHRpbmdzUmVzcG9uc2USIgoIc2V0dGluZ3MYASABKAsyEC5mMTAudjEuU2V0dGluZ3MSDAoEdmlldxgCIAEoDCLtAgoIU2V0dGluZ3MSDQoFd2hvbGUYASABKAgSIAoHcHJvamVjdBgCIAMoCzIPLmYxMC52MS5TZXR0aW5nEiEKCHNlY3Rpb25zGAMgAygLMg8uZjEwLnYxLlNldHRpbmcSIwoFZmxvd3MYBCADKAsyFC5mMTAudjEuU2V0dGluZ3NGbG93EiMKBXBhY2VzGAUgAygLMhQuZjEwLnYxLlNldHRpbmdzUGFjZRIlCgZsYXllcnMYBiADKAsyFS5mMTAudjEuU2V0dGluZ3NMYXllchIlCgdtYWNoaW5lGAcgAygLMhQuZjEwLnYxLlNldHRpbmdzRmlsZRIpCghwcm9ibGVtcxgIIAMoCzIXLmYxMC52MS5TZXR0aW5nc1Byb2JsZW0SJQoHZW50cmllcxgJIAMoCzIULmYxMC52MS5TZXR0aW5nRW50cnkSIwoFbWFya3MYCiADKAsyFC5mMTAudjEuU2V0dGluZ3NNYXJrIioKDFNldHRpbmdzTWFyaxIMCgRmaWxlGAEgASgJEgwKBG1hcmsYAiABKAkivwQKDFNldHRpbmdFbnRyeRIMCgRuYW1lGAEgASgJEg0KBWxhYmVsGAIgASgJEg0KBWFib3V0GAMgASgJEg0KBWdyb3VwGAQgASgJEiEKBGtpbmQYBSABKAsyEy5mMTAudjEuU2V0dGluZ0tpbmQSDwoHZGVmYXVsdBgGIAEoCRIUCgxkZWZhdWx0X25vdGUYByABKAkSDgoGcGxhY2VzGAggAygJEg4KBnBlcnNvbhgJIAEoCBINCgV2YWx1ZRgKIAEoCRIMCgRub3RlGAsgASgJEiUKBm9yaWdpbhgMIAEoCzIVLmYxMC52MS5TZXR0aW5nT3JpZ2luEiUKB2VudHJpZXMYDSADKAsyFC5mMTAudjEuU2V0dGluZ0VudHJ5EiwKBGFza3MYDiADKAsyHi5mMTAudjEuU2V0dGluZ0VudHJ5LkFza3NFbnRyeRISCgpjaGFuZ2VhYmxlGA8gASgIEg8KB3doeV9ub3QYECABKAkSDgoGd3JpdGVzGBEgASgJEhAKCHdpdGhoZWxkGBIgASgIEgwKBHBhcnQYEyABKAkSIgoFd29yZHMYFCADKAsyEy5mMTAudjEuU2V0dGluZ1dvcmQSEgoKbm9fY29udHJvbBgVIAEoCBIMCgRpZGxlGBYgASgJEikKCGZhbGxiYWNrGBcgASgLMhcuZjEwLnYxLlNldHRpbmdGYWxsYmFjaxorCglBc2tzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASI5CgtTZXR0aW5nV29yZBINCgV2YWx1ZRgBIAEoCRINCgVsYWJlbBgCIAEoCRIMCgRsaW5lGAMgASgJIlUKD1NldHRpbmdGYWxsYmFjaxINCgV2YWx1ZRgBIAEoCRIMCgRub3RlGAIgASgJEiUKBm9yaWdpbhgDIAEoCzIVLmYxMC52MS5TZXR0aW5nT3JpZ2luIpMBCgtTZXR0aW5nS2luZBIMCgRuYW1lGAEgASgJEg8KB2Nob2ljZXMYAiADKAkSDwoHZXhhbXBsZRgDIAEoCRIiCgVwYXJ0cxgEIAMoCzITLmYxMC52MS5TZXR0aW5nUGFydBIhCgRlYWNoGAUgASgLMhMuZjEwLnYxLlNldHRpbmdLaW5kEg0KBWFsb25lGAYgAygJIj4KC1NldHRpbmdQYXJ0EgwKBG5hbWUYASABKAkSIQoEa2luZBgCIAEoCzITLmYxMC52MS5TZXR0aW5nS2luZCKBAQoUQ2hhbmdlU2V0dGluZ1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJEg4KBnBlcnNvbhgDIAEoCBINCgV2YWx1ZRgEIAEoCRINCgV1bnNldBgFIAEoCBIMCgRtYXJrGAYgASgJEg4KBmFncmVlZBgHIAEoCCKeAQoVQ2hhbmdlU2V0dGluZ1Jlc3BvbnNlEiMKBWVudHJ5GAEgASgLMhQuZjEwLnYxLlNldHRpbmdFbnRyeRIiCgRtYXJrGAIgASgLMhQuZjEwLnYxLlNldHRpbmdzTWFyaxILCgNvbGQYAyABKAkSDwoHd2FzX3NldBgEIAEoCBIPCgd3cml0dGVuGAUgASgIEg0KBW5vdGVzGAYgAygJImUKDlNldHRpbmdSZWZ1c2VkEiEKA25vdxgBIAEoCzIULmYxMC52MS5TZXR0aW5nRW50cnkSIgoEbWFyaxgCIAEoCzIULmYxMC52MS5TZXR0aW5nc01hcmsSDAoEYXNrcxgDIAMoCSKfAQoHU2V0dGluZxILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAkSDQoFYWJvdXQYAyABKAkSDQoFZ3JvdXAYBCABKAkSJQoGb3JpZ2luGAUgASgLMhUuZjEwLnYxLlNldHRpbmdPcmlnaW4SEgoKb3ZlcnJpZGRlbhgGIAEoCBIQCgh3aXRoaGVsZBgHIAEoCBINCgVjb3VudBgIIAEoBSJHCg1TZXR0aW5nT3JpZ2luEgwKBHRleHQYASABKAkSCwoDc2V0GAIgASgIEg0KBWxheWVyGAMgASgJEgwKBGZpbGUYBCABKAkiKwoMU2V0dGluZ3NGbG93EgwKBG5hbWUYASABKAkSDQoFc3RlcHMYAiADKAkidgoMU2V0dGluZ3NQYWNlEgwKBG5hbWUYASABKAkSDwoHZGVmYXVsdBgCIAEoCBIgCgdjaGFuZ2VzGAMgAygLMg8uZjEwLnYxLlNldHRpbmcSJQoGb3JpZ2luGAQgASgLMhUuZjEwLnYxLlNldHRpbmdPcmlnaW4iLAoNU2V0dGluZ3NMYXllchINCgVsYWJlbBgBIAEoCRIMCgRmaWxlGAIgASgJIpcBCgxTZXR0aW5nc0ZpbGUSDAoEbmFtZRgBIAEoCRIMCgRwYXRoGAIgASgJEg0KBWFib3V0GAMgASgJEg4KBmV4aXN0cxgEIAEoCBIhCghzZXR0aW5ncxgFIAMoCzIPLmYxMC52MS5TZXR0aW5nEikKCHByb2JsZW1zGAYgAygLMhcuZjEwLnYxLlNldHRpbmdzUHJvYmxlbSI/Cg9TZXR0aW5nc1Byb2JsZW0SDwoHbWVzc2FnZRgBIAEoCRINCgVlcnJvchgCIAEoCBIMCgRmaWxlGAMgASgJMuQDCg5Qcm9qZWN0U2VydmljZRJJCgxMaXN0UHJvamVjdHMSGy5mMTAudjEuTGlzdFByb2plY3RzUmVxdWVzdBocLmYxMC52MS5MaXN0UHJvamVjdHNSZXNwb25zZRJPCg5SZXNvbHZlUHJvamVjdBIdLmYxMC52MS5SZXNvbHZlUHJvamVjdFJlcXVlc3QaHi5mMTAudjEuUmVzb2x2ZVByb2plY3RSZXNwb25zZRJJCgxHZXREYXNoYm9hcmQSGy5mMTAudjEuR2V0RGFzaGJvYXJkUmVxdWVzdBocLmYxMC52MS5HZXREYXNoYm9hcmRSZXNwb25zZRJVChBHZXREYXNoYm9hcmRGaWxlEh8uZjEwLnYxLkdldERhc2hib2FyZEZpbGVSZXF1ZXN0GiAuZjEwLnYxLkdldERhc2hib2FyZEZpbGVSZXNwb25zZRJGCgtHZXRTZXR0aW5ncxIaLmYxMC52MS5HZXRTZXR0aW5nc1JlcXVlc3QaGy5mMTAudjEuR2V0U2V0dGluZ3NSZXNwb25zZRJMCg1DaGFuZ2VTZXR0aW5nEhwuZjEwLnYxLkNoYW5nZVNldHRpbmdSZXF1ZXN0Gh0uZjEwLnYxLkNoYW5nZVNldHRpbmdSZXNwb25zZUKFAQoKY29tLmYxMC52MUINUHJvamVjdHNQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw");
+  fileDesc("ChVmMTAvdjEvcHJvamVjdHMucHJvdG8SBmYxMC52MSJZCgxLbm93blByb2plY3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgd3YXRjaGVkGAMgASgIEgwKBHNsdWcYBCABKAkSEAoIY2hlY2tvdXQYBSABKAkiFQoTTGlzdFByb2plY3RzUmVxdWVzdCI+ChRMaXN0UHJvamVjdHNSZXNwb25zZRImCghwcm9qZWN0cxgBIAMoCzIULmYxMC52MS5Lbm93blByb2plY3QiKAoVUmVzb2x2ZVByb2plY3RSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiZgoWUmVzb2x2ZVByb2plY3RSZXNwb25zZRIlCgdwcm9qZWN0GAEgASgLMhQuZjEwLnYxLktub3duUHJvamVjdBIlCgdjaG9pY2VzGAIgAygLMhQuZjEwLnYxLktub3duUHJvamVjdCJqCglEYXNoYm9hcmQSJQoFdGhlbWUYASABKAsyFi5mMTAudjEuRGFzaGJvYXJkVGhlbWUSJAoFcGFnZXMYAiADKAsyFS5mMTAudjEuRGFzaGJvYXJkUGFnZRIQCghwcm9ibGVtcxgDIAMoCSK+AgoORGFzaGJvYXJkVGhlbWUSMgoGY29sb3JzGAEgAygLMiIuZjEwLnYxLkRhc2hib2FyZFRoZW1lLkNvbG9yc0VudHJ5Ei4KBGRhcmsYAiADKAsyIC5mMTAudjEuRGFzaGJvYXJkVGhlbWUuRGFya0VudHJ5EjAKBWZvbnRzGAMgAygLMiEuZjEwLnYxLkRhc2hib2FyZFRoZW1lLkZvbnRzRW50cnkSDAoEbG9nbxgEIAEoCRotCgtDb2xvcnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGisKCURhcmtFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGiwKCkZvbnRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJQCg1EYXNoYm9hcmRQYWdlEgwKBG5hbWUYASABKAkSDgoGYmxvY2tzGAIgAygJEg8KB2NhdGFsb2cYAyADKAkSEAoIdGVtcGxhdGUYBCABKAkiJgoTR2V0RGFzaGJvYXJkUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJIjwKFEdldERhc2hib2FyZFJlc3BvbnNlEiQKCWRhc2hib2FyZBgBIAEoCzIRLmYxMC52MS5EYXNoYm9hcmQiOAoXR2V0RGFzaGJvYXJkRmlsZVJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJIk8KGEdldERhc2hib2FyZEZpbGVSZXNwb25zZRIMCgRuYW1lGAEgASgJEhQKDGNvbnRlbnRfdHlwZRgCIAEoCRIPCgdjb250ZW50GAMgASgMIiUKEkdldFNldHRpbmdzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJIkcKE0dldFNldHRpbmdzUmVzcG9uc2USIgoIc2V0dGluZ3MYASABKAsyEC5mMTAudjEuU2V0dGluZ3MSDAoEdmlldxgCIAEoDCLtAgoIU2V0dGluZ3MSDQoFd2hvbGUYASABKAgSIAoHcHJvamVjdBgCIAMoCzIPLmYxMC52MS5TZXR0aW5nEiEKCHNlY3Rpb25zGAMgAygLMg8uZjEwLnYxLlNldHRpbmcSIwoFZmxvd3MYBCADKAsyFC5mMTAudjEuU2V0dGluZ3NGbG93EiMKBXBhY2VzGAUgAygLMhQuZjEwLnYxLlNldHRpbmdzUGFjZRIlCgZsYXllcnMYBiADKAsyFS5mMTAudjEuU2V0dGluZ3NMYXllchIlCgdtYWNoaW5lGAcgAygLMhQuZjEwLnYxLlNldHRpbmdzRmlsZRIpCghwcm9ibGVtcxgIIAMoCzIXLmYxMC52MS5TZXR0aW5nc1Byb2JsZW0SJQoHZW50cmllcxgJIAMoCzIULmYxMC52MS5TZXR0aW5nRW50cnkSIwoFbWFya3MYCiADKAsyFC5mMTAudjEuU2V0dGluZ3NNYXJrIioKDFNldHRpbmdzTWFyaxIMCgRmaWxlGAEgASgJEgwKBG1hcmsYAiABKAkingUKDFNldHRpbmdFbnRyeRIMCgRuYW1lGAEgASgJEg0KBWxhYmVsGAIgASgJEg0KBWFib3V0GAMgASgJEg0KBWdyb3VwGAQgASgJEiEKBGtpbmQYBSABKAsyEy5mMTAudjEuU2V0dGluZ0tpbmQSDwoHZGVmYXVsdBgGIAEoCRIUCgxkZWZhdWx0X25vdGUYByABKAkSDgoGcGxhY2VzGAggAygJEg4KBnBlcnNvbhgJIAEoCBINCgV2YWx1ZRgKIAEoCRIMCgRub3RlGAsgASgJEiUKBm9yaWdpbhgMIAEoCzIVLmYxMC52MS5TZXR0aW5nT3JpZ2luEiUKB2VudHJpZXMYDSADKAsyFC5mMTAudjEuU2V0dGluZ0VudHJ5EiwKBGFza3MYDiADKAsyHi5mMTAudjEuU2V0dGluZ0VudHJ5LkFza3NFbnRyeRISCgpjaGFuZ2VhYmxlGA8gASgIEg8KB3doeV9ub3QYECABKAkSDgoGd3JpdGVzGBEgASgJEhAKCHdpdGhoZWxkGBIgASgIEgwKBHBhcnQYEyABKAkSIgoFd29yZHMYFCADKAsyEy5mMTAudjEuU2V0dGluZ1dvcmQSEgoKbm9fY29udHJvbBgVIAEoCBIMCgRpZGxlGBYgASgJEikKCGZhbGxiYWNrGBcgASgLMhcuZjEwLnYxLlNldHRpbmdGYWxsYmFjaxISCgpwYXJ0c19qc29uGBggASgJEiYKBXN0ZXBzGBkgAygLMhcuZjEwLnYxLlNldHRpbmdGbG93U3RlcBIhCgRrZXlzGBogAygLMhMuZjEwLnYxLlNldHRpbmdXb3JkGisKCUFza3NFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIrIBCg9TZXR0aW5nRmxvd1N0ZXASDAoEbmFtZRgBIAEoCRINCgVsYWJlbBgCIAEoCRINCgVhYm91dBgDIAEoCRIOCgZzdGFuZHMYBCABKAkSEQoJYXJnX2xhYmVsGAUgASgJEiEKBGFyZ3MYBiADKAsyEy5mMTAudjEuU2V0dGluZ1dvcmQSDwoHZXhhbXBsZRgHIAEoCRIPCgdzZXZlcmFsGAggASgIEgsKA293bhgJIAEoCCJMCg5TZXR0aW5nTWlzdGFrZRIPCgdzZXR0aW5nGAEgASgJEgwKBHN0ZXAYAiABKAUSDQoFZmllbGQYAyABKAkSDAoEdGV4dBgEIAEoCSI5CgtTZXR0aW5nV29yZBINCgV2YWx1ZRgBIAEoCRINCgVsYWJlbBgCIAEoCRIMCgRsaW5lGAMgASgJIlUKD1NldHRpbmdGYWxsYmFjaxINCgV2YWx1ZRgBIAEoCRIMCgRub3RlGAIgASgJEiUKBm9yaWdpbhgDIAEoCzIVLmYxMC52MS5TZXR0aW5nT3JpZ2luIpMBCgtTZXR0aW5nS2luZBIMCgRuYW1lGAEgASgJEg8KB2Nob2ljZXMYAiADKAkSDwoHZXhhbXBsZRgDIAEoCRIiCgVwYXJ0cxgEIAMoCzITLmYxMC52MS5TZXR0aW5nUGFydBIhCgRlYWNoGAUgASgLMhMuZjEwLnYxLlNldHRpbmdLaW5kEg0KBWFsb25lGAYgAygJIrgBCgtTZXR0aW5nUGFydBIMCgRuYW1lGAEgASgJEiEKBGtpbmQYAiABKAsyEy5mMTAudjEuU2V0dGluZ0tpbmQSDQoFbGFiZWwYAyABKAkSDQoFYWJvdXQYBCABKAkSIgoFd29yZHMYBSADKAsyEy5mMTAudjEuU2V0dGluZ1dvcmQSDQoFbmVlZHMYBiABKAkSEwoLbmVlZHNfdmFsdWUYByABKAkSEgoKbm9fY29udHJvbBgIIAEoCCKRAQoUQ2hhbmdlU2V0dGluZ1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJEg4KBnBlcnNvbhgDIAEoCBINCgV2YWx1ZRgEIAEoCRINCgV1bnNldBgFIAEoCBIMCgRtYXJrGAYgASgJEg4KBmFncmVlZBgHIAEoCBIOCgZyZW5hbWUYCCABKAkicgoTQ2hlY2tTZXR0aW5nUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkSDgoGcGVyc29uGAMgASgIEg0KBXZhbHVlGAQgASgJEg0KBXVuc2V0GAUgASgIEg4KBnJlbmFtZRgGIAEoCSJdChRDaGVja1NldHRpbmdSZXNwb25zZRIoCghtaXN0YWtlcxgBIAMoCzIWLmYxMC52MS5TZXR0aW5nTWlzdGFrZRIMCgRhc2tzGAIgAygJEg0KBW5vdGVzGAMgAygJIp4BChVDaGFuZ2VTZXR0aW5nUmVzcG9uc2USIwoFZW50cnkYASABKAsyFC5mMTAudjEuU2V0dGluZ0VudHJ5EiIKBG1hcmsYAiABKAsyFC5mMTAudjEuU2V0dGluZ3NNYXJrEgsKA29sZBgDIAEoCRIPCgd3YXNfc2V0GAQgASgIEg8KB3dyaXR0ZW4YBSABKAgSDQoFbm90ZXMYBiADKAkijwEKDlNldHRpbmdSZWZ1c2VkEiEKA25vdxgBIAEoCzIULmYxMC52MS5TZXR0aW5nRW50cnkSIgoEbWFyaxgCIAEoCzIULmYxMC52MS5TZXR0aW5nc01hcmsSDAoEYXNrcxgDIAMoCRIoCghtaXN0YWtlcxgEIAMoCzIWLmYxMC52MS5TZXR0aW5nTWlzdGFrZSKfAQoHU2V0dGluZxILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAkSDQoFYWJvdXQYAyABKAkSDQoFZ3JvdXAYBCABKAkSJQoGb3JpZ2luGAUgASgLMhUuZjEwLnYxLlNldHRpbmdPcmlnaW4SEgoKb3ZlcnJpZGRlbhgGIAEoCBIQCgh3aXRoaGVsZBgHIAEoCBINCgVjb3VudBgIIAEoBSJHCg1TZXR0aW5nT3JpZ2luEgwKBHRleHQYASABKAkSCwoDc2V0GAIgASgIEg0KBWxheWVyGAMgASgJEgwKBGZpbGUYBCABKAkiXgoMU2V0dGluZ3NGbG93EgwKBG5hbWUYASABKAkSDQoFc3RlcHMYAiADKAkSDQoFdGFrZW4YAyADKAkSEgoKa2VlcHNfbmFtZRgEIAEoCBIOCgZhbHdheXMYBSABKAgidgoMU2V0dGluZ3NQYWNlEgwKBG5hbWUYASABKAkSDwoHZGVmYXVsdBgCIAEoCBIgCgdjaGFuZ2VzGAMgAygLMg8uZjEwLnYxLlNldHRpbmcSJQoGb3JpZ2luGAQgASgLMhUuZjEwLnYxLlNldHRpbmdPcmlnaW4iLAoNU2V0dGluZ3NMYXllchINCgVsYWJlbBgBIAEoCRIMCgRmaWxlGAIgASgJIpcBCgxTZXR0aW5nc0ZpbGUSDAoEbmFtZRgBIAEoCRIMCgRwYXRoGAIgASgJEg0KBWFib3V0GAMgASgJEg4KBmV4aXN0cxgEIAEoCBIhCghzZXR0aW5ncxgFIAMoCzIPLmYxMC52MS5TZXR0aW5nEikKCHByb2JsZW1zGAYgAygLMhcuZjEwLnYxLlNldHRpbmdzUHJvYmxlbSI/Cg9TZXR0aW5nc1Byb2JsZW0SDwoHbWVzc2FnZRgBIAEoCRINCgVlcnJvchgCIAEoCBIMCgRmaWxlGAMgASgJMq8ECg5Qcm9qZWN0U2VydmljZRJJCgxMaXN0UHJvamVjdHMSGy5mMTAudjEuTGlzdFByb2plY3RzUmVxdWVzdBocLmYxMC52MS5MaXN0UHJvamVjdHNSZXNwb25zZRJPCg5SZXNvbHZlUHJvamVjdBIdLmYxMC52MS5SZXNvbHZlUHJvamVjdFJlcXVlc3QaHi5mMTAudjEuUmVzb2x2ZVByb2plY3RSZXNwb25zZRJJCgxHZXREYXNoYm9hcmQSGy5mMTAudjEuR2V0RGFzaGJvYXJkUmVxdWVzdBocLmYxMC52MS5HZXREYXNoYm9hcmRSZXNwb25zZRJVChBHZXREYXNoYm9hcmRGaWxlEh8uZjEwLnYxLkdldERhc2hib2FyZEZpbGVSZXF1ZXN0GiAuZjEwLnYxLkdldERhc2hib2FyZEZpbGVSZXNwb25zZRJGCgtHZXRTZXR0aW5ncxIaLmYxMC52MS5HZXRTZXR0aW5nc1JlcXVlc3QaGy5mMTAudjEuR2V0U2V0dGluZ3NSZXNwb25zZRJMCg1DaGFuZ2VTZXR0aW5nEhwuZjEwLnYxLkNoYW5nZVNldHRpbmdSZXF1ZXN0Gh0uZjEwLnYxLkNoYW5nZVNldHRpbmdSZXNwb25zZRJJCgxDaGVja1NldHRpbmcSGy5mMTAudjEuQ2hlY2tTZXR0aW5nUmVxdWVzdBocLmYxMC52MS5DaGVja1NldHRpbmdSZXNwb25zZUKFAQoKY29tLmYxMC52MUINUHJvamVjdHNQcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw");
 
 /**
  * A KnownProject is a project the daemon watches or runs a batch in.
@@ -656,6 +656,31 @@ export type SettingEntry = Message<"f10.v1.SettingEntry"> & {
    * @generated from field: f10.v1.SettingFallback fallback = 23;
    */
   fallback?: SettingFallback | undefined;
+
+  /**
+   * parts_json is the value in parts, for one that has several, as JSON that
+   * value of ChangeSetting takes too: a flow is a list of {step, arg, label},
+   * an agent {model, effort}, and a service its fields. Never for another
+   * device.
+   *
+   * @generated from field: string parts_json = 24;
+   */
+  partsJson: string;
+
+  /**
+   * steps are what a flow can be made of, on the entry of flows.
+   *
+   * @generated from field: repeated f10.v1.SettingFlowStep steps = 25;
+   */
+  steps: SettingFlowStep[];
+
+  /**
+   * keys are what the models map can name, on the entry of agents: those that
+   * change something, and each other one that is set.
+   *
+   * @generated from field: repeated f10.v1.SettingWord keys = 26;
+   */
+  keys: SettingWord[];
 };
 
 /**
@@ -664,6 +689,117 @@ export type SettingEntry = Message<"f10.v1.SettingEntry"> & {
  */
 export const SettingEntrySchema: GenMessage<SettingEntry> = /*@__PURE__*/
   messageDesc(file_f10_v1_projects, 16);
+
+/**
+ * SettingFlowStep is a step a flow can have, in words.
+ *
+ * @generated from message f10.v1.SettingFlowStep
+ */
+export type SettingFlowStep = Message<"f10.v1.SettingFlowStep"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: string about = 3;
+   */
+  about: string;
+
+  /**
+   * stands is first or last for a step that has its place, else empty.
+   *
+   * @generated from field: string stands = 4;
+   */
+  stands: string;
+
+  /**
+   * arg_label asks for the step's argument, empty for a step that takes none.
+   *
+   * @generated from field: string arg_label = 5;
+   */
+  argLabel: string;
+
+  /**
+   * args are the arguments it takes, an empty value being none, and example
+   * is one that is written out.
+   *
+   * @generated from field: repeated f10.v1.SettingWord args = 6;
+   */
+  args: SettingWord[];
+
+  /**
+   * @generated from field: string example = 7;
+   */
+  example: string;
+
+  /**
+   * several lets it take more than one of args, with commas between them.
+   *
+   * @generated from field: bool several = 8;
+   */
+  several: boolean;
+
+  /**
+   * own says the project defines the step itself.
+   *
+   * @generated from field: bool own = 9;
+   */
+  own: boolean;
+};
+
+/**
+ * Describes the message f10.v1.SettingFlowStep.
+ * Use `create(SettingFlowStepSchema)` to create a new message.
+ */
+export const SettingFlowStepSchema: GenMessage<SettingFlowStep> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 17);
+
+/**
+ * SettingMistake is what is wrong with a change, and where.
+ *
+ * @generated from message f10.v1.SettingMistake
+ */
+export type SettingMistake = Message<"f10.v1.SettingMistake"> & {
+  /**
+   * setting is the one it is about. It can be another one than was changed,
+   * such as a second flow, and empty for the file as a whole.
+   *
+   * @generated from field: string setting = 1;
+   */
+  setting: string;
+
+  /**
+   * step is the flow's step it is about, from 1, and 0 for none.
+   *
+   * @generated from field: int32 step = 2;
+   */
+  step: number;
+
+  /**
+   * field is the part of the value, or name for the setting's own name.
+   *
+   * @generated from field: string field = 3;
+   */
+  field: string;
+
+  /**
+   * @generated from field: string text = 4;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message f10.v1.SettingMistake.
+ * Use `create(SettingMistakeSchema)` to create a new message.
+ */
+export const SettingMistakeSchema: GenMessage<SettingMistake> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 18);
 
 /**
  * SettingWord is one value of a choice in words.
@@ -694,7 +830,7 @@ export type SettingWord = Message<"f10.v1.SettingWord"> & {
  * Use `create(SettingWordSchema)` to create a new message.
  */
 export const SettingWordSchema: GenMessage<SettingWord> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 17);
+  messageDesc(file_f10_v1_projects, 19);
 
 /**
  * SettingFallback is a value an unset brings back, with whose it is. note
@@ -724,7 +860,7 @@ export type SettingFallback = Message<"f10.v1.SettingFallback"> & {
  * Use `create(SettingFallbackSchema)` to create a new message.
  */
 export const SettingFallbackSchema: GenMessage<SettingFallback> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 18);
+  messageDesc(file_f10_v1_projects, 20);
 
 /**
  * SettingKind is what a setting may hold, for whoever draws its control.
@@ -779,7 +915,7 @@ export type SettingKind = Message<"f10.v1.SettingKind"> & {
  * Use `create(SettingKindSchema)` to create a new message.
  */
 export const SettingKindSchema: GenMessage<SettingKind> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 19);
+  messageDesc(file_f10_v1_projects, 21);
 
 /**
  * @generated from message f10.v1.SettingPart
@@ -794,6 +930,43 @@ export type SettingPart = Message<"f10.v1.SettingPart"> & {
    * @generated from field: f10.v1.SettingKind kind = 2;
    */
   kind?: SettingKind | undefined;
+
+  /**
+   * @generated from field: string label = 3;
+   */
+  label: string;
+
+  /**
+   * @generated from field: string about = 4;
+   */
+  about: string;
+
+  /**
+   * words are its choices in words.
+   *
+   * @generated from field: repeated f10.v1.SettingWord words = 5;
+   */
+  words: SettingWord[];
+
+  /**
+   * needs is the part that has to have the value needs_value for this one to
+   * be there.
+   *
+   * @generated from field: string needs = 6;
+   */
+  needs: string;
+
+  /**
+   * @generated from field: string needs_value = 7;
+   */
+  needsValue: string;
+
+  /**
+   * no_control says a page keeps it as it is and offers no control for it.
+   *
+   * @generated from field: bool no_control = 8;
+   */
+  noControl: boolean;
 };
 
 /**
@@ -801,7 +974,7 @@ export type SettingPart = Message<"f10.v1.SettingPart"> & {
  * Use `create(SettingPartSchema)` to create a new message.
  */
 export const SettingPartSchema: GenMessage<SettingPart> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 20);
+  messageDesc(file_f10_v1_projects, 22);
 
 /**
  * @generated from message f10.v1.ChangeSettingRequest
@@ -854,6 +1027,14 @@ export type ChangeSettingRequest = Message<"f10.v1.ChangeSettingRequest"> & {
    * @generated from field: bool agreed = 7;
    */
   agreed: boolean;
+
+  /**
+   * rename is a flow's new name. value is then its steps, empty to keep them.
+   * The areas, the list and the unfinished tasks that name it follow.
+   *
+   * @generated from field: string rename = 8;
+   */
+  rename: string;
 };
 
 /**
@@ -861,7 +1042,80 @@ export type ChangeSettingRequest = Message<"f10.v1.ChangeSettingRequest"> & {
  * Use `create(ChangeSettingRequestSchema)` to create a new message.
  */
 export const ChangeSettingRequestSchema: GenMessage<ChangeSettingRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 21);
+  messageDesc(file_f10_v1_projects, 23);
+
+/**
+ * @generated from message f10.v1.CheckSettingRequest
+ */
+export type CheckSettingRequest = Message<"f10.v1.CheckSettingRequest"> & {
+  /**
+   * The fields are those of ChangeSettingRequest.
+   *
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: bool person = 3;
+   */
+  person: boolean;
+
+  /**
+   * @generated from field: string value = 4;
+   */
+  value: string;
+
+  /**
+   * @generated from field: bool unset = 5;
+   */
+  unset: boolean;
+
+  /**
+   * @generated from field: string rename = 6;
+   */
+  rename: string;
+};
+
+/**
+ * Describes the message f10.v1.CheckSettingRequest.
+ * Use `create(CheckSettingRequestSchema)` to create a new message.
+ */
+export const CheckSettingRequestSchema: GenMessage<CheckSettingRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 24);
+
+/**
+ * @generated from message f10.v1.CheckSettingResponse
+ */
+export type CheckSettingResponse = Message<"f10.v1.CheckSettingResponse"> & {
+  /**
+   * mistakes is empty when the change would be made.
+   *
+   * @generated from field: repeated f10.v1.SettingMistake mistakes = 1;
+   */
+  mistakes: SettingMistake[];
+
+  /**
+   * @generated from field: repeated string asks = 2;
+   */
+  asks: string[];
+
+  /**
+   * @generated from field: repeated string notes = 3;
+   */
+  notes: string[];
+};
+
+/**
+ * Describes the message f10.v1.CheckSettingResponse.
+ * Use `create(CheckSettingResponseSchema)` to create a new message.
+ */
+export const CheckSettingResponseSchema: GenMessage<CheckSettingResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_projects, 25);
 
 /**
  * @generated from message f10.v1.ChangeSettingResponse
@@ -912,7 +1166,7 @@ export type ChangeSettingResponse = Message<"f10.v1.ChangeSettingResponse"> & {
  * Use `create(ChangeSettingResponseSchema)` to create a new message.
  */
 export const ChangeSettingResponseSchema: GenMessage<ChangeSettingResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 22);
+  messageDesc(file_f10_v1_projects, 26);
 
 /**
  * SettingRefused is the detail of a change that was refused for the file's
@@ -941,6 +1195,13 @@ export type SettingRefused = Message<"f10.v1.SettingRefused"> & {
    * @generated from field: repeated string asks = 3;
    */
   asks: string[];
+
+  /**
+   * mistakes are what is wrong with the value, each with its place.
+   *
+   * @generated from field: repeated f10.v1.SettingMistake mistakes = 4;
+   */
+  mistakes: SettingMistake[];
 };
 
 /**
@@ -948,7 +1209,7 @@ export type SettingRefused = Message<"f10.v1.SettingRefused"> & {
  * Use `create(SettingRefusedSchema)` to create a new message.
  */
 export const SettingRefusedSchema: GenMessage<SettingRefused> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 23);
+  messageDesc(file_f10_v1_projects, 27);
 
 /**
  * @generated from message f10.v1.Setting
@@ -1012,7 +1273,7 @@ export type Setting = Message<"f10.v1.Setting"> & {
  * Use `create(SettingSchema)` to create a new message.
  */
 export const SettingSchema: GenMessage<Setting> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 24);
+  messageDesc(file_f10_v1_projects, 28);
 
 /**
  * @generated from message f10.v1.SettingOrigin
@@ -1053,7 +1314,7 @@ export type SettingOrigin = Message<"f10.v1.SettingOrigin"> & {
  * Use `create(SettingOriginSchema)` to create a new message.
  */
 export const SettingOriginSchema: GenMessage<SettingOrigin> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 25);
+  messageDesc(file_f10_v1_projects, 29);
 
 /**
  * @generated from message f10.v1.SettingsFlow
@@ -1070,6 +1331,26 @@ export type SettingsFlow = Message<"f10.v1.SettingsFlow"> & {
    * @generated from field: repeated string steps = 2;
    */
   steps: string[];
+
+  /**
+   * taken says when a task takes it, such as when it names no flow.
+   *
+   * @generated from field: repeated string taken = 3;
+   */
+  taken: string[];
+
+  /**
+   * keeps_name is true for a flow a command looks up by its name, and always
+   * for the one every project has: taken out, its built-in steps are back.
+   *
+   * @generated from field: bool keeps_name = 4;
+   */
+  keepsName: boolean;
+
+  /**
+   * @generated from field: bool always = 5;
+   */
+  always: boolean;
 };
 
 /**
@@ -1077,7 +1358,7 @@ export type SettingsFlow = Message<"f10.v1.SettingsFlow"> & {
  * Use `create(SettingsFlowSchema)` to create a new message.
  */
 export const SettingsFlowSchema: GenMessage<SettingsFlow> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 26);
+  messageDesc(file_f10_v1_projects, 30);
 
 /**
  * @generated from message f10.v1.SettingsPace
@@ -1117,7 +1398,7 @@ export type SettingsPace = Message<"f10.v1.SettingsPace"> & {
  * Use `create(SettingsPaceSchema)` to create a new message.
  */
 export const SettingsPaceSchema: GenMessage<SettingsPace> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 27);
+  messageDesc(file_f10_v1_projects, 31);
 
 /**
  * @generated from message f10.v1.SettingsLayer
@@ -1141,7 +1422,7 @@ export type SettingsLayer = Message<"f10.v1.SettingsLayer"> & {
  * Use `create(SettingsLayerSchema)` to create a new message.
  */
 export const SettingsLayerSchema: GenMessage<SettingsLayer> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 28);
+  messageDesc(file_f10_v1_projects, 32);
 
 /**
  * @generated from message f10.v1.SettingsFile
@@ -1189,7 +1470,7 @@ export type SettingsFile = Message<"f10.v1.SettingsFile"> & {
  * Use `create(SettingsFileSchema)` to create a new message.
  */
 export const SettingsFileSchema: GenMessage<SettingsFile> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 29);
+  messageDesc(file_f10_v1_projects, 33);
 
 /**
  * @generated from message f10.v1.SettingsProblem
@@ -1220,7 +1501,7 @@ export type SettingsProblem = Message<"f10.v1.SettingsProblem"> & {
  * Use `create(SettingsProblemSchema)` to create a new message.
  */
 export const SettingsProblemSchema: GenMessage<SettingsProblem> = /*@__PURE__*/
-  messageDesc(file_f10_v1_projects, 30);
+  messageDesc(file_f10_v1_projects, 34);
 
 /**
  * ProjectService names the projects this machine works on, so a client can
@@ -1303,6 +1584,19 @@ export const ProjectService: GenService<{
     methodKind: "unary";
     input: typeof ChangeSettingRequestSchema;
     output: typeof ChangeSettingResponseSchema;
+  },
+  /**
+   * CheckSetting says what ChangeSetting would meet and writes nothing: what
+   * is wrong with the value and where, what it asks first and what it would
+   * note. A form calls it as it is filled in. Only a caller on this computer
+   * may.
+   *
+   * @generated from rpc f10.v1.ProjectService.CheckSetting
+   */
+  checkSetting: {
+    methodKind: "unary";
+    input: typeof CheckSettingRequestSchema;
+    output: typeof CheckSettingResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_f10_v1_projects, 0);
