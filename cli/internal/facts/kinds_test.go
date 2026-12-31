@@ -66,3 +66,49 @@ func TestTrackerKindsRefused(t *testing.T) {
 		}
 	}
 }
+
+func TestCreateAssignee(t *testing.T) {
+	t.Parallel()
+
+	for _, value := range []string{"me", "octocat"} {
+		eff := buildWith(t, "---\ntracker: {kind: github, create: {assignee: "+value+"}}\n---\n", "")
+		if eff.Errors() != "" || eff.CreateAssignee != value {
+			t.Errorf("%s: assignee %q, errors %q", value, eff.CreateAssignee, eff.Errors())
+		}
+
+		i := slices.IndexFunc(eff.Facts, func(f Fact) bool { return f.Key == "tracker.create.assignee" })
+		if i < 0 || eff.Facts[i].Value != value || !eff.Facts[i].Origin.Declared() {
+			t.Errorf("%s: facts %+v, want the value with its origin", value, eff.Facts)
+		}
+
+		if slices.ContainsFunc(eff.Facts, func(f Fact) bool { return f.Key == "tracker.create" }) {
+			t.Errorf("%s: an empty tracker.create fact", value)
+		}
+	}
+
+	for _, tc := range []struct{ kind, value, want string }{
+		{"notion", "Ann Lee", ""},
+		{"github", `""`, ""},
+		{"github", `"@me"`, "write `me`"},
+		{"notion", `"@ann"`, "without its @: ann"},
+		{"notion", `"Ann\nLee"`, "on one line"},
+		{"github", "Ann Lee", "is not one login"},
+		{"github", `"octocat,hubot"`, "is not one login"},
+		{"gitlab", `"!ann"`, "is not one login"},
+		{"gitlab", `"-ann"`, "is not one login"},
+		{"gitlab", `"+ann"`, "is not one login"},
+		{"github", "[ann, bo]", "string"},
+		// the kind is derived from the remote where project.md leaves it out
+		{"", `"octocat,hubot"`, "is not one login"},
+		{"", "octocat", ""},
+	} {
+		eff := buildWith(t, "---\ntracker: {kind: "+tc.kind+", create: {assignee: "+tc.value+"}}\n---\n", "")
+		if tc.kind == "" {
+			eff = buildWith(t, "---\ntracker: {create: {assignee: "+tc.value+"}}\n---\n", "")
+		}
+
+		if got := eff.Errors(); (got == "") != (tc.want == "") || !strings.Contains(got, tc.want) {
+			t.Errorf("%s on %s: errors %q, want %q", tc.value, tc.kind, got, tc.want)
+		}
+	}
+}

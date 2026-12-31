@@ -63,6 +63,10 @@ func (s *taskService) CreateTask(
 		}
 	}
 
+	if m.GetUnassigned() && m.GetAssignee() != "" {
+		return nil, invalid("a task is either assigned to " + m.GetAssignee() + " or unassigned, not both")
+	}
+
 	p := hostops.Props{
 		Status: m.GetStatus(), Priority: m.GetPriority(), Labels: m.GetLabels(),
 		Assignee: m.GetAssignee(), Milestone: m.GetMilestone(),
@@ -84,6 +88,7 @@ func (s *taskService) CreateTask(
 		Parent:       m.GetParent(),
 		After:        m.GetAfter(),
 		KindFallback: fallback,
+		Unassigned:   m.GetUnassigned(),
 	})
 	if err != nil {
 		return nil, o.Wrap(err)
@@ -95,6 +100,27 @@ func (s *taskService) CreateTask(
 		Task:    &f10v1.TaskRef{Id: r.ID, Title: k.Title, Url: k.URL, ApiUrl: k.APIURL},
 		Printed: printedOf(o),
 	}), nil
+}
+
+// GetNewTaskDefaults says who a new task will go to, as CreateTask resolves
+// it. A tracker that cannot say is a problem to show, not a failed call,
+// because the create still works.
+func (s *taskService) GetNewTaskDefaults(
+	ctx context.Context,
+	req *connect.Request[f10v1.GetNewTaskDefaultsRequest],
+) (*connect.Response[f10v1.GetNewTaskDefaultsResponse], error) {
+	t, err := projectTarget(ctx, s.sup, req.Msg.GetProject(), "task")
+	if err != nil {
+		return nil, err
+	}
+
+	res := &f10v1.GetNewTaskDefaultsResponse{}
+
+	if res.Assignee, err = taskwrite.DefaultAssignee(ctx, t); err != nil {
+		res.Problem = err.Error()
+	}
+
+	return connect.NewResponse(res), nil
 }
 
 func (s *taskService) GetTask(

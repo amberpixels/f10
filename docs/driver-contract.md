@@ -20,8 +20,8 @@ A file that is missing, is a directory, or has no execute bit is simply "no driv
 <driver> <verb> [argument]
 ```
 
-Thirteen verbs, each writing its answer to stdout.
-Eleven are **read verbs**:
+Fifteen verbs, each writing its answer to stdout.
+Twelve are **read verbs**:
 
 | verb | argument | stdout |
 |---|---|---|
@@ -36,6 +36,7 @@ Eleven are **read verbs**:
 | `list` | none | a JSON array of task rows, the first page of open tasks |
 | `changes` | a time, as RFC 3339 | a JSON array of task rows, the tasks changed at or after that time |
 | `in-status` | one or more status words | a JSON array of task rows, every open task in one of those statuses |
+| `me` | none | the tracker's name for the person behind the driver's own token, alone on a line |
 
 Three are **write verbs**:
 
@@ -101,6 +102,11 @@ An `in-status` row, and a `list` row, may carry two more fields that say why a t
 `"mentions"` is a list of the ids of the tasks its text names. A row without it has them read from its `body`, where an id in the project's format counts, outside the `After:` line.
 A row with neither field is never a subtask or a follow-up.
 
+`me` is how f10 learns who `tracker.create.assignee: me` stands for ([project-setup.md](project-setup.md#kinds-and-new-tasks)).
+Print the name your rows carry in `assignee`, in a form your `update --assignee` takes, because the board tells your own tasks by it.
+Print one name on one line. f10 never passes the word `me` to a driver.
+It is optional. A driver that declines it gets the host's login where the tracker is the host's issues. Elsewhere the task is created with no assignee and a warning.
+
 A `children` row is one subtask linked to the task as its parent.
 f10 drops rows whose `state` is `closed`, resolves `id` and `after` to the project's id format, and decides `finished` itself, so a driver returns every subtask it knows:
 
@@ -134,6 +140,9 @@ The task's properties arrive as flags, and only the ones the caller set:
 - `--priority` is one of the contract's `urgent`, `high`, `medium`, `low`; f10 has already rejected any other value, so a driver maps it onto its tracker's own.
 - `--label` repeats, once per label.
 - `--assignee` is the tracker's own name for who holds the task, as for `update`.
+  Only a person the caller named arrives here.
+  The project's default assignee arrives in an `update <n> --assignee <a>` of its own, after your `create`.
+  Text on that update's stderr means the assignee was dropped, so f10 warns that it is not confirmed.
 - `--milestone` is the tracker's own name for the milestone the task belongs to.
 - `--parent` is the task to link the new one under as a subtask, and `--after` the task it waits for, read from the body's `After:` line, which stays in the body.
   Both are numbers, as every other verb's argument is.

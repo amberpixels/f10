@@ -478,6 +478,7 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
    The draft settles a property when the description states its value, or when a Properties entry or the capture overlay gives the rule that chooses it.
    One the draft does not settle stays unset, because a wrong value misfiles the task.
    - The assignee is the tracker's own name for the person, such as a login on GitHub or GitLab, because that is what the flag takes.
+     A project may give every new task to someone by default, so a description that asks for no one is `--assignee ""`.
    - A subtask takes its own properties, never the parent's by default, because the pieces of a split often differ in kind or owner.
    - A tracker with no place for a property drops it with a warning and still creates the task.
      The procedure sets a dropped property on the created task where the tracker's update takes it.

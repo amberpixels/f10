@@ -33,6 +33,7 @@ function later<T>() {
 
 let listed: () => Promise<{ projects: unknown[] }>;
 let createTask: ReturnType<typeof vi.spyOn>;
+let defaults: ReturnType<typeof vi.spyOn>;
 let start: ReturnType<typeof vi.spyOn>;
 let editNow: ReturnType<typeof vi.spyOn>;
 
@@ -73,6 +74,7 @@ beforeEach(() => {
   vi.spyOn(api.day, "getCandidates").mockResolvedValue({ candidates: [], hidden: [], notes: [], more: 0 } as never);
   vi.spyOn(api.board, "getBoard").mockResolvedValue({} as never);
   createTask = vi.spyOn(api.tasks, "createTask").mockResolvedValue({ task, printed: { stdout: "FT-9\n", stderr: "" } } as never) as never;
+  defaults = vi.spyOn(api.tasks, "getNewTaskDefaults").mockResolvedValue({ assignee: "", problem: "" } as never) as never;
   start = vi.spyOn(api.runs, "start").mockResolvedValue(batch() as never) as never;
   editNow = vi.spyOn(api.now, "editNow").mockResolvedValue({} as never) as never;
 });
@@ -505,6 +507,41 @@ describe("New task", () => {
     expect([field("Title").value, field("What and why").value]).toEqual(["The next one", ""]);
   });
 
+  it("says who the task goes to, or why nobody", async () => {
+    const line = () => drawer().querySelector(".f-facts")?.textContent;
+    const reopen = async () => {
+      closePanel();
+      await settled();
+      await key("n");
+      await settled();
+    };
+    await open();
+    await key("n");
+    expect(defaults).toHaveBeenCalledWith({ project: A });
+    expect(line()).toBeUndefined();
+
+    defaults.mockResolvedValue({ assignee: "ann", problem: "" });
+    await reopen();
+    expect(line()).toBe("Assigneeann");
+
+    defaults.mockResolvedValue({ assignee: "", problem: "gh is signed out" });
+    await reopen();
+    expect(line()).toBe("Assigneenobody: gh is signed out");
+
+    // a late or a failed answer holds nothing up
+    const late = later<unknown>();
+    defaults.mockReturnValue(late.answer);
+    await reopen();
+    expect(line()).toBeUndefined();
+    await type(field("Title"), "Refund");
+    await click("Create task");
+    expect(createTask).toHaveBeenCalledTimes(1);
+    late.refuse(new ConnectError("gone", Code.Unavailable));
+    await settled();
+    expect(line()).toBeUndefined();
+    expect(said()).toEqual(["Created FT-9 Name the sailing"]);
+  });
+
   it("offers each step to a token that may take it", async () => {
     caller.value = create(CallerSchema, { procedures: [P.listAsks, P.createTask] });
     await open();
@@ -512,6 +549,7 @@ describe("New task", () => {
     expect(toNow()).toBeNull();
     expect(button("Create and start")).toBeUndefined();
     expect(button("Create task")).toBeDefined();
+    expect(defaults).not.toHaveBeenCalled();
   });
 });
 

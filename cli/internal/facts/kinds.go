@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -19,14 +20,52 @@ var builtinReadLabels = map[string]string{
 	"spike": "spike", "research": "spike", "investigation": "spike",
 }
 
+// AssigneeMe is tracker.create's assignee for whoever creates the task.
+const AssigneeMe = "me"
+
 // CreateDecl is tracker.create: what every task f10 creates carries.
 type CreateDecl struct {
-	Status string `yaml:"status,omitempty"`
-	Labels Labels `yaml:"labels,omitempty"`
+	Status   string `yaml:"status,omitempty"`
+	Labels   Labels `yaml:"labels,omitempty"`
+	Assignee string `yaml:"assignee,omitempty"` // AssigneeMe, or a name as the tracker knows it
 }
 
 // IsZero reports nothing declared, for omitempty and the layer merge.
-func (c CreateDecl) IsZero() bool { return c.Status == "" && c.Labels == nil }
+func (c CreateDecl) IsZero() bool { return c.Status == "" && c.Labels == nil && c.Assignee == "" }
+
+const assigneeKey = "tracker.create.assignee: "
+
+// checkCreate refuses an assignee that is wrong on every tracker.
+func (t TrackerDecl) checkCreate() []string {
+	who := strings.TrimSpace(t.Create.Assignee)
+
+	switch {
+	case strings.EqualFold(who, "@"+AssigneeMe):
+		return []string{assigneeKey + "write `me` for whoever creates the task, not " + strconv.Quote(who)}
+	case strings.HasPrefix(who, "@"):
+		return []string{assigneeKey + "write the name without its @: " + strings.TrimPrefix(who, "@")}
+	case strings.ContainsAny(who, "\r\n"):
+		return []string{assigneeKey + "one name, on one line"}
+	}
+
+	return nil
+}
+
+// checkLogin refuses an assignee gh or glab would read as something else.
+// Both split the flag at commas, and glab reads a leading sign as a person
+// to add or remove. It runs on the resolved kind, which project.md may
+// leave out.
+func (e *Effective) checkLogin() {
+	who := e.CreateAssignee
+	if who == "" || strings.HasPrefix(who, "@") || strings.ContainsAny(who, "\r\n") {
+		return // nothing to check, or checkCreate reports it
+	}
+
+	if strings.ContainsAny(who, ", \t") || strings.ContainsAny(who[:1], "!+-") {
+		e.problem(true, "project.md frontmatter: %s%q is not one login: write `me` or a login such as octocat",
+			assigneeKey, who)
+	}
+}
 
 // checkKinds refuses a kind outside TaskKinds and a label two kinds share,
 // since reading it back could not tell them apart.

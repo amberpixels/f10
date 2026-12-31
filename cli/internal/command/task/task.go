@@ -151,7 +151,11 @@ func Command() *cli.Command {
 						Usage: "feature, bug, refactor or spike: adds the kind's labels (tracker.kinds, else bug, refactor, spike), " +
 							"or on GitHub sets the issue type of that name",
 					},
-					&cli.StringFlag{Name: "assignee", Usage: "who holds the task, in the tracker's own name for them"},
+					&cli.StringFlag{
+						Name: "assignee",
+						Usage: "who holds the task, in the tracker's own name for them, over tracker.create's assignee; " +
+							"\"\" leaves it with no one",
+					},
 					&cli.StringFlag{Name: "milestone", Usage: "the milestone, in the tracker's own name for it"},
 					&cli.StringFlag{Name: "parent", Usage: "the task id to link it under as a subtask"},
 					&cli.StringFlag{Name: "after", Usage: "the task id its body's After: line names"},
@@ -182,6 +186,11 @@ func Command() *cli.Command {
 					&cli.BoolFlag{
 						Name:  "clear",
 						Usage: "drop the mark an unknown create left, when the tracker shows no task was created",
+					},
+					&cli.StringFlag{
+						Name: "assignee",
+						Usage: "who holds the task, in the tracker's own name for them, over tracker.create's assignee; " +
+							"\"\" leaves it with no one",
 					},
 				},
 				Action: runTaskPromote,

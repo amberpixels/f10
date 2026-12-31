@@ -194,7 +194,7 @@ The addresses below leave out the project's name.
   A link followed in the panel takes the place of what it showed, and **Back to** leads back to it as it was left. The browser's Back does the same, then closes the panel. `Escape`, the cross and a press outside close it at once. Closing one with a question typed about an explain asks first.
   An explain that is started opens there too, unless you went on to something else. In one read by beats, `Enter` and the arrows work as on its page. While the panel is open, the only other shortcut is `Cmd+K`.
 - **New task** and **Start tasks** are panels over whichever page is open, and that page stays as it is. The old addresses `/capture` and `/start` open them over Now.
-  New task creates a task (`CreateTask`). On demand it also adds the task to Now (`EditNow`) and starts it (`Start`). If one of these two is refused, it can be tried again alone, so the task is created only once.
+  New task creates a task (`CreateTask`). Where the project gives new tasks to someone, it shows who (`GetNewTaskDefaults`), or why it will be nobody. On demand it also adds the task to Now (`EditNow`) and starts it (`Start`). If one of these two is refused, it can be tried again alone, so the task is created only once.
   Start tasks takes one task or several, a stack, a range or a request's address, in the forms `f10 start` takes. It opens with the tasks ticked on Candidates filled in.
   Each panel shows what the daemon answered, its warnings included. Closing one with text not sent, or while a call runs, asks first. The browser's Back closes the panel and keeps the page.
 

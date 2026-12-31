@@ -1,4 +1,4 @@
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 import { StartMode } from "../../../gen/f10/v1/runs_pb";
 import { addToNow } from "../now/read";
@@ -6,6 +6,7 @@ import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { P, refusal, type Refusal } from "../api";
 import { Button } from "../kit/Button";
 import { Checkbox } from "../kit/Checkbox";
+import { Facts } from "../kit/Facts";
 import { Field } from "../kit/Field";
 import { Notice } from "../kit/Notice";
 import { caller, can } from "../session";
@@ -37,6 +38,22 @@ export function NewTask({ project }: { project: string }) {
   const form = useRef<HTMLFormElement>(null);
   const c = caller.value;
   usePanelHeld(busy ? "answer" : title.trim() || body.trim() ? "text" : "");
+
+  const [assignee, setAssignee] = useState("");
+  const asks = can(c, P.newTaskDefaults);
+  useEffect(() => {
+    let gone = false;
+    setAssignee("");
+    if (!asks) return;
+    api.tasks.getNewTaskDefaults({ project }).then(
+      (d) => !gone && setAssignee(d.problem ? `nobody: ${d.problem}` : d.assignee),
+      // the create says itself when it cannot assign the task
+      () => {},
+    );
+    return () => {
+      gone = true;
+    };
+  }, [project, asks]);
 
   const add = async (task: TaskRef) => {
     setBusy((b) => ({ step: "add", start: !!b?.start }));
@@ -140,6 +157,7 @@ export function NewTask({ project }: { project: string }) {
         hint="Markdown works, and @ finds a task. Plain words are fine: an agent plans from them."
       />
       {can(c, P.editNow) && <Checkbox label="Add it to Now" checked={toNow} onChange={setToNow} />}
+      <Facts rows={[["Assignee", assignee]]} />
       <div class="keys">
         <Button type="submit" kind="primary" size="large" busy={!!busy && !busy.start} busyLabel="Creating" disabled={!!busy?.start}>
           Create task

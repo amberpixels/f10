@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"regexp"
 	"slices"
 	"strings"
@@ -22,6 +21,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/taskid"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
+	"github.com/amberpixels/f10/cli/internal/ui"
 	"github.com/amberpixels/f10/cli/internal/worktree"
 )
 
@@ -181,12 +181,13 @@ func promoteForFlow(
 			continue
 		}
 
-		to, _, err := taskwrite.Promote(ctx, io.Discard, t, taskwrite.Promotion{ID: id})
+		to, said, err := promote(ctx, t, id)
 		if err != nil {
 			return r, nil, fmt.Errorf("promoting %s before its branch is made: %w", id, err)
 		}
 
 		notes = append(notes, fmt.Sprintf("%s is now %s on the tracker, created from its text as written", id, to.ID))
+		notes = append(notes, said...)
 		members[i] = to.ID
 	}
 
@@ -420,7 +421,7 @@ func PromoteArgs(ctx context.Context, t *target.Target, argv []string) ([]string
 			return id
 		}
 
-		to, _, err := taskwrite.Promote(ctx, io.Discard, t, taskwrite.Promotion{ID: r.ID})
+		to, said, err := promote(ctx, t, r.ID)
 		if err != nil {
 			fail = fmt.Errorf("promoting %s before its branch is made: %w", r.ID, err)
 
@@ -429,6 +430,7 @@ func PromoteArgs(ctx context.Context, t *target.Target, argv []string) ([]string
 
 		done[strings.ToUpper(id)] = to.ID
 		notes = append(notes, fmt.Sprintf("%s is now %s on the tracker, created from its text as written", r.ID, to.ID))
+		notes = append(notes, said...)
 
 		return to.ID
 	}
@@ -485,4 +487,22 @@ func taskWord(word string, promote func(string) string) string {
 	}
 
 	return b.String()
+}
+
+// promote gives the transient task id a tracker task, and returns what the
+// create warned about, a line each, for the start's notes.
+func promote(ctx context.Context, t *target.Target, id string) (ref.Ref, []string, error) {
+	var warn strings.Builder
+
+	to, _, err := taskwrite.Promote(ctx, &warn, t, taskwrite.Promotion{ID: id})
+
+	var said []string
+
+	for line := range strings.Lines(warn.String()) {
+		if line = strings.TrimSpace(strings.TrimPrefix(line, ui.Prefixed(""))); line != "" {
+			said = append(said, line)
+		}
+	}
+
+	return to, said, err
 }

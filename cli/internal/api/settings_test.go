@@ -99,7 +99,7 @@ func secretProject(t *testing.T, frontmatter string) string {
 	return dir
 }
 
-const secretKeys = "tracker: {kind: files}\nbatch_env: [" + secret + "]\nverify: [{run: " + secret + "}]\n" +
+const secretKeys = "tracker: {kind: files, create: {assignee: " + secret + "}}\nbatch_env: [" + secret + "]\nverify: [{run: " + secret + "}]\n" +
 	"review: {reviewer: bot " + secret + ", arrives: review, trigger: manual say " + secret + ", done: check " + secret + "}\n" +
 	"standup: {upkeep: [" + secret + "/**]}\nwatch_ci: on\n" +
 	"services: {web: {command: run it, env: {" + secret + ": " + secret + "}}}\n"
@@ -186,7 +186,7 @@ func TestSettingsOnADevice(t *testing.T) {
 		t.Errorf("reports = %v", reports)
 	}
 
-	for _, key := range []string{"verify", "review", "batch_env", "standup.upkeep", "tracker.dir"} {
+	for _, key := range []string{"verify", "review", "batch_env", "standup.upkeep", "tracker.dir", "tracker.create.assignee"} {
 		if got := settingNamed(
 			s.GetProject(),
 			key,

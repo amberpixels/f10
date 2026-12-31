@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/tasks.proto.
  */
 export const file_f10_v1_tasks: GenFile = /*@__PURE__*/
-  fileDesc("ChJmMTAvdjEvdGFza3MucHJvdG8SBmYxMC52MSJCCgdUYXNrUmVmEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEgsKA3VybBgDIAEoCRIPCgdhcGlfdXJsGAQgASgJIskBCgRUYXNrEhwKA3JlZhgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEg0KBXN0YXRlGAIgASgJEisKB2NyZWF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCG1hcmtkb3duGAQgASgJEg0KBWFmdGVyGAUgASgJEg4KBmxhYmVscxgGIAMoCRIoCgpwcm9wZXJ0aWVzGAcgAygLMhQuZjEwLnYxLlRhc2tQcm9wZXJ0eRIMCgR0ZXh0GAggASgJIisKDFRhc2tQcm9wZXJ0eRIMCgRuYW1lGAEgASgJEg0KBXZhbHVlGAIgASgJIv8CChFDcmVhdGVUYXNrUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEg0KBXRpdGxlGAIgASgJEgwKBGJvZHkYAyABKAkSDgoGc3RhdHVzGAQgASgJEhAKCHByaW9yaXR5GAUgASgJEg4KBmxhYmVscxgGIAMoCRIOCgZwYXJlbnQYByABKAkSPQoKcHJvcGVydGllcxgIIAMoCzIpLmYxMC52MS5DcmVhdGVUYXNrUmVxdWVzdC5Qcm9wZXJ0aWVzRW50cnkSEAoIbWFya2Rvd24YCSABKAkSJQoGY2FsbGVyGAogASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQSDQoFY2hlY2sYCyABKAgSDAoEa2luZBgMIAEoCRIQCghhc3NpZ25lZRgNIAEoCRIRCgltaWxlc3RvbmUYDiABKAkSDQoFYWZ0ZXIYDyABKAkaMQoPUHJvcGVydGllc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiVQoSQ3JlYXRlVGFza1Jlc3BvbnNlEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIgCgdwcmludGVkGAIgASgLMg8uZjEwLnYxLlByaW50ZWQiaQoOR2V0VGFza1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIKCgJpZBgCIAEoCRITCgtza2lwX2ltYWdlcxgDIAEoCBIlCgZjYWxsZXIYBCABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dCI/Cg9HZXRUYXNrUmVzcG9uc2USGgoEdGFzaxgBIAEoCzIMLmYxMC52MS5UYXNrEhAKCGRvY3VtZW50GAIgASgJIlIKEEZpbmRUYXNrc1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRINCgVxdWVyeRgCIAEoCRINCgVsaW1pdBgDIAEoBRIPCgd0cmFja2VyGAQgASgIIlQKEUZpbmRUYXNrc1Jlc3BvbnNlEh4KBXRhc2tzGAEgAygLMg8uZjEwLnYxLlRhc2tSZWYSDwoHdHJhY2tlchgCIAEoCRIOCgZ1bnJlYWQYAyABKAky0AEKC1Rhc2tTZXJ2aWNlEkMKCkNyZWF0ZVRhc2sSGS5mMTAudjEuQ3JlYXRlVGFza1JlcXVlc3QaGi5mMTAudjEuQ3JlYXRlVGFza1Jlc3BvbnNlEjoKB0dldFRhc2sSFi5mMTAudjEuR2V0VGFza1JlcXVlc3QaFy5mMTAudjEuR2V0VGFza1Jlc3BvbnNlEkAKCUZpbmRUYXNrcxIYLmYxMC52MS5GaW5kVGFza3NSZXF1ZXN0GhkuZjEwLnYxLkZpbmRUYXNrc1Jlc3BvbnNlQoIBCgpjb20uZjEwLnYxQgpUYXNrc1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_caller, file_google_protobuf_timestamp]);
+  fileDesc("ChJmMTAvdjEvdGFza3MucHJvdG8SBmYxMC52MSJCCgdUYXNrUmVmEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEgsKA3VybBgDIAEoCRIPCgdhcGlfdXJsGAQgASgJIskBCgRUYXNrEhwKA3JlZhgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEg0KBXN0YXRlGAIgASgJEisKB2NyZWF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhAKCG1hcmtkb3duGAQgASgJEg0KBWFmdGVyGAUgASgJEg4KBmxhYmVscxgGIAMoCRIoCgpwcm9wZXJ0aWVzGAcgAygLMhQuZjEwLnYxLlRhc2tQcm9wZXJ0eRIMCgR0ZXh0GAggASgJIisKDFRhc2tQcm9wZXJ0eRIMCgRuYW1lGAEgASgJEg0KBXZhbHVlGAIgASgJIpMDChFDcmVhdGVUYXNrUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEg0KBXRpdGxlGAIgASgJEgwKBGJvZHkYAyABKAkSDgoGc3RhdHVzGAQgASgJEhAKCHByaW9yaXR5GAUgASgJEg4KBmxhYmVscxgGIAMoCRIOCgZwYXJlbnQYByABKAkSPQoKcHJvcGVydGllcxgIIAMoCzIpLmYxMC52MS5DcmVhdGVUYXNrUmVxdWVzdC5Qcm9wZXJ0aWVzRW50cnkSEAoIbWFya2Rvd24YCSABKAkSJQoGY2FsbGVyGAogASgLMhUuZjEwLnYxLkNhbGxlckNvbnRleHQSDQoFY2hlY2sYCyABKAgSDAoEa2luZBgMIAEoCRIQCghhc3NpZ25lZRgNIAEoCRIRCgltaWxlc3RvbmUYDiABKAkSDQoFYWZ0ZXIYDyABKAkSEgoKdW5hc3NpZ25lZBgQIAEoCBoxCg9Qcm9wZXJ0aWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJVChJDcmVhdGVUYXNrUmVzcG9uc2USHQoEdGFzaxgBIAEoCzIPLmYxMC52MS5UYXNrUmVmEiAKB3ByaW50ZWQYAiABKAsyDy5mMTAudjEuUHJpbnRlZCIsChlHZXROZXdUYXNrRGVmYXVsdHNSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkiPwoaR2V0TmV3VGFza0RlZmF1bHRzUmVzcG9uc2USEAoIYXNzaWduZWUYASABKAkSDwoHcHJvYmxlbRgCIAEoCSJpCg5HZXRUYXNrUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgoKAmlkGAIgASgJEhMKC3NraXBfaW1hZ2VzGAMgASgIEiUKBmNhbGxlchgEIAEoCzIVLmYxMC52MS5DYWxsZXJDb250ZXh0Ij8KD0dldFRhc2tSZXNwb25zZRIaCgR0YXNrGAEgASgLMgwuZjEwLnYxLlRhc2sSEAoIZG9jdW1lbnQYAiABKAkiUgoQRmluZFRhc2tzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEg0KBXF1ZXJ5GAIgASgJEg0KBWxpbWl0GAMgASgFEg8KB3RyYWNrZXIYBCABKAgiVAoRRmluZFRhc2tzUmVzcG9uc2USHgoFdGFza3MYASADKAsyDy5mMTAudjEuVGFza1JlZhIPCgd0cmFja2VyGAIgASgJEg4KBnVucmVhZBgDIAEoCTKtAgoLVGFza1NlcnZpY2USQwoKQ3JlYXRlVGFzaxIZLmYxMC52MS5DcmVhdGVUYXNrUmVxdWVzdBoaLmYxMC52MS5DcmVhdGVUYXNrUmVzcG9uc2USWwoSR2V0TmV3VGFza0RlZmF1bHRzEiEuZjEwLnYxLkdldE5ld1Rhc2tEZWZhdWx0c1JlcXVlc3QaIi5mMTAudjEuR2V0TmV3VGFza0RlZmF1bHRzUmVzcG9uc2USOgoHR2V0VGFzaxIWLmYxMC52MS5HZXRUYXNrUmVxdWVzdBoXLmYxMC52MS5HZXRUYXNrUmVzcG9uc2USQAoJRmluZFRhc2tzEhguZjEwLnYxLkZpbmRUYXNrc1JlcXVlc3QaGS5mMTAudjEuRmluZFRhc2tzUmVzcG9uc2VCggEKCmNvbS5mMTAudjFCClRhc2tzUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM", [file_f10_v1_caller, file_google_protobuf_timestamp]);
 
 /**
  * A TaskRef names a task: its id, its title as the tracker holds it, and
@@ -228,6 +228,7 @@ export type CreateTaskRequest = Message<"f10.v1.CreateTaskRequest"> & {
 
   /**
    * assignee is who holds the task, in the tracker's own name for them.
+   * Empty is the project's tracker.create assignee, unless unassigned is set.
    *
    * @generated from field: string assignee = 13;
    */
@@ -247,6 +248,14 @@ export type CreateTaskRequest = Message<"f10.v1.CreateTaskRequest"> & {
    * @generated from field: string after = 15;
    */
   after: string;
+
+  /**
+   * unassigned leaves the task with no one, whatever tracker.create says. A
+   * request that sets assignee too is refused.
+   *
+   * @generated from field: bool unassigned = 16;
+   */
+  unassigned: boolean;
 };
 
 /**
@@ -279,6 +288,51 @@ export type CreateTaskResponse = Message<"f10.v1.CreateTaskResponse"> & {
  */
 export const CreateTaskResponseSchema: GenMessage<CreateTaskResponse> = /*@__PURE__*/
   messageDesc(file_f10_v1_tasks, 4);
+
+/**
+ * @generated from message f10.v1.GetNewTaskDefaultsRequest
+ */
+export type GetNewTaskDefaultsRequest = Message<"f10.v1.GetNewTaskDefaultsRequest"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+};
+
+/**
+ * Describes the message f10.v1.GetNewTaskDefaultsRequest.
+ * Use `create(GetNewTaskDefaultsRequestSchema)` to create a new message.
+ */
+export const GetNewTaskDefaultsRequestSchema: GenMessage<GetNewTaskDefaultsRequest> = /*@__PURE__*/
+  messageDesc(file_f10_v1_tasks, 5);
+
+/**
+ * @generated from message f10.v1.GetNewTaskDefaultsResponse
+ */
+export type GetNewTaskDefaultsResponse = Message<"f10.v1.GetNewTaskDefaultsResponse"> & {
+  /**
+   * assignee is who the task goes to, in the tracker's own name for them;
+   * empty for no one.
+   *
+   * @generated from field: string assignee = 1;
+   */
+  assignee: string;
+
+  /**
+   * problem is why the tracker cannot say who that is. The task is then
+   * created with no assignee.
+   *
+   * @generated from field: string problem = 2;
+   */
+  problem: string;
+};
+
+/**
+ * Describes the message f10.v1.GetNewTaskDefaultsResponse.
+ * Use `create(GetNewTaskDefaultsResponseSchema)` to create a new message.
+ */
+export const GetNewTaskDefaultsResponseSchema: GenMessage<GetNewTaskDefaultsResponse> = /*@__PURE__*/
+  messageDesc(file_f10_v1_tasks, 6);
 
 /**
  * @generated from message f10.v1.GetTaskRequest
@@ -315,7 +369,7 @@ export type GetTaskRequest = Message<"f10.v1.GetTaskRequest"> & {
  * Use `create(GetTaskRequestSchema)` to create a new message.
  */
 export const GetTaskRequestSchema: GenMessage<GetTaskRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_tasks, 5);
+  messageDesc(file_f10_v1_tasks, 7);
 
 /**
  * @generated from message f10.v1.GetTaskResponse
@@ -341,7 +395,7 @@ export type GetTaskResponse = Message<"f10.v1.GetTaskResponse"> & {
  * Use `create(GetTaskResponseSchema)` to create a new message.
  */
 export const GetTaskResponseSchema: GenMessage<GetTaskResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_tasks, 6);
+  messageDesc(file_f10_v1_tasks, 8);
 
 /**
  * @generated from message f10.v1.FindTasksRequest
@@ -383,7 +437,7 @@ export type FindTasksRequest = Message<"f10.v1.FindTasksRequest"> & {
  * Use `create(FindTasksRequestSchema)` to create a new message.
  */
 export const FindTasksRequestSchema: GenMessage<FindTasksRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_tasks, 7);
+  messageDesc(file_f10_v1_tasks, 9);
 
 /**
  * @generated from message f10.v1.FindTasksResponse
@@ -419,7 +473,7 @@ export type FindTasksResponse = Message<"f10.v1.FindTasksResponse"> & {
  * Use `create(FindTasksResponseSchema)` to create a new message.
  */
 export const FindTasksResponseSchema: GenMessage<FindTasksResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_tasks, 8);
+  messageDesc(file_f10_v1_tasks, 10);
 
 /**
  * TaskService creates and reads tracker tasks through the project's tracker.
@@ -436,6 +490,17 @@ export const TaskService: GenService<{
     methodKind: "unary";
     input: typeof CreateTaskRequestSchema;
     output: typeof CreateTaskResponseSchema;
+  },
+  /**
+   * GetNewTaskDefaults says what CreateTask adds to a task whose call leaves
+   * it out: who it goes to, from tracker.create.
+   *
+   * @generated from rpc f10.v1.TaskService.GetNewTaskDefaults
+   */
+  getNewTaskDefaults: {
+    methodKind: "unary";
+    input: typeof GetNewTaskDefaultsRequestSchema;
+    output: typeof GetNewTaskDefaultsResponseSchema;
   },
   /**
    * GetTask reads a task from a project's tracker, comments included.

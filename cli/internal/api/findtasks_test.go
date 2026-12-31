@@ -271,3 +271,45 @@ func TestSameAddress(t *testing.T) {
 		}
 	}
 }
+
+func TestNewTaskDefaults(t *testing.T) {
+	const fm = "tracker:\n  kind: github\n  id: AB-###\n"
+
+	for _, c := range []struct{ name, create, user, who, problem string }{
+		{name: "no setting"},
+		{name: "a name asks nobody", create: "  create: {assignee: bo}\n", who: "bo"},
+		{name: "me", create: "  create: {assignee: me}\n", user: `{"login":"ann"}`, who: "ann"},
+		{name: "signed out", create: "  create: {assignee: me}\n", user: "FAIL not logged in", problem: "not logged in"},
+	} {
+		gh := map[string]string{}
+		if c.user != "" {
+			gh["api user"] = c.user
+		}
+
+		f := finding(t, fm+c.create, gh)
+		svc := &taskService{sup: &fakeSup{}}
+
+		res, err := svc.GetNewTaskDefaults(t.Context(),
+			connect.NewRequest(&f10v1.GetNewTaskDefaultsRequest{Project: f.dir}))
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+
+		if m := res.Msg; m.GetAssignee() != c.who || (m.GetProblem() == "") != (c.problem == "") ||
+			!strings.Contains(m.GetProblem(), c.problem) {
+			t.Errorf("%s: %v", c.name, m)
+		}
+	}
+}
+
+func TestCreateTaskIsAssignedOrUnassigned(t *testing.T) {
+	f := finding(t, "tracker:\n  kind: github\n  id: AB-###\n", nil)
+	svc := &taskService{sup: &fakeSup{}}
+
+	_, err := svc.CreateTask(t.Context(), connect.NewRequest(&f10v1.CreateTaskRequest{
+		Project: f.dir, Title: "A", Assignee: "bo", Unassigned: true,
+	}))
+	if connect.CodeOf(err) != connect.CodeInvalidArgument || len(f.calls) > 0 {
+		t.Errorf("err = %v, calls %q; want it refused before anything runs", err, f.calls)
+	}
+}

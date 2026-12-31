@@ -23,7 +23,7 @@ func captureStep(f Facts, a Args) []Action {
 	out := []Action{
 		refsAction(),
 		{
-			Text: "A transient id (`<prefix>-T<n>`): read it, and the plan saved under that id, then draft from them as below. Pipe the draft to task promote in place of task create: it creates the tracker task, renames the plan, verdicts and lore to the new id, and prints that id. A split promotes the transient to the parent, then creates each subtask with --parent. Promote takes no property flags, so set the properties the draft settles on the new id in one update, each flag only when its value is settled, and skip the update when the draft settles none. An update the tracker refuses for the kind's label is run once more without --kind, and the report names the missing kind. A driver that refuses --milestone there has written the other properties: that is the milestone's drop, one line in the report. Neither is a failed step or a reason to promote or create again.",
+			Text: "A transient id (`<prefix>-T<n>`): read it, and the plan saved under that id, then draft from them as below. Pipe the draft to task promote in place of task create: it creates the tracker task, renames the plan, verdicts and lore to the new id, and prints that id. A split promotes the transient to the parent, then creates each subtask with --parent. Promote takes one property flag, --assignee \"\", when the description asks for no one. So set the properties the draft settles on the new id in one update, each flag only when its value is settled, and skip the update when the draft settles none. An update the tracker refuses for the kind's label is run once more without --kind, and the report names the missing kind. A driver that refuses --milestone there has written the other properties: that is the milestone's drop, one line in the report. Neither is a failed step or a reason to promote or create again.",
 			When: "the argument is a transient task's id",
 			Run: []Line{
 				line(cli("task", "read").A("<transient-id>")),
@@ -33,7 +33,7 @@ func captureStep(f Facts, a Args) []Action {
 			},
 		},
 		{
-			Text: "Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. The command adds tracker.create's status and labels, so pass only defaults project.md states in prose. Pass each property flag only when the draft settles its value, and leave the others out. It prints the new id.",
+			Text: "Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. The command adds tracker.create's status, labels and assignee, so pass only defaults project.md states in prose, and --assignee \"\" when the description asks for no one. Pass each property flag only when the draft settles its value, and leave the others out. It prints the new id.",
 			Run:  []Line{line(create), line(cli("task", "open").A("<id>").F("link", ""))},
 		},
 		{

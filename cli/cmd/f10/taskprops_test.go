@@ -431,3 +431,39 @@ func TestTaskSetWritesIssueFields(t *testing.T) {
 		t.Errorf("gh calls = %q, want nothing created or written after a refused option", got)
 	}
 }
+
+// The default assignee goes to the driver in an update of its own, for a
+// subtask too. A named one goes in the create and an empty one nowhere.
+func TestTaskCreateDefaultAssignee(t *testing.T) {
+	for name, tc := range map[string]struct {
+		args []string
+		want string
+	}{
+		"by default":  {nil, "create\nme\nupdate 12 --assignee Ann Lee\n"},
+		"a subtask":   {[]string{"--parent", "FT-7"}, "create --parent 7\nme\nupdate 12 --assignee Ann Lee\n"},
+		"a flag wins": {[]string{"--assignee", "bo"}, "create --assignee bo\n"},
+		"no one":      {[]string{"--assignee", ""}, "create\n"},
+	} {
+		repo := createRepo(t, "case \"$1\" in read|url|api-url) exit 3 ;; esac\necho \"$@\" >> \"$here/log\"\n"+
+			"case \"$1\" in create) echo 12 ;; me) echo 'Ann Lee' ;; esac\n")
+
+		md := "---\ntracker:\n  kind: notion\n  id: FT-###\n  create: {assignee: me}\n---\n# demo\n"
+		if err := os.WriteFile(
+			filepath.Join(repo, ".f10", "instructions", "project.md"),
+			[]byte(md),
+			0o600,
+		); err != nil {
+			t.Fatal(err)
+		}
+
+		out, _, err := runAppStdin(t, strings.NewReader("# Add it\n"),
+			append([]string{"-C", repo, "task", "create"}, tc.args...)...).streams()
+		if err != nil || out != "FT-12\n" {
+			t.Fatalf("%s: create = %q, %v", name, out, err)
+		}
+
+		if got := readFile(t, filepath.Join(repo, ".f10", "log")); got != tc.want {
+			t.Errorf("%s: driver calls = %q, want %q", name, got, tc.want)
+		}
+	}
+}
