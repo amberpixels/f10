@@ -86,6 +86,10 @@ func TestRenameAFlow(t *testing.T) {
 		t.Errorf("now %+v and the file is\n%s", out.Now, b.read(b.project))
 	}
 
+	if len(out.Notes) > 0 {
+		t.Errorf("a comment that went along is said to be left: %q", out.Notes)
+	}
+
 	if b.flowOf("one") != "slow" || b.flowOf("two") != "default" {
 		t.Errorf("the branches name %q and %q", b.flowOf("one"), b.flowOf("two"))
 	}
@@ -262,6 +266,8 @@ func TestATrySaysWhereItIsWrong(t *testing.T) {
 			{Setting: "services.api", Step: -1, Field: "port"}, {Setting: "services.web", Step: -1, Field: "port"},
 		}},
 		{settings.Change{Name: "flows.careful", Rename: "Bad"}, []facts.Mistake{{Setting: "flows.careful", Step: -1, Field: "name"}}},
+		{settings.Change{Name: "flows.Big One", Value: "implement"}, []facts.Mistake{{Setting: "flows.Big One", Step: -1, Field: "name"}}},
+		{settings.Change{Name: "services.Big", Value: "{command: x}"}, []facts.Mistake{{Setting: "services.Big", Step: -1, Field: "name"}}},
 		{settings.Change{Name: "agents", Value: `{"review":"x:y:z:q"}`}, []facts.Mistake{{Setting: "agents.review", Step: -1}}},
 	} {
 		got, err := settings.Try(b.ctx, b.dir, c.change)

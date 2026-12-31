@@ -74,6 +74,36 @@ describe("a draft", () => {
     expect(files.sent).toHaveLength(0);
   });
 
+  it("is tried anew by Save, so a value just corrected is saved", async () => {
+    edit([{ step: "implement" }, { step: "plan" }]);
+    await settle();
+    // the answer to this one is not here yet when Save is pressed
+    edit([{ step: "implement" }]);
+    expect(forms.draft(PROSE)!.mistakes).toHaveLength(1);
+    expect(await forms.save(PROSE)).toBe(true);
+    expect(words("prose")).toBe("implement");
+  });
+
+  it("is tried again when something else is saved, which can have settled it", async () => {
+    const check = vi.spyOn(files, "check").mockResolvedValueOnce({ mistakes: [{ setting: "flows.prose", step: 0, field: "", text: "both take port 3001" }], asks: [], notes: [] } as never);
+    edit([{ step: "implement" }]);
+    await settle();
+    expect(forms.draft(PROSE)!.mistakes).toHaveLength(1);
+    files.byHand("services.web", { command: "x" });
+    await saving.read();
+    await settle();
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(forms.draft(PROSE)!.mistakes).toEqual([]);
+  });
+
+  it("leaves what the daemon notes with the form under its new name", async () => {
+    const change = files.change;
+    vi.spyOn(files, "change").mockImplementation(async (c) => ({ ...(await change(c)), notes: ["a branch still names it"] }));
+    edit([{ step: "implement" }], "text");
+    expect(await forms.save(PROSE)).toBe(true);
+    expect(forms.notes.value.get("project flows.text")).toEqual(["a branch still names it"]);
+  });
+
   it("takes the places from the refusal when no try was answered", async () => {
     vi.spyOn(files, "check").mockRejectedValue(new Error("no answer"));
     edit([{ step: "implement" }, { step: "plan" }]);

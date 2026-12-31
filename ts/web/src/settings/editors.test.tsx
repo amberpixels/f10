@@ -4,7 +4,7 @@ import { create } from "@bufbuild/protobuf";
 import { SettingFlowStepSchema } from "../../../gen/f10/v1/projects_pb";
 import { leave as leaveField, mount, press, q, settled, type, unmountAll } from "../kit/testing";
 import { navigate } from "../router";
-import { address, api } from "../store";
+import { address, api, settingsChanged } from "../store";
 import { known, knowing } from "../testing";
 import { atStake } from "../unsent";
 import { SettingsView } from "../views/Settings";
@@ -174,10 +174,10 @@ describe("a flow", () => {
   });
 
   it("says why it cannot go", async () => {
-    vi.spyOn(files, "check").mockResolvedValue({ mistakes: [{ setting: "", step: 0, field: "", text: "batch 3 runs the prose flow" }], asks: [], notes: [] } as never);
+    vi.spyOn(files, "check").mockResolvedValue({ mistakes: [{ setting: "", step: 0, field: "", text: "batch 3 runs the prose flow" }, { setting: "untracked", step: 0, field: "", text: '"prose" names no flow' }], asks: [], notes: [] } as never);
     await open("flow");
     await click(key(PROSE, "Remove"));
-    expect(form(PROSE).textContent).toContain("batch 3 runs the prose flow");
+    expect(form(PROSE).textContent).toContain('batch 3 runs the prose flow untracked: "prose" names no flow');
     expect(q(".f-sure", form(PROSE))).toBeNull();
   });
 
@@ -222,6 +222,30 @@ describe("a flow", () => {
     expect(form(PROSE).textContent).toContain("It changed in the file since you began.");
     await click(key(PROSE, "Use the file's"));
     expect(steps(PROSE)).toEqual(["Pull request"]);
+  });
+});
+
+describe("what somebody took out of the file while it was changed here", () => {
+  it.each([
+    ["Save mine", "cleanup:prose implement pr"],
+    ["Use the file's", undefined],
+  ])("stays in sight until %s", async (choice, then) => {
+    await open("flow");
+    await click(step(PROSE, 0));
+    await click(key(PROSE, "Later"));
+    const flows = files.settings.entries.find((e) => e.name === "flows")!;
+    files.byHand("services.web", { command: "x" });
+    flows.entries = flows.entries.filter((e) => e.name !== "flows.prose");
+    files.settings.flows = files.settings.flows.filter((f) => f.name !== "prose");
+    settingsChanged.value++;
+    await tried();
+    expect(form(PROSE).textContent).toContain("It was taken out of the file since you began.");
+    expect(steps(PROSE)[0]).toBe("Clean up");
+    await click(key(PROSE, choice));
+    await tried();
+    expect(words("flows.prose")).toBe(then);
+    expect(atStake()).toBe("");
+    expect(!!form(PROSE)).toBe(!!then);
   });
 });
 

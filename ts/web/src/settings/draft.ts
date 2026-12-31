@@ -74,7 +74,12 @@ export class Forms {
   readonly notes = signal<ReadonlyMap<string, string[]>>(new Map());
   private readonly tries = new Map<string, number>();
 
-  constructor(private readonly saving: Saving, private readonly check: Check, private readonly rest = REST) {}
+  constructor(private readonly saving: Saving, private readonly check: Check, private readonly rest = REST) {
+    // what is wrong with one form can be settled in another one, or by hand
+    saving.settings.subscribe(() => {
+      for (const [id, d] of this.drafts.peek()) if (!d.busy) this.tryIt(id);
+    });
+  }
 
   draft = <V>(id: string) => this.drafts.value.get(id) as Draft<V> | undefined;
 
@@ -157,22 +162,31 @@ export class Forms {
       this.put(id, { mistakes: [{ ...plain(text), setting: d.name, field: "name" }] });
       return false;
     }
-    // what is wrong with no setting, such as a batch that runs, can be over by now
-    if (d.mistakes.some((m) => m.setting) && agreed === undefined) return false;
     const mine = (this.tries.get(id) ?? 0) + 1;
     this.tries.set(id, mine);
     this.put(id, { busy: true, ask: undefined, failed: undefined });
+    // the mistakes can be those of what was typed a moment ago, so it is tried anew
+    if (d.mistakes.length && agreed === undefined) {
+      const found = await this.check(this.request(d)).catch(() => undefined);
+      if (found?.mistakes.length) {
+        this.put(id, this.tries.get(id) === mine ? { busy: false, mistakes: found.mistakes, asks: [] } : { busy: false });
+        return false;
+      }
+    }
     const out = await this.saving.submit({ ...this.request(d), file: d.file, was: d.was, text: textOf, agreed });
     // it can be changed again while it is on its way
     const again = this.tries.get(id) !== mine;
-    return this.took(id, d.label, out, again);
+    return this.took(d, out, again);
   }
 
-  private took(id: string, label: string, out: Outcome, again: boolean): boolean {
+  private took(d: Draft<unknown>, out: Outcome, again: boolean): boolean {
+    const { id, label } = d;
+    // under its new name it is another form, and what is noted shows there
+    const then = d.called === undefined ? id : `${d.person ? "person" : "project"} ${d.under}.${d.called.trim()}`;
     switch (out.is) {
       case "done":
         this.put(id, again ? { busy: false, was: textOf(out.entry) } : null);
-        this.note(id, out.notes);
+        this.note(then, out.notes);
         this.saving.said.value = sayOf(label, "Saved");
         return true;
       case "asks":

@@ -37,6 +37,12 @@ const subjectOf = (map: SettingEntry, one: SettingEntry | undefined, name: strin
   id: idIn(map, name), name: one?.name ?? "", under: map.name, person: map.person, file: map.writes, label, was: textOf(one),
 });
 
+/** gone is the drafts of settings that somebody took out of the file meanwhile. They are shown until the person has said what to do. */
+const gone = <V,>(forms: Forms, e: SettingEntry) => [...forms.drafts.value.values()].filter((d) => d.under === e.name && d.person === e.person && d.name && !e.entries.some((x) => x.name === d.name)) as Draft<V>[];
+
+/** aboutOf is a mistake with the setting it is of, where that is not the form's own. */
+const aboutOf = (m: SettingMistake, name: string) => (m.setting && !isOf(m, name) ? `${m.setting}: ${m.text}` : m.text);
+
 /** The edition's own cannot be changed from here: the project's would have to take its whole place. */
 const fixed = (e: SettingEntry) => !e.changeable || e.origin?.layer === "edition";
 
@@ -76,7 +82,7 @@ function Form<V>(p: {
   const inName = wrong.filter((m) => m.field === "name" && (!m.setting || isOf(m, subject.name) || !subject.name));
   // two servers that clash are both told of, and one line is enough here
   const shown = new Set(wrong.filter(p.here).map((m) => m.text));
-  const over = [...wrong.filter((m) => !p.here(m) && !inName.includes(m) && !shown.has(m.text)).map((m) => (m.setting && !isOf(m, subject.name) ? `${m.setting}: ${m.text}` : m.text)), ...(draft?.failed ? [draft.failed] : [])];
+  const over = [...wrong.filter((m) => !p.here(m) && !inName.includes(m) && !shown.has(m.text)).map((m) => aboutOf(m, subject.name)), ...(draft?.failed ? [draft.failed] : [])];
   const conflict = !!draft && forms.conflict(draft, now);
   const going = forms.going.value.get(id);
   const notes = forms.notes.value.get(id) ?? [];
@@ -122,7 +128,7 @@ function Form<V>(p: {
       </header>
       {going && !going.busy && going.mistakes.length > 0 && (
         <Notice tone="bad">
-          {going.mistakes.map((m) => m.text).join(" ")}
+          {going.mistakes.map((m) => aboutOf(m, subject.name)).join(" ")}
           <Button kind="quiet" onClick={() => (forms.stay(id), onward(root.current))}>
             Close
           </Button>
@@ -161,9 +167,9 @@ function Form<V>(p: {
           <div class="foot">
             {conflict ? (
               <>
-                <p>It changed in the file since you began.</p>
+                <p>{now ? "It changed in the file since you began." : "It was taken out of the file since you began."}</p>
                 <Button onClick={() => forms.keepMine(id, now)}>Save mine</Button>
-                <Button onClick={() => (forms.drop(id), onward(root.current))}>Use the file's</Button>
+                <Button onClick={() => (forms.drop(id), now ? onward(root.current) : p.onGone?.())}>Use the file's</Button>
               </>
             ) : (
               <>
@@ -239,9 +245,10 @@ function Flows({ s, e, forms }: P) {
     const told = s.flows.find((f) => f.name === name);
     const from = x && stepsOf(id, x);
     const steps = d?.value ?? from ?? [];
-    const setting = x?.name || (d?.called?.trim() ? `${e.name}.${d.called.trim()}` : "");
-    const title = x ? name : "A new flow";
-    const subject = subjectOf(e, x, name, x ? `The ${name} flow` : "The new flow");
+    const setting = x?.name || d?.name || (d?.called?.trim() ? `${e.name}.${d.called.trim()}` : "");
+    const isNew = !x && !d?.name;
+    const title = isNew ? "A new flow" : name;
+    const subject = x || !d?.name ? subjectOf(e, x, name, x ? `The ${name} flow` : "The new flow") : d;
     const off = x ? fixed(x) : false;
     const edit = (change: { value?: StepPart[]; called?: string }) => forms.edit(subject, from, change);
     return (
@@ -251,7 +258,7 @@ function Flows({ s, e, forms }: P) {
         subject={subject}
         now={x}
         title={title}
-        about={x ? [...(told?.taken ?? []), ...(x.origin?.layer === "edition" ? ["The edition sets it."] : [])].join(" ") : "It starts as a copy of the one every task takes."}
+        about={x ? [...(told?.taken ?? []), ...(x.origin?.layer === "edition" ? ["The edition sets it."] : [])].join(" ") : isNew && "It starts as a copy of the one every task takes."}
         draft={d}
         here={(m) => m.step > 0 && m.setting === setting}
         taken={names}
@@ -280,6 +287,7 @@ function Flows({ s, e, forms }: P) {
     <div ref={root} class="f-setforms">
       <p class="f-muted">A task that is being built keeps the steps it began with.</p>
       {list.map(({ name, x }) => card(name, x))}
+      {gone<StepPart[]>(forms, e).map((d) => card(d.name.slice(e.name.length + 1), undefined))}
       {forms.draft(idIn(e, NEW)) && card(NEW, undefined)}
       <Adding e={e} forms={forms} words="Add a flow" onAdd={start} />
     </div>
@@ -334,11 +342,12 @@ function Servers({ s, e, forms }: P) {
     const d = forms.draft<Service>(id);
     const from = x && partsOf<Service>(x, {});
     const value = d?.value ?? from ?? {};
-    const setting = x?.name || (d?.called?.trim() ? `${e.name}.${d.called.trim()}` : "");
+    const setting = x?.name || d?.name || (d?.called?.trim() ? `${e.name}.${d.called.trim()}` : "");
     const wrong = new Map<string, string[]>();
     for (const m of d?.mistakes ?? []) if (m.setting === setting && m.field) wrong.set(m.field, [...(wrong.get(m.field) ?? []), m.text]);
     const shown = (m: SettingMistake) => m.setting === setting && parts.some((p) => p.name === m.field && !p.noControl && (!p.needs || value[p.needs] === p.needsValue));
-    const subject = subjectOf(e, x, name, x ? `The server ${name}` : "The new server");
+    const isNew = !x && !d?.name;
+    const subject = x || !d?.name ? subjectOf(e, x, name, x ? `The server ${name}` : "The new server") : d;
     const off = x ? fixed(x) : false;
     const edit = (change: { value?: Service; called?: string }) => forms.edit(subject, from, change);
     return (
@@ -347,7 +356,7 @@ function Servers({ s, e, forms }: P) {
         forms={forms}
         subject={subject}
         now={x}
-        title={x ? name : "A new server"}
+        title={isNew ? "A new server" : name}
         about={x?.origin?.set && x.origin.file !== x.writes ? `From ${originWords(x.origin)}.` : undefined}
         draft={d}
         here={shown}
@@ -364,6 +373,7 @@ function Servers({ s, e, forms }: P) {
     <div ref={root} class="f-setforms">
       <p class="f-muted">A server that runs takes a change when it is started again. One keeps its name, because its runs are kept under it.</p>
       {e.entries.map((x) => card(lastName(x, e), x))}
+      {gone<Service>(forms, e).map((d) => card(d.name.slice(e.name.length + 1), undefined))}
       {forms.draft(idIn(e, NEW)) && card(NEW, undefined)}
       <Adding
         e={e}

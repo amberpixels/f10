@@ -185,19 +185,19 @@ func (w *writer) renamable() error {
 	}
 
 	if _, err := facts.Find(keyFlows+"."+to, false); err != nil {
-		return wrongName(p, cmp.Or(errors.Unwrap(err), err), err)
+		return wrongName(p.Named, cmp.Or(errors.Unwrap(err), err), err)
 	}
 
 	return nil
 }
 
-// wrongName is a mistake in the new name of the flow at p.
-func wrongName(p facts.Place, mistake, err error) error {
+// wrongName is a mistake in the name that the setting has or is to get.
+func wrongName(setting string, mistake, err error) error {
 	if _, ok := errors.AsType[facts.MistakesError](mistake); !ok {
 		mistake = facts.MistakesError{{Step: -1, Field: "name", Text: mistake.Error()}}
 	}
 
-	return wrongValue(p.Named, mistake, err)
+	return wrongValue(setting, mistake, err)
 }
 
 // rename gives the flow its new name in the block, and with it the areas and
@@ -209,7 +209,7 @@ func (w *writer) rename(block []byte) ([]byte, error) {
 	if errors.Is(err, yamledit.ErrLayout) {
 		return nil, err
 	} else if err != nil {
-		return nil, wrongName(w.place, err, err)
+		return nil, wrongName(w.place.Named, err, err)
 	}
 
 	root, err := yamledit.Parse(block)

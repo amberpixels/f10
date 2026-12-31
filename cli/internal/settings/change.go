@@ -98,7 +98,10 @@ var errMoved = errors.New("the file changed while this was being written; try ag
 //nolint:lostfield // makes a change and reports it, and converts nothing
 func Apply(ctx context.Context, dir string, c Change) (Changed, error) {
 	p, err := facts.Find(c.Name, c.User)
-	if err != nil {
+	if mistake := errors.Unwrap(err); mistake != nil {
+		// a map refused the last part of the name, such as a new flow's
+		return Changed{}, wrongName(c.Name, mistake, err)
+	} else if err != nil {
 		return Changed{}, err
 	}
 
@@ -329,7 +332,11 @@ func (w *writer) once(path string) (Changed, error) {
 		return out, nil
 	}
 
-	out.Notes = append(out.Notes, commentsLeft(block, edited, at)...)
+	// under a new name the flow still has its comment
+	if w.change.Rename == "" {
+		out.Notes = append(out.Notes, commentsLeft(block, edited, at)...)
+	}
+
 	text := slices.Concat(head, edited, tail)
 
 	after, err := w.check(path, text, false)
