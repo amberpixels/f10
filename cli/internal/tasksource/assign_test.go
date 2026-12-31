@@ -22,8 +22,8 @@ const (
 	driverSet = "driver update 12 --assignee ann"
 )
 
-// assignTarget is a project tracked on gh, glab, a driver of its own
-// ("notion"), or a driver beside GitHub's issues ("both").
+// assignTarget is a project tracked on gh or glab. "notion" is a driver on a
+// tracker of its own, and "both" is a driver beside GitHub's issues.
 func assignTarget(t *testing.T, on string) (*testkit.Fakes, *target.Target) {
 	t.Helper()
 
