@@ -3592,6 +3592,7 @@ A task with no url known prints bare, and the exit is 0.
 
 For one task, the report then finds the files kept for it and prints a row for the current one of each kind: `brief`, `plan`, `spike`, `verdict`, `findings`, `handoff` and `demo`.
 It leaves out a file that a newer one replaced and a file of a finished PR, which is an archived one, or a verdict or a demo written before that PR ended.
+Only an archived review records when a PR ended, so after a PR with no review round its verdict and demo still print.
 A demo's row is its local page, else the url it was published at.
 A flag of the same name puts another file in that row, and a demo that `--report` names is printed once.
 Several ids and `--children` print only the rows the flags give, because a file's row would not say whose it is.

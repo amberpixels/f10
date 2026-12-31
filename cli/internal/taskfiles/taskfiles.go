@@ -162,7 +162,9 @@ func Shown(files []*File) []*File {
 
 // Current is the file of each kind that the task's open PR stands on, by
 // the kind's word. A file of a finished PR is left out: an archived one, or
-// one finish left in place that is older than the last PR's end.
+// one finish left in place that is older than the last PR's end. Only an
+// archived review series records that end, so after a PR with no review the
+// files left in place still count as current.
 func (r Registry) Current(root storage.Root, task string) map[string]*File {
 	out := map[string]*File{}
 	if root == "" || task == "" {
