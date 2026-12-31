@@ -17,8 +17,10 @@ import (
 	"github.com/amberpixels/f10/cli/internal/lore"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
+	"github.com/amberpixels/f10/cli/internal/runwait"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/tasktitle"
@@ -120,6 +122,10 @@ func (rd *statusReader) ReadTask(ctx context.Context, warn io.Writer, token stri
 	}
 
 	runs, others := taskRuns(InRoot(rd.live, in.Root), in.ID)
+	for i, r := range runs {
+		runs[i] = runwait.Settled(ctx, in.Main, storage.Root(in.storage), in.Branch, r)
+	}
+
 	ship := rd.shipment(ctx, in, runs)
 
 	if len(runs) == 0 {

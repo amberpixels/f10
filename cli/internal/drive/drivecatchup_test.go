@@ -165,8 +165,14 @@ func TestDriveCatchesUpCleanWithNoAgentTurn(t *testing.T) {
 // agent rests.
 func (fx *driveFixture) agent(t *testing.T, turn func(prompt string)) {
 	t.Helper()
+	fx.agentOf(t, "GH-1", turn)
+}
 
-	idle, working := listing("GH-1", "idle"), listing("GH-1", "working")
+// agentOf is agent for the task id.
+func (fx *driveFixture) agentOf(t *testing.T, id string, turn func(prompt string)) {
+	t.Helper()
+
+	idle, working := listing(id, "idle"), listing(id, "working")
 	fx.f.Script(testkit.WsList, unopened, idle)
 
 	seen, pending := 0, ""
@@ -184,7 +190,7 @@ func (fx *driveFixture) agent(t *testing.T, turn func(prompt string)) {
 			var prompts []string
 
 			for _, c := range fx.f.Calls {
-				if p, ok := strings.CutPrefix(c, "herdr agent prompt "+testkit.AgentOf("GH-1")+" "); ok {
+				if p, ok := strings.CutPrefix(c, "herdr agent prompt "+testkit.AgentOf(id)+" "); ok {
 					prompts = append(prompts, p)
 				}
 			}

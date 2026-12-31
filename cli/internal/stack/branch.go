@@ -214,19 +214,7 @@ func (x *BranchIndex) Under(ctx context.Context, root, id, suffix string) ([]str
 		return refs, nil
 	}
 
-	return slices.DeleteFunc(refs, func(r string) bool { return !hasSuffix(r, suffix) }), nil
-}
-
-// hasSuffix says r ends in -suffix, or in -suffix-<n>: the numbered name
-// start gives a suffixed branch whose plain name a landed request used.
-func hasSuffix(r, suffix string) bool {
-	if strings.HasSuffix(r, "-"+suffix) {
-		return true
-	}
-
-	i := strings.LastIndex(r, "-")
-
-	return i > 0 && numeric(r[i+1:]) && strings.HasSuffix(r[:i], "-"+suffix)
+	return slices.DeleteFunc(refs, func(r string) bool { return !ref.HasSuffix(r, suffix) }), nil
 }
 
 func numeric(s string) bool {

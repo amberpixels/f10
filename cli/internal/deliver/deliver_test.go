@@ -692,3 +692,39 @@ func TestAnotherEditionsLedgerIsRead(t *testing.T) {
 
 	f.want(t, "w1:p1: acme · batch 1 ended")
 }
+
+// A halted task that runs again is left out of its batch's end. With no
+// other halt the end shows none.
+func TestAHaltedEndLeavesOutATaskThatRunsAgain(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		tasks []string
+		want  []string
+	}{
+		{"alone", []string{"T-1"}, nil},
+		{"beside another halt", []string{"T-1", "T-2"}, []string{"halt: T-2 halted"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := setupMode(t, facts.ReportsNotify)
+			f.r.RunsAgain = func(string) func(string, time.Time) bool {
+				return func(row string, since time.Time) bool { return row == "T-1" && !since.IsZero() }
+			}
+
+			f.endHalted(t)
+
+			if _, err := drivestore.Update(f.root, 1, func(r *drivestore.Record) {
+				r.Tasks = nil
+				for _, id := range c.tasks {
+					r.Tasks = append(r.Tasks, drivestore.Task{
+						ID: id, Outcome: &drivestore.Outcome{Row: "halted at ship", Code: ui.ExitHalted, At: f.now},
+					})
+				}
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			f.pass(t)
+			f.wantNotices(t, c.want...)
+		})
+	}
+}

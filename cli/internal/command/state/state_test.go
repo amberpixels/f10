@@ -12,6 +12,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
+	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/statusview"
@@ -317,5 +318,58 @@ func TestHelpOnAVerbPrintsItsUsageAndWritesNothing(t *testing.T) {
 
 	if r.Ask != "" || r.Note != "" || r.Done != "" {
 		t.Errorf("ask %q note %q done %q, want the run untouched", r.Ask, r.Note, r.Done)
+	}
+}
+
+// A phase written as running takes the task's halts off the status line, in
+// every batch of its project. A stop and a catchup's report leave them.
+func TestRunningClearsTheTasksHalts(t *testing.T) {
+	inbox := t.TempDir()
+	t.Setenv("F10_STATE_DIR", t.TempDir())
+	t.Setenv("F10_INBOX_DIR", inbox)
+	t.Setenv("F10_SESSION_ID", "s1")
+	t.Chdir(t.TempDir())
+
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	root := layout.Locate(t.Context(), cwd).StorageRoot.Path()
+
+	for _, n := range []struct {
+		root, task string
+		batch      int
+	}{{root, "FT-1", 1}, {root, "FT-1", 2}, {root, "FT-2", 1}, {"/other", "FT-1", 1}} {
+		if err := asks.NoticeHalt(inbox, n.root, n.batch, n.task, n.task+" halted"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	left := func() int {
+		entries, err := os.ReadDir(asks.NoticesDir(inbox))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return len(entries)
+	}
+
+	for _, c := range []struct {
+		args string
+		want int
+	}{
+		{"task FT-1", 4},
+		{"set ship blocked implement", 4},
+		{"done catchup", 4},
+		{"set ship running implement", 2},
+	} {
+		if err := Command().Run(t.Context(), append([]string{"state"}, strings.Fields(c.args)...)); err != nil {
+			t.Fatal(err)
+		}
+
+		if got := left(); got != c.want {
+			t.Errorf("after %q, %d notices, want %d", c.args, got, c.want)
+		}
 	}
 }

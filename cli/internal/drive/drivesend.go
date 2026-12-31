@@ -1,6 +1,7 @@
 package drive
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -48,7 +49,7 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 	r.stuck = ""
 
 	if in.Rec != nil {
-		asks.ClearTaskNotice(in.InboxDir, in.Root, in.Rec.Number, id)
+		asks.ClearTaskNotice(in.InboxDir, in.Root, in.Rec.Number, r.row())
 	}
 	in.keepCatchup(r)
 
@@ -111,8 +112,19 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 		if reply == "" {
 			// a catchup clears a mark and writes no phase, so git, not the
 			// run, says whether the stop still holds
-			if at := resumeAt(skill, run, r.Guarded); at != "" &&
-				stack.BranchUnsettled(ctx, in.Main, r.O.Path, r.O.Branch) == "" {
+			at := resumeAt(skill, run, r.Guarded)
+			parked := skill == "ship" && run.Wait != "" && run.Ask == "" && state.Stopped(run.Ship)
+
+			if (at != "" || parked) && stack.BranchUnsettled(ctx, in.Main, r.O.Path, r.O.Branch) == "" {
+				shown := resumeShown(run, at)
+
+				// a parked run that lost its entry still goes on, from what its
+				// branch proves
+				if at == "" {
+					at, _ = in.standingAt(ctx, r, run)
+					shown = cmp.Or(at, "ship finds its place")
+				}
+
 				why := "stopped for a catchup, the branch is settled"
 				switch {
 				case originWait(run):
@@ -121,7 +133,7 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 					why = "its base has code now"
 				}
 
-				fmt.Fprintf(in.Out, "%s %s: %s: %s\n", in.id(id), skill, why, resumeShown(run, at))
+				fmt.Fprintf(in.Out, "%s %s: %s: %s\n", in.id(id), skill, why, shown)
 
 				return in.prompt(ctx, r, ws, skill, at)
 			}
@@ -188,18 +200,13 @@ func (in *DriveInput) handBack(
 		return in.prompt(ctx, r, ws, skill, "")
 	}
 
-	s := in.readState(ctx, r, run)
-	if def, err := stack.LocalDefault(ctx, in.Main); err == nil {
-		s.shipCode = stack.ShipCode(ctx, in.Main, r.O.Branch, def)
-	}
-
 	// ship picks an area's flow itself, so the drive has no entries to place it on
 	if r.Flow.ByArea {
 		fmt.Fprintf(in.Out, "%s %s: handed back: the area picks the flow, so ship starts from the top\n",
 			in.id(r.Task.Ref.ID), skill)
 	}
 
-	at, shipped := standingEntry(s, r.Flow.Entries().Ship())
+	at, shipped := in.standingAt(ctx, r, run)
 	if shipped {
 		r.noStall = false
 		fmt.Fprintf(in.Out, "%s %s: already done\n", in.id(r.Task.Ref.ID), skill)
@@ -216,6 +223,16 @@ func (in *DriveInput) handBack(
 	}
 
 	return in.prompt(ctx, r, ws, skill, at)
+}
+
+// standingAt is standingEntry for r's branch as git reads it now.
+func (in *DriveInput) standingAt(ctx context.Context, r *DriveRun, run *state.Run) (string, bool) {
+	s := in.readState(ctx, r, run)
+	if def, err := stack.LocalDefault(ctx, in.Main); err == nil {
+		s.shipCode = stack.ShipCode(ctx, in.Main, r.O.Branch, def)
+	}
+
+	return standingEntry(s, r.Flow.Entries().Ship())
 }
 
 // prompt sends the skill to an agent at rest, steering beside the task,

@@ -9,14 +9,17 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/amberpixels/f10/cli/internal/asknotify"
 	"github.com/amberpixels/f10/cli/internal/asks"
+	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/stack"
@@ -250,15 +253,39 @@ func write(ctx context.Context, kind string, args []string, apply func(r *state.
 
 	recordClaim(ctx, r, kind, args, now)
 
+	restarts := r.Task != "" && restarts(kind, args)
+	if !restarts && !nudges(kind, args) {
+		return r, nil
+	}
+
+	cwd, err := os.Getwd()
+	if err != nil {
+		return r, nil //nolint:nilerr // the state is saved, and the rest is best effort
+	}
+
+	root := layout.Locate(ctx, cwd).StorageRoot.Path()
+	if root == "" {
+		return r, nil
+	}
+
+	if restarts {
+		branch := gitx.CurrentBranch(ctx, cwd)
+		riders := strings.Fields(branchmeta.Out(ctx, cwd, branch, branchmeta.Riders))
+		asks.ClearTaskHalts(asks.Dir(ctx), root, branch, append(riders, r.Task)...)
+	}
+
 	if nudges(kind, args) {
-		if cwd, err := os.Getwd(); err == nil {
-			if root := layout.Locate(ctx, cwd).StorageRoot.Path(); root != "" {
-				_ = daemon.Nudge(ctx, daemon.RunDir(), root, cwd, kind, true)
-			}
-		}
+		_ = daemon.Nudge(ctx, daemon.RunDir(), root, cwd, kind, true)
 	}
 
 	return r, nil
+}
+
+// restarts reports a phase written as running: a halt a batch left on the
+// task is over then, even when no batch sent the skill. A catchup writes no
+// phase, so it leaves a halt up.
+func restarts(kind string, args []string) bool {
+	return kind == "state_set" && len(args) > 1 && args[1] == "running"
 }
 
 // nudges reports a write the daemon acts on before the turn ends: a run

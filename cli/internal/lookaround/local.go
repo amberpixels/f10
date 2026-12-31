@@ -21,6 +21,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/runwait"
 	"github.com/amberpixels/f10/cli/internal/seriesend"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -101,7 +102,7 @@ func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.T
 		notes = append(notes, "runs not read: "+err.Error())
 	}
 
-	l.Runs = runsIn(runs, l)
+	l.Runs = runsIn(ctx, in, runs, l)
 	l.Root, l.Asks = in.SharedRoot.Path(), readAsks(in.InboxDir, in.SharedRoot.Path())
 
 	notes = append(notes, readRoot(in.SharedRoot, l)...)
@@ -188,7 +189,7 @@ func BranchOf(r branchmeta.Record) Branch {
 
 // runsIn is the runs that stand in one of l's checkouts. A run that names no
 // task takes its branch's.
-func runsIn(runs []*state.Run, l *Local) []state.Run {
+func runsIn(ctx context.Context, in LocalInputs, runs []*state.Run, l *Local) []state.Run {
 	var out []state.Run
 
 	for _, r := range runs {
@@ -202,7 +203,7 @@ func runsIn(runs []*state.Run, l *Local) []state.Run {
 				run.Task = ref.TypedLead(l.Branches[wt.Branch].Task)
 			}
 
-			out = append(out, run)
+			out = append(out, *runwait.Settled(ctx, in.Main, in.SharedRoot, wt.Branch, &run))
 
 			break
 		}
@@ -269,7 +270,7 @@ func RefreshLocal(ctx context.Context, in LocalInputs, prefix string, old Local,
 
 	if runs, err := state.List(in.StateDir, now, in.TTL); err == nil {
 		newWorktrees(ctx, in.Main, runs, &l)
-		l.Runs = runsIn(runs, &l)
+		l.Runs = runsIn(ctx, in, runs, &l)
 	}
 
 	if len(dirEntries(l.Root)) == 0 {

@@ -22,6 +22,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
+	"github.com/amberpixels/f10/cli/internal/runwait"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -90,6 +91,10 @@ func (row *TaskRow) Finish(f lookaround.TaskFacts, baseDone bool) {
 		} else {
 			row.Note, row.Next = f.Run.Note, f.Run.Next
 		}
+	default:
+		if f.Run.Running() {
+			row.Note, row.Next = f.Run.Note, f.Run.Next
+		}
 	}
 }
 
@@ -146,7 +151,12 @@ func (row *TaskRow) cells(v RowView, withGates bool, faint lipgloss.Style) ([]ta
 func (row *TaskRow) subLines() [][2]string {
 	var out [][2]string
 
-	for _, sub := range [][2]string{{"ask", row.Ask}, {"halt", row.Note}, {"next", row.Next}, {"stuck", row.Stuck}} {
+	note := "note"
+	if row.Stage == stageHalted {
+		note = "halt"
+	}
+
+	for _, sub := range [][2]string{{"ask", row.Ask}, {note, row.Note}, {"next", row.Next}, {"stuck", row.Stuck}} {
 		if sub[1] != "" {
 			out = append(out, sub)
 		}
@@ -313,7 +323,8 @@ func (src rowSource) Gather(ctx context.Context, k stack.ChildRow) (TaskRow, loo
 
 	if root != "" {
 		if own, _ := taskRuns(InRoot(src.Live, root), k.ID); len(own) > 0 {
-			f.Run = own[0] // state.List sorts newest first
+			// state.List sorts newest first
+			f.Run = runwait.Settled(ctx, src.main, src.storage, branch, own[0])
 		}
 	}
 

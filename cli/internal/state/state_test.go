@@ -1516,6 +1516,33 @@ func TestPlanWrittenKeepsTheShipPlace(t *testing.T) {
 	}
 }
 
+// A command that only names the plan, such as the report a parked ship ends
+// with, must not cost a stopped ship the place it resumes at.
+func TestPlanWrittenKeepsAStoppedShipsPlace(t *testing.T) {
+	t.Parallel()
+
+	for _, status := range []string{"blocked", "partial", "failed"} {
+		r := Fresh("s")
+		if err := r.SetPipeline([]string{"judge", "implement", "pr"}); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := r.Set("ship", "running", "implement"); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := r.Set("ship", status, "implement"); err != nil {
+			t.Fatal(err)
+		}
+
+		r.PlanWritten("FT-1")
+
+		if r.Ship != status || r.Leaf != "implement" || r.At != 2 {
+			t.Errorf("ship %q leaf %q at %d; want %s at implement, place 2", r.Ship, r.Leaf, r.At, status)
+		}
+	}
+}
+
 // A stop is dated when it is written, a later write leaves the date, and
 // running again drops it.
 func TestStopIsDated(t *testing.T) {

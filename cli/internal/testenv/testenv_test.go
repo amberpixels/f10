@@ -3,6 +3,7 @@ package testenv
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -20,19 +21,13 @@ func TestPinGoDirs(t *testing.T) {
 		_ = os.Unsetenv(name)
 	}
 
-	pinned, moved := t.TempDir(), t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", "") // go's config follows HOME, never the developer's own
+
+	pinned, moved := newGoHome(t), newGoHome(t)
 	PinGoDirs(pinned)
+	t.Setenv("HOME", moved)
 
-	cmd := exec.Command("go", "env", "GOMODCACHE", "GOCACHE")
-	for _, kv := range os.Environ() {
-		if !strings.HasPrefix(kv, "HOME=") {
-			cmd.Env = append(cmd.Env, kv)
-		}
-	}
-
-	cmd.Env = append(cmd.Env, "HOME="+moved)
-
-	out, err := cmd.Output()
+	out, err := exec.Command("go", "env", "GOMODCACHE", "GOCACHE").Output()
 	if err != nil {
 		t.Fatalf("go env: %v", err)
 	}
@@ -42,4 +37,30 @@ func TestPinGoDirs(t *testing.T) {
 			t.Errorf("%q is under the moved HOME %q", line, moved)
 		}
 	}
+}
+
+// newGoHome is an empty HOME with go's telemetry off. In a new HOME go starts
+// a process that writes telemetry after go itself ended, which can race the
+// cleanup of the dir.
+func newGoHome(t *testing.T) string {
+	t.Helper()
+
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+
+	config, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dir := filepath.Join(config, "go", "telemetry")
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, "mode"), []byte("off"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return home
 }

@@ -239,7 +239,16 @@ func TestDriveListMarksAnUnfollowedBatch(t *testing.T) {
 
 	list := func() string {
 		var b strings.Builder
-		if err := DriveList(t.Context(), &b, nil, "", root, false, func(string) bool { return false }); err != nil {
+		if err := DriveList(
+			t.Context(),
+			&b,
+			nil,
+			"",
+			root,
+			false,
+			func(string) bool { return false },
+			nil,
+		); err != nil {
 			t.Fatal(err)
 		}
 
