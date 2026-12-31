@@ -512,6 +512,7 @@ describe("the page under it", () => {
   });
 
   it("asks before a form goes for what it mentions, and gives the focus back to what opened the form", async () => {
+    vi.spyOn(api.tasks, "getNewTaskDefaults").mockResolvedValue({ assignee: "", problem: "" } as never);
     vi.spyOn(api.tasks, "createTask").mockResolvedValue({ task: { id: "FT-9", title: "Made" }, printed: { stdout: "", stderr: "" } } as never);
     await open("/widgets/inbox");
     await click(button("New task"));

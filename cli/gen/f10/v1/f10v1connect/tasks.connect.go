@@ -35,6 +35,9 @@ const (
 const (
 	// TaskServiceCreateTaskProcedure is the fully-qualified name of the TaskService's CreateTask RPC.
 	TaskServiceCreateTaskProcedure = "/f10.v1.TaskService/CreateTask"
+	// TaskServiceGetNewTaskDefaultsProcedure is the fully-qualified name of the TaskService's
+	// GetNewTaskDefaults RPC.
+	TaskServiceGetNewTaskDefaultsProcedure = "/f10.v1.TaskService/GetNewTaskDefaults"
 	// TaskServiceGetTaskProcedure is the fully-qualified name of the TaskService's GetTask RPC.
 	TaskServiceGetTaskProcedure = "/f10.v1.TaskService/GetTask"
 	// TaskServiceFindTasksProcedure is the fully-qualified name of the TaskService's FindTasks RPC.
@@ -45,6 +48,9 @@ const (
 type TaskServiceClient interface {
 	// CreateTask creates a task in a project's tracker and returns its id.
 	CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.CreateTaskResponse], error)
+	// GetNewTaskDefaults says what CreateTask adds to a task whose call leaves
+	// it out: who it goes to, from tracker.create.
+	GetNewTaskDefaults(context.Context, *connect.Request[v1.GetNewTaskDefaultsRequest]) (*connect.Response[v1.GetNewTaskDefaultsResponse], error)
 	// GetTask reads a task from a project's tracker, comments included.
 	GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.GetTaskResponse], error)
 	// FindTasks lists the tasks this machine has read whose id and title hold
@@ -70,6 +76,12 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(taskServiceMethods.ByName("CreateTask")),
 			connect.WithClientOptions(opts...),
 		),
+		getNewTaskDefaults: connect.NewClient[v1.GetNewTaskDefaultsRequest, v1.GetNewTaskDefaultsResponse](
+			httpClient,
+			baseURL+TaskServiceGetNewTaskDefaultsProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("GetNewTaskDefaults")),
+			connect.WithClientOptions(opts...),
+		),
 		getTask: connect.NewClient[v1.GetTaskRequest, v1.GetTaskResponse](
 			httpClient,
 			baseURL+TaskServiceGetTaskProcedure,
@@ -87,14 +99,20 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // taskServiceClient implements TaskServiceClient.
 type taskServiceClient struct {
-	createTask *connect.Client[v1.CreateTaskRequest, v1.CreateTaskResponse]
-	getTask    *connect.Client[v1.GetTaskRequest, v1.GetTaskResponse]
-	findTasks  *connect.Client[v1.FindTasksRequest, v1.FindTasksResponse]
+	createTask         *connect.Client[v1.CreateTaskRequest, v1.CreateTaskResponse]
+	getNewTaskDefaults *connect.Client[v1.GetNewTaskDefaultsRequest, v1.GetNewTaskDefaultsResponse]
+	getTask            *connect.Client[v1.GetTaskRequest, v1.GetTaskResponse]
+	findTasks          *connect.Client[v1.FindTasksRequest, v1.FindTasksResponse]
 }
 
 // CreateTask calls f10.v1.TaskService.CreateTask.
 func (c *taskServiceClient) CreateTask(ctx context.Context, req *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.CreateTaskResponse], error) {
 	return c.createTask.CallUnary(ctx, req)
+}
+
+// GetNewTaskDefaults calls f10.v1.TaskService.GetNewTaskDefaults.
+func (c *taskServiceClient) GetNewTaskDefaults(ctx context.Context, req *connect.Request[v1.GetNewTaskDefaultsRequest]) (*connect.Response[v1.GetNewTaskDefaultsResponse], error) {
+	return c.getNewTaskDefaults.CallUnary(ctx, req)
 }
 
 // GetTask calls f10.v1.TaskService.GetTask.
@@ -111,6 +129,9 @@ func (c *taskServiceClient) FindTasks(ctx context.Context, req *connect.Request[
 type TaskServiceHandler interface {
 	// CreateTask creates a task in a project's tracker and returns its id.
 	CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.CreateTaskResponse], error)
+	// GetNewTaskDefaults says what CreateTask adds to a task whose call leaves
+	// it out: who it goes to, from tracker.create.
+	GetNewTaskDefaults(context.Context, *connect.Request[v1.GetNewTaskDefaultsRequest]) (*connect.Response[v1.GetNewTaskDefaultsResponse], error)
 	// GetTask reads a task from a project's tracker, comments included.
 	GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.GetTaskResponse], error)
 	// FindTasks lists the tasks this machine has read whose id and title hold
@@ -132,6 +153,12 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(taskServiceMethods.ByName("CreateTask")),
 		connect.WithHandlerOptions(opts...),
 	)
+	taskServiceGetNewTaskDefaultsHandler := connect.NewUnaryHandler(
+		TaskServiceGetNewTaskDefaultsProcedure,
+		svc.GetNewTaskDefaults,
+		connect.WithSchema(taskServiceMethods.ByName("GetNewTaskDefaults")),
+		connect.WithHandlerOptions(opts...),
+	)
 	taskServiceGetTaskHandler := connect.NewUnaryHandler(
 		TaskServiceGetTaskProcedure,
 		svc.GetTask,
@@ -148,6 +175,8 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 		switch r.URL.Path {
 		case TaskServiceCreateTaskProcedure:
 			taskServiceCreateTaskHandler.ServeHTTP(w, r)
+		case TaskServiceGetNewTaskDefaultsProcedure:
+			taskServiceGetNewTaskDefaultsHandler.ServeHTTP(w, r)
 		case TaskServiceGetTaskProcedure:
 			taskServiceGetTaskHandler.ServeHTTP(w, r)
 		case TaskServiceFindTasksProcedure:
@@ -163,6 +192,10 @@ type UnimplementedTaskServiceHandler struct{}
 
 func (UnimplementedTaskServiceHandler) CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.CreateTaskResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.TaskService.CreateTask is not implemented"))
+}
+
+func (UnimplementedTaskServiceHandler) GetNewTaskDefaults(context.Context, *connect.Request[v1.GetNewTaskDefaultsRequest]) (*connect.Response[v1.GetNewTaskDefaultsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.TaskService.GetNewTaskDefaults is not implemented"))
 }
 
 func (UnimplementedTaskServiceHandler) GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.GetTaskResponse], error) {

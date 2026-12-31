@@ -35,6 +35,10 @@ type Promotion struct {
 	As string
 	// Clear drops the unknown-outcome mark, so the next run creates.
 	Clear bool
+	// Assignee is who gets the tracker task. Empty is tracker.create's
+	// assignee, unless Unassigned.
+	Assignee   string
+	Unassigned bool
 }
 
 // Promote creates the tracker task for a transient one, or completes a
@@ -144,7 +148,8 @@ func createPromoted(
 
 	doc = dropTransientAfter(doc, warn)
 
-	r, k, err := Create(ctx, warn, t, New{Doc: doc})
+	// the default assignee waits until the id is saved below
+	r, k, err := Create(ctx, warn, t, New{Doc: doc, Props: hostops.Props{Assignee: p.Assignee}, Unassigned: true})
 	if err != nil {
 		if strings.Contains(err.Error(), tasksource.MayExist) {
 			_ = tx.SetMeta(old, map[string]string{transient.KeyPromoting: transient.Unknown})
@@ -153,7 +158,12 @@ func createPromoted(
 		return "", "", err
 	}
 
-	return r.ID, k.URL, tx.SetMeta(old, map[string]string{transient.KeyPromoted: r.ID, transient.KeyPromoting: ""})
+	err = tx.SetMeta(old, map[string]string{transient.KeyPromoted: r.ID, transient.KeyPromoting: ""})
+	if err == nil && p.Assignee == "" && !p.Unassigned {
+		assignDefault(ctx, warn, t, r)
+	}
+
+	return r.ID, k.URL, err
 }
 
 // planTitle is the title a saved plan's heading gives the task, "" for none.

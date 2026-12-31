@@ -37,6 +37,8 @@ type New struct {
 	// KindFallback are the built-in kind labels among Props.Labels, which the
 	// project never chose, so a tracker that refuses one creates without it.
 	KindFallback []string
+	// Unassigned leaves out tracker.create's assignee.
+	Unassigned bool
 }
 
 // ApplyKind adds the labels a task of kind gets, so no caller repeats the
@@ -179,6 +181,10 @@ func Create(ctx context.Context, warn io.Writer, t *target.Target, n New) (ref.R
 	// the url too, so naming the new task costs no tracker call
 	k := ledger.TaskRef{ID: r.ID, Title: DocTitle(r.ID, doc), URL: url, APIURL: tasksource.APIURL(ctx, t, r)}
 	stack.RememberRefsFor(ctx, t, k)
+
+	if n.Props.Assignee == "" && !n.Unassigned {
+		assignDefault(ctx, warn, t, r)
+	}
 
 	return r, k, nil
 }

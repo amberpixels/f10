@@ -118,6 +118,7 @@ function transport(mood: Mood) {
     serve(TaskService, {
       getTask: () => read({ task: s.task }),
       createTask: (r) => act({ task: s.ref("HB-260", r.title) }),
+      getNewTaskDefaults: () => act({ assignee: "ines-m" }),
       findTasks: (r) => {
         if (r.tracker && mood === "failed") throw new ConnectError("GitHub is rate limited until 14:20", Code.Unavailable);
         const known = has ? [...s.found, ...(r.tracker ? s.foundOnTracker : [])] : [];

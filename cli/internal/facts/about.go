@@ -81,6 +81,11 @@ var projectSettings = []About{
 	},
 	{Key: "tracker.kinds", Group: groupTracker, Shared: true, What: "The labels a new task of each kind gets"},
 	{Key: "tracker.create", Group: groupTracker, Shared: true, What: "The status and labels every new task gets"},
+	{
+		Key:   "tracker.create.assignee",
+		Group: groupTracker,
+		What:  "Who every new task goes to when the call names no one",
+	},
 	{Key: "tracker.dir", Group: groupTracker, What: "The directory the task files are in"},
 	{
 		Key:    "candidates",

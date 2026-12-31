@@ -84,6 +84,8 @@ var procedures = map[string]Scope{
 	f10v1connect.RunServiceStartSkillProcedure:          ScopeStart,
 	f10v1connect.RunServiceCloseSkillProcedure:          ScopeStart,
 	f10v1connect.TaskServiceCreateTaskProcedure:         ScopeStart,
+	// only the form that creates a task asks it, and it names a person
+	f10v1connect.TaskServiceGetNewTaskDefaultsProcedure: ScopeStart,
 	// an explain spends model use as a start does, and can do less
 	f10v1connect.ExplainServiceStartExplainProcedure: ScopeStart,
 	f10v1connect.ExplainServiceAskExplainProcedure:   ScopeStart,

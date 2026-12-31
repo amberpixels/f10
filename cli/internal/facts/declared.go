@@ -105,7 +105,7 @@ type TrackerDecl struct {
 	Title    string            `yaml:"title,omitempty"`
 	Dir      string            `yaml:"dir,omitempty"`    // a files tracker's task directory, relative to the main checkout
 	Kinds    map[string]Labels `yaml:"kinds,omitempty"`  // a kind to the labels a new task of it gets
-	Create   CreateDecl        `yaml:"create,omitempty"` // the status and labels every new task gets
+	Create   CreateDecl        `yaml:"create,omitempty"` // the status, labels and assignee every new task gets
 }
 
 func (t TrackerDecl) empty() bool {
@@ -608,6 +608,7 @@ func (d Declared) check() []string {
 
 	bad = append(bad, d.Tracker.checkPriority()...)
 	bad = append(bad, d.Tracker.checkKinds()...)
+	bad = append(bad, d.Tracker.checkCreate()...)
 
 	if d.Tracker.Title != "" {
 		if _, err := tasktitle.Parse(d.Tracker.Title); err != nil {

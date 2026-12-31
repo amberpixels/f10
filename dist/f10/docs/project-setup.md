@@ -67,7 +67,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `visibility` | `stealth` or `public` | `stealth` |
 | `storage` | `in-repo` or `out-of-tree` | `in-repo` |
 | `layering` | `extends` or `replaces`, in a linked worktree only | `extends` |
-| `tracker` | `kind` (`github`, `gitlab`, `notion`, `jira`, `files`), `id`, the task id format, an optional `priority` map from the four levels to the host labels that carry them, an optional `status` map from `started`, `shipped` and `finished` to the tracker's own words ([Reporting back](#reporting-back)), and for `files` an optional `dir` ([Local file tracker](#local-file-tracker)) | host issues via `gh` or `glab`, else `files` when no host CLI reaches the checkout; ids prefixed from the project's name; no priority; no status moved, except a files task's `finished` move to `closed` |
+| `tracker` | `kind` (`github`, `gitlab`, `notion`, `jira`, `files`), `id`, the task id format, an optional `priority` map from the four levels to the host labels that carry them, an optional `status` map from `started`, `shipped` and `finished` to the tracker's own words ([Reporting back](#reporting-back)), optional `kinds` and `create` for what a new task carries ([Kinds and new tasks](#kinds-and-new-tasks)), and for `files` an optional `dir` ([Local file tracker](#local-file-tracker)) | host issues via `gh` or `glab`, else `files` when no host CLI reaches the checkout; ids prefixed from the project's name; no priority; no status moved, except a files task's `finished` move to `closed` |
 | `merge_method` | `squash`, `merge` or `rebase`, for `f10 finish` | the merge method the repo allows, else squash |
 | `catchup` | `rebase`, `merge` or `off`: how a branch is brought up to date with its base; `off` stops ship integrating before implement, `pr` and a change judge (it still asks about a base with no code), and leaves `/f10:catchup` and the daemon running | `rebase` |
 | `catchup_stacked` | `merge` or `rebase`: how a branch is brought up to date with a base that is another task's branch, the stacked PR's target. `rebase` replays that base's old commits into the branch if the base later rebases or squash-merges; `merge` never does. Once the base is rewritten, a branch holding its recorded tip catches up by `onto` instead, whichever is declared | `merge` |
@@ -647,7 +647,7 @@ Filter on `type:Bug` instead, or declare `bug: bug` under `tracker.kinds` to kee
 A kind `tracker.kinds` declares is always filed as its labels, never as a type.
 An update that files a kind as its built-in label takes off an issue type naming another kind, because reading puts the type before the built-in labels.
 Setting a type needs gh 2.94.0 or newer, and an older gh files the label as before.
-`tracker.kinds` replaces a kind's labels, and `tracker.create` gives every task f10 creates a status and labels:
+`tracker.kinds` replaces a kind's labels, and `tracker.create` gives every task f10 creates a status, labels and an assignee:
 
 ```yaml
 tracker:
@@ -659,7 +659,28 @@ tracker:
   create:
     status: Todo
     labels: triage
+    assignee: me
 ```
+
+`create.assignee` is who a new task goes to.
+Write `me` for whoever creates it, or a name as the tracker knows it, such as a login on GitHub.
+Prefer `me` in a file that several people share, because a name is right for only one of them.
+Who `me` is depends on the tracker:
+
+| tracker | `me` |
+|---|---|
+| GitHub or GitLab issues | the login of `gh` or `glab` |
+| a driver | what its [`me` verb](driver-contract.md#calling-convention) prints for its own token |
+| local task files | git's `user.email`, by which the board knows you |
+
+A task created on f10 web from another device goes to the owner of this computer's login, because the call goes out as them.
+**New task** there shows who it will be.
+
+- It also covers a subtask and a promoted transient task. A promoted task gets no `create.status` or `create.labels`.
+- `--assignee <name>` wins over it, and so does a person the description names. `--assignee ""` leaves the task with no one.
+- The assignee is written once the task exists. When the tracker cannot say who `me` is, or does not take the assignee, the task stays created and a warning says so.
+- A value the tracker would read as something else is an error, such as `@me`, or two logins on GitHub.
+- `f10 config` lists it as `tracker.create.assignee`. Another device sees that it is set, but not its value, because it may name a person.
 
 A kind left out keeps its default, and `spike: []` gives spikes no label.
 A tracker whose labels are a fixed set of options, such as a Notion select, may not offer the defaults.
@@ -683,7 +704,7 @@ A local task file states its kind itself, and that kind comes before its labels 
 A GitHub issue that carries issue Fields gets one more line under the header, `fields · Area: Docks · Estimate: 3`.
 `f10 start --propose` reads kinds the same way.
 A kind outside the four, or a label listed under two kinds, is an error.
-`f10 config` shows both keys with their origin.
+`f10 config` shows these keys with their origin.
 
 ## Title template
 

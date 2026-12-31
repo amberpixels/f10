@@ -32,6 +32,9 @@ const (
 	// VerbInStatus lists every open task in one of the statuses given as
 	// arguments, as JSON rows; optional
 	VerbInStatus = "in-status"
+	// VerbMe names the person behind the driver's own token, as its rows'
+	// assignee does; no argument, optional
+	VerbMe = "me"
 
 	// VerbCreate makes a task: stdin is the task as markdown, `# <title>`
 	// first; stdout is the new task's id.

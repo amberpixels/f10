@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -19,14 +20,41 @@ var builtinReadLabels = map[string]string{
 	"spike": "spike", "research": "spike", "investigation": "spike",
 }
 
+// AssigneeMe is tracker.create's assignee for whoever creates the task.
+const AssigneeMe = "me"
+
 // CreateDecl is tracker.create: what every task f10 creates carries.
 type CreateDecl struct {
-	Status string `yaml:"status,omitempty"`
-	Labels Labels `yaml:"labels,omitempty"`
+	Status   string `yaml:"status,omitempty"`
+	Labels   Labels `yaml:"labels,omitempty"`
+	Assignee string `yaml:"assignee,omitempty"` // AssigneeMe, or a name as the tracker knows it
 }
 
 // IsZero reports nothing declared, for omitempty and the layer merge.
-func (c CreateDecl) IsZero() bool { return c.Status == "" && c.Labels == nil }
+func (c CreateDecl) IsZero() bool { return c.Status == "" && c.Labels == nil && c.Assignee == "" }
+
+// checkCreate refuses an assignee the tracker would read as something else:
+// gh and glab split the flag at commas, and glab reads a leading sign as a
+// person to add or remove.
+func (t TrackerDecl) checkCreate() []string {
+	const key = "tracker.create.assignee: "
+
+	who := strings.TrimSpace(t.Create.Assignee)
+	host := TrackerKind(strings.ToLower(strings.TrimSpace(t.Kind))).HostIssues()
+
+	switch {
+	case strings.EqualFold(who, "@"+AssigneeMe):
+		return []string{key + "write `me` for whoever creates the task, not " + strconv.Quote(who)}
+	case strings.HasPrefix(who, "@"):
+		return []string{key + "write the name without its @: " + strings.TrimPrefix(who, "@")}
+	case strings.ContainsAny(who, "\r\n"):
+		return []string{key + "one name, on one line"}
+	case host && (strings.ContainsAny(who, ", \t") || who != "" && strings.ContainsAny(who[:1], "!+-")):
+		return []string{key + fmt.Sprintf("%q is not one login: write `me` or a login such as octocat", who)}
+	}
+
+	return nil
+}
 
 // checkKinds refuses a kind outside TaskKinds and a label two kinds share,
 // since reading it back could not tell them apart.

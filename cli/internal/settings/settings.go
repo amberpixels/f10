@@ -48,6 +48,7 @@ type View struct {
 	Calendar        *Calendar            `json:"calendar,omitempty"`         // the working days, from workdays and day_starts; none with no calendar
 	CreateStatus    string               `json:"createStatus,omitempty"`     // tracker.create's status for every new task
 	CreateLabels    []string             `json:"createLabels,omitempty"`     // tracker.create's labels for every new task
+	CreateAssignee  string               `json:"createAssignee,omitempty"`   // tracker.create's assignee for every new task
 	TitleTemplate   string               `json:"titleTemplate,omitempty"`    // tracker.title, the template task titles are written through
 	TasksDir        string               `json:"tasksDir,omitempty"`         // a files tracker's task directory
 	Review          facts.Review         `json:"review,omitzero"`            // the remote review's four facts, zero when none is declared
@@ -246,6 +247,7 @@ func Of(ctx context.Context, t *target.Target) *View {
 		Services:        eff.Services,
 		CreateStatus:    eff.CreateStatus,
 		CreateLabels:    eff.CreateLabels,
+		CreateAssignee:  eff.CreateAssignee,
 		TasksDir:        eff.TasksDir,
 		TitleTemplate:   string(eff.TitleTemplate),
 		Review:          eff.Review,

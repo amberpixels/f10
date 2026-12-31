@@ -141,10 +141,25 @@ var Tools = []Tool{
 		Name:        "create_task",
 		Procedure:   "/f10.v1.TaskService/CreateTask",
 		Description: "CreateTask creates a task in a project's tracker and returns its id.",
-		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"after\":{\"description\":\"after is the id of the task this one builds on. It becomes the body's After: line, and a body naming another task there is refused.\",\"type\":\"string\"},\"assignee\":{\"description\":\"assignee is who holds the task, in the tracker's own name for them.\",\"type\":\"string\"},\"body\":{\"description\":\"body is the task's text in markdown.\",\"type\":\"string\"},\"check\":{\"description\":\"check refuses as a create would before it reads the task, where nothing here creates tasks, and creates nothing, so f10 task create leaves stdin unread for the caller to fall back on.\",\"type\":\"boolean\"},\"kind\":{\"description\":\"kind is feature, bug, refactor or spike: the task gets the kind's labels from tracker.kinds, else the built-in ones.\",\"type\":\"string\"},\"labels\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"markdown\":{\"description\":\"markdown is the whole task, `# \\u003ctitle\\u003e` on its first line, as f10 task create reads it. When set it wins over title and body.\",\"type\":\"string\"},\"milestone\":{\"description\":\"milestone is the tracker's own name for the milestone.\",\"type\":\"string\"},\"parent\":{\"description\":\"parent is the id of the task this one is a subtask of.\",\"type\":\"string\"},\"priority\":{\"type\":\"string\"},\"project\":{\"description\":\"project is a project id, such as github.com/acme/widgets, or the path of its main checkout.\",\"type\":\"string\"},\"properties\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"properties sets the tracker's named properties.\",\"type\":\"object\"},\"status\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"after\":{\"description\":\"after is the id of the task this one builds on. It becomes the body's After: line, and a body naming another task there is refused.\",\"type\":\"string\"},\"assignee\":{\"description\":\"assignee is who holds the task, in the tracker's own name for them. Empty is the project's tracker.create assignee, unless unassigned is set.\",\"type\":\"string\"},\"body\":{\"description\":\"body is the task's text in markdown.\",\"type\":\"string\"},\"check\":{\"description\":\"check refuses as a create would before it reads the task, where nothing here creates tasks, and creates nothing, so f10 task create leaves stdin unread for the caller to fall back on.\",\"type\":\"boolean\"},\"kind\":{\"description\":\"kind is feature, bug, refactor or spike: the task gets the kind's labels from tracker.kinds, else the built-in ones.\",\"type\":\"string\"},\"labels\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"markdown\":{\"description\":\"markdown is the whole task, `# \\u003ctitle\\u003e` on its first line, as f10 task create reads it. When set it wins over title and body.\",\"type\":\"string\"},\"milestone\":{\"description\":\"milestone is the tracker's own name for the milestone.\",\"type\":\"string\"},\"parent\":{\"description\":\"parent is the id of the task this one is a subtask of.\",\"type\":\"string\"},\"priority\":{\"type\":\"string\"},\"project\":{\"description\":\"project is a project id, such as github.com/acme/widgets, or the path of its main checkout.\",\"type\":\"string\"},\"properties\":{\"additionalProperties\":{\"type\":\"string\"},\"description\":\"properties sets the tracker's named properties.\",\"type\":\"object\"},\"status\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"unassigned\":{\"description\":\"unassigned leaves the task with no one, whatever tracker.create says. A request that sets assignee too is refused.\",\"type\":\"boolean\"}},\"type\":\"object\"}",
 		NewRequest:  func() proto.Message { return &v11.CreateTaskRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewTaskServiceClient(hc, baseURL, opts...).CreateTask(ctx, connect.NewRequest(req.(*v11.CreateTaskRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "get_new_task_defaults",
+		Procedure:   "/f10.v1.TaskService/GetNewTaskDefaults",
+		Description: "GetNewTaskDefaults says what CreateTask adds to a task whose call leaves it out: who it goes to, from tracker.create.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetNewTaskDefaultsRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewTaskServiceClient(hc, baseURL, opts...).GetNewTaskDefaults(ctx, connect.NewRequest(req.(*v11.GetNewTaskDefaultsRequest)))
 			if err != nil {
 				return nil, err
 			}

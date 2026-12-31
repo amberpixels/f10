@@ -22,6 +22,7 @@ var plainIDPrint = regexp.MustCompile(
 // (relative to the module root) and a piece of the line, so they stay plain
 // on purpose.
 var machineRead = map[string]string{
+	"internal/taskwrite/assignee.go":         `"%s was created, but it`,          // a warning on stderr
 	"internal/hostops/host.go":               `"# %s: %s\n\n"`,                   // the task as markdown, for an agent
 	"internal/command/task/taskwrite.go":     `"%s  %s  ->  %s\n"`,               // retitle's change list, plain since it was written
 	"internal/command/review/reviewround.go": `"  %s %s - %s\n"`,                 // a declined round, read by the review step

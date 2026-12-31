@@ -71,6 +71,9 @@ type Effective struct {
 	// creates carries unless the call names its own status.
 	CreateStatus string   `json:"createStatus,omitempty"`
 	CreateLabels []string `json:"createLabels,omitempty"`
+	// CreateAssignee is who holds a new task when the call names no one:
+	// AssigneeMe or a name as the tracker knows it.
+	CreateAssignee string `json:"createAssignee,omitempty"`
 
 	// TasksDir is a files tracker's task directory, absolute. It is "" for
 	// any other tracker.

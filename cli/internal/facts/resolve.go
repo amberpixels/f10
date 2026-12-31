@@ -420,11 +420,18 @@ func (e *Effective) resolveTracker(
 
 	if !fm.Tracker.Create.IsZero() {
 		e.CreateStatus, e.CreateLabels = fm.Tracker.Create.Status, fm.Tracker.Create.Labels
-		e.Facts = append(e.Facts, Fact{
-			Key:    "tracker.create",
-			Value:  createShown(fm.Tracker.Create),
-			Origin: DeclaredFrontmatter(fm.origin["tracker"]),
-		})
+		e.CreateAssignee = strings.TrimSpace(fm.Tracker.Create.Assignee)
+		origin := DeclaredFrontmatter(fm.origin["tracker"])
+
+		if shown := createShown(fm.Tracker.Create); shown != "" {
+			e.Facts = append(e.Facts, Fact{Key: "tracker.create", Value: shown, Origin: origin})
+		}
+
+		// a fact of its own, because it may name a person, which another
+		// device is not shown
+		if e.CreateAssignee != "" {
+			e.Facts = append(e.Facts, Fact{Key: "tracker.create.assignee", Value: e.CreateAssignee, Origin: origin})
+		}
 	}
 
 	if e.TrackerKind == TrackerFiles {

@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 	"github.com/amberpixels/f10/cli/internal/ui"
@@ -55,6 +57,15 @@ func runTaskPromote(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	p := taskwrite.Promotion{ID: cmd.Args().First(), As: cmd.String("as"), Clear: cmd.Bool("clear")}
+	if cmd.IsSet("assignee") {
+		if p.As != "" || p.Clear {
+			return ui.Refuse(ui.ExitUsage, "assign the existing task with `"+edition.CLI()+" task update`",
+				"--assignee is for the task promote creates, and --as and --clear create none")
+		}
+
+		p.Assignee = strings.TrimSpace(cmd.String("assignee"))
+		p.Unassigned = p.Assignee == ""
+	}
 
 	if !terminal(cmd.Reader) {
 		in, err := io.ReadAll(cmd.Reader)

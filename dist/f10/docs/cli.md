@@ -120,9 +120,9 @@ f10 task open [id]       # in the browser, no id the task list (--link writes th
                          # on a files tracker every task verb answers from the markdown files, and open opens the file (project-setup.md, Local file tracker)
 f10 task search <query>  # rows, not a picker
 f10 task children [id] [--json | --plain] [--open]   # the task's open subtasks, in After: order
-f10 task create [--kind k] [--status s] [--priority p] [--label l]... [--assignee a] [--milestone m] [--parent id] [--after id] [--set k=v]... < task.md   # through the driver, else as a host issue, with the kind's labels (on GitHub its issue type, where one has that name) and tracker.create's status and labels; prints the new id; the body's first bare mention of each task id is linked
+f10 task create [--kind k] [--status s] [--priority p] [--label l]... [--assignee a] [--milestone m] [--parent id] [--after id] [--set k=v]... < task.md   # through the driver, else as a host issue, with the kind's labels (on GitHub its issue type, where one has that name) and tracker.create's status, labels and assignee; prints the new id; the body's first bare mention of each task id is linked
 f10 task create --transient [--text t] < idea.md   # keep the text as typed as a task on this machine only, FT-T12; the tracker is not called
-f10 task promote <transient id> [--as id | --clear] [< task.md]   # create the tracker task from the draft on stdin, else from the transient's text; its plan, verdicts and lore move to the new id
+f10 task promote <transient id> [--assignee a | --as id | --clear] [< task.md]   # create the tracker task from the draft on stdin, else from the transient's text; its plan, verdicts and lore move to the new id
 f10 task comment [id] [--closed] < comment.md   # a comment on the task; prints its url when the tracker gives one; a closed task needs --closed; the first bare mention of each task id is linked
 f10 task rewrite [id] --preview | --approved <token> < text.md   # replace the task's text, the original kept in a callout on top; --preview prints the whole new text and a token and writes nothing, --approved writes that text; exit 3 where the tracker takes no rewrite
 f10 task update [id] [--status s] [--priority p] [--label l]... [--kind k] [--assignee a] [--milestone m] [--parent id] [--after id | none] [--set k=v]...   # absolute values
@@ -1919,7 +1919,7 @@ Then it prints each watched project: the pass running now and since when, else i
   | `read` | `GetDaemonStatus`, `GetTask`, `FindTasks`, `GetRunStatus`, `GetBoard`, `GetNow`, `GetFinished`, `GetDay`, `ListDays`, `WatchEvents`, `ListAsks`, `ListWorkspaces`, `ListAgents`, `GetAgentStatus`, `ListArtifacts`, `GetArtifact`, `GetTaskCard`, `GetFindingFix`, `ListRecords`, `GetRecord`, `GetAuditWindow`, `ListSkillRuns`, `ListExplainRuns`, `ListProjects`, `ResolveProject`, `GetDashboard`, `GetDashboardFile`, `GetSettings`, `ListBatches`, `ListServices` |
   | `answer` | `AnswerAsk` |
   | `steer` | `SendText`, `Forward` |
-  | `start` | `Start`, `StartBatch`, `Resume`, `StopBatch`, `CreateTask`, `StartSkill`, `CloseSkill`, `StartExplain`, `AskExplain`, `StopExplain` |
+  | `start` | `Start`, `StartBatch`, `Resume`, `StopBatch`, `CreateTask`, `GetNewTaskDefaults`, `StartSkill`, `CloseSkill`, `StartExplain`, `AskExplain`, `StopExplain` |
   | `finish` | `Finish`, `CloseWorkspace` |
   | `day` | `ProposeNow`, `EditNow`, `PutOff` |
   | `servers` | `StartService`, `StopService`, `RestartService`, `WatchServiceLogs` |
@@ -3358,7 +3358,7 @@ It reads the task as markdown on stdin, `# <title>` on the first line, and print
 The body's `After: <id>` line reaches the driver as a link to the base task, `After: [<id>: <title>](<url>)`, titled as `f10 task ref` would; a base it cannot title stays bare.
 The flags `--status`, `--priority`, `--label`, `--assignee`, `--milestone`, `--parent` and `--set key=value` go to the driver.
 `--kind` adds the kind's labels, or on GitHub issues sets the issue type of that name where the repository has one.
-The project's `tracker.create` adds its status and labels ([Kinds and new tasks](project-setup.md#kinds-and-new-tasks)).
+The project's `tracker.create` adds its status, labels and assignee ([Kinds and new tasks](project-setup.md#kinds-and-new-tasks)).
 A default kind label the driver refuses as an option the tracker lacks is dropped with a warning, and the task is created with no kind.
 The body's `After:` line goes as `--after`.
 `--after <id>` writes that line into a body that has none.
@@ -3366,6 +3366,7 @@ A body whose line names another task is refused before anything is created.
 `--priority` is one of `urgent`, `high`, `medium` or `low`.
 `--label` is repeatable, and so is `--set`, which sets a property the driver knows.
 An unset property passes no flag.
+`--assignee ""` leaves the task with no one, whatever `tracker.create` says.
 On the host, `--status` takes only open, and `--priority` becomes the label `tracker.priority` maps to it. `--parent` links the new issue as a GitHub sub-issue. A link that fails is a warning, and the id still prints. On GitHub a `--set` key names an issue Field of the repository.
 Its value is checked before the issue is created, so a value that is not an option of a select creates nothing.
 The value is written once the issue exists.
@@ -3417,6 +3418,7 @@ A task id with a colon after it (`/f10:plan FT-12: keep the old flag`) names the
   `f10 hook` keeps that task in `<session>.read` until the next capture, plan, ship or debug run starts.
 
 `f10 task promote <id>` creates the tracker task, from the drafted markdown on stdin or, with no stdin, from the transient's own text under its saved plan's title.
+The task goes to `tracker.create`'s assignee, or to the one `--assignee` names, and `--assignee ""` leaves it with no one.
 `/f10:capture <id>` drafts and promotes, and so does ship, through capture, before a flow that is not `untracked` makes a branch.
 `f10 start` promotes with the text as written, because it has no model turn before the branch exists.
 `--plan` and `--discuss` never promote.

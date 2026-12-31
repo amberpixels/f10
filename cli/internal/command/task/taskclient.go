@@ -94,6 +94,7 @@ func runTaskCreate(ctx context.Context, cmd *cli.Command) error {
 		Properties: props,
 		Kind:       strings.TrimSpace(cmd.String("kind")),
 		Assignee:   p.Assignee,
+		Unassigned: cmd.IsSet("assignee") && p.Assignee == "",
 		Milestone:  p.Milestone,
 		After:      strings.TrimSpace(cmd.String("after")),
 		Caller:     caller,
