@@ -216,9 +216,11 @@ func (w *settingsWatch) rewatch(ctx context.Context, h *heldSettings) {
 	h.watch = t.Effective.Watch
 	root := t.Layout.StorageRoot.Path()
 
-	if slices.ContainsFunc(w.sup.Status().Watches, func(o daemon.Watch) bool { return o.Root == root }) {
-		w.sup.Nudge(root, "", "settings changed", true)
-	} else if was == watchOff && h.watch != watchOff {
+	// also for a project still listed: the pass that read off may be running,
+	// and drops the project as it ends unless it was handed over since
+	if was == watchOff && h.watch != watchOff {
 		_, _ = w.sup.WatchProject(root, h.main, w.sup.SessionEnv())
+	} else if slices.ContainsFunc(w.sup.Status().Watches, func(o daemon.Watch) bool { return o.Root == root }) {
+		w.sup.Nudge(root, "", "settings changed", true)
 	}
 }

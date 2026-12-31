@@ -513,6 +513,15 @@ func TestTheDaemonTakesAChange(t *testing.T) {
 		t.Errorf("a watched project had %v, %v, want one pass", sup.watched, sup.nudges)
 	}
 
+	// off and on again while it is still listed: the pass that read off ends by
+	// dropping it, which only handing it over again prevents
+	edit("---\nwatch: off\n---\n")
+	edit("---\nwatch: finish\n---\n")
+
+	if len(sup.watched) != 2 {
+		t.Errorf("turned on again while listed it is watched as %v", sup.watched)
+	}
+
 	if sup.reconciled != 0 {
 		t.Error("the listener was reconciled for another file")
 	}
