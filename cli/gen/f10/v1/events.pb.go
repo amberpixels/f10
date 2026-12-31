@@ -3177,7 +3177,8 @@ type ParentDelivered struct {
 	// by is who wrote the row: `batch`, `watch`, `janitor` or `finish`.
 	By string `protobuf:"bytes,3,opt,name=by,proto3" json:"by,omitempty"`
 	// outcome is `closed`, `kept` (a person passed --keep-parent), `settled`
-	// (the janitor found it closed already), or "" for a parent left open.
+	// (the janitor found it closed already), `unread` (it could not be checked,
+	// so the janitor tries again), or "" for a parent left open.
 	Outcome string `protobuf:"bytes,4,opt,name=outcome,proto3" json:"outcome,omitempty"`
 	// root is the project's storage root, which keys its status-line notices.
 	Root          string `protobuf:"bytes,5,opt,name=root,proto3" json:"root,omitempty"`

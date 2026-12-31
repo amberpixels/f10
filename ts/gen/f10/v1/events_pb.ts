@@ -1601,7 +1601,8 @@ export type ParentDelivered = Message<"f10.v1.ParentDelivered"> & {
 
   /**
    * outcome is `closed`, `kept` (a person passed --keep-parent), `settled`
-   * (the janitor found it closed already), or "" for a parent left open.
+   * (the janitor found it closed already), `unread` (it could not be checked,
+   * so the janitor tries again), or "" for a parent left open.
    *
    * @generated from field: string outcome = 4;
    */

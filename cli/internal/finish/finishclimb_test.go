@@ -304,7 +304,7 @@ func TestTwoFinishesAtOnceCloseTheParentOnce(t *testing.T) {
 	for _, id := range []string{"GH-1", "GH-2"} {
 		wg.Go(func() {
 			recordFinished(t.Context(), "", finishedEvent(id, "", "", false, time.Now()))
-			climbParents(t.Context(), input(id), func() bool { return true })
+			climbParents(t.Context(), input(id), []ref.Ref{input(id).Task})
 		})
 	}
 
@@ -326,7 +326,7 @@ func TestAFinishBesideThatDoesNotCount(t *testing.T) {
 		_, input, recorded, rows := besides(t)
 		*rows = append(*rows, row)
 
-		out := climbParents(t.Context(), input("GH-1"), func() bool { return true })
+		out := climbParents(t.Context(), input("GH-1"), []ref.Ref{input("GH-1").Task})
 		if len(*recorded) != 0 || !strings.Contains(strings.Join(out.notes, "\n"), "1 subtask is open") {
 			t.Errorf("%s: recorded %v, notes %v", name, *recorded, out.notes)
 		}
@@ -339,7 +339,7 @@ func TestAFinishBesideThatDoesNotCount(t *testing.T) {
 	in := input("GH-1")
 	in.Done = []string{"GH-2"}
 
-	climbParents(t.Context(), in, func() bool { return true })
+	climbParents(t.Context(), in, []ref.Ref{in.Task})
 
 	if len(*recorded) != 0 {
 		t.Errorf("a part the batch delivered: recorded %v", *recorded)
@@ -359,8 +359,9 @@ func TestClimbGivesUpOnAHeldLock(t *testing.T) {
 	}
 	defer release()
 
-	out := climbParents(t.Context(), in, func() bool { return true })
-	if len(*recorded) != 0 || !strings.Contains(strings.Join(out.notes, "\n"), "could not settle the parent of GH-1") {
+	out := climbParents(t.Context(), in, []ref.Ref{in.Task})
+	if !slices.Equal(*recorded, []string{"GH-5 unread"}) ||
+		!strings.Contains(strings.Join(out.held, "\n"), "GH-5 stays open") {
 		t.Errorf("recorded %v, notes %v", *recorded, out.notes)
 	}
 }
@@ -412,9 +413,10 @@ func TestLeftParents(t *testing.T) {
 		left("GH-4", ledger.ParentClosed, at),
 		left("GH-6", ledger.ParentLeft, at), left("GH-6", ledger.ParentSettled, at),
 		left("GH-7", ledger.ParentClosed, at), left("GH-7", ledger.ParentLeft, at),
+		left("GH-8", ledger.ParentUnread, at),
 	}
 
-	if got := leftParents(rows); !slices.Equal(got, []string{"GH-1", "GH-7"}) {
+	if got := leftParents(rows); !slices.Equal(got, []string{"GH-1", "GH-7", "GH-8"}) {
 		t.Errorf("leftParents = %v", got)
 	}
 }
@@ -466,5 +468,93 @@ func TestCloseLeft(t *testing.T) {
 		if !slices.Equal(*recorded, c.want) || !strings.Contains(lines, c.line) || (c.line == "" && lines != "") {
 			t.Errorf("%s: recorded %v, want %v; lines %q, want %q", name, *recorded, c.want, lines, c.line)
 		}
+	}
+}
+
+// A batch counts a task it ended as done only when the task closed. A request
+// left open, a task absorbed by another branch and a rider left open have no
+// finish on record.
+func TestABatchsTaskLeftOpenHoldsTheParent(t *testing.T) {
+	for name, c := range map[string]struct {
+		rows []ledger.Event
+		want []string
+	}{
+		"left open": {},
+		// long ago: the batch's own finish counts however old it is
+		"finished": {[]ledger.Event{finishedEvent("GH-2", "", "", false, time.Now().Add(-2*hostLag))}, []string{"GH-5 closed"}},
+	} {
+		_, input, recorded, rows := besides(t)
+		*rows = append(*rows, c.rows...)
+
+		in := input("GH-1")
+		in.Done = []string{"GH-2"}
+
+		climbParents(t.Context(), in, []ref.Ref{in.Task})
+
+		if !slices.Equal(*recorded, c.want) {
+			t.Errorf("%s: recorded %v, want %v", name, *recorded, c.want)
+		}
+	}
+}
+
+// A parent whose subtasks could not be read is recorded, so the janitor tries
+// again, and the report names it.
+func TestAParentNotReadIsRecorded(t *testing.T) {
+	_, input, recorded, _ := besides(t)
+
+	in := input("GH-1")
+	in.Subtasks = func(context.Context, ref.Ref) ([]stack.ChildRow, error) { return nil, errors.New("502") }
+
+	out := climbParents(t.Context(), in, []ref.Ref{in.Task})
+	if !slices.Equal(*recorded, []string{"GH-5 unread"}) || len(out.held) != 1 ||
+		!strings.Contains(out.held[0], "502") {
+		t.Errorf("recorded %v, held %v", *recorded, out.held)
+	}
+}
+
+// A request may deliver part of its lead and close a rider, whose parent is
+// settled all the same. One that landed nothing closes neither.
+func TestClosedMembers(t *testing.T) {
+	in := FinishInput{Task: testkit.Bundle12, Close: []string{"GH-2"}}
+
+	for name, c := range map[string]struct {
+		d    finishDecision
+		lead bool
+		want []string
+	}{
+		"both":               {finishDecision{kind: landingPull}, true, []string{"GH-1", "GH-2"}},
+		"a part of the lead": {finishDecision{kind: landingPull}, false, []string{"GH-2"}},
+		"left open":          {finishDecision{kind: landingLeftOpen}, false, []string{}},
+		"absorbed":           {finishDecision{kind: landingPull, absorbed: "GH-9"}, false, []string{}},
+	} {
+		if got := refIDs(closedMembers(in, c.d, c.lead)); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %v, want %v", name, got, c.want)
+		}
+	}
+}
+
+// A person who closes a parent is told of the parent above it, which nobody
+// asked them about: it is recorded as ready to finish and stays open.
+func TestAPersonsYesNamesTheParentAbove(t *testing.T) {
+	fx := merged(newFinishFixture(t))
+	recorded := parentOf(t, fx)
+	fx.f.Script(refsOf("GH-8"), "")
+
+	kids := map[string][]stack.ChildRow{
+		"GH-5": {{ID: "GH-1", State: "open"}},
+		"GH-8": {{ID: "GH-5", State: "open"}},
+	}
+	parents := map[string]ref.Ref{"GH-1": gh5, "GH-5": {ID: "GH-8", Number: "8"}}
+	fx.in.Parent = func(_ context.Context, r ref.Ref) (ref.Ref, error) { return parents[r.ID], nil }
+	fx.in.Subtasks = func(_ context.Context, r ref.Ref) ([]stack.ChildRow, error) { return kids[r.ID], nil }
+	fx.in.Flags.CloseParent = true
+
+	out, err := fx.run(t)
+	if err != nil || !strings.Contains(out, "GH-8: every subtask is done") || fx.f.Called("gh issue close 8") {
+		t.Errorf("err = %v, out:\n%s", err, out)
+	}
+
+	if !slices.Equal(*recorded, []string{"GH-8"}) {
+		t.Errorf("recorded %v, want GH-8 left open", *recorded)
 	}
 }

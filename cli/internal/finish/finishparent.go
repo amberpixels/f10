@@ -268,7 +268,7 @@ type parentReport struct {
 // finish decides here instead.
 func parentOutcome(ctx context.Context, in FinishInput, d finishDecision, closes func() bool) parentReport {
 	if !in.Caller.asksParent() {
-		return climbParents(ctx, in, closes)
+		return climbParents(ctx, in, closedMembers(in, d, closes()))
 	}
 
 	var out parentReport
@@ -290,6 +290,9 @@ func parentOutcome(ctx context.Context, in FinishInput, d finishDecision, closes
 		out.notes = append(out.notes, note)
 
 		if done {
+			// after closeAsked let the lock go
+			out.notes = append(out.notes, parentsAbove(ctx, in, p.ref)...)
+
 			return out
 		}
 	} else {
@@ -302,6 +305,16 @@ func parentOutcome(ctx context.Context, in FinishInput, d finishDecision, closes
 	out.notes = append(out.notes, ParentLeftOpen(edition.From(ctx), p.ref.ID))
 
 	return out
+}
+
+// closedMembers is the members this finish closed. lead says whether the lead
+// is one: a request that delivers part of it still closes the riders it lands.
+func closedMembers(in FinishInput, d finishDecision, lead bool) []ref.Ref {
+	if !lead && (d.absorbed != "" || !d.kind.landed()) {
+		return nil
+	}
+
+	return slices.DeleteFunc(closingMembers(in), func(m ref.Ref) bool { return !lead && m.ID == in.Task.ID })
 }
 
 // closeAsked closes the parent a person said yes to, unless a finish beside

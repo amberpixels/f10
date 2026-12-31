@@ -12,6 +12,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -56,6 +57,7 @@ type climb struct {
 
 	in        FinishInput
 	dry       bool // the janitor's dry run: say what would close
+	ask       bool // a person's finish: name the finish that closes a parent, close none
 	finishing []string
 	seen      map[string]bool
 	requests  func() ([]string, error) // the tasks of every open request
@@ -79,12 +81,22 @@ func newClimb(ctx context.Context, in FinishInput, finishing []string) *climb {
 // climbParents settles the parents of every task this finish closed. It runs
 // after the landing and after this finish is on record, so of two finishes at
 // once the second to take the lock always sees the first.
-func climbParents(ctx context.Context, in FinishInput, closes func() bool) parentReport {
-	if in.Parent == nil || in.Subtasks == nil || !closes() {
+func climbParents(ctx context.Context, in FinishInput, members []ref.Ref) parentReport {
+	return climbFrom(ctx, in, members, false)
+}
+
+// parentsAbove is climbParents for a parent a person just closed. The person
+// was not asked about the parent of that one, so it is named and recorded as
+// ready to finish, and not closed here.
+func parentsAbove(ctx context.Context, in FinishInput, parent ref.Ref) []string {
+	return climbFrom(ctx, in, []ref.Ref{parent}, true).notes
+}
+
+func climbFrom(ctx context.Context, in FinishInput, members []ref.Ref, ask bool) parentReport {
+	if in.Parent == nil || in.Subtasks == nil || len(members) == 0 {
 		return parentReport{}
 	}
 
-	members := closingMembers(in)
 	in.Parent = remembered(in.Parent) // asked before the lock, and again under it
 
 	// without a parent there is nothing to wait for
@@ -92,13 +104,20 @@ func climbParents(ctx context.Context, in FinishInput, closes func() bool) paren
 		return parentReport{}
 	}
 
+	c := newClimb(ctx, in, refIDs(members))
+	c.ask = ask
+
 	release, err := lockParents(in)
 	if err != nil {
-		return parentReport{notes: []string{fmt.Sprintf("could not settle the parent of %s: %v", in.Task.ID, err)}}
+		for _, m := range members {
+			if parent, perr := in.Parent(ctx, m); perr == nil && parent.ID != "" {
+				c.unread(ctx, parent, err)
+			}
+		}
+
+		return c.parentReport
 	}
 	defer release()
-
-	c := newClimb(ctx, in, refIDs(members))
 
 	rows, err := finishRows(ctx, in.Main, time.Time{})
 	if err != nil {
@@ -145,10 +164,11 @@ func hasParent(ctx context.Context, in FinishInput, members []ref.Ref) bool {
 
 // beside takes in what other finishes recorded since the time given: a task
 // they finished counts as finishing, and a parent they closed is settled. A
-// batch's own finishes count however old. A part delivery never does, since
-// its task stays open.
+// batch's own finishes count however old. Only a row that ended its task
+// counts: a part delivery leaves the task open, and a request left open or a
+// task absorbed by another branch has no row at all.
 func (c *climb) beside(rows []ledger.Event, since time.Time) {
-	part := map[string]bool{}
+	ended := map[string]bool{}
 
 	for _, e := range rows {
 		recent := !e.At.Before(since)
@@ -161,7 +181,7 @@ func (c *climb) beside(rows []ledger.Event, since time.Time) {
 			}
 
 			id := strings.ToUpper(e.FinishedTask())
-			part[id] = p.GetPart()
+			ended[id] = !p.GetPart()
 
 			if recent && !p.GetPart() {
 				c.finishing = append(c.finishing, id)
@@ -179,7 +199,7 @@ func (c *climb) beside(rows []ledger.Event, since time.Time) {
 	}
 
 	for _, id := range c.in.Done {
-		if !part[strings.ToUpper(id)] {
+		if ended[strings.ToUpper(id)] {
 			c.finishing = append(c.finishing, id)
 		}
 	}
@@ -197,7 +217,9 @@ func (c *climb) up(ctx context.Context, tasks []ref.Ref) {
 		}
 
 		if err != nil {
-			c.notes = append(c.notes, fmt.Sprintf("could not tell whether %s's parent is done: %v", task.ID, err))
+			// with no parent to name there is no row to write
+			line := fmt.Sprintf("could not tell whether %s's parent is done: %v", task.ID, err)
+			c.notes, c.held = append(c.notes, line), append(c.held, line)
 
 			continue
 		}
@@ -215,19 +237,15 @@ func (c *climb) up(ctx context.Context, tasks []ref.Ref) {
 // settle closes parent when nothing says that work is left, and says what
 // does otherwise. child, when given, must be among its subtasks.
 func (c *climb) settle(ctx context.Context, parent ref.Ref, child string) bool {
-	unknown := func(err error) bool {
-		c.notes = append(c.notes, fmt.Sprintf("could not tell whether %s is done: %v", parent.ID, err))
-
-		return false
-	}
-
 	kids, err := c.in.Subtasks(ctx, parent)
 	if errors.Is(err, tasksource.ErrNoParentLink) || (err == nil && len(kids) == 0) {
 		return false
 	}
 
 	if err != nil {
-		return unknown(err)
+		c.unread(ctx, parent, err)
+
+		return false
 	}
 
 	if child != "" && !slices.ContainsFunc(kids, func(k stack.ChildRow) bool { return k.ID == child }) {
@@ -238,12 +256,18 @@ func (c *climb) settle(ctx context.Context, parent ref.Ref, child string) bool {
 
 	left, err := unfinishedSubtasks(ctx, c.in, kids, c.finishing)
 	if err != nil {
-		return unknown(err)
+		c.unread(ctx, parent, err)
+
+		return false
 	}
 
 	if n := len(left.open); n > 0 {
-		c.notes = append(c.notes, fmt.Sprintf("%s stays open: %d %s open", parent.ID, n,
-			textx.Plural(n, "subtask is", "subtasks are")))
+		// the finish of its last subtask looks at it again, so the janitor
+		// does not repeat this on every pass, and a person was not asking
+		if c.in.Caller != CallerJanitor && !c.ask {
+			c.notes = append(c.notes, fmt.Sprintf("%s stays open: %d %s open", parent.ID, n,
+				textx.Plural(n, "subtask is", "subtasks are")))
+		}
 
 		return false
 	}
@@ -252,6 +276,13 @@ func (c *climb) settle(ctx context.Context, parent ref.Ref, child string) bool {
 
 	if reasons := slices.Concat(left.branched, c.holds(ctx, parent, kids)); len(reasons) > 0 {
 		c.hold(ctx, p, parent.ID+" stays open: "+strings.Join(reasons, ", "))
+
+		return false
+	}
+
+	if c.ask {
+		c.notes = append(c.notes, ParentLeftOpen(edition.From(ctx), parent.ID))
+		recordParentDelivered(ctx, c.in, p, ledger.ParentLeft)
 
 		return false
 	}
@@ -294,6 +325,17 @@ func (c *climb) hold(ctx context.Context, p *deliveredParent, line string) {
 
 	if c.in.Caller != CallerJanitor {
 		recordParentDelivered(ctx, c.in, p, ledger.ParentLeft)
+	}
+}
+
+// unread leaves a parent open because it could not be checked. Its row makes
+// the janitor try again, since no other subtask is left to finish.
+func (c *climb) unread(ctx context.Context, parent ref.Ref, err error) {
+	line := fmt.Sprintf("%s stays open: could not tell whether it is done: %v", parent.ID, err)
+	c.notes, c.held = append(c.notes, line), append(c.held, line)
+
+	if c.in.Caller != CallerJanitor {
+		recordParentDelivered(ctx, c.in, &deliveredParent{ref: parent}, ledger.ParentUnread)
 	}
 }
 
@@ -407,7 +449,7 @@ func allDropped(ctx context.Context, in FinishInput, kids []stack.ChildRow, fini
 	})
 }
 
-// leftParents is the parents whose newest row left them open, oldest first: a
+// leftParents is the parents whose newest row left them open or unread, oldest first: a
 // finish of the parent itself, or a later row of its own, takes one off.
 func leftParents(rows []ledger.Event) []string {
 	var ids []string
@@ -428,7 +470,7 @@ func leftParents(rows []ledger.Event) []string {
 
 			drop(p.GetParent())
 
-			if p.GetOutcome() == ledger.ParentLeft {
+			if o := p.GetOutcome(); o == ledger.ParentLeft || o == ledger.ParentUnread {
 				ids = append(ids, p.GetParent())
 			}
 		}

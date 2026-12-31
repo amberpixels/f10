@@ -835,13 +835,16 @@ They leave it open when something says that work is left, and the report names e
 - a read of any of these that failed, or a tracker with no finished status to write
 
 A parent of a parent closes by the same rule, and so does the parent of a rider.
+A person who closes a parent was not asked about the parent above it, so that one is named with its `f10 finish <parent>` and listed as left open.
 A request that delivers only part of its task leaves the task open, so its parent is left alone.
+A pull request the batch left open does the same.
 Two finishes at once close the parent once.
 Each takes a lock for the check, and a subtask another finish recorded in the last ten minutes counts as closed, because the host closes it some seconds late and its branch goes last.
 The batch's report and the [status line](statusline.md) name the parent as closed.
 There is no setting for this.
 The ledger's `parent_delivered` row holds what became of the parent.
 One left open with every subtask closed is listed by `f10 board --state` with `f10 finish <parent>` as its next move, and the [janitor](#janitor) closes it once nothing holds it any more.
+A parent that could not be checked, such as when the host did not answer, is recorded for the janitor to try again.
 `--keep-parent` records that a person kept it, so neither does, because that person expects more subtasks.
 A parent read that fails is a note in the report, never a refusal.
 Once a finish succeeds, it marks the task finished in the record of every stopped batch that lists it, so `f10 status --batches` is right without resuming the batch.

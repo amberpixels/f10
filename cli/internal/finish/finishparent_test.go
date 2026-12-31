@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
@@ -316,6 +317,7 @@ func TestFinishCountsTheBatchsFinishedSiblings(t *testing.T) {
 	fx := merged(newFinishFixture(t))
 	recorded := parentOf(t, fx, stack.ChildRow{ID: "GH-2", State: "open"})
 	fx.in.Caller, fx.in.Done = CallerBatch, []string{"GH-2"}
+	fx.finished = append(fx.finished, FinishedEvent("GH-2", "", time.Now().Add(-time.Hour)))
 
 	out, err := fx.run(t)
 	if err != nil || !strings.Contains(out, "GH-5 marked finished") ||

@@ -76,7 +76,7 @@ func finishParent(ctx context.Context, w io.Writer, in FinishInput, gone goneErr
 	if err := render.WriteReport(
 		w,
 		[]render.Fact{render.TaskFact(ctx, w, in.Main, in.Task.Label())},
-		[]string{note},
+		append([]string{note}, parentsAbove(ctx, in, in.Task)...),
 	); err != nil {
 		return err
 	}
