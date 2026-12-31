@@ -44,6 +44,10 @@ const (
 	// BatchEnded is a daemon batch's end, an ask pause excluded, with its report
 	BatchEnded = "batch_ended"
 
+	// BatchStep is a step of a task the daemon takes itself, as it begins and
+	// as it ends
+	BatchStep = "batch_step"
+
 	// DayProposed and the three below are the Day, a project's plan for one
 	// date, which is folded from them. Nothing writes them since Now
 	DayProposed   = "day_proposed"

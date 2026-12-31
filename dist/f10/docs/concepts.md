@@ -217,7 +217,7 @@ The task halts only in these cases:
   The task halts, because typing into a pane that may hold a dialog could answer it.
 - **Checks at finish.** A head whose checks failed is sent to the task's agent as `/f10:ci`, shown as `triaging checks`, and finish reads the checks again once the triage reports.
   It halts when the step asks, or when a triage leaves the same red head with no new fix or rerun recorded, naming the failed jobs.
-  A head whose checks are still running holds the task as `waiting on checks`, and finish runs again each poll.
+  A head whose checks are still running holds the task as `waiting for CI`, and finish runs again each poll.
   It halts once the same head has been pending for 20 minutes.
   A push starts the wait over, because the new head has checks of its own.
 - **The daemon's own environment fails**, because sending the step again cannot fix it.

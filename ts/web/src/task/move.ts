@@ -52,6 +52,8 @@ export interface Keys {
  * while that is being read.
  */
 export function keysOf(card: TaskCard, may: Allowed, o: { asking: boolean; here?: boolean }): Keys {
+  // f10 works on it: nothing is asked of a person, and a key would cut across that
+  if (card.progress?.mover === "daemon") return { keys: [], openPr: "", byHand: false };
   const side = pageSide(card.progress);
   const task = card.task?.id ?? "";
   const next = card.next?.command ?? "";

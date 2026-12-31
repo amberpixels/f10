@@ -600,6 +600,7 @@
           "enum": [
             "person",
             "agent",
+            "daemon",
             "blocked"
           ]
         },
@@ -626,6 +627,17 @@
         },
         "declared": {
           "type": "boolean"
+        },
+        "since": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "slow_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "look": {
+          "type": "string"
         },
         "holds": {
           "type": "array",

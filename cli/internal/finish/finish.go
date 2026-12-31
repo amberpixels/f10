@@ -149,6 +149,9 @@ type FinishInput struct {
 	Outcome *Finished
 	// Progress names each action as it starts, for drive's record; nil for none
 	Progress func(string)
+	// Phase takes the name of each part of the finish as it begins, a Phase
+	// constant. A nil one takes none
+	Phase func(string)
 	// Handoff takes the lines a merge prints under its report, for drive's report; nil for none
 	Handoff func([]string)
 	// Deferred takes a deferred pull's note, for drive's report; nil for none

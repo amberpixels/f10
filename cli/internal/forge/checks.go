@@ -9,6 +9,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // HeadChecks is the CI state of a request's head commit, as the checks that
@@ -19,6 +20,9 @@ type HeadChecks struct {
 	Required bool    `json:"required"` // the counted set is the target branch's required checks
 	Failed   []Check `json:"failed,omitempty"`
 	Running  []Check `json:"running,omitempty"`
+	// Started is when the first of the counted checks began, zero where the
+	// host does not say
+	Started time.Time `json:"-"`
 }
 
 // A Check is one check run, status or pipeline job, with its log url. Run
@@ -89,8 +93,8 @@ const HeadChecksQuery = "query($owner: String!, $name: String!, $number: Int!, $
 	"prev: commits(last: 2) { nodes { commit { statusCheckRollup { state } } } } " +
 	"head: commits(last: 1) { nodes { commit { oid statusCheckRollup { " +
 	"contexts(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { __typename " +
-	"... on CheckRun { name status conclusion detailsUrl isRequired(pullRequestNumber: $number) } " +
-	"... on StatusContext { context state targetUrl isRequired(pullRequestNumber: $number) } " +
+	"... on CheckRun { name status conclusion detailsUrl startedAt isRequired(pullRequestNumber: $number) } " +
+	"... on StatusContext { context state targetUrl createdAt isRequired(pullRequestNumber: $number) } " +
 	"} } } } } } } } }"
 
 // checksPage is one page of HeadChecksQuery.
@@ -195,6 +199,8 @@ func (h Host) HeadChecks(ctx context.Context, p PR) (HeadChecks, error) {
 			continue
 		}
 
+		out.began(c.StartedAt)
+		out.began(c.CreatedAt)
 		out.add(c.verdict(), Check{
 			Name:      c.name(),
 			URL:       c.url(),
@@ -217,6 +223,9 @@ type checkContext struct {
 	State      string `json:"state"`
 	TargetURL  string `json:"targetUrl"`
 	Required   bool   `json:"isRequired"`
+
+	StartedAt *time.Time `json:"startedAt"`
+	CreatedAt *time.Time `json:"createdAt"` // a status context has no start
 }
 
 func (c checkContext) name() string {
@@ -260,6 +269,13 @@ func (c checkContext) verdict() string {
 	}
 }
 
+// began takes a check's start into Started, the earliest one.
+func (hc *HeadChecks) began(at *time.Time) {
+	if at != nil && !at.IsZero() && (hc.Started.IsZero() || at.Before(hc.Started)) {
+		hc.Started = *at
+	}
+}
+
 // add counts one check: Red wins over Pending, Pending over Green.
 func (hc *HeadChecks) add(verdict string, c Check) {
 	switch verdict {
@@ -289,6 +305,8 @@ func (h Host) pipelineChecks(ctx context.Context, p PR) (HeadChecks, error) {
 			ID     int64  `json:"id"`
 			SHA    string `json:"sha"`
 			Status string `json:"status"`
+
+			CreatedAt *time.Time `json:"created_at"`
 		} `json:"head_pipeline"`
 		// the request's latest pipeline, on any of its commits
 		Pipeline *struct{} `json:"pipeline"`
@@ -313,6 +331,7 @@ func (h Host) pipelineChecks(ctx context.Context, p PR) (HeadChecks, error) {
 	}
 
 	out.SHA = cmp.Or(out.SHA, pl.SHA)
+	out.began(pl.CreatedAt)
 
 	out.State = jobState(pl.Status)
 	if out.State == Green || out.State == "" {

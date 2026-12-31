@@ -20,7 +20,7 @@ func TestRunVerifyStopsAtTheFirstRedAndLogsIt(t *testing.T) {
 		t.Fatalf("run = %+v, %v", res, err)
 	}
 
-	if b, _ := os.ReadFile(log); strings.TrimSpace(string(b)) != "broke" {
+	if b, _ := os.ReadFile(log); string(b) != "$ true\n$ echo broke; exit 3\nbroke\n" {
 		t.Errorf("log = %q", b)
 	}
 

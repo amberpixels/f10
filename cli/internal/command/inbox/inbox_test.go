@@ -368,13 +368,14 @@ func TestWriteProject(t *testing.T) {
 	stateDir := t.TempDir()
 	path := state.ProjectPath(stateDir, "s1")
 
-	inboxcmd.WriteProject(stateDir, "s1", "/a")
+	inboxcmd.WriteProject(stateDir, "s1", "/a", "/a.wt")
 
-	if raw, _ := os.ReadFile(path); strings.TrimSpace(string(raw)) != asks.ProjectHash("/a") {
-		t.Errorf("project file = %q, want %s", raw, asks.ProjectHash("/a"))
+	want := asks.ProjectHash("/a") + "\n" + state.CheckoutHash("/a.wt") + "\n"
+	if raw, _ := os.ReadFile(path); string(raw) != want {
+		t.Errorf("project file = %q, want %q", raw, want)
 	}
 
-	inboxcmd.WriteProject(stateDir, "s1", "")
+	inboxcmd.WriteProject(stateDir, "s1", "", "/a.wt")
 
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Errorf("project file outside a project: %v", err)

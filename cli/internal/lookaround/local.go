@@ -105,6 +105,8 @@ func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.T
 	l.Runs = runsIn(ctx, in, runs, l)
 	l.Root, l.Asks = in.SharedRoot.Path(), readAsks(in.InboxDir, in.SharedRoot.Path())
 
+	l.Doing = drivestore.DoingAll(l.Root)
+
 	notes = append(notes, readRoot(in.SharedRoot, l)...)
 	compareReviews(ctx, in.Main, prefix, l)
 
@@ -258,7 +260,7 @@ func readAsks(dir, root string) map[string]Asked {
 }
 
 // RefreshLocal is old, read at at, with what changes here between two full reads
-// read again. That is the runs, the questions, the plans, the verdicts and the
+// read again. That is the runs, the questions, what the batches do, the plans, the verdicts and the
 // review rounds. A worktree a run stands in is added where old lacks it. What
 // failed to read stays as old has it.
 //
@@ -267,6 +269,7 @@ func RefreshLocal(ctx context.Context, in LocalInputs, prefix string, old Local,
 	l := old
 	l.Root = in.SharedRoot.Path()
 	l.Asks = readAsks(in.InboxDir, l.Root)
+	l.Doing = drivestore.DoingAll(l.Root)
 
 	if runs, err := state.List(in.StateDir, now, in.TTL); err == nil {
 		newWorktrees(ctx, in.Main, runs, &l)

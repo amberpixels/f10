@@ -11,7 +11,7 @@
 # verb prints the usage and exits 2.
 #
 # Usage:
-#   f10-state.sh render [<session id>]  the status-line segment: the f10 marker, the open asks, the batch notices and a pending daemon refresh, from the status-line JSON on stdin
+#   f10-state.sh render [<session id>]  the status-line segment: the f10 marker, the open asks, the batch notices, what the daemon does with this checkout's task and a pending daemon refresh, from the status-line JSON on stdin
 #   f10-state.sh doctor                 is any of this actually wired up?
 #
 # A fixed path, not ${CLAUDE_PLUGIN_DATA}: the renderer runs from the user's `statusLine` command,
@@ -214,6 +214,48 @@ behind_segment() {
   fi
 }
 
+# What the daemon does with the task of this session's own checkout, as ` 󰥔 testing before the push, 2m`,
+# or nothing. The pane is idle meanwhile, so it says that the task is not stuck. The daemon writes
+# `<pid> <since> <slow at> <text>` to `<checkout hash>.work`, and the session start hook the checkout's
+# hash as the second line of `<session>.project`. A daemon that died leaves the file, so its pid is
+# asked first. The clock is read only with a file there, as it costs the one process this part starts.
+# The icon is md-clock_outline (U+F0954, Nerd Fonts).
+work_segment() {
+  _work=""
+  local _ hash="" pid="" since="" slow="" text="" now age color=2
+  [ -n "$sid" ] && [ -f "$state_dir/$sid.project" ] || return 0
+  { read -r _ && read -r hash; } <"$state_dir/$sid.project" 2>/dev/null
+  case "$hash" in '' | *[!0-9a-f]*) return 0 ;; esac
+  [ -f "$state_dir/$hash.work" ] || return 0
+  read -r pid since slow text <"$state_dir/$hash.work" 2>/dev/null || return 0
+  case "$pid$since$slow" in '' | *[!0-9]*) return 0 ;; esac # a hand-edited file prints nothing odd
+  text="${text//[[:cntrl:]]/}"                              # nothing a terminal would act on
+  [ -n "$text" ] && [ -n "$slow" ] && kill -0 "$pid" 2>/dev/null || return 0
+
+  if [ "$since" -gt 0 ]; then
+    now="$(date +%s)"
+    age=$((now - since))
+    [ "$age" -ge 0 ] || age=0
+    if [ "$age" -lt 60 ]; then
+      text="$text, ${age}s"
+    elif [ "$age" -lt 3600 ]; then
+      text="$text, $((age / 60))m"
+    elif [ "$age" -lt 86400 ]; then
+      text="$text, $((age / 3600))h"
+    else
+      text="$text, $((age / 86400))d"
+    fi
+    if [ "$slow" -gt 0 ] && [ "$now" -ge "$slow" ]; then
+      text="$text, slow" color=33
+    fi
+  fi
+
+  _work=" 󰥔 $text"
+  if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
+    _work=" "$'\033['"${color}m󰥔 $text"$'\033[0m'
+  fi
+}
+
 # A pending daemon refresh as ` 󰚰 0.82.0 after 2`, or nothing: the daemon writes
 # `<version> <batches>` to the run dir's `refresh` while a newer f10 waits for its batches to
 # end. The run dir resolves as `daemon.RunDir` does. The icon is md-update (U+F06B0, Nerd Fonts).
@@ -265,6 +307,7 @@ render() {
   asks_segment
   notices_segment
   behind_segment
+  work_segment
   refresh_segment
   remember_model "$model"
 
@@ -282,7 +325,7 @@ render() {
   fi
 
   # Leading space, so a status-line script can append the result unconditionally.
-  printf '%s%s%s%s%s' "$label" "$_asks" "$_notices" "$_behind" "$_refresh"
+  printf '%s%s%s%s%s%s' "$label" "$_asks" "$_notices" "$_work" "$_behind" "$_refresh"
 }
 
 cmd_doctor() {

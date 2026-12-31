@@ -235,12 +235,14 @@ func landMerge(ctx context.Context, w io.Writer, in FinishInput, d finishDecisio
 	if unpushed {
 		l.ended = name + " merged into " + def
 
+		in.phase(PhaseMerge)
 		in.step("merging " + name + " into " + def)
 
 		if sha, notes, err = landUnpushed(ctx, in, name, def, d.own); err != nil {
 			return landing{}, err
 		}
 	} else {
+		in.phase(PhaseMerge)
 		in.step("merging " + in.Host.Ref(p.Number))
 
 		if p, notes, err = landPull(ctx, in, name, def, p, d.checked); err != nil {
@@ -249,6 +251,7 @@ func landMerge(ctx context.Context, w io.Writer, in FinishInput, d finishDecisio
 
 		notes = append(notes, riderNotes...)
 
+		in.phase(PhaseCleanup)
 		in.step("pulling " + def)
 
 		note, deferred := pullMain(ctx, in.Root, in.Main, def, p.Landed)

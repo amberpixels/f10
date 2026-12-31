@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
+	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/flow"
@@ -404,6 +405,7 @@ func (in *DriveInput) next(ctx context.Context, r *DriveRun) error {
 		}
 
 		r.handing = true
+		in.begin(ctx, r, drivestore.Work{Step: drivestore.StepTurn, On: "the " + r.handingWho + " turn to end"})
 		in.stuckBehind(r, skill)
 		in.enter(r, atWaiting)
 
@@ -412,6 +414,10 @@ func (in *DriveInput) next(ctx context.Context, r *DriveRun) error {
 
 	r.handing = false
 	in.unstick(r)
+
+	if r.at(drivestore.StepTurn) {
+		in.finishWork(ctx, r, workLeft)
+	}
 
 	// a spike merges nothing, so it needs no catchup and no clean merge
 	if skill == "finish" && spike {
@@ -428,6 +434,12 @@ func (in *DriveInput) next(ctx context.Context, r *DriveRun) error {
 
 	key, err := in.mark(ctx, r)
 	if err == nil && skill == "finish" && key == "" {
+		// a finish held on CI or a sign-off reads it again on each tick, and
+		// still waits meanwhile
+		if !r.at(drivestore.StepCI) && !r.at(drivestore.StepSignOff) {
+			in.begin(ctx, r, drivestore.Work{Step: drivestore.StepReady})
+		}
+
 		if err := in.readyToMerge(ctx, r); err != nil {
 			return err
 		}

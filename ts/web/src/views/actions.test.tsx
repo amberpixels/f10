@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { render } from "preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -101,6 +102,30 @@ afterEach(() => {
   for (const r of roots.splice(0)) render(null, r);
   vi.restoreAllMocks();
   document.body.innerHTML = "";
+});
+
+describe("a step f10 takes itself", () => {
+  const at = (minutes: number) => timestampFromMs(Date.now() - minutes * 60_000 - 5_000);
+  const stepping = (slow: number, look: string) => {
+    const c = card({ move: "waiting for CI", mover: "daemon", actions: [CardActionKind.FINISH, CardActionKind.SETTLE] });
+    Object.assign(c.progress!, { since: at(24), slowAt: at(slow), look });
+    return c;
+  };
+
+  it("says what and since when, and offers no key", () => {
+    const run = create(RunSchema, { note: "main came in with a conflict", next: "run it by hand" });
+    const root = mount(panel(stepping(-5, "https://ci/run/1"), { run }));
+    expect(root.querySelector("h2")!.textContent).toBe("f10: waiting for CI, 24m");
+    expect(root.querySelectorAll("button, a, .f-btn")).toHaveLength(0);
+    expect(root.textContent).not.toContain("by hand");
+  });
+
+  it("says where to look once it is slow", () => {
+    const run = mount(panel(stepping(5, "https://ci/run/1")));
+    expect(run.querySelector("h2")!.textContent).toBe("f10: waiting for CI, 24m, slow");
+    expect(run.querySelector("a")!.getAttribute("href")).toBe("https://ci/run/1");
+    expect(mount(panel(stepping(5, "/state/FT-2.log"))).querySelector("code")!.textContent).toBe("/state/FT-2.log");
+  });
 });
 
 describe("a next command's key", () => {

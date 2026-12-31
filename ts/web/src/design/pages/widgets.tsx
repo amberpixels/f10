@@ -524,6 +524,8 @@ export const widgets: Page[] = [
     samples: [
       { name: "Your move", draw: moving("you") },
       { name: "An agent's", draw: moving("agent") },
+      { name: "f10's own", draw: moving("f10") },
+      { name: "f10's own, slow", draw: moving("slow") },
       { name: "Someone else's", draw: moving("other") },
       { name: "Blocked", draw: moving("blocked") },
     ],

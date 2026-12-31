@@ -309,6 +309,7 @@ func Prune(dir string, now time.Time) {
 				[]string{
 					fileExt, lockExt, ".conventions", startedExt, modelExt, waitExt, backgroundExt,
 					promptExt, launchesExt, projectExt, usageExt, argsExt, readExt, editionOKExt,
+					workExt,
 				},
 				func(ext string) bool { return strings.HasSuffix(name, ext) },
 			) {

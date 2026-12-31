@@ -1203,6 +1203,7 @@ func startsTask(argv []string, task string) bool {
 	return drivestore.HolderOf(tasks, strings.TrimSpace(task)) >= 0
 }
 
+//nolint:lostfield // when the checks began is read by a batch alone
 func headChecksOf(hc forge.HeadChecks) *f10v1.HeadChecks {
 	checks := func(in []forge.Check) []*f10v1.Check {
 		out := make([]*f10v1.Check, 0, len(in))

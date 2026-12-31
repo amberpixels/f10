@@ -38,6 +38,7 @@ type (
 	WatchReportedPayload     = f10v1.WatchReported
 	ParentDeliveredPayload   = f10v1.ParentDelivered
 	BatchEndedPayload        = f10v1.BatchEnded
+	BatchStepPayload         = f10v1.BatchStep
 	DayProposedPayload       = f10v1.DayProposed
 	DayEditedPayload         = f10v1.DayEdited
 	DayTaskMovedPayload      = f10v1.DayTaskMoved
@@ -104,6 +105,7 @@ func init() {
 	register[*WatchReportedPayload](kinds, WatchReported)
 	register[*ParentDeliveredPayload](kinds, ParentDelivered)
 	register[*BatchEndedPayload](kinds, BatchEnded)
+	register[*BatchStepPayload](kinds, BatchStep)
 	register[*DayProposedPayload](kinds, DayProposed)
 	register[*DayEditedPayload](kinds, DayEdited)
 	register[*DayTaskMovedPayload](kinds, DayTaskMoved)

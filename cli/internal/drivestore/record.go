@@ -99,6 +99,8 @@ type Task struct {
 	// Stuck says that the agent still shows as working long after its run
 	// reported, and what it left running. The next send clears it
 	Stuck string `yaml:"stuck,omitempty"`
+	// Work is the step under way, nil when Skill says all there is
+	Work *Work `yaml:"work,omitempty"`
 	// Resume asks the running batch to take this halted task back. A resume
 	// writes it and the batch clears it as it takes it
 	Resume bool `yaml:"resume,omitempty"`

@@ -1,9 +1,10 @@
 # The status line
 
-f10's segment in Claude Code's [status line](https://code.claude.com/docs/en/statusline) shows five things.
+f10's segment in Claude Code's [status line](https://code.claude.com/docs/en/statusline) shows six things.
 An F10 keycap says f10 is on for the session's project.
 The inbox part says a driven agent is waiting on you.
 The notice part says a batch ended or a task halted.
+The clock part says what the daemon does with the task of the session's own checkout.
 The commit part says a PR's head holds commits newer than its title and body.
 The refresh part says the daemon is handing its batches over to a newer f10.
 Where a run is lives in `f10 status`, because a run now passes through more steps than a glyph per phase can say.
@@ -69,6 +70,16 @@ Nothing is typed into a conversation for a batch's end or a halt, unless the pro
 `f10 status` or `/f10:status` in the main checkout gives the details and clears the `✓` notices.
 A halt stays until the task is finished or runs again, in its batch or outside it.
 The daemon writes one small file per notice under `notices` in the inbox directory, and the renderer adds those files up, so it never calls the daemon.
+
+A task the daemon works on adds what it does and for how long: ` 󱊴 󰥔 testing before the push, 2m`.
+It shows only in the sessions of that task's own checkout, whose agent is idle meanwhile.
+It also shows a wait: for CI, for a base, for a person's sign-off or for a free slot.
+A step that takes longer than such steps do turns yellow and ends in `, slow` ([cli](cli.md#steps-the-daemon-takes)).
+While the agent itself works, the part is absent.
+The batch writes the line to `<checkout hash>.work` in the state dir, and the session start hook writes that hash to `<session>.project`, after the project's.
+So a session started before f10 had this part shows none until it starts again.
+The file holds the batch's process id, and the renderer shows nothing once that process is gone.
+Its icon is md-clock_outline (U+F0954).
 
 A PR whose description is behind its head adds the task's id and a count of the rest: ` 󰜘 FT-12 +1`.
 It means commits were pushed to FT-12's PR after its title and body were last written, so they describe an older head.

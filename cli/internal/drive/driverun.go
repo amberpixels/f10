@@ -153,6 +153,9 @@ type driveDeps struct {
 	Sleep  func(context.Context, time.Duration) error
 	// Record puts an event in the ledger, placed in dir; nil records nothing
 	Record func(ctx context.Context, dir string, e ledger.Event)
+	// StepTimes is how long the project's latest runs of a step took, newest
+	// first. A nil one knows of none
+	StepTimes func(ctx context.Context, step string) []time.Duration
 	// Pull reads a branch's PR on the host when the drive reconciles a
 	// task; nil, with no host, reads none
 	Pull func(ctx context.Context, branch string) (forge.PR, error)
@@ -315,6 +318,14 @@ type DriveRun struct {
 	// showed as working. It outlives a send, since a catchup and its verify
 	// run here before the next prompt
 	rested *restMark
+	// work is the step the drive has on record for it, nil for none, and
+	// workTimed says its start is the step's own
+	work      *drivestore.Work
+	workTimed bool
+	// shown is what its checkout's status line was last given, in the file
+	// shownIn, for the path shownFor
+	shown             state.WorkLine
+	shownIn, shownFor string
 	// stuck is the note that its agent shows as working long after its run
 	// reported, "" for none
 	stuck string

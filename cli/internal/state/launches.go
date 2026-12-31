@@ -2,6 +2,8 @@ package state
 
 import (
 	"bufio"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -9,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/amberpixels/f10/cli/internal/fsx"
 )
 
 const (
@@ -147,4 +151,53 @@ func WriteBehind(dir, projectHash string, ids []string) error {
 	}
 
 	return os.Rename(tmp, path)
+}
+
+// workExt is what the daemon does with the task of one checkout, in a file
+// named by the checkout's hash, for the status line of the sessions in it.
+const workExt = ".work"
+
+// A WorkLine is what a checkout's status line shows of the daemon's work.
+type WorkLine struct {
+	PID    int       // the process at work: one gone leaves a line that shows nothing
+	Since  time.Time // zero for a wait nobody timed
+	SlowAt time.Time // zero for never
+	Text   string    // "" for nothing under way
+}
+
+// CheckoutHash names a checkout, by its physical path.
+func CheckoutHash(root string) string {
+	sum := sha256.Sum256([]byte(root))
+
+	return hex.EncodeToString(sum[:4])
+}
+
+// WorkPath is the file for the checkout at root, a physical path.
+func WorkPath(dir, root string) string { return filepath.Join(dir, CheckoutHash(root)+workExt) }
+
+// WriteWork writes the line as `<pid> <since> <slow at> <text>`, both times in
+// Unix seconds and 0 for none. A line with no text removes the file.
+func WriteWork(path string, l WorkLine) error {
+	if l.Text == "" {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+
+		return nil
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		return err
+	}
+
+	unix := func(t time.Time) int64 {
+		if t.IsZero() {
+			return 0
+		}
+
+		return t.Unix()
+	}
+
+	return fsx.WriteFile(path, fmt.Appendf(nil, "%d %d %d %s\n", l.PID, unix(l.Since), unix(l.SlowAt), oneLine(l.Text)),
+		0o600)
 }

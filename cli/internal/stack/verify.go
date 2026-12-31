@@ -59,12 +59,25 @@ type VerifyRun struct {
 }
 
 // RunVerify runs each command in dir in order and stops at the first that
-// fails, writing its output to log.
+// fails. Their output goes to log as they run, each under its command, so a
+// slow run can be looked at.
 func RunVerify(ctx context.Context, dir string, cmds []string, log string) (VerifyRun, error) {
+	if len(cmds) == 0 {
+		return VerifyRun{}, nil
+	}
+
+	out, err := openLog(log)
+	if err != nil {
+		return VerifyRun{}, err
+	}
+	defer out.Close()
+
 	for _, c := range cmds {
+		fmt.Fprintf(out, "$ %s\n", c)
+
 		cctx, cancel := context.WithTimeout(ctx, VerifyLimit)
 		// the limit kills the whole group, or a hung test would outlive it
-		out, err := shell.Group(cctx, dir, c, VerifyWaitDelay)
+		err := shell.Group(cctx, dir, c, VerifyWaitDelay, out)
 
 		timedOut := errors.Is(cctx.Err(), context.DeadlineExceeded)
 
@@ -79,11 +92,11 @@ func RunVerify(ctx context.Context, dir string, cmds []string, log string) (Veri
 		}
 
 		if timedOut {
-			out = append(out, fmt.Sprintf("\n%s: stopped after %s\n", edition.CLI(), VerifyLimit)...)
+			fmt.Fprintf(out, "\n%s: stopped after %s\n", edition.CLI(), VerifyLimit)
 		}
 
-		if werr := writeLog(log, out); werr != nil {
-			return VerifyRun{}, werr
+		if err := out.Close(); err != nil {
+			return VerifyRun{}, fmt.Errorf("writing the verify log: %w", err)
 		}
 
 		return VerifyRun{Failed: c, Log: log}, nil
@@ -92,14 +105,15 @@ func RunVerify(ctx context.Context, dir string, cmds []string, log string) (Veri
 	return VerifyRun{}, nil
 }
 
-func writeLog(path string, out []byte) error {
+func openLog(path string) (*os.File, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-		return fmt.Errorf("writing the verify log: %w", err)
+		return nil, fmt.Errorf("writing the verify log: %w", err)
 	}
 
-	if err := os.WriteFile(path, out, 0o600); err != nil {
-		return fmt.Errorf("writing the verify log: %w", err)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return nil, fmt.Errorf("writing the verify log: %w", err)
 	}
 
-	return nil
+	return f, nil
 }

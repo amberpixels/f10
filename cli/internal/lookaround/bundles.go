@@ -386,6 +386,11 @@ func (r *row) setBundle() {
 	r.Bundle = b
 }
 
+// ownSignOffs reports sign-offs owed, every one of them the reader's to give.
+func (r *row) ownSignOffs() bool {
+	return len(r.owed) > 0 && !slices.ContainsFunc(r.owed, func(o owedSign) bool { return !o.viewer })
+}
+
 // signMove writes the move a sign-off owed asks for, naming each task and
 // its person, up to two and then a count. It is the reader's own move when
 // every one of them is theirs to give.
@@ -394,7 +399,7 @@ func (r *row) signMove(p *Progress) bool {
 		return false
 	}
 
-	mine := !slices.ContainsFunc(r.owed, func(o owedSign) bool { return !o.viewer })
+	mine := r.ownSignOffs()
 
 	names := make([]string, 0, 2)
 

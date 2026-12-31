@@ -1301,7 +1301,8 @@ type Progress struct {
 	Guessed bool `protobuf:"varint,2,opt,name=guessed,proto3" json:"guessed,omitempty"`
 	// round is the review round, set from the second on.
 	Round int32 `protobuf:"varint,3,opt,name=round,proto3" json:"round,omitempty"`
-	// mover is person, agent or blocked, empty for a task with nothing owed.
+	// mover is person, agent, daemon or blocked, empty for a task with nothing
+	// owed. daemon is f10 itself, at a step of its own.
 	Mover string `protobuf:"bytes,4,opt,name=mover,proto3" json:"mover,omitempty"`
 	// who names a person's move, and viewer says that person is the board's
 	// reader, whoever's row it is.
@@ -1322,7 +1323,13 @@ type Progress struct {
 	// checks-red and description, which an agent settles; checks-running,
 	// which passes by itself; review, base, member, sign-off, merge-rules
 	// and verdict, which wait for another person or a date.
-	Holds         []string `protobuf:"bytes,12,rep,name=holds,proto3" json:"holds,omitempty"`
+	Holds []string `protobuf:"bytes,12,rep,name=holds,proto3" json:"holds,omitempty"`
+	// since is when the step the move names began, set only for a step a
+	// running batch has on record. From slow_at on, it takes longer than such
+	// steps do, and look is what to look at then: a log's path or a url.
+	Since         *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=since,proto3" json:"since,omitempty"`
+	SlowAt        *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=slow_at,json=slowAt,proto3" json:"slow_at,omitempty"`
+	Look          string                 `protobuf:"bytes,15,opt,name=look,proto3" json:"look,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1439,6 +1446,27 @@ func (x *Progress) GetHolds() []string {
 		return x.Holds
 	}
 	return nil
+}
+
+func (x *Progress) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
+func (x *Progress) GetSlowAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SlowAt
+	}
+	return nil
+}
+
+func (x *Progress) GetLook() string {
+	if x != nil {
+		return x.Look
+	}
+	return ""
 }
 
 // A Row is one task on a state board.
@@ -2220,7 +2248,7 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x04Part\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x127\n" +
-	"\tmerged_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmergedAt\"\xa0\x02\n" +
+	"\tmerged_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmergedAt\"\x9b\x03\n" +
 	"\bProgress\x12\x12\n" +
 	"\x04step\x18\x01 \x01(\tR\x04step\x12\x18\n" +
 	"\aguessed\x18\x02 \x01(\bR\aguessed\x12\x14\n" +
@@ -2234,7 +2262,10 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x04left\x18\n" +
 	" \x01(\tR\x04left\x12\x1a\n" +
 	"\bdeclared\x18\v \x01(\bR\bdeclared\x12\x14\n" +
-	"\x05holds\x18\f \x03(\tR\x05holds\"\x8c\x04\n" +
+	"\x05holds\x18\f \x03(\tR\x05holds\x120\n" +
+	"\x05since\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x123\n" +
+	"\aslow_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\x06slowAt\x12\x12\n" +
+	"\x04look\x18\x0f \x01(\tR\x04look\"\x8c\x04\n" +
 	"\x03Row\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12%\n" +
 	"\x04task\x18\x02 \x01(\v2\x11.f10.v1.BoardTaskR\x04task\x12\x14\n" +
@@ -2371,36 +2402,38 @@ var file_f10_v1_board_proto_depIdxs = []int32{
 	10, // 18: f10.v1.Where.pr:type_name -> f10.v1.PrRef
 	24, // 19: f10.v1.Part.merged_at:type_name -> google.protobuf.Timestamp
 	14, // 20: f10.v1.Progress.parts:type_name -> f10.v1.Part
-	8,  // 21: f10.v1.Row.task:type_name -> f10.v1.BoardTask
-	9,  // 22: f10.v1.Row.who:type_name -> f10.v1.Who
-	11, // 23: f10.v1.Row.where:type_name -> f10.v1.Where
-	12, // 24: f10.v1.Row.review:type_name -> f10.v1.ReviewFacts
-	24, // 25: f10.v1.Row.last_activity:type_name -> google.protobuf.Timestamp
-	13, // 26: f10.v1.Row.next:type_name -> f10.v1.Next
-	15, // 27: f10.v1.Row.progress:type_name -> f10.v1.Progress
-	19, // 28: f10.v1.Row.bundle:type_name -> f10.v1.Bundle
-	17, // 29: f10.v1.Row.sign_off:type_name -> f10.v1.SignOff
-	24, // 30: f10.v1.SignOff.at:type_name -> google.protobuf.Timestamp
-	27, // 31: f10.v1.BundleMember.task:type_name -> f10.v1.TaskRef
-	10, // 32: f10.v1.BundleMember.pr:type_name -> f10.v1.PrRef
-	15, // 33: f10.v1.BundleMember.progress:type_name -> f10.v1.Progress
-	17, // 34: f10.v1.BundleMember.sign_off:type_name -> f10.v1.SignOff
-	18, // 35: f10.v1.Bundle.members:type_name -> f10.v1.BundleMember
-	8,  // 36: f10.v1.FeedRow.task:type_name -> f10.v1.BoardTask
-	10, // 37: f10.v1.FeedRow.pr:type_name -> f10.v1.PrRef
-	9,  // 38: f10.v1.FeedRow.who:type_name -> f10.v1.Who
-	20, // 39: f10.v1.FeedRow.related:type_name -> f10.v1.RelatedPr
-	24, // 40: f10.v1.FeedRow.at:type_name -> google.protobuf.Timestamp
-	24, // 41: f10.v1.Quiet.oldest:type_name -> google.protobuf.Timestamp
-	21, // 42: f10.v1.Feed.rows:type_name -> f10.v1.FeedRow
-	22, // 43: f10.v1.Feed.quiet:type_name -> f10.v1.Quiet
-	2,  // 44: f10.v1.BoardService.GetBoard:input_type -> f10.v1.GetBoardRequest
-	3,  // 45: f10.v1.BoardService.GetBoard:output_type -> f10.v1.GetBoardResponse
-	45, // [45:46] is the sub-list for method output_type
-	44, // [44:45] is the sub-list for method input_type
-	44, // [44:44] is the sub-list for extension type_name
-	44, // [44:44] is the sub-list for extension extendee
-	0,  // [0:44] is the sub-list for field type_name
+	24, // 21: f10.v1.Progress.since:type_name -> google.protobuf.Timestamp
+	24, // 22: f10.v1.Progress.slow_at:type_name -> google.protobuf.Timestamp
+	8,  // 23: f10.v1.Row.task:type_name -> f10.v1.BoardTask
+	9,  // 24: f10.v1.Row.who:type_name -> f10.v1.Who
+	11, // 25: f10.v1.Row.where:type_name -> f10.v1.Where
+	12, // 26: f10.v1.Row.review:type_name -> f10.v1.ReviewFacts
+	24, // 27: f10.v1.Row.last_activity:type_name -> google.protobuf.Timestamp
+	13, // 28: f10.v1.Row.next:type_name -> f10.v1.Next
+	15, // 29: f10.v1.Row.progress:type_name -> f10.v1.Progress
+	19, // 30: f10.v1.Row.bundle:type_name -> f10.v1.Bundle
+	17, // 31: f10.v1.Row.sign_off:type_name -> f10.v1.SignOff
+	24, // 32: f10.v1.SignOff.at:type_name -> google.protobuf.Timestamp
+	27, // 33: f10.v1.BundleMember.task:type_name -> f10.v1.TaskRef
+	10, // 34: f10.v1.BundleMember.pr:type_name -> f10.v1.PrRef
+	15, // 35: f10.v1.BundleMember.progress:type_name -> f10.v1.Progress
+	17, // 36: f10.v1.BundleMember.sign_off:type_name -> f10.v1.SignOff
+	18, // 37: f10.v1.Bundle.members:type_name -> f10.v1.BundleMember
+	8,  // 38: f10.v1.FeedRow.task:type_name -> f10.v1.BoardTask
+	10, // 39: f10.v1.FeedRow.pr:type_name -> f10.v1.PrRef
+	9,  // 40: f10.v1.FeedRow.who:type_name -> f10.v1.Who
+	20, // 41: f10.v1.FeedRow.related:type_name -> f10.v1.RelatedPr
+	24, // 42: f10.v1.FeedRow.at:type_name -> google.protobuf.Timestamp
+	24, // 43: f10.v1.Quiet.oldest:type_name -> google.protobuf.Timestamp
+	21, // 44: f10.v1.Feed.rows:type_name -> f10.v1.FeedRow
+	22, // 45: f10.v1.Feed.quiet:type_name -> f10.v1.Quiet
+	2,  // 46: f10.v1.BoardService.GetBoard:input_type -> f10.v1.GetBoardRequest
+	3,  // 47: f10.v1.BoardService.GetBoard:output_type -> f10.v1.GetBoardResponse
+	47, // [47:48] is the sub-list for method output_type
+	46, // [46:47] is the sub-list for method input_type
+	46, // [46:46] is the sub-list for extension type_name
+	46, // [46:46] is the sub-list for extension extendee
+	0,  // [0:46] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_board_proto_init() }

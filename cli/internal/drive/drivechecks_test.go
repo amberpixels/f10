@@ -141,7 +141,7 @@ func TestDriveTriagesARedHead(t *testing.T) {
 
 func TestTaskStandingWaitingOnChecks(t *testing.T) {
 	waiting := drivestore.Task{Phase: drivestore.PhaseWaiting, Checks: "h3ad"}
-	if got := taskStanding(waiting, true, nil, nil); got != "waiting on checks" {
+	if got := taskStanding(waiting, true, nil, nil); got != "waiting for CI" {
 		t.Errorf("standing = %q, want waiting on checks", got)
 	}
 
@@ -495,7 +495,7 @@ func TestDriveSendsAnInboxAnswerOnlyToItsOwnAsk(t *testing.T) {
 // A prompt a draft holds back shows why on the task's row while it waits.
 func TestTaskStandingShowsAHeldPrompt(t *testing.T) {
 	held := drivestore.Task{Skill: "ship", Phase: drivestore.PhaseRunning, Held: "waiting: a draft is in the input box"}
-	if got := taskStanding(held, true, nil, nil); got != "ship waiting: a draft is in the input box" {
+	if got := taskStanding(held, true, nil, nil); got != "waiting: a draft is in the input box" {
 		t.Errorf("standing = %q", got)
 	}
 }

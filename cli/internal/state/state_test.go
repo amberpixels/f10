@@ -1578,3 +1578,89 @@ func TestStopIsDated(t *testing.T) {
 		}
 	}
 }
+
+// The pane of the task the daemon works on says at what, by the file of its
+// own checkout, and a file nobody stands behind says nothing.
+func TestRenderShowsTheDaemonsWork(t *testing.T) {
+	script := filepath.Join("..", "..", "..", "bin", "f10-state.sh")
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("no bash")
+	}
+
+	now := time.Now()
+	hash := CheckoutHash("/code/repo.FT-1")
+	project := "0a0a0a0a\n" + hash + "\n"
+	gone := exec.Command("true")
+
+	if err := gone.Run(); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, c := range map[string]struct {
+		project string
+		line    WorkLine
+		raw     string
+		want    string
+	}{
+		"a step": {
+			project: project,
+			line: WorkLine{
+				PID: os.Getpid(), Since: now.Add(-2*time.Minute - 5*time.Second), SlowAt: now.Add(time.Hour),
+				Text: "testing before the push",
+			},
+			want: " 󱊴 󰥔 testing before the push, 2m",
+		},
+		"a slow one": {
+			project: project,
+			line: WorkLine{
+				PID: os.Getpid(), Since: now.Add(-65 * time.Minute), SlowAt: now.Add(-time.Minute), Text: "waiting for CI",
+			},
+			want: " 󱊴 󰥔 waiting for CI, 1h, slow",
+		},
+		"a wait nobody timed": {
+			project: project, line: WorkLine{PID: os.Getpid(), Text: "queued"}, want: " 󱊴 󰥔 queued",
+		},
+		"a daemon that died": {
+			project: project, line: WorkLine{PID: gone.Process.Pid, Since: now, Text: "merging"}, want: " 󱊴",
+		},
+		"another checkout": {
+			project: "0a0a0a0a\n0b0b0b0b\n", line: WorkLine{PID: os.Getpid(), Since: now, Text: "merging"}, want: " 󱊴",
+		},
+		"a session started before the file": {
+			project: "0a0a0a0a\n", line: WorkLine{PID: os.Getpid(), Since: now, Text: "merging"}, want: " 󱊴",
+		},
+		"stray content": {project: project, raw: "merging $(reboot)\n", want: " 󱊴"},
+		"half a line":   {project: project, raw: "12\n", want: " 󱊴"},
+		"nothing":       {project: project, want: " 󱊴"},
+	} {
+		dir := t.TempDir()
+
+		if err := os.WriteFile(ProjectPath(dir, "s1"), []byte(c.project), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		path := WorkPath(dir, "/code/repo.FT-1")
+		if err := WriteWork(path, c.line); err != nil {
+			t.Fatal(err)
+		}
+
+		if c.raw != "" {
+			if err := os.WriteFile(path, []byte(c.raw), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		cmd := exec.Command(script, "render", "s1")
+		cmd.Env = append(os.Environ(), dirEnv+"="+dir, "F10_RUN_DIR="+t.TempDir(), "NO_COLOR=1",
+			"F10_INBOX_DIR="+t.TempDir())
+
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("%s: render: %v", name, err)
+		}
+
+		if string(out) != c.want {
+			t.Errorf("%s: renders %q, want %q", name, out, c.want)
+		}
+	}
+}

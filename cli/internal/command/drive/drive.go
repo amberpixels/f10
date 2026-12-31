@@ -276,6 +276,7 @@ func runDrive(ctx context.Context, cmd *cli.Command, argv []string, a drivectl.D
 		Started:         start.StartedMove(t),
 		Landed:          landed,
 		Record:          drive.RecordAt,
+		StepTimes:       drive.LedgerStepTimes(main),
 		Finish: func(ctx context.Context, w io.Writer, req drive.DriveFinish) error {
 			return finish.Finish(ctx, w, drive.DriveFinishInput(t, main, h, req))
 		},

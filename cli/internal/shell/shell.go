@@ -168,14 +168,16 @@ func Editor() []string {
 	return nil
 }
 
-// Group runs script under sh -c in dir, in a process group of its own that a
-// cancelled ctx kills whole, so the script's children die with it; waitDelay
-// stops reading a pipe an orphan still holds. It returns the combined output.
-func Group(ctx context.Context, dir, script string, waitDelay time.Duration) ([]byte, error) {
+// Group runs script under sh -c in dir, in a process group of its own. A
+// cancelled ctx kills the group whole, so the script's children die with it.
+// waitDelay stops reading a pipe an orphan still holds. The combined output
+// goes to out as it comes.
+func Group(ctx context.Context, dir, script string, waitDelay time.Duration, out io.Writer) error {
 	cmd := exec.CommandContext(ctx, "sh", "-c", script)
 	cmd.Dir = dir
 	killGroup(cmd)
 	cmd.WaitDelay = waitDelay
+	cmd.Stdout, cmd.Stderr = out, out
 
-	return cmd.CombinedOutput()
+	return cmd.Run()
 }

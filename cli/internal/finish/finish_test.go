@@ -2855,12 +2855,17 @@ func TestFinishReportsProgress(t *testing.T) {
 		fx := newFinishFixture(t)
 		fx.openPR()
 
-		var got []string
+		var got, phases []string
 
 		fx.in.Progress = func(a string) { got = append(got, a) }
+		fx.in.Phase = func(name string) { phases = append(phases, name) }
 
 		if out, err := fx.run(t); err != nil {
 			t.Fatalf("%v\n%s", err, out)
+		}
+
+		if phases = slices.Compact(phases); !slices.Equal(phases, []string{PhaseMerge, PhaseCleanup}) {
+			t.Errorf("phases = %q", phases)
 		}
 
 		// removing the worktree deletes the branch and the record: nothing after it
