@@ -23,7 +23,7 @@ import (
 )
 
 // hostLag is how long a finish on record stands in for the tracker's own word
-// and for the branch being gone: a closing keyword fires some seconds after
+// and for the branch being gone. A closing keyword fires some seconds after
 // the merge, and a finish deletes its branch last.
 const hostLag = 10 * time.Minute
 
@@ -52,7 +52,7 @@ var finishRows = func(ctx context.Context, dir string, since time.Time) ([]ledge
 }
 
 // A climb closes parents whose last open subtask is done, from the tasks just
-// finished up. It runs with nobody to ask, under lockParents.
+// finished up. It asks nobody, and runs under lockParents.
 type climb struct {
 	parentReport
 
@@ -163,11 +163,10 @@ func hasParent(ctx context.Context, in FinishInput, members []ref.Ref) bool {
 	})
 }
 
-// beside takes in what other finishes recorded since the time given: a task
-// they finished counts as finishing, and a parent they closed is settled. A
-// batch's own finishes count however old. Only a row that ended its task
-// counts: a part delivery leaves the task open, and a request left open or a
-// task absorbed by another branch has no row at all.
+// beside counts a task another finish recorded since the time given as
+// finishing, and a parent it closed as settled. A batch's own finishes count
+// however old. A part delivery never does, since its task stays open. Neither
+// does a request left open or an absorbed task, which have no row.
 func (c *climb) beside(rows []ledger.Event, since time.Time) {
 	ended := map[string]bool{}
 
@@ -450,8 +449,8 @@ func allDropped(ctx context.Context, in FinishInput, kids []stack.ChildRow, fini
 	})
 }
 
-// leftParents is the parents whose newest row left them open or unread, oldest first: a
-// finish of the parent itself, or a later row of its own, takes one off.
+// leftParents is the parents whose newest row left them open or unread, oldest
+// first. A finish of the parent itself takes it off.
 func leftParents(rows []ledger.Event) []string {
 	var ids []string
 

@@ -199,10 +199,17 @@ A row is written once per change, never once per read, so a request that stands 
   `f10 spike save` records it, and so does a Write of the report by a session in the main checkout.
 - `f10 board --state` reads `task_finished` and `parent_delivered` ([board.md](board.md)).
   `parent_delivered` is what became of a parent once its last open subtask finished, and a parent's newest row holds.
-  Its `outcome` is empty for a parent left open with every subtask closed, `closed` for one a batch, the watcher or the janitor closed, `kept` for one a person kept open with `--keep-parent`, `settled` for one the janitor found closed already, and `unread` for one that could not be checked, which the janitor tries again.
+  Its `outcome` says which:
+  - empty: left open with every subtask closed
+  - `closed`: closed by a batch, the watcher or the janitor
+  - `kept`: kept open by a person with `--keep-parent`
+  - `settled`: found closed already by the janitor
+  - `unread`: could not be checked, so the janitor tries again
+
   A closed parent also gets a `task_finished` row of its own.
   Its row's task is the parent.
-  Its payload names the parent, every subtask, who wrote it (`batch`, `watch`, `janitor` or `finish`) and the project's storage root, which the status line's notice is keyed by.
+  Its payload names the parent, every subtask and who wrote the row: `batch`, `watch`, `janitor` or `finish`.
+  It also holds the project's storage root, which keys the status line's notice.
 - `f10 finish` and the janitor read both kinds, whatever their age, to tell which subtasks another finish just ended and which parents were left open.
 
 ## Versions

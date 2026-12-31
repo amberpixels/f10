@@ -28,9 +28,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
-// Kinds are the ledger kinds the router reads: the three it delivers, an
-// ask's answer, which drops the ask while it still waits, and what became of a
-// parent, which it only shows.
+// Kinds are the ledger kinds the router reads. It delivers the first three. An
+// ask's answer drops the ask while it still waits. A closed parent is only
+// shown.
 var Kinds = []string{
 	ledger.BatchEnded, ledger.TaskHalted, ledger.AskRaised, ledger.AskAnswered, ledger.ParentDelivered,
 }

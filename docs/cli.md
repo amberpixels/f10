@@ -827,25 +827,31 @@ The question is a choice like the others (step 1).
 `--keep-parent` leaves it open.
 With every subtask closed as won't do, nothing was delivered, so nothing is offered and a note says that the parent stays open.
 A batch and the watcher have nobody to ask, so they close the parent themselves, after the landing.
-They leave it open when something says that work is left, and the report names each reason:
+They leave it open when something says that work is left, and the finish's notes name each reason:
 
 - a subtask that is open, or closed with a branch left
 - a branch or an open request of the parent's own
-- a box in the parent's text that is not ticked, outside code blocks; a box that names only a closed subtask does not count
+- a box in the parent's text that is not ticked
 - a read of any of these that failed, or a tracker with no finished status to write
+
+A box in a code block does not count, and neither does one that names only a closed subtask.
+The batch's report repeats every reason but an open subtask, because such a parent is just not done.
 
 A parent of a parent closes by the same rule, and so does the parent of a rider.
 A person who closes a parent was not asked about the parent above it, so that one is named with its `f10 finish <parent>` and listed as left open.
 A request that delivers only part of its task leaves the task open, so its parent is left alone.
 A pull request the batch left open does the same.
 Two finishes at once close the parent once.
-Each takes a lock for the check, and a subtask another finish recorded in the last ten minutes counts as closed, because the host closes it some seconds late and its branch goes last.
+Each takes a lock for the check.
+A subtask that another finish recorded in the last ten minutes counts as closed, because the host closes it some seconds late and its branch goes last.
 The batch's report and the [status line](statusline.md) name the parent as closed.
 There is no setting for this.
 The ledger's `parent_delivered` row holds what became of the parent.
-One left open with every subtask closed is listed by `f10 board --state` with `f10 finish <parent>` as its next move, and the [janitor](#janitor) closes it once nothing holds it any more.
+`f10 board --state` lists one left open with every subtask closed, with `f10 finish <parent>` as its next move.
+The [janitor](#janitor) closes it once nothing holds it any more.
 A parent that could not be checked, such as when the host did not answer, is recorded for the janitor to try again.
-`--keep-parent` records that a person kept it, so neither does, because that person expects more subtasks.
+`--keep-parent` records that a person kept the parent, because that person expects more subtasks.
+The board then does not list it, and the janitor does not close it.
 A parent read that fails is a note in the report, never a refusal.
 Once a finish succeeds, it marks the task finished in the record of every stopped batch that lists it, so `f10 status --batches` is right without resuming the batch.
 It takes each batch's own lease without waiting, so a running batch's record is left to that batch.

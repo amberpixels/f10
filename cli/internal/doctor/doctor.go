@@ -51,7 +51,7 @@ type Env struct {
 	Driver      *trackerdriver.Driver // the project's tracker driver; nil when it has none
 	NeedsDriver bool                  // the tracker reads only through a driver, as Notion or Jira does
 
-	Own *ownbinary.Own // this binary's copy; nil leaves its own fix out of the version check
+	Own *ownbinary.Own // this binary's copy, nil to leave its fix out of the version check
 
 	Remote *RemoteState // the tailnet listener and the service; nil reads as both off
 
