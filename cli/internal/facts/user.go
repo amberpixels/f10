@@ -16,13 +16,15 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/layout"
+	"github.com/amberpixels/f10/cli/internal/yamledit"
 )
 
 // The user's own files are the first layer under every project's, so a key
 // a project sets wins over the user's, and the user's over the built-ins.
+// Only `f10 config set` and `unset` write them, and only what they are told.
 const (
-	UserAgentsFile = "agents.md" // the user's default agent profiles; f10 only reads it
-	UserPacesFile  = "paces.md"  // the user's paces and default pace; f10 only reads it
+	UserAgentsFile = "agents.md" // the user's default agent profiles
+	UserPacesFile  = "paces.md"  // the user's paces and default pace
 	UserInboxFile  = "inbox.md"  // how f10 reaches the user: the notify command and the reports mode
 )
 
@@ -59,7 +61,7 @@ type userPaces struct {
 // mergeUser lays the user's files in dir under every project layer. A file
 // with a problem adds nothing, since a run must not go on a half-read map;
 // "" is no user layer.
-func (l *layered) mergeUser(dir string) []Problem {
+func (l *layered) mergeUser(dir string, files Files) []Problem {
 	if dir == "" {
 		return nil
 	}
@@ -71,35 +73,35 @@ func (l *layered) mergeUser(dir string) []Problem {
 	}
 
 	var agents userAgents
-	if path, ok, err := ReadUserFile(dir, UserAgentsFile, &agents); err != nil {
+	if path, ok, err := files.readUser(dir, UserAgentsFile, &agents); err != nil {
 		fail(path, "%v", err)
 	} else if ok {
 		if err := checkUserAgents(agents.Agents); err != nil {
 			fail(path, "%s: %v", path, err)
 		} else {
-			l.mergeUserLayer(Declared{Agents: agents.Agents}, path)
+			l.mergeUserLayer(Declared{Agents: agents.Agents}, path, files)
 		}
 	}
 
 	var paces userPaces
-	if path, ok, err := ReadUserFile(dir, UserPacesFile, &paces); err != nil {
+	if path, ok, err := files.readUser(dir, UserPacesFile, &paces); err != nil {
 		fail(path, "%v", err)
 	} else if ok {
 		if bad := checkUserPaces(paces); len(bad) > 0 {
 			fail(path, "%s: %s", path, strings.Join(bad, "; "))
 		} else {
-			l.mergeUserLayer(Declared{Paces: paces.Paces, Pace: paces.Pace}, path)
+			l.mergeUserLayer(Declared{Paces: paces.Paces, Pace: paces.Pace}, path, files)
 		}
 	}
 
 	var inbox UserInbox
-	if path, ok, err := ReadUserFile(dir, UserInboxFile, &inbox); err != nil {
+	if path, ok, err := files.readUser(dir, UserInboxFile, &inbox); err != nil {
 		fail(path, "%v", err)
 	} else if ok && inbox.Reports != "" {
 		if !slices.Contains(ReportModes, inbox.Reports) {
 			fail(path, "%s: reports: %q is not one of %s", path, inbox.Reports, strings.Join(ReportModes, ", "))
 		} else {
-			l.mergeUserLayer(Declared{Reports: inbox.Reports}, path)
+			l.mergeUserLayer(Declared{Reports: inbox.Reports}, path, files)
 		}
 	}
 
@@ -112,7 +114,7 @@ func (l *layered) mergeUser(dir string) []Problem {
 func UserFacts(dir string) ([]Fact, []Problem) {
 	var l layered
 
-	problems := l.mergeUser(dir)
+	problems := l.mergeUser(dir, nil)
 
 	var out []Fact
 
@@ -143,7 +145,11 @@ func UserFacts(dir string) ([]Fact, []Problem) {
 	return out, problems
 }
 
-func (l *layered) mergeUserLayer(d Declared, path string) {
+func (l *layered) mergeUserLayer(d Declared, path string, files Files) {
+	if data, err := files.read(path); err == nil {
+		l.keep(path, data)
+	}
+
 	if l.user == nil {
 		l.user = map[string]string{}
 	}
@@ -152,13 +158,46 @@ func (l *layered) mergeUserLayer(d Declared, path string) {
 	l.merge(d, path)
 }
 
+// keep holds a file's own YAML under its layer's label, so a value can be
+// read back as it is written.
+func (l *layered) keep(label string, data []byte) {
+	block, _, _ := layout.SplitFrontmatter(data)
+
+	root, err := yamledit.Parse(block)
+	if err != nil || root == nil {
+		return
+	}
+
+	if l.written == nil {
+		l.written = map[string]*yaml.Node{}
+	}
+
+	l.written[label] = root
+}
+
+// Files is text to read in place of what a path holds, for a check of a
+// file before it is written. Nil reads every file from disk.
+type Files map[string][]byte
+
+func (f Files) read(path string) ([]byte, error) {
+	if data, ok := f[path]; ok {
+		return data, nil
+	}
+
+	return os.ReadFile(path)
+}
+
 // ReadUserFile decodes the frontmatter of the user's file in dir into cfg,
 // refusing an unknown key as project.md does; ok is false for a missing
 // file or one with no frontmatter, which leaves cfg as it was.
 func ReadUserFile(dir, file string, cfg any) (string, bool, error) {
+	return Files(nil).readUser(dir, file, cfg)
+}
+
+func (f Files) readUser(dir, file string, cfg any) (string, bool, error) {
 	path := filepath.Join(dir, file)
 
-	data, err := os.ReadFile(path)
+	data, err := f.read(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return path, false, nil
 	}
@@ -167,19 +206,26 @@ func ReadUserFile(dir, file string, cfg any) (string, bool, error) {
 		return path, false, err
 	}
 
+	ok, err := DecodeUserFile(path, data, cfg)
+
+	return path, ok, err
+}
+
+// DecodeUserFile is ReadUserFile for text that is at hand.
+func DecodeUserFile(path string, data []byte, cfg any) (bool, error) {
 	block, _, ok := layout.SplitFrontmatter(data)
 	if !ok {
-		return path, false, nil
+		return false, nil
 	}
 
 	dec := yaml.NewDecoder(bytes.NewReader(block))
 	dec.KnownFields(true)
 
 	if err := dec.Decode(cfg); err != nil && !errors.Is(err, io.EOF) {
-		return path, false, fmt.Errorf("%s: %w", path, err)
+		return false, fmt.Errorf("%s: %w", path, err)
 	}
 
-	return path, true, nil
+	return true, nil
 }
 
 // checkUserAgents is the first key or profile the vocabulary refuses. The

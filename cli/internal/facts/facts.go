@@ -7,7 +7,6 @@ package facts
 import (
 	"fmt"
 	"maps"
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -159,6 +158,9 @@ type Effective struct {
 	// above, capped by the ceiling.
 	PaceSet *PaceSet `json:"-"`
 
+	// layers is what each file declares, for Written
+	layers *layered
+
 	// Facts is every typed value with its origin; Problems what is wrong
 	// with how they were declared.
 	Facts    []Fact    `json:"facts"`
@@ -216,6 +218,12 @@ type section struct {
 // defaults into one attributed view.
 // userDir holds the user's own files, the first layer; "" is none.
 func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
+	return BuildWith(lay, pb, userDir, nil)
+}
+
+// BuildWith is Build with some files read as the text given instead of what
+// is on disk, so a change is checked before it is written.
+func BuildWith(lay *layout.Layout, pb *probe.Probes, userDir string, files Files) *Effective {
 	declared := map[string]section{}
 
 	var (
@@ -232,17 +240,19 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 		problems = append(problems, Problem{Error: true, Edition: true, Message: lay.EditionProblem})
 	}
 
-	problems = append(problems, fm.mergeUser(userDir)...)
+	problems = append(problems, fm.mergeUser(userDir, files)...)
 
 	// a field a later layer mentions wins outright, silence keeps the earlier
 	// layer's (docs/concepts.md); the frontmatter follows the same rule
 	for _, layer := range lay.Layers {
 		file := filepath.Join(layer.Dir, projectFile)
 
-		data, err := os.ReadFile(file)
+		data, err := files.read(file)
 		if err != nil {
 			continue
 		}
+
+		fm.keep(layer.Label, data)
 
 		block, body, ok := layout.SplitFrontmatter(data)
 		if ok {
@@ -304,8 +314,8 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 
 	eff := &Effective{
 		Layering:   lay.Layering,
-		Visibility: scalarNamed("visibility").def,
-		Storage:    scalarNamed("storage").def,
+		Visibility: wordNamed("visibility").Default,
+		Storage:    wordNamed("storage").Default,
 		Problems:   problems,
 		Baked:      bakedNames(baked, bakedSections),
 	}
@@ -351,6 +361,7 @@ func Build(lay *layout.Layout, pb *probe.Probes, userDir string) *Effective {
 	}
 
 	eff.resolve(&fm, declared, lay, pb)
+	eff.layers = &fm
 
 	return eff
 }

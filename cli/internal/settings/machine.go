@@ -2,7 +2,6 @@ package settings
 
 import (
 	"cmp"
-	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
@@ -205,9 +204,9 @@ func remoteSettings(dir string) ([]facts.Fact, []string) {
 	path := filepath.Join(dir, filepath.FromSlash(facts.UserRemoteFile))
 
 	// an off that somebody wrote is no default, which the read setting cannot tell
-	var written map[string]json.RawMessage
-	if raw, err := os.ReadFile(path); err == nil {
-		_ = json.Unmarshal(raw, &written)
+	written, err := remote.ReadKeys(root)
+	if err != nil {
+		return nil, []string{err.Error()}
 	}
 
 	fact := func(key, value string) facts.Fact {

@@ -18,8 +18,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/dashboard"
-	"github.com/amberpixels/f10/cli/internal/edition"
-	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/standup"
 	"github.com/amberpixels/f10/cli/internal/tasktitle"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
@@ -191,7 +189,7 @@ type ReviewDecl struct {
 }
 
 // PanesDecl is where f10 shows what an agent starts beside it. Each key is
-// a scalar registry entry of its own, so layers merge them one by one.
+// a setting of its own, so layers merge them one by one.
 type PanesDecl struct {
 	Commands   string `yaml:"commands,omitempty"`
 	DemoScript string `yaml:"demo_script,omitempty"`
@@ -283,180 +281,6 @@ func decodeDeclared(block []byte) (Declared, error) {
 	return d, nil
 }
 
-// A scalarKey is one frontmatter key holding a single word, so it is
-// declared once here and every list that handles such keys reads the table:
-// the check, the layer merge, scaffold's emptiness test and resolve's facts.
-type scalarKey struct {
-	key   string
-	field func(*Declared) *string
-	vocab []string           // the words it accepts; nil when parse checks it
-	parse func(string) error // checks a value no fixed word list covers, such as a duration
-	def   string             // what f10 config shows when no layer sets it; "" shows nothing
-}
-
-var scalarKeys = []scalarKey{
-	{
-		key:   "visibility",
-		field: func(d *Declared) *string { return &d.Visibility },
-		vocab: []string{"stealth", "public"},
-		def:   "stealth",
-	},
-	{
-		key:   "storage",
-		field: func(d *Declared) *string { return &d.Storage },
-		vocab: []string{"in-repo", "out-of-tree"},
-		def:   "in-repo",
-	},
-	{
-		key:   "layering",
-		field: func(d *Declared) *string { return &d.Layering },
-		vocab: []string{layout.LayeringExtends, layout.LayeringReplaces},
-	},
-	{
-		key:   "merge_method",
-		field: func(d *Declared) *string { return &d.MergeMethod },
-		vocab: []string{"squash", "merge", "rebase"},
-	},
-	{
-		key:   "catchup",
-		field: func(d *Declared) *string { return &d.Catchup },
-		vocab: []string{"rebase", "merge", "off"},
-		def:   "rebase",
-	},
-	// a stacked base is merged unless the project takes the replay a rebase risks
-	{
-		key:   "catchup_stacked",
-		field: func(d *Declared) *string { return &d.CatchupStacked },
-		vocab: []string{"merge", "rebase"},
-		def:   "merge",
-	},
-	{key: "traces", field: func(d *Declared) *string { return &d.Traces }, vocab: []string{"on", "off"}, def: "off"},
-	{
-		key:   "lore",
-		field: func(d *Declared) *string { return &d.Lore },
-		vocab: []string{"local", "committed"},
-		def:   "local",
-	},
-	{
-		key:   "lore_gate",
-		field: func(d *Declared) *string { return &d.LoreGate },
-		vocab: []string{"warn", "block"},
-		def:   "warn",
-	},
-	{
-		key:   "stale_after",
-		field: func(d *Declared) *string { return &d.StaleAfter },
-		parse: discard(ParseStaleAfter),
-		def:   "off",
-	},
-	{
-		key:   "driver_timeout",
-		field: func(d *Declared) *string { return &d.DriverTimeout },
-		parse: discard(ParseDriverTimeout),
-		def:   trackerdriver.DefaultTimeout.String(),
-	},
-	{
-		key:   "bundle_max_lines",
-		field: func(d *Declared) *string { return &d.BundleMaxLines },
-		parse: discard(ParseBundleMaxLines),
-		def:   strconv.Itoa(DefaultBundleMaxLines),
-	},
-	{
-		key:   "day_starts",
-		field: func(d *Declared) *string { return &d.DayStarts },
-		parse: discard(calendar.ParseDayStart),
-	},
-	{
-		key:   "watch",
-		field: func(d *Declared) *string { return &d.Watch },
-		vocab: []string{"report", "finish", "off"},
-		def:   "finish",
-	},
-	// off unless declared: an unattended catchup pushed with a lease is the
-	// riskiest thing the watcher does
-	{
-		key:   "watch_catchup",
-		field: func(d *Declared) *string { return &d.WatchCatchup },
-		vocab: []string{"on", "off"},
-		def:   "off",
-	},
-	// off by default, since an unattended agent would commit and push a fix
-	{
-		key:   "watch_ci",
-		field: func(d *Declared) *string { return &d.WatchCI },
-		vocab: []string{"on", "off"},
-		def:   "off",
-	},
-	// off unless declared: under a ceiling with finish off only a person
-	// merges, and the project says whether a click in f10 web is that person
-	{
-		key:   "web_finish",
-		field: func(d *Declared) *string { return &d.WebFinish },
-		vocab: []string{"on", "off"},
-		def:   "off",
-	},
-	// status unless declared: a prompt typed into a pane starts a turn there
-	{
-		key:   "reports",
-		field: func(d *Declared) *string { return &d.Reports },
-		vocab: ReportModes,
-		def:   ReportsStatus,
-	},
-	{
-		key:   "report_back",
-		field: func(d *Declared) *string { return &d.ReportBack },
-		vocab: []string{"on", "off"},
-		def:   "on",
-	},
-	{
-		key:   "debug",
-		field: func(d *Declared) *string { return &d.Debug },
-		vocab: []string{"on", "off"},
-		def:   "on",
-	},
-	// skip unless declared: a driven question about cost would stall the drive
-	{
-		key:   "debug_costly",
-		field: func(d *Declared) *string { return &d.DebugCostly },
-		vocab: []string{"ask", "skip", "reproduce"},
-		def:   "skip",
-	},
-	// background and chat answer exit 3, the same as a host with no panes
-	{
-		key:   "panes.commands",
-		field: func(d *Declared) *string { return &d.Panes.Commands },
-		vocab: []string{PanePane, PaneBackground},
-		def:   PanePane,
-	},
-	{
-		key:   "panes.demo_script",
-		field: func(d *Declared) *string { return &d.Panes.DemoScript },
-		vocab: []string{PanePane, PanePopup, PaneChat},
-		def:   PanePane,
-	},
-	// any value loads: a logo that is missing or of the wrong kind is a
-	// problem f10 web reports, never a refused project.md
-	{
-		key:   "web.theme.logo",
-		field: func(d *Declared) *string { return &d.Dashboard.Theme.Logo },
-		parse: func(string) error { return nil },
-	},
-	{key: "pace", field: func(d *Declared) *string { return &d.Pace }, parse: checkPaceName},
-	{key: "edition", field: func(d *Declared) *string { return &d.Edition }, parse: discard(edition.Parse)},
-}
-
-// scalarNamed is the registry's entry for key; a key the table lacks is a
-// programming error.
-func scalarNamed(key string) scalarKey {
-	for _, k := range scalarKeys {
-		if k.key == key {
-			return k
-		}
-	}
-
-	panic("facts: no scalar key " + key)
-}
-
 func discard[T any](parse func(string) (T, error)) func(string) error {
 	return func(value string) error {
 		_, err := parse(value)
@@ -516,17 +340,15 @@ func ParseBundleMaxLines(value string) (int, error) {
 func (d Declared) check() []string {
 	var bad []string
 
-	for _, k := range scalarKeys {
+	for _, k := range wordSettings() {
 		value := *k.field(&d)
+		if value == "" {
+			continue
+		}
 
-		switch {
-		case value == "":
-		case k.parse != nil:
-			if err := k.parse(value); err != nil {
-				bad = append(bad, k.key+": "+err.Error())
-			}
-		case !slices.Contains(k.vocab, value):
-			bad = append(bad, fmt.Sprintf("%s: %q is not one of %s", k.key, value, strings.Join(k.vocab, ", ")))
+		// as it stands: a value with a space around it is not the word
+		if err := k.verify(value); err != nil {
+			bad = append(bad, k.Key+": "+err.Error())
 		}
 	}
 
@@ -557,21 +379,7 @@ func (d Declared) check() []string {
 		}
 	}
 
-	if d.Verify != nil && len(d.Verify) == 0 {
-		bad = append(bad, "verify: the list is empty; name a command, or drop the key to run the Verify heading")
-	}
-
-	for i, v := range d.Verify {
-		if strings.TrimSpace(v.Run) == "" {
-			bad = append(bad, fmt.Sprintf("verify[%d]: run is empty; name the command", i))
-		}
-
-		for _, glob := range v.Paths {
-			if err := standup.CheckGlob(glob); err != nil {
-				bad = append(bad, fmt.Sprintf("verify[%d].paths: %q: %v", i, glob, err))
-			}
-		}
-	}
+	bad = append(bad, checkVerify(d.Verify)...)
 
 	// the values here; the keys are checked against the merged flows once
 	// those are resolved (agents.go)
@@ -629,6 +437,30 @@ func (d Declared) check() []string {
 	bad = append(bad, checkServices(d.Services)...)
 
 	slices.Sort(bad)
+
+	return bad
+}
+
+// checkVerify reports an empty list, a command that is missing and a path
+// that is no glob.
+func checkVerify(list []VerifyDecl) []string {
+	var bad []string
+
+	if list != nil && len(list) == 0 {
+		bad = append(bad, "verify: the list is empty; name a command, or drop the key to run the Verify heading")
+	}
+
+	for i, v := range list {
+		if strings.TrimSpace(v.Run) == "" {
+			bad = append(bad, fmt.Sprintf("verify[%d]: run is empty; name the command", i))
+		}
+
+		for _, glob := range v.Paths {
+			if err := standup.CheckGlob(glob); err != nil {
+				bad = append(bad, fmt.Sprintf("verify[%d].paths: %q: %v", i, glob, err))
+			}
+		}
+	}
 
 	return bad
 }
@@ -697,6 +529,8 @@ type layered struct {
 
 	origin map[string]string
 	user   map[string]string // a label the user's own file merged under, to that file's path
+	// written is each layer's frontmatter as YAML, by label
+	written map[string]*yaml.Node
 }
 
 // originOf is the layer that set key: the user's file, or a project.md's
@@ -728,10 +562,10 @@ func (l *layered) merge(d Declared, label string) {
 		l.origin = map[string]string{}
 	}
 
-	for _, k := range scalarKeys {
+	for _, k := range wordSettings() {
 		if value := *k.field(&d); value != "" {
 			*k.field(&l.Declared) = value
-			l.origin[k.key] = label
+			l.origin[k.Key] = label
 		}
 	}
 

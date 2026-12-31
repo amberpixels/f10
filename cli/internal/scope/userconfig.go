@@ -27,8 +27,8 @@ import (
 // there carries.
 const (
 	StandupStateFile  = "standup.json" // the last reported standup; f10 writes it
-	StandupConfigFile = "standup.md"   // the user's standup settings; f10 only reads it
-	BoardConfigFile   = "board.md"     // the user's board settings; f10 only reads it
+	StandupConfigFile = "standup.md"   // the user's standup settings
+	BoardConfigFile   = "board.md"     // the user's board settings
 )
 
 // ReadLastStandup is nil when none was reported; a file that does not read
@@ -153,13 +153,17 @@ func ReadBoardConfig() (boardConfig, string, error) {
 		return cfg, path, err
 	}
 
+	return cfg, path, cfg.check(path)
+}
+
+func (cfg boardConfig) check(path string) error {
 	for i, p := range cfg.People {
 		if strings.TrimSpace(p.Name) == "" {
-			return cfg, path, fmt.Errorf("%s: people[%d] has no name", path, i)
+			return fmt.Errorf("%s: people[%d] has no name", path, i)
 		}
 	}
 
-	return cfg, path, nil
+	return nil
 }
 
 // ReadWorkdays is Monday to Friday when standup.md is missing or does not say.

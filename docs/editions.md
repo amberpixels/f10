@@ -307,6 +307,7 @@ The size caps count a baked overlay as part of the file it lands in.
 Layers normally let the later one win.
 What an edition bakes in is different.
 A repo layer that gives a baked key or a baked heading another value is reported, and never merged.
+`f10 config set` refuses such a value, and writes nothing for the value the edition bakes already.
 The message names the key, both values and the repo's file, and every command but `config`, `init` and `doctor` stops until it is settled.
 To settle it, drop the key from the repo, or stop baking it in the manifest.
 The same value restated is not a contradiction.

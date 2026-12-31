@@ -7,7 +7,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 
+	"github.com/amberpixels/f10/cli/internal/flock"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
@@ -64,6 +66,80 @@ func ReadConfig(dir string) (Config, error) {
 	}
 
 	return c, nil
+}
+
+// writeWait is how long a write waits for another one.
+const writeWait = 5 * time.Second
+
+// Update changes the setting in dir. Two changes at once both last.
+func Update(dir string, change func(*Config)) (Config, error) {
+	release, err := flock.Wait(filepath.Join(dir, "config.lock"), writeWait)
+	if err != nil {
+		return Config{}, err
+	}
+	defer release()
+
+	c, err := ReadConfig(dir)
+	if err != nil {
+		return c, err
+	}
+
+	change(&c)
+
+	return c, WriteConfig(dir, c)
+}
+
+// SetKey writes one key of the setting in dir, or takes it out where value
+// is nil, so its default applies again.
+func SetKey(dir, key string, value any) error {
+	release, err := flock.Wait(filepath.Join(dir, "config.lock"), writeWait)
+	if err != nil {
+		return err
+	}
+	defer release()
+
+	if _, err := ReadConfig(dir); err != nil {
+		return err
+	}
+
+	keys, err := ReadKeys(dir)
+	if err != nil {
+		return err
+	}
+
+	if value == nil {
+		delete(keys, key)
+	} else if keys[key], err = json.Marshal(value); err != nil {
+		return err
+	}
+
+	raw, err := json.MarshalIndent(keys, "", "  ")
+	if err != nil {
+		return err
+	}
+
+	return writeFile(configPath(dir), append(raw, '\n'))
+}
+
+// ReadKeys is what the file in dir holds, key by key, so an off that
+// somebody wrote is told from one nobody did.
+func ReadKeys(dir string) (map[string]json.RawMessage, error) {
+	keys := map[string]json.RawMessage{}
+
+	raw, err := os.ReadFile(configPath(dir))
+	if errors.Is(err, fs.ErrNotExist) {
+		return keys, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	if err := json.Unmarshal(raw, &keys); err != nil {
+		return nil, fmt.Errorf("%s does not read as the remote setting: %w", configPath(dir), err)
+	}
+
+	return keys, nil
 }
 
 // WriteConfig replaces the setting in dir.

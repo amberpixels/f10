@@ -25,6 +25,32 @@ func Command() *cli.Command {
 			ui.JSONFlag("emit the same view as JSON"),
 		},
 		Action: runConfig,
+		Commands: []*cli.Command{
+			{
+				Name:      "get",
+				Usage:     "print one setting's value, as set takes it",
+				ArgsUsage: "<key>",
+				Flags: []cli.Flag{
+					globalFlag("read your own file instead of what applies in the project"),
+					ui.JSONFlag("print where the value comes from, its default and its kind too"),
+				},
+				Action: runGet,
+			},
+			{
+				Name:      "set",
+				Usage:     "write one setting to the project's project.md, or to your own file",
+				ArgsUsage: "<key> <value>",
+				Flags:     changeFlags(),
+				Action:    runSet,
+			},
+			{
+				Name:      "unset",
+				Usage:     "take one setting out of its file, so what is under it applies again",
+				ArgsUsage: "<key>",
+				Flags:     changeFlags(),
+				Action:    runUnset,
+			},
+		},
 	}
 }
 

@@ -194,7 +194,7 @@ func renderDeclared(d Declared) (string, error) {
 }
 
 func isEmpty(d Declared) bool {
-	for _, k := range scalarKeys {
+	for _, k := range wordSettings() {
 		if *k.field(&d) != "" {
 			return false
 		}

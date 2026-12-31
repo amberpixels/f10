@@ -67,10 +67,10 @@ func (e *Effective) settle(key string, fm source, def Fact) bool {
 	return false
 }
 
-// scalar records a registry key's fact, the frontmatter's value else its
+// scalar records a one-word setting's fact, the frontmatter's value else its
 // default, and returns the value in force.
 func (e *Effective) scalar(fm *layered, key string) string {
-	k := scalarNamed(key)
+	k := wordNamed(key)
 
 	if value := *k.field(&fm.Declared); value != "" {
 		e.Facts = append(e.Facts, Fact{Key: key, Value: value, Origin: fm.originOf(key)})
@@ -78,11 +78,11 @@ func (e *Effective) scalar(fm *layered, key string) string {
 		return value
 	}
 
-	if k.def != "" {
-		e.Facts = append(e.Facts, Fact{Key: key, Value: k.def, Origin: OriginOf(OriginDefault)})
+	if k.Default != "" {
+		e.Facts = append(e.Facts, Fact{Key: key, Value: k.Default, Origin: OriginOf(OriginDefault)})
 	}
 
-	return k.def
+	return k.Default
 }
 
 func (e *Effective) problem(isError bool, format string, args ...any) {
@@ -129,8 +129,8 @@ func (e *Effective) resolve(fm *layered, declared map[string]section, lay *layou
 	e.Visibility = e.scalar(fm, "visibility")
 
 	// out-of-tree declares itself by location, so finding it there is
-	// detection, not the registry's default
-	storageDefault := Fact{Key: "storage", Value: scalarNamed("storage").def, Origin: OriginOf(OriginDefault)}
+	// detection, not the schema's default
+	storageDefault := Fact{Key: "storage", Value: wordNamed("storage").Default, Origin: OriginOf(OriginDefault)}
 	if outOfTree(lay) {
 		storageDefault = Fact{Key: "storage", Value: "out-of-tree", Origin: OriginOf(OriginDetected)}
 		e.Storage = "out-of-tree"

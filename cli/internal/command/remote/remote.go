@@ -85,20 +85,16 @@ func runOn(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	c, err := remote.ReadConfig(dir)
+	c, err := remote.Update(dir, func(c *remote.Config) {
+		c.Enabled = true
+		if p := cmd.Int("port"); p > 0 {
+			c.Port = p
+		}
+
+		// the setting follows the last command, so a bare on turns MCP off
+		c.MCP = cmd.Bool("mcp")
+	})
 	if err != nil {
-		return err
-	}
-
-	c.Enabled = true
-	if p := cmd.Int("port"); p > 0 {
-		c.Port = p
-	}
-
-	// the setting follows the last command, so a bare on turns MCP off
-	c.MCP = cmd.Bool("mcp")
-
-	if err := remote.WriteConfig(dir, c); err != nil {
 		return err
 	}
 
@@ -133,13 +129,7 @@ func runOff(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	c, err := remote.ReadConfig(dir)
-	if err != nil {
-		return err
-	}
-
-	c.Enabled = false
-	if err := remote.WriteConfig(dir, c); err != nil {
+	if _, err := remote.Update(dir, func(c *remote.Config) { c.Enabled = false }); err != nil {
 		return err
 	}
 

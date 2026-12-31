@@ -16,7 +16,7 @@ var layerLabels = []string{edition.BakedLayer, "main", "checkout", "worktree", "
 
 // ForDevice is the view as another device reads it, built from nothing, so
 // a field this function does not name never leaves the machine. A setting
-// keeps its name and origin, and its value only where facts.About shares it.
+// keeps its name and origin, and its value only where the schema shares it.
 func (v *View) ForDevice() *View {
 	// a refused value can be anything somebody pasted, and which one it is
 	// stands only in the message, so a file with an error shares no value
@@ -100,7 +100,7 @@ func sharedSettings(file string, list []Setting, refused func(Setting) bool) []S
 
 		cut.Withheld = true
 
-		if !known || about.NameHidden || unchecked && about.Family {
+		if !known || about.NameHidden || unchecked && about.Family() {
 			cut.Key = about.Key
 			cut.Count = 1
 
