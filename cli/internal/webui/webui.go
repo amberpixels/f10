@@ -1,7 +1,7 @@
-// Package webui serves f10 web's files: a
-// progressive web app that scripts/build-web.sh builds from ts/web into
-// dist/app and the binary embeds, so the page always matches the daemon that
-// serves it. The build is not committed, and a binary made without it says so.
+// Package webui serves f10 web's files, a progressive web app.
+// scripts/build-web.sh builds it from ts/web into dist/app. It is embedded, so
+// the page always matches the daemon that serves it. The build is not
+// committed, and a binary made without it says so.
 package webui
 
 import (
@@ -22,8 +22,8 @@ var files embed.FS
 func Handler() http.Handler { return Embedded(files, edition.CLI()+" web", "reload this page") }
 
 // Embedded serves the build in the dist/app of files. With none there, every
-// page says that name is not built, and that after an install the user does
-// then, which is what puts the new binary behind the page.
+// page says that name is not built. It names the install and then the step
+// that puts the new binary behind the page, such as "reload this page".
 func Embedded(files fs.FS, name, then string) http.Handler {
 	app, err := fs.Sub(files, "dist/app")
 	if err != nil {

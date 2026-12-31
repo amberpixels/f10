@@ -8,8 +8,9 @@
 #      f10-<version>, both under ~/.claude/<edition>/bin
 #   2. the cli/v<version> release asset for this OS and CPU, fetched with curl from the public
 #      release (no auth), checked against the release's checksums.txt
-#   3. `go build` of this plugin's cli/ with the version stamped in, after scripts/build-web.sh made
-#      the pages it embeds, also the dev path; only a source checkout has cli/, so an installed plugin, a build of dist/f10, has the download alone
+#   3. `go build` of this plugin's cli/ with the version stamped in, also the dev path. The pages it
+#      embeds are built first, by scripts/build-web.sh. Only a source checkout has cli/, so an
+#      installed plugin, a build of dist/f10, has the download alone
 # and execs it. Neither download nor build works: one line on stderr naming what is missing and the
 # fix, exit 1. A checksum mismatch fails outright, never falling through to a build.
 #

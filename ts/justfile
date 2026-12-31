@@ -12,7 +12,7 @@ default: build
 tools:
     ../scripts/build-web.sh --tools
 
-# build f10 web, the eval report page and the lab page into the Go tree, only when their source changed; --force builds in any case
+# build f10 web, the eval report page and the lab page into the Go tree when their source changed, or always with --force
 build *args:
     ../scripts/build-web.sh {{args}}
 
