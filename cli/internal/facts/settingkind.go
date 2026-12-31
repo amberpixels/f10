@@ -4,7 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -261,7 +263,7 @@ func (k yamlKind) Parse(text string) (*yaml.Node, error) {
 
 	if k.into != nil {
 		if err := k.into(node); err != nil {
-			return nil, err
+			return nil, errors.New(plainYAMLError(err, k.shape.Example))
 		}
 	}
 
@@ -568,31 +570,39 @@ func decodeStrict(n *yaml.Node, into any) error {
 	dec := yaml.NewDecoder(strings.NewReader(string(out)))
 	dec.KnownFields(true)
 
-	if err := dec.Decode(into); err != nil {
-		return errors.New(plainYAMLError(err))
-	}
-
-	return nil
+	return dec.Decode(into)
 }
 
-// plainYAMLError is a decoder's error without the words about Go types.
-func plainYAMLError(err error) string {
-	var te *yaml.TypeError
-	if !errors.As(err, &te) {
-		return err.Error()
+var yamlLine = regexp.MustCompile(`^line \d+: `)
+
+// plainYAMLError is a decoder's error without line numbers and the words
+// about Go types.
+func plainYAMLError(err error, example string) string {
+	te, ok := errors.AsType[*yaml.TypeError](err)
+	if !ok {
+		return yamlLine.ReplaceAllString(err.Error(), "")
 	}
 
 	lines := make([]string, len(te.Errors))
 
 	for i, line := range te.Errors {
-		if _, rest, ok := strings.Cut(line, ": "); ok {
-			line = rest
-		}
+		line = yamlLine.ReplaceAllString(line, "")
 
 		if name, ok := strings.CutPrefix(line, "field "); ok {
 			if name, _, ok := strings.Cut(name, " not found in type"); ok {
 				line = name + " is not a key it takes"
 			}
+		}
+
+		if strings.HasPrefix(line, "cannot unmarshal ") {
+			what := "part of it"
+			if _, rest, ok := strings.Cut(line, "`"); ok {
+				if value, _, ok := strings.Cut(rest, "`"); ok {
+					what = strconv.Quote(value)
+				}
+			}
+
+			line = what + " does not fit there; write it like " + example
 		}
 
 		lines[i] = line

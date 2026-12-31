@@ -71,9 +71,19 @@ func ReadConfig(dir string) (Config, error) {
 // writeWait is how long a write waits for another one.
 const writeWait = 5 * time.Second
 
+// lock makes the directory first, for this user alone, because the tokens
+// are in it too.
+func lock(dir string) (func(), error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+
+	return flock.Wait(filepath.Join(dir, "config.lock"), writeWait)
+}
+
 // Update changes the setting in dir. Two changes at once both last.
 func Update(dir string, change func(*Config)) (Config, error) {
-	release, err := flock.Wait(filepath.Join(dir, "config.lock"), writeWait)
+	release, err := lock(dir)
 	if err != nil {
 		return Config{}, err
 	}
@@ -92,7 +102,7 @@ func Update(dir string, change func(*Config)) (Config, error) {
 // SetKey writes one key of the setting in dir, or takes it out where value
 // is nil, so its default applies again.
 func SetKey(dir, key string, value any) error {
-	release, err := flock.Wait(filepath.Join(dir, "config.lock"), writeWait)
+	release, err := lock(dir)
 	if err != nil {
 		return err
 	}
@@ -137,6 +147,11 @@ func ReadKeys(dir string) (map[string]json.RawMessage, error) {
 
 	if err := json.Unmarshal(raw, &keys); err != nil {
 		return nil, fmt.Errorf("%s does not read as the remote setting: %w", configPath(dir), err)
+	}
+
+	// a file that holds null
+	if keys == nil {
+		keys = map[string]json.RawMessage{}
 	}
 
 	return keys, nil

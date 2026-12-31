@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/amberpixels/f10/cli/internal/candidates"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/remote"
 )
@@ -36,12 +37,16 @@ func TestReplaceFileRefusesAMovedFile(t *testing.T) {
 }
 
 // The schema cannot import the packages these defaults live in.
-func TestRemoteDefaults(t *testing.T) {
+func TestDefaultsKeptElsewhere(t *testing.T) {
 	t.Parallel()
 
 	for key, want := range map[string]int{"port": remote.DefaultPort, "local_port": remote.DefaultLocalPort} {
 		if s, _ := facts.Describe(facts.UserRemoteFile, key); s.Default != strconv.Itoa(want) {
 			t.Errorf("%s: the schema says %s, and the listener takes %d", key, s.Default, want)
 		}
+	}
+
+	if s, _ := facts.Describe("", "candidates.limit"); s.Default != strconv.Itoa(candidates.DefaultLimit) {
+		t.Errorf("candidates.limit: the schema says %s, and the pool lists %d", s.Default, candidates.DefaultLimit)
 	}
 }

@@ -7,10 +7,13 @@ import (
 	"strconv"
 	"strings"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
+	"github.com/amberpixels/f10/cli/internal/yamledit"
 )
 
 // The schema: one entry per setting, which the checks, f10 config, its
@@ -267,9 +270,9 @@ func projectSettings() []Setting {
 		},
 		{
 			Key: "candidates.limit", Group: groupTracker, Shared: true, Label: "Candidates listed",
-			What:        "How many candidates are listed",
-			Kind:        wordKind{name: shapeNumber, check: checkCount, example: "20"},
-			DefaultNote: "50",
+			What:    "How many candidates are listed",
+			Kind:    wordKind{name: shapeNumber, check: checkCount, example: "20"},
+			Default: "50",
 		},
 		{
 			Key: "stale_after", Group: groupTracker, Shared: true, Label: "Check an old task first",
@@ -769,6 +772,30 @@ func (s Setting) place(name, rest, file string) (Place, error) {
 	}
 
 	return p, nil
+}
+
+// PathIn is the path as root spells it. A step under a pace or the ceiling
+// reads in any case, and every other key only as it is written.
+func (p Place) PathIn(root *yaml.Node) []string {
+	last := len(p.Path) - 1
+	step := p.Path[0] == "paces" && last == 2 || p.Path[0] == "ceiling" && last == 1
+
+	if !step || yamledit.Lookup(root, p.Path) != nil {
+		return p.Path
+	}
+
+	above := yamledit.Lookup(root, p.Path[:last])
+	if above == nil || above.Kind != yaml.MappingNode {
+		return p.Path
+	}
+
+	for i := 0; i < len(above.Content); i += 2 {
+		if key := above.Content[i].Value; strings.EqualFold(strings.TrimSpace(key), p.Path[last]) {
+			return append(slices.Clone(p.Path[:last]), key)
+		}
+	}
+
+	return p.Path
 }
 
 func unknownName(name string) error {

@@ -10,10 +10,12 @@ import (
 	"github.com/amberpixels/f10/cli/internal/yamledit"
 )
 
-// Written is the value in force at a setting's path as its file has it, with
+// Written is the value in force at a place as its file has it, with
 // the layer that set it. It is nil where no file sets it. A fact's value is
 // text for a person, and this is what a command can write back.
-func (e *Effective) Written(path []string) (*yaml.Node, Origin) {
+func (e *Effective) Written(p Place) (*yaml.Node, Origin) {
+	path := p.Path
+
 	if e.layers == nil {
 		return nil, Origin{}
 	}
@@ -24,7 +26,9 @@ func (e *Effective) Written(path []string) (*yaml.Node, Origin) {
 		key := strings.Join(path[:i], ".")
 
 		if label, ok := e.layers.origin[key]; ok {
-			return yamledit.Lookup(e.layers.written[label], path), e.layers.originOf(key)
+			root := e.layers.written[label]
+
+			return yamledit.Lookup(root, p.PathIn(root)), e.layers.originOf(key)
 		}
 	}
 
@@ -35,7 +39,7 @@ func (e *Effective) Written(path []string) (*yaml.Node, Origin) {
 // comes from. The text is "" where nothing sets it and its default is no
 // value of the kind.
 func (e *Effective) InForce(p Place) (string, Origin) {
-	if n, origin := e.Written(p.Path); n != nil {
+	if n, origin := e.Written(p); n != nil {
 		return p.Kind.Format(n), origin
 	}
 

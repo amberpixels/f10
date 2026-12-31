@@ -425,7 +425,7 @@ When a worktree's own `project.md`, the project or the edition still decides the
 **A write** changes that one value and leaves the comments, the order and the text of the file alone.
 
 - The whole new file is checked before it takes the old one's place. A file that has a mistake in it already is not written to: correct it by hand first.
-- A value written in a way that cannot be changed in place, such as through a YAML anchor, is refused too, with the file to edit.
+- A value written in a way that cannot be changed in place, such as through a YAML anchor or as a bracketed list with comments between its items, is refused too, with the file to edit.
 - A file of yours that is missing is made. A project with no `project.md` needs `f10 init` first.
 - `edition` and `layering` are changed by hand.
 

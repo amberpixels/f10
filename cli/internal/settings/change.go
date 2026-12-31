@@ -210,7 +210,8 @@ func (w *writer) once(path string) (Changed, error) {
 		return out, brokenError(path, err.Error())
 	}
 
-	old := yamledit.Lookup(root, p.Path)
+	at := p.PathIn(root)
+	old := yamledit.Lookup(root, at)
 	if old != nil {
 		out.Old = p.Kind.Format(old)
 	}
@@ -222,7 +223,7 @@ func (w *writer) once(path string) (Changed, error) {
 	var edited []byte
 
 	if w.change.Unset {
-		edited, err = yamledit.Unset(block, p.Path)
+		edited, err = yamledit.Unset(block, at)
 	} else {
 		value := facts.Like(p.Kind, w.value, old)
 		out.New = p.Kind.Format(value)
@@ -234,7 +235,7 @@ func (w *writer) once(path string) (Changed, error) {
 			return out, nil
 		}
 
-		edited, err = yamledit.Set(block, p.Path, value)
+		edited, err = yamledit.Set(block, at, value)
 	}
 
 	if err != nil {
@@ -254,6 +255,12 @@ func (w *writer) once(path string) (Changed, error) {
 	after, err := w.check(path, text, false)
 	if err != nil {
 		return out, fmt.Errorf("nothing was written, because %s would then be wrong:\n%w", filepath.Base(path), err)
+	}
+
+	for _, problem := range after.elsewhere {
+		if !slices.Contains(before.elsewhere, problem) {
+			return out, fmt.Errorf("nothing was written, because this project would then be wrong:\n%s", problem)
+		}
 	}
 
 	for _, problem := range after.problems {
@@ -306,7 +313,7 @@ func (w *writer) baked(eff *facts.Effective, old *yaml.Node) (string, bool) {
 		return "", false
 	}
 
-	n, origin := eff.Written(w.place.Path)
+	n, origin := eff.Written(w.place)
 	if n == nil || origin.Layer != edition.BakedLayer || w.place.Kind.Format(n) != w.place.Kind.Format(w.value) {
 		return "", false
 	}
@@ -320,6 +327,9 @@ type checked struct {
 	alone   *facts.Effective // the user's files with no project over them
 	// problems are what is wrong and still lets the file be used
 	problems []string
+	// elsewhere are errors in another file, such as a project that names a
+	// pace of the user's
+	elsewhere []string
 }
 
 // check loads the settings with the file read as text. The error is what
@@ -359,6 +369,8 @@ func (w *writer) check(path string, text []byte, missing bool) (checked, error) 
 		switch {
 		case problem.Error && own && !problem.Edition:
 			bad = append(bad, problem.Message)
+		case problem.Error:
+			out.elsewhere = append(out.elsewhere, problem.Message)
 		default:
 			out.problems = append(out.problems, problem.Message)
 		}

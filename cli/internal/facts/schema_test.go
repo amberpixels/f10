@@ -88,7 +88,7 @@ func TestEveryFactHasAPlace(t *testing.T) {
 
 			text, _ := eff.InForce(p)
 			if text == "" {
-				if n, _ := eff.Written(p.Path); n != nil {
+				if n, _ := eff.Written(p); n != nil {
 					t.Errorf("%s is written and reads as nothing", f.Key)
 				}
 
@@ -102,7 +102,7 @@ func TestEveryFactHasAPlace(t *testing.T) {
 				continue
 			}
 
-			if n, _ := eff.Written(p.Path); n != nil && !yamledit.Equal(Like(p.Kind, value, n), n) {
+			if n, _ := eff.Written(p); n != nil && !yamledit.Equal(Like(p.Kind, value, n), n) {
 				t.Errorf("%s: %q reads back as another value", f.Key, text)
 			}
 		}
@@ -155,6 +155,10 @@ func TestKinds(t *testing.T) {
 		{"services.web", "{command: x, prot: 1}", "", "prot is not a key it takes"},
 		{"verify", "[{run: just test, paths: [cli/**]}]", "[{run: just test, paths: [cli/**]}]", ""},
 		{"verify", "[]", "", "the list is empty"},
+		{"verify", "foo", "", `"foo" does not fit there; write it like [{run:`},
+		{"services.web", "bin/dev", "", `"bin/dev" does not fit there; write it like {command:`},
+		{"flows.default", "[{a: b}]", "", "part of it does not fit there; write it like plan implement"},
+		{"paces.fast.review", "[a]", "", "a map of dials or one word like off"},
 		{"tracker.id", "nope", "", "no id format"},
 		{"tracker.title", "bare", "", "needs {title}"},
 		{"tracker.create.assignee", "@me", "", "write `me`"},

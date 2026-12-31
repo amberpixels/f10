@@ -315,6 +315,49 @@ func TestPersonalFiles(t *testing.T) {
 	b.refused(settings.Change{Name: "pace", Value: "fast", User: true}, paces, "has a mistake in it already")
 }
 
+// A pace of the person's that this project names cannot go from under it.
+func TestAPersonsFileCannotBreakTheProject(t *testing.T) {
+	b := newBench(t, "---\npace: mine\n---\n")
+	paces := filepath.Join(b.user, facts.UserPacesFile)
+	b.put(paces, "---\npaces: {mine: {demo: off}}\n---\n")
+	b.refused(settings.Change{Name: "paces.mine", Unset: true, User: true}, paces, "this project would then be wrong")
+}
+
+// Two groups whose names differ in case are two groups, and a pace's step
+// reads in any case.
+func TestCase(t *testing.T) {
+	b := newBench(t, "---\nflow_by_area: {Docs: default}\npaces: {fast: {Judge: off}}\n---\n")
+	b.must(settings.Change{Name: "flow_by_area.docs", Value: "default"})
+
+	if out := b.must(settings.Change{Name: "flow_by_area.DOCS", Unset: true}); out.Written {
+		t.Errorf("another area was unset: %+v", out)
+	}
+
+	if out := b.must(settings.Change{Name: "paces.fast.judge", Value: "{effort: high}"}); out.Old != "off" {
+		t.Errorf("the step was not found: %+v", out)
+	}
+
+	if got := b.read(
+		b.project,
+	); got != "---\nflow_by_area: {Docs: default, docs: default}\npaces: {fast: {Judge: {effort: high}}}\n---\n" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestARemoteSettingFromNothing(t *testing.T) {
+	b := newBench(t, "")
+	path := filepath.Join(b.user, facts.UserRemoteFile)
+
+	b.must(settings.Change{Name: "remote.port", Value: "8000"})
+
+	if fi, err := os.Stat(filepath.Dir(path)); err != nil || fi.Mode().Perm() != 0o700 {
+		t.Errorf("the tokens' directory is open to others: %v, %v", fi, err)
+	}
+
+	b.put(path, "null\n")
+	b.must(settings.Change{Name: "remote.port", Value: "8000"})
+}
+
 func TestFromAWorktree(t *testing.T) {
 	b := newBench(t, written)
 	wt := filepath.Join(filepath.Dir(b.dir), "demo-wt")
@@ -521,7 +564,7 @@ workdays: on
 	for name, value := range map[string]string{
 		"tracker.id": "CD-###", "tracker.status": "off", "tracker.create.labels": "x", "candidates.backlog": "Todo",
 		"verify": "[{run: x}]", "services.web": "{command: y}", "paces.fast.review": "off", "review": "{done: posted}",
-		"workdays": "mon", "merge_method": "squash", "flows.x": "implement pr",
+		"paces.fast": "{review: {by: local, depth: light, rounds: 1}, judge: off, demo: off}", "workdays": "mon", "merge_method": "squash", "flows.x": "implement pr",
 	} {
 		b := newBench(t, body)
 		before, _ := settings.Get(b.ctx, b.target(), name, false)

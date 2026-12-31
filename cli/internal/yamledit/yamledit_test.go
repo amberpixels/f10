@@ -75,7 +75,16 @@ func TestSet(t *testing.T) {
 		{"an item at the end", "l:\n- a\n# c\nm: x\n", "l", "[a, b]", "l:\n- a\n- b\n# c\nm: x\n"},
 		{"an item at the start", "l:\n- a\nm: x\n", "l", "[b, a]", "l:\n- b\n- a\nm: x\n"},
 		{"an item gone", "l:\n- a\n- b\nm: x\n", "l", "[a]", "l:\n- a\nm: x\n"},
-		{"a list of maps", "l:\n  - run: a\n    paths: [x]\n  - run: b\n", "l", "[{run: c}, {run: b}]", "l:\n  - {run: c}\n  - run: b\n"},
+		{"a list of maps", "l:\n  - run: a\n    paths: [x]\n  - run: b\n", "l", "[{run: c}, {run: b}]", "l:\n  - run: c\n  - run: b\n"},
+		{
+			"an item keeps its comments", "l:\n  - run: a # fast\n    # why\n    paths: [x]\n", "l", "[{run: a, paths: [x, z]}]",
+			"l:\n  - run: a # fast\n    # why\n    paths: [x, z]\n",
+		},
+		{"an item's own comment", "l:\n  - a # one\n  - b # two\n", "l", "[a, z]", "l:\n  - a # one\n  - z # two\n"},
+		{"the last keys in brackets", "m: {a: x, b: y, c: z}\n", "m", "{a: x}", "m: {a: x}\n"},
+		{"the first keys in brackets", "m: {a: x, b: y, c: z}\n", "m", "{c: z}", "m: {c: z}\n"},
+		{"last keys for another", "m: {a: x, b: y, c: z}\n", "m", "{a: x, d: w}", "m: {a: x, d: w}\n"},
+		{"a name in another case", "g: {Work: a}\n", "g.work", "b", "g: {Work: a, work: b}\n"},
 		{"a list emptied", "l:\n  - a\nm: x\n", "l", "[]", "l: []\nm: x\n"},
 		{"a list in brackets", "l: [a, b] # c\n", "l", "[a, 'x, y']", "l: [a, \"x, y\"] # c\n"},
 		{"a folded text", "a: >-\n  one\n  two\n\n# c\nb: y\n", "a", "z", "a: z\n\n# c\nb: y\n"},
@@ -116,6 +125,7 @@ func TestUnset(t *testing.T) {
 		{"a map whole", "m:\n  a: x\n\n  b: y\n# c\nn: z\n", "m", "# c\nn: z\n"},
 		{"a literal text", "a: |\n  one\n\n  two\nb: y\n", "a", "b: y\n"},
 		{"CRLF", "a: x\r\nb: y\r\n", "a", "b: y\r\n"},
+		{"a name in another case", "g: {Docs: a}\n", "g.DOCS", "g: {Docs: a}\n"},
 		{"no value", "a:\nb: y\n", "a", "b: y\n"},
 	} {
 		got, err := Unset([]byte(c.in), split(c.path))
@@ -137,6 +147,15 @@ func TestRefused(t *testing.T) {
 	} {
 		if got, err := Set([]byte(c.in), split(c.path), node(t, "z")); !errors.Is(err, ErrLayout) || got != nil {
 			t.Errorf("%s: got %q, %v", c.name, got, err)
+		}
+	}
+
+	// a comment that writing the value anew would lose
+	for in, value := range map[string]string{
+		"a: [\n  b, # c\n  d,\n]\n": "[b]", "a:\n  b: x # c\n  e: y\n": "{d: x}",
+	} {
+		if got, err := Set([]byte(in), []string{"a"}, node(t, value)); !errors.Is(err, ErrLayout) || got != nil {
+			t.Errorf("%q: got %q, %v", in, got, err)
 		}
 	}
 

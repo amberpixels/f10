@@ -54,21 +54,16 @@ func Lookup(root *yaml.Node, path []string) *yaml.Node {
 	return root
 }
 
-// indexOf is where key stands in m's content, -1 when it does not. A key
-// written in another case is found last, since some readers fold it.
+// indexOf is where key stands in m's content, -1 when it does not. Case
+// counts, since most of these keys are names a person chose.
 func indexOf(m *yaml.Node, key string) int {
-	folded := -1
-
 	for i := 0; i+1 < len(m.Content); i += 2 {
-		switch have := m.Content[i].Value; {
-		case have == key:
+		if m.Content[i].Value == key {
 			return i
-		case folded < 0 && strings.EqualFold(strings.TrimSpace(have), key):
-			folded = i
 		}
 	}
 
-	return folded
+	return -1
 }
 
 func isNull(n *yaml.Node) bool { return n.Kind == yaml.ScalarNode && n.Tag == "!!null" }
@@ -339,6 +334,12 @@ func (e *editor) replace(k, old, value *yaml.Node, in bool) error {
 		return err
 	}
 
+	if old.Kind == value.Kind {
+		if lost, err := e.hasComment(old); err != nil || lost {
+			return ErrLayout
+		}
+	}
+
 	text, err := render(value, old, in)
 	if err != nil {
 		return err
@@ -397,6 +398,10 @@ func (e *editor) replaceMap(old, value *yaml.Node) error {
 	}
 
 	if !common {
+		if lost, err := e.hasComment(old); err != nil || lost {
+			return ErrLayout
+		}
+
 		start, end, err := e.span(old)
 		if err != nil {
 			return err
@@ -425,11 +430,19 @@ func (e *editor) replaceMap(old, value *yaml.Node) error {
 		return nil
 	}
 
+	// neighbours go together, since each takes the comma beside it
 	for i := 0; i < len(old.Content); i += 2 {
-		if indexOf(value, old.Content[i].Value) < 0 {
-			if err := e.removeKey(old, i); err != nil {
+		last := i
+		for last < len(old.Content) && indexOf(value, old.Content[last].Value) < 0 {
+			last += 2
+		}
+
+		if last > i {
+			if err := e.removeKeys(old, i, last-2); err != nil {
 				return err
 			}
+
+			i = last
 		}
 	}
 
@@ -466,54 +479,92 @@ func (e *editor) replaceList(old, value *yaml.Node) error {
 		tail++
 	}
 
-	indent := strings.Repeat(" ", old.Column-1)
+	gone, fresh := a[head:len(a)-tail], b[head:len(b)-tail]
+	both := min(len(gone), len(fresh))
+
+	for i := range both {
+		if err := e.replace(gone[i], gone[i], fresh[i], false); err != nil {
+			return err
+		}
+	}
+
+	if len(gone) > both {
+		from := e.lines[gone[both].Line-1]
+		if dash := string(e.src[from:e.offset(gone[both])]); strings.TrimSpace(dash) != "-" {
+			return ErrLayout
+		}
+
+		_, end, err := e.span(gone[len(gone)-1])
+		if err != nil {
+			return err
+		}
+
+		e.add(from, e.nextLine(end), "")
+
+		return nil
+	}
+
+	if len(fresh) == both {
+		return nil
+	}
 
 	var lines strings.Builder
 
-	for _, item := range b[head : len(b)-tail] {
+	for _, item := range fresh[both:] {
 		one, err := render(item, nil, false)
 		if err != nil {
 			return err
 		}
 
-		lines.WriteString(indent + "- " + one + e.eol)
+		lines.WriteString(strings.Repeat(" ", old.Column-1) + "- " + one + e.eol)
 	}
 
-	text := lines.String()
+	at := e.lines[a[0].Line-1]
 
-	gone := a[head : len(a)-tail]
-	if len(gone) == 0 {
-		var at int
-
-		if head > 0 {
-			_, end, err := e.span(a[head-1])
-			if err != nil {
-				return err
-			}
-
-			at = e.nextLine(end)
-		} else {
-			at = e.lines[a[0].Line-1]
+	if head+both > 0 {
+		_, end, err := e.span(a[head+both-1])
+		if err != nil {
+			return err
 		}
 
-		e.add(at, at, e.lineBreak(at)+text)
-
-		return nil
+		at = e.nextLine(end)
 	}
 
-	from := e.lines[gone[0].Line-1]
-	if dash := strings.TrimLeft(string(e.src[from:e.offset(gone[0])]), " "); strings.TrimSpace(dash) != "-" {
-		return ErrLayout
-	}
-
-	_, end, err := e.span(gone[len(gone)-1])
-	if err != nil {
-		return err
-	}
-
-	e.add(from, e.nextLine(end), text)
+	e.add(at, at, e.lineBreak(at)+lines.String())
 
 	return nil
+}
+
+// hasComment says a comment stands somewhere inside n, which writing n anew
+// would lose.
+func (e *editor) hasComment(n *yaml.Node) (bool, error) {
+	at, end, err := e.span(n)
+	if err != nil {
+		return false, err
+	}
+
+	for _, c := range n.Content {
+		from, to, err := e.span(c)
+		if err != nil {
+			return false, err
+		}
+
+		if from < at {
+			return false, ErrLayout
+		}
+
+		if bytes.IndexByte(e.src[at:from], '#') >= 0 {
+			return true, nil
+		}
+
+		if inside, err := e.hasComment(c); err != nil || inside {
+			return inside, err
+		}
+
+		at = to
+	}
+
+	return len(n.Content) > 0 && bytes.IndexByte(e.src[at:end], '#') >= 0, nil
 }
 
 // insert adds path and its value as m's last key.
@@ -589,11 +640,14 @@ func (e *editor) nested(path []string, value *yaml.Node, indent int) (string, er
 func (e *editor) remove(path []string) error {
 	m := Lookup(e.root, path[:len(path)-1])
 
-	return e.removeKey(m, indexOf(m, path[len(path)-1]))
+	i := indexOf(m, path[len(path)-1])
+
+	return e.removeKeys(m, i, i)
 }
 
-func (e *editor) removeKey(m *yaml.Node, i int) error {
-	k, v := m.Content[i], m.Content[i+1]
+// removeKeys takes out the keys of m from the one at i to the one at last.
+func (e *editor) removeKeys(m *yaml.Node, i, last int) error {
+	k, v := m.Content[i], m.Content[last+1]
 	if m.Anchor != "" || k.Anchor != "" || v.Anchor != "" {
 		return ErrLayout
 	}

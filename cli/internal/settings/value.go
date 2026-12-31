@@ -138,7 +138,7 @@ func entryKeys(eff *facts.Effective, p facts.Place) []string {
 		}
 	}
 
-	n, _ := eff.Written(p.Path)
+	n, _ := eff.Written(p)
 	for _, key := range keysOf(n) {
 		seen[key] = true
 	}
@@ -205,7 +205,7 @@ func getUser(p facts.Place) (Value, error) {
 		return v, brokenError(path, err.Error())
 	}
 
-	n := yamledit.Lookup(root, p.Path)
+	n := yamledit.Lookup(root, p.PathIn(root))
 	if n == nil {
 		if v.Text = v.Default; v.Text == "" {
 			v.Note = noteOf(p)
