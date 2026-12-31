@@ -236,6 +236,7 @@ The repo has no lint config file, because standardgo carries its own rules.
 `proto/` holds the control-plane API, loaded as the `proto` module ([proto/README.md](proto/README.md)).
 `just gen` regenerates its checked-in Go and TypeScript code, and `just lint` fails when that code is stale.
 `dist/f10/` is generated the same way, by `just build` ([editions](docs/editions.md#what-a-build-is-today)).
+f10 web's build is not checked in: the recipes make it when its source changed, which takes Node, and a plain `go build` works without it.
 
 ## Docs
 

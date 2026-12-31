@@ -30,11 +30,12 @@ fix:
     go tool -modfile=tools/go.mod standardgo ./... --fix
 # <<< justx:fix
 
-# >>> justx:test (managed) - `j @upgrade` re-syncs; remove these fences to take over
-# run tests
+# Unfenced, so the page build survives `j @upgrade`. F10_WEB_BUILT makes a missing page a failure,
+# where a plain `go test` skips the tests that read one.
+# run tests, after building the pages they read
 test:
-    go test ./...
-# <<< justx:test
+    ../scripts/build-web.sh
+    F10_WEB_BUILT=1 go test ./...
 
 # >>> justx:build (managed) - `j @upgrade` re-syncs; remove these fences to take over
 # build
@@ -57,10 +58,11 @@ bench-ledger:
 
 # run the prompt evals in ../evals against the real model ([docs/evals.md](../docs/evals.md))
 eval *args:
+    ../scripts/build-web.sh
     go run ./cmd/f10eval -root .. {{args}}
 
 # build this checkout's binary into the cache slot the plugin's bin/f10 shim runs,
-# and into $GOBIN so a bare `f10` in a terminal runs the same build
+# and into $GOBIN so a bare `f10` in a terminal runs the same build. The shim builds f10 web first
 install:
     ../bin/f10 --shim-rebuild
     go install -ldflags "-X main.stampedVersion=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' ../.claude-plugin/plugin.json)" ./cmd/f10

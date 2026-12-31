@@ -8,8 +8,9 @@
 #      f10-<version>, both under ~/.claude/<edition>/bin
 #   2. the cli/v<version> release asset for this OS and CPU, fetched with curl from the public
 #      release (no auth), checked against the release's checksums.txt
-#   3. `go build` of this plugin's cli/ with the version stamped in, also the dev path; only a
-#      source checkout has cli/, so an installed plugin, a build of dist/f10, has the download alone
+#   3. `go build` of this plugin's cli/ with the version stamped in, also the dev path. The pages it
+#      embeds are built first, by scripts/build-web.sh. Only a source checkout has cli/, so an
+#      installed plugin, a build of dist/f10, has the download alone
 # and execs it. Neither download nor build works: one line on stderr naming what is missing and the
 # fix, exit 1. A checksum mismatch fails outright, never falling through to a build.
 #
@@ -20,6 +21,7 @@
 #   f10 <args>            resolve, then exec the binary with <args>
 #   f10 --shim-resolve    resolve only and print the binary's path; exit 1 with the one line when it cannot
 #   f10 --shim-rebuild    build this checkout's cli/ into its cache slot (`just install`)
+#   f10 --shim-refresh    the hook's rebuild: it goes on over old pages when cli/ changed
 #   f10 --shim-hook       the SessionStart hook, from hooks/hooks.json only
 #   f10 hook              every other hook: the cached binary only, nothing when there is none
 #   f10 inbox hook        the inbox's own hook, cached-only the same way
@@ -72,7 +74,9 @@ cache="${F10_BIN_DIR:-$HOME/.claude/$edition/bin}"
 
 release="$cache/f10-$version"
 build="$cache/f10-$version-$(printf '%s' "$root" | cksum | awk '{ print $1 }')"
-built="$build.built" # when the build was made, so the hook can tell it went stale
+built="$build.built"   # when the build was made, so the hook can tell it went stale
+built_web="$build.web" # when it last got current pages
+web="$root/scripts/build-web.sh"
 bin=""
 
 os="$(uname -s | tr '[:upper:]' '[:lower:]')"
@@ -84,6 +88,7 @@ esac
 
 why_dl=""
 why_go=""
+web_current=""
 
 # The one line every entry point prints when no binary can be had. A built plugin has no cli/,
 # so Go cannot help it and the fix names the download alone.
@@ -173,6 +178,29 @@ download() {
   bin="$release"
 }
 
+# Builds the pages the binary embeds, when their source changed. With no npm the binary goes without
+# them, and its page says so. Pages that could not be brought up to date fail a rebuild, which must
+# not report success over old ones, and only warn while resolving, where any binary beats none. The
+# hook's refresh goes on for a change in cli/ alone, and tries the pages again at the next session.
+pages() {
+  local out rc=0 last
+  [ -f "$web" ] || return 0
+  out="$("$web" 2>&1)" || rc=$?
+  if [ "$rc" = 0 ]; then
+    web_current=1
+    return 0
+  fi
+
+  last="$(printf '%s' "$out" | tail -n 1)"
+  if { [ "$1" = rebuild ] && [ "$rc" != 3 ]; } || { [ "$1" = refresh ] && ! stale_go; }; then
+    printf '%s\n' "$out" >&2
+    why_go="its pages were not built ($last)"
+    return 1
+  fi
+  printf '%s: %s\n' "$edition" "$last" >&2
+}
+
+# compile takes rebuild, refresh or resolve, which pages reads.
 compile() {
   if ! have go; then
     why_go="go is not installed"
@@ -182,6 +210,7 @@ compile() {
     why_go="$root/cli is missing"
     return 1
   fi
+  pages "$1" || return 1
 
   local tmp out
   if ! tmp="$(mktemp "$cache/.build.XXXXXX")"; then
@@ -197,6 +226,7 @@ compile() {
   # temp file plus mv, so a call racing the hook's resolve never execs a half-written file
   mv -f "$tmp" "$build"
   : >"$built"
+  [ -z "$web_current" ] || : >"$built_web"
   bin="$build"
 }
 
@@ -214,14 +244,20 @@ resolve() {
   fi
   mkdir -p "$cache" 2>/dev/null
   download && return 0
-  compile && return 0
+  compile resolve && return 0
   printf '%s\n' "$(cannot)" >&2
   exit 1
 }
 
 # This checkout's build, older than the cli/ sources it came from.
-stale_build() {
+stale_go() {
   [ -f "$built" ] && [ -n "$(find "$root/cli" -newer "$built" \( -name '*.go' -o -name go.mod -o -name go.sum \) -print 2>/dev/null | head -n 1)" ]
+}
+
+# The same of its pages. With no npm they cannot be built, so there is nothing to start.
+stale_web() {
+  [ -f "$built" ] && [ -f "$web" ] && have npm || return 1
+  [ ! -f "$built_web" ] || "$web" --newer "$built_web" 2>/dev/null
 }
 
 # Runs synchronously but never waits on a download or a build: those go to the background, and a
@@ -249,8 +285,8 @@ hook() {
 
   mkdir -p "$cache"
   if cached; then
-    if stale_build; then
-      nohup "$self" --shim-rebuild </dev/null >"$cache/resolve.log" 2>&1 &
+    if stale_go || stale_web; then
+      nohup "$self" --shim-refresh </dev/null >"$cache/resolve.log" 2>&1 &
     fi
   elif ! buildable && ! have curl; then
     why_go="go is not installed"
@@ -270,9 +306,9 @@ case "${1:-}" in
     resolve
     printf '%s\n' "$bin"
     ;;
-  --shim-rebuild)
+  --shim-rebuild | --shim-refresh)
     mkdir -p "$cache"
-    compile || {
+    compile "${1#--shim-}" || {
       printf '%s: %s\n' "$edition" "$why_go" >&2
       exit 1
     }

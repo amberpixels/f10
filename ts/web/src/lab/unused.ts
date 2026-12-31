@@ -1,7 +1,7 @@
 // Stands in for modules the lab never runs (aliased in lab.vite.config.ts):
 // Pierre's Highlights backend, Shiki's WASM engine and the two full theme
 // catalogs. Each is a lazy import Pierre reaches only under options the lab
-// does not set, and each would otherwise be a chunk of the checked-in build.
+// does not set, and each would otherwise be a chunk every binary embeds.
 
 function never(what: string): () => never {
   return () => {

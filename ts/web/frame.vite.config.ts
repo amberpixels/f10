@@ -10,7 +10,7 @@ export default defineConfig({
   root: here("."),
   publicDir: false,
   build: {
-    outDir: here("../../cli/internal/webui/dist"),
+    outDir: here("../../cli/internal/webui/dist/app"),
     emptyOutDir: false,
     target: "es2022",
     sourcemap: false,

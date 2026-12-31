@@ -9,8 +9,8 @@ export default defineConfig({
   root: here("lab"),
   publicDir: false,
   // Pierre reaches every Shiki grammar, both theme catalogs, Shiki's WASM
-  // engine and its Highlights backend through lazy imports, each a chunk of
-  // this checked-in build. These keep it to what the lab runs.
+  // engine and its Highlights backend through lazy imports, each a chunk
+  // every binary would embed. These keep it to what the lab runs.
   resolve: {
     alias: [
       { find: /^shiki\/langs$/, replacement: here("src/lab/langs.ts") },
@@ -21,7 +21,7 @@ export default defineConfig({
     ],
   },
   build: {
-    outDir: here("../../cli/internal/labui/dist"),
+    outDir: here("../../cli/internal/labui/dist/app"),
     emptyOutDir: true,
     target: "es2022",
     sourcemap: false,

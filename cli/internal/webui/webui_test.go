@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/amberpixels/f10/cli/internal/webui/webuitest"
 )
 
 // A file is served by its path, an app route gets index.html, and a missing
@@ -53,6 +55,7 @@ func TestServeFallsBackToTheShell(t *testing.T) {
 
 func TestEmbeddedAppHasAShell(t *testing.T) {
 	t.Parallel()
+	webuitest.NeedsPages(t, Handler())
 
 	rec := httptest.NewRecorder()
 	Handler().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
@@ -161,10 +164,51 @@ func TestStylebookIsADocumentOfItsOwn(t *testing.T) {
 	if _, body, policy := get(Serve(files), "/design"); body != "shell" || policy != csp {
 		t.Errorf("with no stylebook /design = %q under %q", body, policy)
 	}
+}
 
-	if code, body, _ := get(Handler(), "/design/controls/button"); code != http.StatusOK ||
-		!strings.Contains(body, "/assets/design-") {
-		t.Errorf("embedded stylebook = %d %.200q", code, body)
+func TestEmbeddedAppHasTheStylebook(t *testing.T) {
+	t.Parallel()
+	webuitest.NeedsPages(t, Handler())
+
+	rec := httptest.NewRecorder()
+	Handler().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/design/controls/button", nil))
+
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "/assets/design-") {
+		t.Errorf("embedded stylebook = %d %.200q", rec.Code, rec.Body)
+	}
+}
+
+// With no build the folder holds only its .gitignore. Every page says so and
+// how to get one, and no browser or service worker keeps the answer.
+func TestUnbuiltSaysSo(t *testing.T) {
+	t.Parallel()
+
+	h := Embedded(fstest.MapFS{"dist/.gitignore": {Data: []byte("*")}}, "f10 web", "start it again")
+
+	for path, code := range map[string]int{
+		"/":                         http.StatusServiceUnavailable,
+		"/widgets/tasks/ABC-1":      http.StatusServiceUnavailable,
+		"/widgets/files/plan/x.md":  http.StatusServiceUnavailable,
+		"/design/controls/button":   http.StatusServiceUnavailable,
+		"/sw.js":                    http.StatusNotFound,
+		"/assets/index-B2mP7ixg.js": http.StatusNotFound,
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+
+		if rec.Code != code {
+			t.Errorf("GET %s = %d, want %d", path, rec.Code, code)
+		}
+
+		if code == http.StatusNotFound {
+			continue
+		}
+
+		if body := rec.Body.String(); !strings.Contains(body, "f10 web is not built") ||
+			!strings.Contains(body, "<code>just install</code>, then start it again.") ||
+			rec.Header().Get("Cache-Control") != "no-store" || rec.Header().Get("Content-Security-Policy") != csp {
+			t.Errorf("GET %s = %v %q", path, rec.Header(), body)
+		}
 	}
 }
 
@@ -202,6 +246,7 @@ func TestStylebookPolicyIsTheAppsButForTwoRules(t *testing.T) {
 
 func TestEmbeddedAppHasTheFrame(t *testing.T) {
 	t.Parallel()
+	webuitest.NeedsPages(t, Handler())
 
 	for _, path := range []string{"/frame.html", "/frame.js"} {
 		rec := httptest.NewRecorder()
@@ -218,6 +263,7 @@ func TestEmbeddedAppHasTheFrame(t *testing.T) {
 // served beside them.
 func TestEmbeddedFontsAreServedHere(t *testing.T) {
 	t.Parallel()
+	webuitest.NeedsPages(t, Handler())
 
 	get := func(path string) (int, string) {
 		rec := httptest.NewRecorder()

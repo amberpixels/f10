@@ -6,10 +6,13 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/amberpixels/f10/cli/internal/webui/webuitest"
 )
 
 func TestEmbeddedPageHasAShell(t *testing.T) {
 	t.Parallel()
+	webuitest.NeedsPages(t, Handler())
 
 	rec := httptest.NewRecorder()
 	Handler().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))

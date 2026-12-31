@@ -37,7 +37,10 @@ A screen or button that the token's scopes do not allow is hidden.
 Live updates come from `WatchEvents`.
 Once you allow notifications (**Notify me**), a new ask shows a notification while the page or the installed app runs. Nothing is pushed to a closed app.
 Over HTTPS, add the page to the home screen to install it.
-The app's source is `ts/web`. `just web::build` rebuilds `cli/internal/webui/dist`, which the binary embeds.
+The app's source is `ts/web`. `just web::build` builds it into `cli/internal/webui/dist/app`, which the binary embeds.
+The build is not committed. Every recipe that tests or installs the binary makes it first when its source changed.
+The build reads `ts/web`, `ts/gen`, the packages and `docs/design-system`.
+A binary built without it, as a plain `go build` in a fresh clone is, serves one page that says so and names `just install`.
 Its design has pages of its own at `/design` ([The stylebook](#the-stylebook)).
 
 ## Moving around

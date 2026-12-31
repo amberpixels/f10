@@ -12,7 +12,7 @@ export default defineConfig({
   publicDir: false,
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   build: {
-    outDir: here("../../cli/cmd/f10eval/page"),
+    outDir: here("../../cli/cmd/f10eval/page/app"),
     emptyOutDir: true,
     target: "es2022",
     sourcemap: false,

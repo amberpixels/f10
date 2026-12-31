@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -30,7 +31,7 @@ const shimVersion = "9.8.7"
 // machine never takes part.
 var shimTools = []string{
 	"awk", "bash", "cat", "chmod", "cksum", "dirname", "find", "grep", "head", "mkdir",
-	"mktemp", "mv", "nohup", "perl", "rm", "sed", "sh", "sha256sum", "shasum", "touch", "tr", "uname",
+	"mktemp", "mv", "nohup", "perl", "rm", "sed", "sh", "sha256sum", "shasum", "tail", "touch", "tr", "uname",
 }
 
 func newShimFixture(t *testing.T) *shimFixture {
@@ -171,6 +172,22 @@ chmod +x "$out"
 `, 0o755)
 }
 
+// stubWeb stands in for scripts/build-web.sh. It exits with code, after a
+// line saying so, and --newer answers as the real one does, for one source.
+func (f *shimFixture) stubWeb(code int) {
+	f.write(filepath.Join(f.root, "scripts", "build-web.sh"), `#!/bin/sh
+root="`+f.root+`"
+if [ "$1" = --newer ]; then
+  [ -n "$(find "$root/ts" -newer "$2" -type f)" ]
+  exit
+fi
+[ -e "`+f.stubs+`/ldflags" ] && echo late >"`+f.stubs+`/web" || echo first >"`+f.stubs+`/web"
+echo "web: ended with `+strconv.Itoa(code)+`" >&2
+exit `+strconv.Itoa(code)+`
+`, 0o755)
+	f.write(filepath.Join(f.root, "ts", "app.ts"), "", 0o644)
+}
+
 func (f *shimFixture) run(args ...string) (string, int) {
 	f.t.Helper()
 
@@ -197,7 +214,7 @@ func (f *shimFixture) build() string {
 	must(f.t, err)
 
 	for _, m := range matches {
-		if !strings.HasSuffix(m, ".built") {
+		if !strings.HasSuffix(m, ".built") && !strings.HasSuffix(m, ".web") {
 			return m
 		}
 	}
@@ -527,8 +544,119 @@ func TestShim(t *testing.T) {
 	})
 }
 
+// A binary embeds the web pages, so the shim builds them before it compiles.
+func TestShimBuildsThePages(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		web  int // what the pages' script exits with
+		arg  string
+		code int
+		says bool
+	}{
+		{"built", 0, "--shim-rebuild", 0, false},
+		{"no npm and no pages, rebuilding", 3, "--shim-rebuild", 0, true},
+		{"no npm and old pages, rebuilding", 4, "--shim-rebuild", 1, true},
+		{"no npm and old pages, resolving", 4, "--shim-resolve", 0, true},
+		{"a failed build, rebuilding", 1, "--shim-rebuild", 1, true},
+		{"a failed build, resolving", 1, "--shim-resolve", 0, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := newShimFixture(t)
+			f.stubGo()
+			f.stubWeb(c.web)
+
+			out, code := f.run(c.arg)
+			if code != c.code || strings.Contains(out, "web: ended with "+strconv.Itoa(c.web)) != c.says {
+				t.Errorf("%s = %q (exit %d), want exit %d", c.arg, out, code, c.code)
+			}
+
+			if built := f.build() != ""; built != (c.code == 0) {
+				t.Errorf("built = %v after exit %d", built, code)
+			}
+
+			if order, err := os.ReadFile(filepath.Join(f.stubs, "web")); err != nil || string(order) != "first\n" {
+				t.Errorf("the pages were built %q (%v), want before go", order, err)
+			}
+		})
+	}
+
+	// the hook rebuilds in the background, where nobody reads a failure
+	for _, c := range []struct {
+		name        string
+		web         int  // what the pages' script exits with at the hook
+		ts, cli     bool // which source changed since the build
+		npm         bool
+		starts, ran bool // the hook started a rebuild, and it ran go
+	}{
+		{"nothing changed", 0, false, false, true, false, false},
+		{"a web source changed", 0, true, false, true, true, true},
+		{"a web source changed and does not build", 1, true, false, true, true, false},
+		{"both changed and the web does not build", 1, true, true, true, true, true},
+		{"a web source changed, with no npm", 4, true, false, false, false, false},
+		{"both changed, with no npm", 4, true, true, false, true, true},
+	} {
+		t.Run("the hook, "+c.name, func(t *testing.T) {
+			f := newShimFixture(t)
+			f.stubGo()
+			f.stubWeb(0)
+
+			if c.npm {
+				f.write(filepath.Join(f.stubs, "npm"), "#!/bin/sh\n", 0o755)
+			}
+
+			if out, code := f.run("--shim-rebuild"); code != 0 {
+				t.Fatalf("--shim-rebuild: %q (exit %d)", out, code)
+			}
+
+			f.stubWeb(c.web)
+			f.write(filepath.Join(f.root, "cli", "main.go"), "package main\n", 0o644)
+
+			for path, changed := range map[string]bool{"ts/app.ts": c.ts, "cli/main.go": c.cli} {
+				when := time.Now().Add(-time.Hour)
+				if changed {
+					when = time.Now().Add(time.Hour)
+				}
+
+				must(t, os.Chtimes(filepath.Join(f.root, path), when, when))
+			}
+
+			record, log := filepath.Join(f.stubs, "ldflags"), filepath.Join(f.cache, "resolve.log")
+			must(t, os.Remove(record))
+			must(t, os.Remove(filepath.Join(f.stubs, "web")))
+
+			if out, code := f.run("--shim-hook"); code != 0 || out != "" {
+				t.Fatalf("got %q (exit %d)", out, code)
+			}
+
+			switch {
+			case !c.starts:
+				time.Sleep(200 * time.Millisecond) // a wrong rebuild opens its log after the hook returns
+
+				if _, err := os.Stat(log); err == nil {
+					t.Error("the hook started a rebuild")
+				}
+			case c.ran:
+				eventually(t, "the background rebuild", func() bool {
+					_, err := os.Stat(record)
+					return err == nil
+				})
+			case c.starts:
+				eventually(t, "the failed rebuild's line", func() bool {
+					data, _ := os.ReadFile(log)
+					return strings.Contains(string(data), "its pages were not built")
+				})
+
+				if _, err := os.Stat(record); err == nil {
+					t.Error("go ran, though only the pages changed and they do not build")
+				}
+			}
+		})
+	}
+}
+
 // TestShimBuildsTheRealBinary builds cli/ through the shim and checks the
-// binary it runs reports the plugin's version.
+// binary it runs reports the plugin's version. Its PATH has no curl, so the
+// shim builds, and no npm, so a test run installs no packages.
 func TestShimBuildsTheRealBinary(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds the f10 binary")
@@ -538,15 +666,20 @@ func TestShimBuildsTheRealBinary(t *testing.T) {
 	manifest, err := os.ReadFile(filepath.Join(filepath.Dir(shim), "..", ".claude-plugin", "plugin.json"))
 	must(t, err)
 
-	cache := t.TempDir()
-	env := append(os.Environ(), "F10_BIN_DIR="+cache)
+	goroot, err := exec.Command("go", "env", "GOROOT").Output()
+	must(t, err)
 
-	build := exec.Command(shim, "--shim-rebuild")
-	build.Env = env
+	tools := t.TempDir()
 
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("--shim-rebuild: %v\n%s", err, out)
+	for _, name := range append([]string{"git", "readlink", "sleep", "sort", "ln"}, shimTools...) {
+		if path, err := exec.LookPath(name); err == nil {
+			must(t, os.Symlink(path, filepath.Join(tools, name)))
+		}
 	}
+
+	env := append(os.Environ(),
+		"F10_BIN_DIR="+t.TempDir(),
+		"PATH="+filepath.Join(strings.TrimSpace(string(goroot)), "bin")+":"+tools)
 
 	cmd := exec.Command(shim, "--version")
 	cmd.Env = env
