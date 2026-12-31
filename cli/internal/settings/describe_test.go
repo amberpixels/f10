@@ -10,6 +10,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/atlas"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/remote"
 )
 
 // undescribed walks t's yaml keys and returns those with no description. A
@@ -17,15 +18,20 @@ import (
 func undescribed(file string, t reflect.Type, prefix string) []string {
 	var out []string
 
+	tag := "yaml"
+	if file == facts.UserRemoteFile {
+		tag = "json"
+	}
+
 	for f := range t.Fields() {
-		name, _, _ := strings.Cut(f.Tag.Get("yaml"), ",")
+		name, _, _ := strings.Cut(f.Tag.Get(tag), ",")
 		if name == "" || name == "-" {
 			continue
 		}
 
 		key := prefix + name
 
-		if a, ok := facts.Describe(file, key); ok && a.What != "" {
+		if a, ok := facts.Describe(file, key); ok && a.What != "" && a.Label != "" && a.Kind != nil {
 			continue
 		}
 
@@ -44,18 +50,19 @@ func undescribed(file string, t reflect.Type, prefix string) []string {
 	return out
 }
 
-// A new key needs a line on what it does before it can ship, and that line
+// A new key needs an entry in the schema before it can ship, and that entry
 // is where somebody decides whether another device may read it.
 func TestEverySettingIsDescribed(t *testing.T) {
 	t.Parallel()
 
 	for file, typ := range map[string]reflect.Type{
-		"":                  reflect.TypeFor[facts.Declared](),
-		facts.UserInboxFile: reflect.TypeFor[facts.UserInbox](),
-		facts.UserAtlasFile: reflect.TypeFor[atlas.Declared](),
+		"":                   reflect.TypeFor[facts.Declared](),
+		facts.UserInboxFile:  reflect.TypeFor[facts.UserInbox](),
+		facts.UserAtlasFile:  reflect.TypeFor[atlas.Declared](),
+		facts.UserRemoteFile: reflect.TypeFor[remote.Config](),
 	} {
 		if bad := undescribed(file, typ, ""); len(bad) > 0 {
-			t.Errorf("%s: no description in facts/about.go for %v", file, bad)
+			t.Errorf("%s: no entry in facts/schema.go for %v", file, bad)
 		}
 	}
 }

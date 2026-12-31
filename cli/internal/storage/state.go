@@ -40,6 +40,9 @@ func (r Root) WatchFile() string { return r.statePath("watch.yaml") }
 // so a committed one never collects it.
 func (r Root) TasksLock() string { return r.statePath("tasks.lock") }
 
+// SettingsLock serialises f10's own changes of project.md.
+func (r Root) SettingsLock() string { return r.statePath("settings.lock") }
+
 // TransientLock serialises the transient tasks' writes, a promotion included.
 func (r Root) TransientLock() string { return r.statePath("transient.lock") }
 

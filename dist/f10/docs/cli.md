@@ -245,6 +245,9 @@ The machine f10 runs on: registration, configuration, the daemon and its remote 
 ```bash
 f10 init                 # register this checkout: write project.md from detection
 f10 config [verify] [--json]   # the effective configuration, with the origin of every value; verify: the one verify line the loader prints
+f10 config get <key> [--global] [--json]   # one setting's value in force, written as set takes it; --global: what your own file says; --json: where it comes from, its default and its kind too
+f10 config set <key> <value> [--global] [--yes] [--json]   # write one setting to the main checkout's project.md, or with --global to your own file; --yes agrees to a change that asks first
+f10 config unset <key> [--global] [--yes] [--json]   # take one setting out of its file, and say what applies now
 f10 completion <shell>   # the completion script for bash, zsh, fish or pwsh; --flow completes the declared flows
 f10 help [--all | --agent]   # the human commands; --all adds the plumbing the steps call; --agent prints one line per command for an agent's context
 f10 doctor [--json]      # check the plugin, the binary and the environment; changes nothing
@@ -388,6 +391,55 @@ Each comes with its path, what it sets and the defaults of what it leaves out.
 - What needs the checkouts under `F10_ROOTS`, such as an `atlas.md` project that matches none, is left to the command that reads them.
 - `--json` holds the same view. Each entry of `facts` has `about`, what the setting does, and `file`, where it is written. `layers` names each `project.md`, and `machine` holds your files.
 - The output holds commands, paths and people's names, so read it before you paste it somewhere.
+
+### Change a setting
+
+```bash
+f10 config get merge_method
+f10 config set merge_method squash
+f10 config set flows.default "plan implement pr"
+f10 config set agents.review opus:high --global
+f10 config unset agents.review --global
+```
+
+**The key** is the one `f10 config` prints.
+A setting with several entries takes the entry's name after a dot, such as `flows.default`, `agents.plan.bug`, `paces.fast.review`, `services.web`, `tracker.status.started` or `review.reviewer`.
+Keys that stand only in `board.md`, `standup.md`, `atlas.md` or `remote/config.json` take the file's name in front: `board.groups.work`, `standup.groups.work`, `atlas.projects.widgets`, `remote.port`.
+The exceptions are `notify`, and your own `workdays`, which `--global` tells from the project's.
+
+**The value** depends on the setting:
+
+- a flow is one string of steps
+- a list has commas between its items
+- a YAML list works too, so `'[]'` is an empty list and `'[a, "b, c"]'` holds an item with a comma
+- a service, a list of checks or the changes of a pace are YAML: `'{command: bin/dev, port: task}'`
+
+A wrong value is refused in the words `f10 config` would use for it in the file.
+What `get` prints for a single setting can be given to `set` again.
+
+**The place** is the project's `project.md`, and with `--global` your own file in `~/.f10`.
+`agents`, `paces`, `pace`, `reports` and `workdays` can stand in both, and the project's value wins there.
+Any other setting has one place and needs no flag.
+From a task's worktree, the write goes to the main checkout's `project.md`.
+When a worktree's own `project.md`, the project or the edition still decides the value where you are, the command says so.
+
+**A write** changes that one value and leaves the comments, the order and the text of the file alone.
+
+- The whole new file is checked before it takes the old one's place. A file that has a mistake in it already is not written to: correct it by hand first.
+- Some values cannot be changed in place, such as a bracketed list with comments between its items, or a value behind a YAML anchor. The command refuses those and names the file to edit.
+- A file of yours that is missing is made. A project with no `project.md` needs `f10 init` first.
+- `edition` and `layering` are changed by hand.
+
+**Some changes ask first**, because they act with nobody watching, let a device in or show in public:
+
+- `visibility: public`
+- `watch: finish`, `watch_ci: on` and `watch_catchup: on`
+- `remote.enabled` and `remote.mcp` turned on
+- any change of a flow, a pace or the ceiling after which a run can merge its PR by itself and could not before
+
+An unset asks as well when the default is such a value.
+On a terminal the command asks and takes anything but a yes for a no.
+With no terminal it writes nothing, says what the change does and exits 1, and `--yes` agrees to it.
 
 ### Settings on another device
 

@@ -802,9 +802,9 @@ func TestAgents(t *testing.T) {
 	}
 }
 
-// Every single-word key is in the scalar registry, since check, merge,
+// Every single-word key has a field in the schema, since check, merge,
 // scaffold and resolve only see the keys it lists.
-func TestScalarKeysCoverDeclared(t *testing.T) {
+func TestWordSettingsCoverDeclared(t *testing.T) {
 	t.Parallel()
 
 	for f := range reflect.TypeFor[Declared]().Fields() {
@@ -813,8 +813,8 @@ func TestScalarKeysCoverDeclared(t *testing.T) {
 		}
 
 		key, _, _ := strings.Cut(f.Tag.Get("yaml"), ",")
-		if !slices.ContainsFunc(scalarKeys, func(k scalarKey) bool { return k.key == key }) {
-			t.Errorf("%s (%s) is a string key the scalar registry lacks", key, f.Name)
+		if !slices.ContainsFunc(wordSettings(), func(k Setting) bool { return k.Key == key }) {
+			t.Errorf("%s (%s) is a string key the schema has no field for", key, f.Name)
 		}
 	}
 }

@@ -24,6 +24,10 @@ The origins are `detected`, `declared (main)`, `declared (worktree)`, `declared 
 After the project's settings it prints what each of your own files in `~/.f10` sets for every project.
 The Settings page of [f10 web](web.md#the-pages) shows the same.
 
+`f10 config set <key> <value>` changes one setting and `f10 config unset <key>` takes it out, in the project's `project.md` or with `--global` in your own file.
+Both keep the comments and the order of the file, and refuse a value that would break it ([change a setting](cli.md#change-a-setting)).
+Editing the files by hand works as well.
+
 Run it before the first plan.
 With nothing declared, task ids take a prefix derived from the checkout's name (`r3` → `R3`, `git-undo` → `GU`, `herdr` → `HER`).
 A prefix with two digits reads them as words instead, so `p44` gives `PFF`.
@@ -75,7 +79,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `candidates` | `backlog` and `deeper`, each a tracker status or a list of them, and `limit`, how many candidates the pool lists ([Candidates](#candidates)) | the tracker's own backlog statuses, and 50 |
 | `workdays` | the days the project is worked on, such as `[mon, tue, wed, thu, fri]`, or `on` for this machine's days, or `off`. It puts a date on Now ([Working days](#working-days)) | `off`, and `on` where a Day was saved before Now replaced it |
 | `day_starts` | a time from `"00:00"` to `"12:00"`: when a working day starts. Work before it belongs to the day before | `"05:00"` |
-| `stale_after` | a number of days or weeks (`10d`, `3w`): a task created longer ago than this goes to `/f10:judge` before it is planned, from the created date the tracker shows; anything but proceed stops the run blocked, and `anyway` in the steering overrides it | off |
+| `stale_after` | a number of days or weeks (`10d`, `3w`), or `off`: a task created longer ago than this goes to `/f10:judge` before it is planned, from the created date the tracker shows; anything but proceed stops the run blocked, and `anyway` in the steering overrides it | off |
 | `bundle_max_lines` | a positive number of changed lines: the most a bundle `f10 start --propose` proposes may hold, because review quality falls as a diff grows and a bad rider holds the whole PR ([docs/cli.md](cli.md#proposal)) | `300` |
 | `driver_timeout` | a positive Go duration (`45s`, `2m`): how long f10 waits on one verb of the project's [driver](driver-contract.md) before it kills the driver and fails the command with `no answer within <limit>` | `30s` |
 | `lore` | `local` or `committed`: where `f10 lore` keeps its entries, `lore/` under the main checkout's storage root on this machine, shared by its worktrees, or `.lore/` at the checkout root, committed with the code ([docs/lore.md](lore.md)) | `local` |

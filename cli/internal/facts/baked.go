@@ -90,9 +90,9 @@ func contradictions(baked, d Declared) []string {
 		}
 	}
 
-	for _, k := range scalarKeys {
+	for _, k := range wordSettings() {
 		ours, theirs := *k.field(&d), *k.field(&baked)
-		differ(k.key, ours != "" && theirs != "", ours, theirs)
+		differ(k.Key, ours != "" && theirs != "", ours, theirs)
 	}
 
 	differ("tracker", !d.Tracker.empty() && !baked.Tracker.empty(), d.Tracker, baked.Tracker)
@@ -182,9 +182,9 @@ func bakedNames(baked *Declared, sections map[string]section) map[string]bool {
 	out := map[string]bool{}
 
 	if baked != nil {
-		for _, k := range scalarKeys {
+		for _, k := range wordSettings() {
 			if *k.field(baked) != "" {
-				out[k.key] = true
+				out[k.Key] = true
 			}
 		}
 

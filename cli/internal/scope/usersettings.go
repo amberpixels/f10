@@ -3,9 +3,11 @@ package scope
 import (
 	"fmt"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/facts"
 )
 
@@ -19,6 +21,10 @@ func BoardSettings() ([]facts.Fact, []string) {
 		return nil, []string{err.Error()}
 	}
 
+	return boardSettings(cfg, path)
+}
+
+func boardSettings(cfg boardConfig, path string) ([]facts.Fact, []string) {
 	list, problems := groupSettings(cfg.Groups, path)
 	origin := facts.DeclaredByUser(path)
 
@@ -93,6 +99,37 @@ func StandupSettings() ([]facts.Fact, []string) {
 	}
 
 	return append([]facts.Fact{{Key: "workdays", Value: days.String(), Origin: origin}}, list...), problems
+}
+
+// CheckUserFile says what is wrong with the text of board.md or standup.md.
+// The error is one that keeps the whole file unread, and each problem is one
+// entry's.
+func CheckUserFile(path string, data []byte) ([]string, error) {
+	if filepath.Base(path) == BoardConfigFile {
+		var cfg boardConfig
+		if _, err := facts.DecodeUserFile(path, data, &cfg); err != nil {
+			return nil, err
+		}
+
+		_, problems := boardSettings(cfg, path)
+
+		return problems, cfg.check(path)
+	}
+
+	var cfg standupConfig
+	if _, err := facts.DecodeUserFile(path, data, &cfg); err != nil {
+		return nil, err
+	}
+
+	if cfg.Workdays != nil {
+		if _, err := calendar.ParseWorkdays(cfg.Workdays); err != nil {
+			return nil, fmt.Errorf("%s: workdays: %w", path, err)
+		}
+	}
+
+	_, problems := groupSettings(cfg.Groups, path)
+
+	return problems, nil
 }
 
 func groupSettings(groups map[string][]string, path string) ([]facts.Fact, []string) {
