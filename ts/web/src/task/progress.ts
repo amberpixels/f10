@@ -1,3 +1,5 @@
+import { timestampDate } from "@bufbuild/protobuf/wkt";
+
 import type { Progress } from "../../../gen/f10/v1/board_pb";
 
 /** The steps of a task's road, in order, as the board names them. */
@@ -17,7 +19,9 @@ export function sideOf(p?: Progress, mine = false): Side {
   switch (p?.mover) {
     case "person":
       return p.viewer || (mine && !p.who) ? "you" : "wait";
+    // the daemon works on it by itself, so a person owes as little as to an agent
     case "agent":
+    case "daemon":
       return "agent";
     case "blocked":
       return "wait";
@@ -32,13 +36,26 @@ export function moverWord(p: Progress, mine = false): string {
     case "you":
       return "You";
     case "agent":
-      return "Agent";
+      return p.mover === "daemon" ? "f10" : "Agent";
     case "wait":
       return p.mover === "blocked" ? "Blocked" : p.who || "Someone";
     default:
       return "";
   }
 }
+
+/** ageOf is how long the step the move names has run, such as "2m", "" for a move nobody timed. */
+export function ageOf(p: Progress, now = Date.now()): string {
+  if (!p.since) return "";
+  const s = Math.max(0, Math.round((now - timestampDate(p.since).getTime()) / 1000));
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return `${Math.floor(s / 86400)}d`;
+}
+
+/** isSlow says that the step takes longer than such steps do. */
+export const isSlow = (p: Progress, now = Date.now()) => !!p.slowAt && now >= timestampDate(p.slowAt).getTime();
 
 /** stepText is the step with its round and part: "Reviewed, round 2, part 2". */
 export function stepText(p: Progress): string {
@@ -57,7 +74,7 @@ export function stepLabel(p: Progress, mine = false): string {
       out.push("your move");
       break;
     case "agent":
-      out.push("an agent's move");
+      out.push(p.mover === "daemon" ? "f10 works on it" : "an agent's move");
       break;
     case "wait":
       out.push(p.mover === "blocked" ? "blocked" : `${p.who || "someone"}'s move`);

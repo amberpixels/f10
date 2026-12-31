@@ -168,6 +168,10 @@ A row is written once per change, never once per read, so a request that stands 
   `task` is empty for a shared service, `port` is 0 for one that listens on none, `by` is who asked for the start, and `run` names the run.
   The process that runs the service writes the row, so a service that ends while no daemon runs is still recorded.
   A server started outside f10 writes none.
+- `batch_step` is a step of a task that the daemon takes itself, with the source `observed`: one row as it begins and one as it ends.
+  `step` is `integrate`, `test`, `push`, `ready`, `ci`, `merge` or `cleanup`.
+  `state` is `started`, then `ok`, `red`, `failed` or `left`. `left` is a step that ended with nothing to say of how long it takes, such as a batch that stopped.
+  `seconds` is how long an `ok` step took. For `ci` it counts from the checks' own start, and is 0 where the host gave none.
 - `explain_changed` is an explain the daemon runs, or a question about a saved one, reaching a state, with the source `observed`.
   `state` is `running`, `done`, `failed`, `stopped` or `interrupted`.
   `run` names the run, and `record` the explain it wrote or added to. `question` says that it answers a question.
@@ -189,6 +193,7 @@ A row is written once per change, never once per read, so a request that stands 
 - `f10 now` reads the newest row of any kind that names a task, `watch_reported` apart, for how long nothing happened to it.
 - The pool of candidates reads `candidate_marked`, the newest row for each task, whatever its age.
 - f10 web's Servers page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
+- A batch reads the `ok` rows of `batch_step` to tell when a step takes longer than it usually does ([cli.md](cli.md#steps-the-daemon-takes)), and f10 web reads the kind as the sign to read a task again.
 - f10 web's Explains pages read `explain_changed` as the sign to list the runs again, which is how an explain started on one device shows on another.
 - f10 web's Settings page reads `settings_changed` as the sign to read the settings again.
 - The saved board reads `request_changed` and `task_status_changed`.

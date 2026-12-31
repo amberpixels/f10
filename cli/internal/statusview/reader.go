@@ -54,6 +54,8 @@ type statusReader struct {
 	scoped     *scopedLedger
 	gatesOnce  sync.Once
 	gates      gateSource
+	doingOnce  sync.Once
+	underWay   []drivestore.DoingOn // what the running batches do
 	drivesOnce sync.Once
 	active     []drivestore.Live // the drive records, read once for both the rows and the gates
 }
@@ -168,6 +170,7 @@ func (rd *statusReader) gateSource() gateSource {
 			Shared: rd.t.Layout.StorageRoot.Path(),
 		}
 		rd.gates.driveFlows = driveFlows(rd.drives())
+		rd.gates.doing = rd.doing()
 	})
 
 	return rd.gates
@@ -178,6 +181,13 @@ func (rd *statusReader) drives() []drivestore.Live {
 	rd.drivesOnce.Do(func() { rd.active = drivestore.Active(rd.t.Layout.StorageRoot.Path()) })
 
 	return rd.active
+}
+
+// doing is what the running batches do with their tasks, read once per call.
+func (rd *statusReader) doing() []drivestore.DoingOn {
+	rd.doingOnce.Do(func() { rd.underWay = drivestore.DoingAll(rd.t.Layout.StorageRoot.Path()) })
+
+	return rd.underWay
 }
 
 // idOf turns a reference as typed into an id, read once per call.
@@ -222,6 +232,7 @@ func (rd *statusReader) rows(ctx context.Context) rowSource {
 		host:    rd.host,
 		Driven:  drivenTasks(rd.drives()),
 		Stuck:   stuckTasks(rd.drives()),
+		Doing:   rd.doing(),
 		gates:   rd.gatesOf,
 	}
 }
@@ -237,6 +248,10 @@ func (rd *statusReader) shipment(ctx context.Context, in taskStatusInput, runs [
 	known := ledger.LookupRefs(ctx, rd.t.RefProject(ctx), []string{in.ID})[in.ID]
 	s := readShipment(ctx, in, rd.ledger(ctx, in.ID, bundleLead(in.ID, in.Branch)), known)
 	s.Stuck = stuckTasks(rd.drives())[strings.ToUpper(in.ID)]
+
+	if d, ok := drivestore.DoingFor(rd.doing(), in.ID, in.Branch); ok {
+		s.Doing = &d
+	}
 
 	if len(runs) == 0 {
 		s.AskPR(ctx, in)

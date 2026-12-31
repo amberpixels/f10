@@ -180,7 +180,10 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 			card.Next = &f10v1.Next{Command: r.Next.Command, Text: r.Next.Text}
 		}
 
-		card.Actions = cardActions(r, src)
+		// nothing is asked of a person while f10 works on the task
+		if r.Progress == nil || r.Progress.Mover != lookaround.MoverDrive {
+			card.Actions = cardActions(r, src)
+		}
 	}
 
 	// the ids whose title the board did not give, asked of the ledger at once

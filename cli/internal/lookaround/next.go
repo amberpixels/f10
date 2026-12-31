@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -39,6 +40,13 @@ func (r *row) next(ed edition.Edition) {
 	}
 
 	text := func(s string) Next { return Next{Text: s} }
+
+	// what goes on now is nobody's to start
+	if r.under() && r.Stage != StageDone {
+		r.Next = text(r.Doing.Text)
+
+		return
+	}
 
 	// drive merges and removes it in its own process: nothing is owed
 	if r.driveFinishes() {
@@ -229,6 +237,11 @@ const (
 	moveStart  = "start it"
 )
 
+// moverOf is whose move a step on record is.
+var moverOf = map[string]string{
+	drivestore.ByDrive: MoverDrive, drivestore.ByAgent: MoverAgent, drivestore.ByWait: MoverBlocked,
+}
+
 // move says whose move the row waits on and what it is, by the same cases
 // next reads, so a command and its sentence never part. The text names no
 // command: that stays in Next. behind counts new commits after the review.
@@ -236,6 +249,13 @@ func (r *row) move(p *Progress, behind int) {
 	person := func(text string) { p.Mover, p.Who, p.Move = MoverPerson, r.Who.Person, text }
 	agent := func(text string) { p.Mover, p.Move = MoverAgent, text }
 	blocked := func(text string) { p.Mover, p.Move = MoverBlocked, text }
+
+	if r.under() && r.Stage != StageDone {
+		p.Mover, p.Move = moverOf[r.Doing.By], r.Doing.Text
+		p.Since, p.SlowAt, p.Look = r.Doing.Since, r.Doing.SlowAt, r.Doing.Look
+
+		return
+	}
 
 	if r.driveFinishes() {
 		agent(cmp.Or(r.Next.Text, "its batch finishes it"))

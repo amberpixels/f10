@@ -111,6 +111,8 @@ type DriveFinish struct {
 	Branch   string // the run's branch, "" to look it up by task and suffix
 	Pr       string // the answer to a foreign PR: FinishMerge, FinishLeaveOpen or ""
 	Progress func(string)
+	// Phase takes the part of the finish that begins, a finish.Phase name
+	Phase    func(string)
 	Handoff  func([]string)
 	Deferred func(string)
 	// Parent is the parent the batch was started from, "" to look it up
@@ -130,6 +132,7 @@ func DriveFinishInput(t *target.Target, main string, h hostops.Host, req DriveFi
 	in.Suffix, in.Branch = req.Suffix, req.Branch
 	in.Flags.Merge, in.Flags.LeaveOpen = req.Pr == finishMerge, req.Pr == finishLeaveOpen
 	in.Progress, in.Handoff, in.Deferred = req.Progress, req.Handoff, req.Deferred
+	in.Phase = req.Phase
 	in.Outcome, in.Done = req.Outcome, req.Done
 
 	// a batch started from the parent knows it, which covers GitLab, a driver
@@ -186,6 +189,7 @@ func (in *DriveInput) finishOrHold(ctx context.Context, r *DriveRun) error {
 		}
 
 		r.signWait = nil
+		in.begin(ctx, r, drivestore.Work{Step: drivestore.StepReady})
 	}
 
 	res, refused := in.runFinish(ctx, r)
@@ -198,6 +202,8 @@ func (in *DriveInput) finishOrHold(ctx context.Context, r *DriveRun) error {
 		for _, o := range so.Owed {
 			hold.tasks = append(hold.tasks, o.Task)
 		}
+
+		in.begin(ctx, r, drivestore.Work{Step: drivestore.StepSignOff, On: signOffWords(so.Owed)})
 
 		r.signWait = hold
 
@@ -226,6 +232,7 @@ func (in *DriveInput) finishOrHold(ctx context.Context, r *DriveRun) error {
 		return halt(r.Task.Ref.ID, "finish", ce.Error())
 	}
 
+	in.begin(ctx, r, ciWork(ce.Checks, ce.URL))
 	in.finishStep(ctx, r.O.Branch, branchmeta.FinishQueued, "waiting on checks")
 	in.enter(r, atWaiting)
 	in.saveTask(r, func(t *drivestore.Task) { t.Checks = ce.Checks.SHA })
@@ -289,6 +296,7 @@ func (in *DriveInput) runFinish(ctx context.Context, r *DriveRun) (driveResult, 
 		Progress: func(action string) {
 			in.finishStep(ctx, r.O.Branch, branchmeta.FinishRunning, action)
 		},
+		Phase:    func(phase string) { in.finishPhase(ctx, r, phase) },
 		Handoff:  func(lines []string) { hand = lines },
 		Deferred: func(note string) { pulled, in.PullLine = note, note },
 		Parent:   task.Parent,
@@ -327,6 +335,7 @@ func (in *DriveInput) runFinish(ctx context.Context, r *DriveRun) (driveResult, 
 	}
 
 	r.checks = nil
+	in.finishWork(ctx, r, workOK)
 
 	var lines []string
 	if pulled != "" {
@@ -341,6 +350,22 @@ func (in *DriveInput) runFinish(ctx context.Context, r *DriveRun) (driveResult, 
 	lines = append(lines, out.ParentsHeld...)
 
 	return driveResult{Row: drivectl.RowFinished, Lines: append(lines, handoffBlock(id, hand)...)}, nil
+}
+
+// finishPhase records the part of a finish that begins. The one before it is
+// through, and CI too: nothing merges before its checks let it.
+func (in *DriveInput) finishPhase(ctx context.Context, r *DriveRun, phase string) {
+	step := drivestore.StepMerge
+	if phase == finish.PhaseCleanup {
+		step = drivestore.StepCleanup
+	}
+
+	if r.at(step) {
+		return
+	}
+
+	in.finishWork(ctx, r, workOK)
+	in.begin(ctx, r, drivestore.Work{Step: step})
 }
 
 // finishedIDs is the batch's tasks finished so far, before this drive or by it.

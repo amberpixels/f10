@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/bundle"
+	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -312,6 +313,12 @@ func local(f Facts, find func(string) *row, all func() []*row) {
 			if r.Asked == nil || asked.over(*r.Asked) {
 				r.Asked = &asked
 			}
+		}
+	}
+
+	for _, r := range all() {
+		if d, ok := drivestore.DoingFor(l.Doing, r.Key, r.Where.Branch); ok {
+			r.Doing = &d
 		}
 	}
 
@@ -627,6 +634,13 @@ func (r *row) answered() bool {
 	return r.live() && r.Run.Ask != "" && (r.Run.AskAt.Equal(r.Asked.At) || r.Run.Ask == r.Asked.Text)
 }
 
+// under reports a step on record for the task: somebody works on it, or it
+// waits for something the batch names. An open question comes before it.
+func (r *row) under() bool { return r.Doing != nil && !r.asks() }
+
+// driveAt reports a step the daemon takes itself.
+func (r *row) driveAt() bool { return r.under() && r.Doing.By == drivestore.ByDrive }
+
 func (r *row) tracked() bool { return r.Task != nil && !closed(r.Task.Status) }
 
 func (r *row) open() bool { return r.PR != nil && r.PR.Status == forge.Open }
@@ -705,7 +719,8 @@ func (r *row) stage(withLocal bool, since time.Time) {
 	case r.answered() && place != "":
 		set(place, from)
 
-	case r.stopped():
+	// a run stopped by a conflict that is being settled is not blocked
+	case r.stopped() && !r.under():
 		set(StageBlocked, FromLocal)
 	// a verdict file is never archived, so it holds only a task still
 	// open or with a request in the window
@@ -732,7 +747,7 @@ func (r *row) placed(withLocal bool, since time.Time) (string, string) {
 			((withLocal && r.Branch != nil) || (r.PR.HeadExists != nil && *r.PR.HeadExists))
 
 		switch {
-		case withLocal && r.Worktree != nil && !finished:
+		case withLocal && (r.Worktree != nil || r.driveAt() && !r.Finished) && !finished:
 			return StageMergedUnfinished, FromLocal
 		case withLocal:
 			return StageDone, FromLocal

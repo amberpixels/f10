@@ -29,6 +29,7 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 	}
 
 	run = r.current(run)
+	in.finishWork(ctx, r, workLeft)
 	r.turn = turn{Skill: skill, SentAt: in.Now(), retry: r.retry}
 
 	// a skill after the catchup may push the branch itself

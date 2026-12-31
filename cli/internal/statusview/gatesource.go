@@ -35,6 +35,7 @@ type gateSource struct {
 	// driveFlows is the flow each drive record holds its tasks under, by
 	// lead id: a task the drive has not opened has no branch to record it
 	driveFlows map[string]driveFlow
+	doing      []drivestore.DoingOn // what the running batches do with their tasks
 }
 
 // StorageFor is where a task's findings and verdicts are: its checkout's
@@ -117,6 +118,11 @@ func (src gateSource) gatesOf(ctx context.Context, id, branch, root, storage str
 		rec, ok := branchmeta.ParseDriveFinish(branchmeta.Out(ctx, src.Main, branch, branchmeta.Finish))
 		if _, held := drivestore.Probe(src.Shared, id); ok && held {
 			in.Finish = rec
+
+			// the step on the batch's record, in the words every other place has
+			if d, ok := drivestore.DoingFor(src.doing, id, branch); ok {
+				in.Finish.Action = d.Text
+			}
 		}
 
 		in.Finishes = ok

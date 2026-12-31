@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/charmbracelet/lipgloss"
 
@@ -42,6 +43,8 @@ const (
 	stageJudging      = "judging"
 	stagePlanning     = "planning"
 	stagePlanned      = "planned"
+	stageDrive        = "daemon" // f10 itself, at a step of its own
+	stageAgent        = "agent"  // the agent, in a step the batch names
 	stageWaiting      = "waiting"
 	stageQueued       = "queued"
 	stageNotStarted   = "not started"
@@ -67,6 +70,8 @@ type TaskRow struct {
 	Ask   string `json:"ask,omitempty"`
 	Stuck string `json:"stuck,omitempty"` // why its batch cannot go on with it, as the batch noted
 	Gates []gate `json:"gates,omitempty"`
+	// Doing is what its running batch does with it now
+	Doing *drivestore.Doing `json:"doing,omitempty"`
 }
 
 // Finish settles the row's stage and the lines printed under it.
@@ -80,6 +85,10 @@ func (row *TaskRow) Finish(f lookaround.TaskFacts, baseDone bool) {
 				row.Step = "finish: " + g.Text()
 			}
 		}
+	}
+
+	if row.Stage != stageAsking && row.Stage != StageDone {
+		row.Doing = f.Doing
 	}
 
 	switch row.Stage {
@@ -156,7 +165,12 @@ func (row *TaskRow) subLines() [][2]string {
 		note = "halt"
 	}
 
-	for _, sub := range [][2]string{{"ask", row.Ask}, {note, row.Note}, {"next", row.Next}, {"stuck", row.Stuck}} {
+	slow := ""
+	if d := row.Doing; d != nil && d.Slow(time.Now()) && d.Look != "" {
+		slow = "look at " + d.Look
+	}
+
+	for _, sub := range [][2]string{{"ask", row.Ask}, {"slow", slow}, {note, row.Note}, {"next", row.Next}, {"stuck", row.Stuck}} {
 		if sub[1] != "" {
 			out = append(out, sub)
 		}
@@ -169,6 +183,13 @@ func (row *TaskRow) subLines() [][2]string {
 // baseDone says the base the task waits on is done.
 func stageOf(f lookaround.TaskFacts, baseDone bool) (string, string) {
 	r := f.Run
+
+	// only a finish on record comes before a step under way: a merged request
+	// still has its worktree to clean up
+	recorded := f.Finished && f.FinishedFrom == lookaround.FinishedByLedger
+	if f.Doing != nil && !recorded && (r == nil || r.Ask == "") {
+		return doingStage(*f.Doing)
+	}
 
 	switch {
 	case f.Finished || f.PR != nil && f.PR.Status == forge.Merged:
@@ -184,7 +205,7 @@ func stageOf(f lookaround.TaskFacts, baseDone bool) (string, string) {
 	case f.DrivePhase == drivestore.PhaseParked:
 		return stageWaiting, "on " + cmp.Or(f.Base, "its base")
 	case f.DrivePhase == drivestore.PhaseWaiting && f.DriveChecks:
-		return stageWaiting, "on checks"
+		return stageWaiting, "for CI"
 	case f.DrivePhase == drivestore.PhaseWaiting:
 		return stageWaiting, "to finish after " + cmp.Or(f.Base, "its base")
 	case r == nil && len(f.JoinWaits) > 0:
@@ -226,6 +247,25 @@ func stageOf(f lookaround.TaskFacts, baseDone bool) (string, string) {
 	return stageNotStarted, ""
 }
 
+// doingStage is the stage and step of what a batch does with a task. The
+// stage says who works, and the step is the phrase every surface prints.
+func doingStage(d drivestore.Doing) (string, string) {
+	line := d.Line(time.Now())
+
+	switch d.By {
+	case drivestore.ByDrive:
+		return stageDrive, line
+	case drivestore.ByAgent:
+		return stageAgent, line
+	}
+
+	if line == stageQueued {
+		return stageQueued, ""
+	}
+
+	return stageWaiting, strings.TrimLeft(strings.TrimPrefix(line, "waiting"), ": ")
+}
+
 // rowSource is what gathering rows reads from, bound once per status call.
 type rowSource struct {
 	Live   []*state.Run
@@ -246,6 +286,8 @@ type rowSource struct {
 	// Stuck is the note of each task whose agent shows as working long
 	// after its run reported (stuckTasks)
 	Stuck map[string]string
+	// Doing is what the running batches do with their tasks
+	Doing []drivestore.DoingOn
 	// gates reads a task's gates; nil reads none
 	gates func(ctx context.Context, id, branch, root string, run *state.Run) []gate
 	// Requests is every child's requests by upper-cased id, read once
@@ -319,6 +361,10 @@ func (src rowSource) Gather(ctx context.Context, k stack.ChildRow) (TaskRow, loo
 	branch, root := "", ""
 	if src.Checkout != nil {
 		branch, root = src.Checkout(ctx, k.ID, k.Suffix)
+	}
+
+	if d, ok := drivestore.DoingFor(src.Doing, k.ID, branch); ok {
+		f.Doing = &d
 	}
 
 	if root != "" {
@@ -438,7 +484,8 @@ type RowView struct {
 // stageOrder is the stages as a parent's heading counts them.
 var stageOrder = []string{
 	StageDone, stageShipped, stageAsking, stageHalted, stageImplementing, stageReviewing,
-	stageResolving, stageJudging, stagePlanning, stagePlanned, stageWaiting, stageQueued, stageNotStarted,
+	stageResolving, stageJudging, stagePlanning, stagePlanned, stageDrive, stageAgent,
+	stageWaiting, stageQueued, stageNotStarted,
 }
 
 // RenderRows prints the rows as a task tree under the parent's heading.

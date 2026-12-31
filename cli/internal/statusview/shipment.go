@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/amberpixels/f10/cli/internal/archive"
+	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/findings"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/fsx"
@@ -45,6 +46,8 @@ type Shipment struct {
 	// Stuck is a running batch's note that the task's agent shows as working
 	// long after its run reported
 	Stuck string `json:"stuck,omitempty"`
+	// Doing is what its running batch does with it now
+	Doing *drivestore.Doing `json:"doing,omitempty"`
 
 	Verdicts []verdictPath `json:"verdicts,omitempty"`
 	Reviews  []reviewPath  `json:"reviews,omitempty"`
@@ -171,7 +174,12 @@ func (s *Shipment) PRLine() string {
 func (s *Shipment) stateFacts() []render.Fact {
 	var rows []render.Fact
 
-	for _, kv := range [][2]string{{"pr state", s.PRLine()}, {"stuck", s.Stuck}} {
+	now := ""
+	if s.Doing != nil {
+		now = s.Doing.SlowLine(time.Now())
+	}
+
+	for _, kv := range [][2]string{{"now", now}, {"pr state", s.PRLine()}, {"stuck", s.Stuck}} {
 		if kv[1] != "" {
 			rows = append(rows, RunFact(kv[0], kv[1], lipgloss.NewStyle()))
 		}

@@ -122,6 +122,9 @@ It reads it only once the merge or rebase has concluded, because HEAD is back on
    - each file's resolution: kept both, merged intent, took one side (and why), regenerated, or asked;
    - verify green;
    - after a rebase or `onto`, that the next push needs `--force-with-lease`, which this step does not run.
+   - last, for a run the daemon or the watcher sent, what comes next and who does it: "f10 tests the branch and pushes it", or "f10 pushes the branch" when this run was told to run verify.
+     The pane goes idle after this line, so a report that ends at what was not pushed reads as stuck.
+     A failed run ends with what is left instead.
 
    When `why` says the method was the default, name the frontmatter key that declares it: `catchup: merge | rebase | off`, or `catchup_stacked: merge | rebase` for a base found through `f10-after-branch`.
 

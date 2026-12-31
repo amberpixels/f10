@@ -193,6 +193,15 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 		})
 	}
 
+	// a step under way was the last process's, which nobody works on now
+	if slices.ContainsFunc(in.Rec.Tasks, func(t drivestore.Task) bool { return t.Work != nil }) {
+		in.save(func(rec *drivestore.Record) {
+			for i := range rec.Tasks {
+				rec.Tasks[i].Work = nil
+			}
+		})
+	}
+
 	// a batch running again has not ended; a task's halt stays until the
 	// batch sends that task something
 	asks.ClearEndNotices(in.InboxDir, in.Root, in.Rec.Number)
@@ -276,6 +285,18 @@ func (in *DriveInput) saveTask(r *DriveRun, change func(*drivestore.Task)) {
 			}
 		}
 	})
+
+	for _, id := range ids {
+		if in.Rec == nil {
+			break
+		}
+
+		if t := in.Rec.Task(id); t != nil {
+			in.showWork(r, t)
+
+			break
+		}
+	}
 }
 
 func (in *DriveInput) savePending(taken *drivestore.Answer) {
@@ -560,6 +581,8 @@ func finishedLazily(root storage.Root, id string, branched func() (bool, error),
 
 // taskStanding is a task's row in a batch listing. planned is JoinPlanned's.
 func taskStanding(t drivestore.Task, running bool, tasks []drivestore.Task, planned func(string) bool) string {
+	d, doing := t.Doing()
+
 	switch waits := drivectl.JoinWaits(t, tasks, planned); {
 	case t.Outcome != nil:
 		return t.Outcome.Row
@@ -567,27 +590,31 @@ func taskStanding(t drivestore.Task, running bool, tasks []drivestore.Task, plan
 		return "waiting " + drivectl.JoinWaitPhrase(waits, planned != nil)
 	case running && t.Stuck != "":
 		return strings.TrimSpace(t.Skill + " stuck: " + t.Stuck)
-	case running && t.Queued:
-		return "queued"
-	case running && t.Phase == drivestore.PhaseParked:
-		return "waiting on its base"
-	case running && t.Phase == drivestore.PhaseWaiting && t.Checks != "":
-		return "waiting on checks"
-	case running && t.Phase == drivestore.PhaseWaiting:
-		return "waiting to finish after its base"
-	case running && t.Held != "" && t.Skill != "":
-		return t.Skill + " " + t.Held
+	case running && doing:
+		return d.SlowLine(time.Now())
 	case running && t.Resent != "" && t.Skill != "":
-		return t.Skill + " " + t.Resent
+		return skillWord(t.Skill) + " " + t.Resent
 	case running && t.Skill == "ci":
 		return "triaging checks"
+	case running && t.Skill == "catchup":
+		return skillWord(t.Skill)
 	case running && t.Skill != "":
 		return "running " + t.Skill
 	case t.Skill != "":
-		return "stopped at " + t.Skill
+		return "stopped at " + skillWord(t.Skill)
 	}
 
 	return "not reached"
+}
+
+// skillWord is a skill as a listing names it. A catchup is a step of f10's
+// own, so a person reads what it does.
+func skillWord(skill string) string {
+	if skill == "catchup" {
+		return "catching up with its base"
+	}
+
+	return skill
 }
 
 // DriveCancel marks drive n cancelled: a live drive stops prompting at its

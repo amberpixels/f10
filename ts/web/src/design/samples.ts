@@ -479,11 +479,16 @@ export const card = create(TaskCardSchema, {
   signOff: create(SignOffSchema, { who: "You", viewer: true }),
   actions: [create(CardActionSchema, { kind: CardActionKind.FINISH })],
 });
+/** A step f10 takes itself, and one that takes longer than usual. */
+export const testing = progress({ step: "reviewed", mover: "daemon", move: "testing before the push", since: min(2), slowAt: min(-13) });
+export const slowCi = progress({ step: "ready", mover: "daemon", move: "waiting for CI", since: min(24), slowAt: min(8), look: `${hub(386)}/checks` });
 /** Cards of one task on each kind of move. */
 export const cards = {
   you: card,
   agent: create(TaskCardSchema, { ...card, progress: progress({ step: "built", mover: "agent", move: "fixing 2 review findings" }), actions: [] }),
   other: create(TaskCardSchema, { ...card, progress: progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }), actions: [] }),
+  f10: create(TaskCardSchema, { ...card, progress: testing, actions: [] }),
+  slow: create(TaskCardSchema, { ...card, progress: slowCi, actions: [] }),
   blocked: create(TaskCardSchema, { ...card, progress: progress({ step: "planned", mover: "blocked", move: "waiting on HB-207" }), actions: [] }),
 };
 export const bareCard = create(TaskCardSchema, { task: card.task, progress: you("idea", "start it"), actions: [create(CardActionSchema, { kind: CardActionKind.START })] });

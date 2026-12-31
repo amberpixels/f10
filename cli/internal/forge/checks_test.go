@@ -1,7 +1,10 @@
 package forge
 
 import (
+	"fmt"
+	"strings"
 	"testing"
+	"time"
 )
 
 const ghChecks = "gh api graphql --paginate -f query=" + HeadChecksQuery + " -F owner={owner} -F name={repo} -F number=9"
@@ -54,6 +57,24 @@ func TestHeadChecksOnGitHub(t *testing.T) {
 					got, c.state, c.required, c.failed, c.running)
 			}
 		})
+	}
+}
+
+// The checks began when the first of the counted ones did.
+func TestHeadChecksStart(t *testing.T) {
+	const run = `{"__typename":"CheckRun","name":"%s","status":"IN_PROGRESS","isRequired":%t,"startedAt":%s}`
+
+	contexts := strings.Join([]string{
+		fmt.Sprintf(run, "late", true, `"2026-12-31T08:05:00Z"`),
+		fmt.Sprintf(run, "first", true, `"2026-12-31T08:02:00Z"`),
+		fmt.Sprintf(run, "not started", true, `null`),
+		fmt.Sprintf(run, "not counted", false, `"2026-12-31T07:00:00Z"`),
+	}, ",")
+	script(t, map[string]string{ghChecks: rollup(contexts)})
+
+	got, err := Host{Name: "gh"}.HeadChecks(t.Context(), PR{Number: 9})
+	if want := time.Date(2026, 12, 31, 8, 2, 0, 0, time.UTC); err != nil || !got.Started.Equal(want) {
+		t.Errorf("started = %v, %v; want %v", got.Started, err, want)
 	}
 }
 

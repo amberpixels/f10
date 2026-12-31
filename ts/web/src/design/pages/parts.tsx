@@ -292,6 +292,8 @@ export const parts: Page[] = [
     sheets: ["kit/tone.css", "task/mover.css"],
     samples: [
       { name: "An agent", draw: () => <Mover progress={agents.progress!} project={s.P} /> },
+      { name: "f10, at a step of its own", draw: () => <Mover progress={s.testing} project={s.P} /> },
+      { name: "f10, at a slow one", draw: () => <Mover progress={s.slowCi} project={s.P} /> },
       { name: "Someone else", draw: () => <Mover progress={other.progress!} project={s.P} /> },
       { name: "Blocked by a task", draw: () => <Mover progress={blocked.progress!} project={s.P} /> },
       { name: "The move alone (MoveLine)", draw: () => <MoveLine progress={mine.progress!} project={s.P} /> },

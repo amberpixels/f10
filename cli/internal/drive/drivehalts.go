@@ -27,6 +27,9 @@ func (in *DriveInput) leaveRuns(ctx context.Context, runs []*DriveRun) {
 			in.parkFinish(ctx, r)
 		}
 
+		in.finishWork(ctx, r, workLeft)
+		in.hideWork(r)
+
 		in.dropHanding(ctx, r)
 
 		if r.Job != nil {
@@ -44,6 +47,13 @@ func (in *DriveInput) end(ctx context.Context, r *DriveRun, res driveResult) {
 	if r.Job != nil {
 		r.Job.stop()
 	}
+
+	how := workLeft
+	if res.Code == ui.ExitHalted && !res.Drives {
+		how = workFailed
+	}
+
+	in.finishWork(ctx, r, how)
 
 	// a finished task's branch took the record with it
 	if res.Row != drivectl.RowFinished {

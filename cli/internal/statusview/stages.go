@@ -58,6 +58,8 @@ var stageLooks = map[string]look{
 	stageResolving:                   {orange, Plain},
 	lookaround.StageInReview:         {orange, Plain},
 	lookaround.StagePROpen:           {orange, Plain},
+	stageDrive:                       {blue, Plain},
+	stageAgent:                       {blue, Plain},
 	stagePlanning:                    {blue, Plain},
 	stageJudging:                     {blue, Plain},
 	stagePlanned:                     {blue, Faint},

@@ -192,6 +192,35 @@
       "required": [],
       "type": "object"
     },
+    "batch_step": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/batch_step.v1"
+        }
+      ]
+    },
+    "batch_step.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "batch": {
+          "type": "integer"
+        },
+        "seconds": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        },
+        "step": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "candidate_marked": {
       "oneOf": [
         {

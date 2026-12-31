@@ -12,10 +12,10 @@ import type { TaskKey } from "./action";
 import { CopyKey } from "./CopyKey";
 import { type FinishCalls, FinishPanel } from "./FinishPanel";
 import { MoveText, type TaskLike } from "./links";
-import { Mark } from "./Mover";
+import { Age, Mark } from "./Mover";
 import { type Allowed, asksYou, keysOf, pageSide, splitMove } from "./move";
 import "./movepanel.css";
-import { cap, moverWord } from "./progress";
+import { cap, isSlow, moverWord } from "./progress";
 
 /** The calls behind the panel's keys. Each answers what to say once it is through. */
 export type MoveCalls = FinishCalls & {
@@ -113,7 +113,8 @@ export function MovePanel(props: {
   const yours = side === "you";
   const theirs = p && !yours && !question ? moverWord(p, true) : "";
   const { what, why } = splitMove(move);
-  const notes = stopped(run, move);
+  // what the run stopped on is being settled by the step under way
+  const notes = p?.since ? [] : stopped(run, move);
   // while the branch is looked for, nobody knows whether there is an agent to send to
   const unsure = !!review && here === undefined;
   const lead = keys.find((k) => !isSent(k));
@@ -168,11 +169,25 @@ export function MovePanel(props: {
                 <span>
                   {theirs && `${theirs}: `}
                   {question ? "Answer the question" : what ? <MoveText text={theirs ? what : cap(what)} project={project} /> : "Next step"}
+                  {p && !question && <Age progress={p} />}
                 </span>
               </h2>
               {!question && why && (
                 <p>
                   <MoveText text={cap(why)} project={project} />
+                </p>
+              )}
+              {!question && p && isSlow(p) && p.look && (
+                <p class="f-small f-muted">
+                  It takes longer than it usually does. Look at{" "}
+                  {/^https?:/.test(p.look) ? (
+                    <a href={p.look} target="_blank" rel="noopener noreferrer">
+                      its run
+                    </a>
+                  ) : (
+                    <code>{p.look}</code>
+                  )}
+                  .
                 </p>
               )}
               {question && run?.ask && <p>{run.ask}</p>}

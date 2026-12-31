@@ -657,6 +657,7 @@ export const settingsChanged = signal(0);
 const BOARD_KINDS = new Set([
   "request_changed",
   "task_status_changed",
+  "batch_step",
   "watch_reported",
   "task_signoff",
   "plan_saved",
