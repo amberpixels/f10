@@ -23,7 +23,7 @@ import (
 )
 
 // A Value is one setting with what is in force. Text is what `set` takes, so
-// it can be given back; f10 config words some values for a person instead.
+// it can be given back, where f10 config words some values for a person.
 type Value struct {
 	Name string `json:"name"`
 	Text string `json:"value"`

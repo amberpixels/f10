@@ -82,8 +82,8 @@ func Apply(ctx context.Context, dir string, c Change) (Changed, error) {
 
 	w := writer{ctx: ctx, change: c, place: p, main: here}
 
-	// the check is the main checkout's, whose file it is; a worktree's own
-	// layer could hide what the change does everywhere else
+	// the check is the main checkout's, because a worktree's own layer could
+	// hide what the change does everywhere else
 	if root := here.Layout.MainRoot; root != "" && root != here.Layout.CheckoutRoot {
 		if w.main, err = target.At(ctx, root, false, "config"); err != nil {
 			return Changed{}, err
@@ -409,9 +409,9 @@ func (w *writer) checkUser(path string, text []byte) ([]string, error) {
 	}
 }
 
-// asks is what to say before the change: the setting's own words for the
-// value that comes into force, and a line when a run can end in a merge that
-// could not before.
+// asks is what to say before the change. The setting has words for the value
+// that comes into force. One more line says that a run can now end in a merge
+// and could not before.
 func (w *writer) asks(before, after checked) []string {
 	if before.project == nil {
 		return nil

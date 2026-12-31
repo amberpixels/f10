@@ -1,7 +1,7 @@
 // Package yamledit changes one value in a YAML mapping and leaves every
 // other byte as it was. go-yaml says where a node starts and never where it
-// ends, so each edit is made on the text and then proved: the result is
-// parsed again and must differ in that value alone.
+// ends. So each edit is made on the text and then proved, because the result
+// is parsed again and must differ in that value alone.
 package yamledit
 
 import (

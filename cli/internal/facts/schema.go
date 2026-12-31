@@ -16,9 +16,9 @@ import (
 	"github.com/amberpixels/f10/cli/internal/yamledit"
 )
 
-// The schema: one entry per setting, which the checks, f10 config, its
-// commands and the API all read. The rules between settings stay in the
-// code that resolves them.
+// The schema has one entry per setting. The checks, f10 config and its
+// commands read it. The rules between settings stay in the code that
+// resolves them.
 
 // A Setting is one key of project.md, or of a file of the user's.
 type Setting struct {
@@ -755,7 +755,7 @@ func (s Setting) place(name, rest, file string) (Place, error) {
 		key := rest
 		rest = ""
 
-		// a map of maps takes one key at a time; the last map takes all that
+		// a map of maps takes one key at a time. The last map takes all that
 		// is left, since a key such as plan.bug has a dot of its own
 		if first, after, more := strings.Cut(key, "."); more {
 			if _, deeper := m.each(first).(mapKind); deeper {
@@ -854,7 +854,7 @@ func wordSettings() []Setting { return words }
 
 var words = slices.DeleteFunc(slices.Clone(Settings), func(s Setting) bool { return s.field == nil })
 
-// wordNamed is the one-word setting called key; a key the schema lacks is
+// wordNamed is the one-word setting called key. A key the schema lacks is
 // a programming error.
 func wordNamed(key string) Setting {
 	for _, s := range words {

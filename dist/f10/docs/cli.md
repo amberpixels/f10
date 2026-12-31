@@ -410,7 +410,8 @@ The exceptions are `notify`, and your own `workdays`, which `--global` tells fro
 **The value** depends on the setting:
 
 - a flow is one string of steps
-- a list has commas between its items; `'[]'` is an empty list, and `'[a, "b, c"]'` holds an item with a comma
+- a list has commas between its items
+- a YAML list works too, so `'[]'` is an empty list and `'[a, "b, c"]'` holds an item with a comma
 - a service, a list of checks or the changes of a pace are YAML: `'{command: bin/dev, port: task}'`
 
 A wrong value is refused in the words `f10 config` would use for it in the file.
@@ -425,7 +426,7 @@ When a worktree's own `project.md`, the project or the edition still decides the
 **A write** changes that one value and leaves the comments, the order and the text of the file alone.
 
 - The whole new file is checked before it takes the old one's place. A file that has a mistake in it already is not written to: correct it by hand first.
-- A value written in a way that cannot be changed in place, such as through a YAML anchor or as a bracketed list with comments between its items, is refused too, with the file to edit.
+- Some values cannot be changed in place, such as a bracketed list with comments between its items, or a value behind a YAML anchor. The command refuses those and names the file to edit.
 - A file of yours that is missing is made. A project with no `project.md` needs `f10 init` first.
 - `edition` and `layering` are changed by hand.
 
@@ -434,7 +435,7 @@ When a worktree's own `project.md`, the project or the edition still decides the
 - `visibility: public`
 - `watch: finish`, `watch_ci: on` and `watch_catchup: on`
 - `remote.enabled` and `remote.mcp` turned on
-- any change after which a run can merge its PR by itself, which it could not before, whether through a flow, a pace or the ceiling
+- any change of a flow, a pace or the ceiling after which a run can merge its PR by itself and could not before
 
 An unset asks as well when the default is such a value.
 On a terminal the command asks and takes anything but a yes for a no.

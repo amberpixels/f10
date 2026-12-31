@@ -80,8 +80,8 @@ func (e *Effective) InForce(p Place) (string, Origin) {
 }
 
 // Finishes names each way a run started here ends in a finish that nobody
-// asks about: a flow under a pace, and under the pace a run takes when it
-// names none.
+// asks about. Each is a flow under a pace, or a flow alone for the pace a run
+// takes when it names none.
 func (e *Effective) Finishes() map[string]bool {
 	out := map[string]bool{}
 	if e.PaceSet == nil {
