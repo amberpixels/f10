@@ -63,6 +63,9 @@ message TaskFile {
   string task = 1;
   ArtifactKind kind = 2;
   string name = 3;
+  // kind_name is the kind as the artifact's kind_name gives it, and wins
+  // over kind.
+  string kind_name = 4;
 }
 
 message StartExplainRequest {

@@ -217,6 +217,7 @@ A driven run reports back too; nothing is asked.
 **Exit**
 - Stop after the flow's last entry before a trailing `finish` (a spike's: implement) and the report back, with the final report.
   The facts block holds the **shipment** rows the last delivering entry declares, plus a judge's, demo's or handoff's when they ran.
+  `f10 task report` prints the rows of the task's files itself, so pass only the others and leave its rows as they are.
   Those rows include the branch, the PR/MR url, the sha and the deploy url.
   They also include a spike report's path, a project-defined step's rows and a demo report.
   A handoff file from a `handoff` entry or a `pr` entry is printed once.
@@ -255,8 +256,8 @@ A command's `next:` line names the next move, and a refusal's `fix:` line names 
   Its id never goes into a branch name, a commit message, PR text or a tracker task, because nobody else can read it.
   Only f10's own metadata carries it, such as the `Task:` trailer and the PR's hidden state block.
 - Independent calls go in one message, because a run's cost is its turns.
-- A success report opens with the facts block `f10 task report <id>` prints, with a flag per artifact (`--help` lists them).
-  A row no flag covers follows the same shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
+- A success report opens with the facts block `f10 task report <id>` prints, task files included; flags add other rows (`--help` lists them).
+  A row no flag covers follows its shape: the label padded to the block's widest, `↗` before a url, and an absolute path for a file.
 
 ## When a step fails
 

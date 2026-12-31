@@ -22,7 +22,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/artifacts.proto.
  */
 export const file_f10_v1_artifacts: GenFile = /*@__PURE__*/
-  fileDesc("ChZmMTAvdjEvYXJ0aWZhY3RzLnByb3RvEgZmMTAudjEivwEKCEFydGlmYWN0EiIKBGtpbmQYASABKA4yFC5mMTAudjEuQXJ0aWZhY3RLaW5kEgwKBG5hbWUYAiABKAkSDQoFdGl0bGUYAyABKAkSDAoEc2l6ZRgEIAEoBRIsCghtb2RpZmllZBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMY29udGVudF90eXBlGAYgASgJEhAKCGFyY2hpdmVkGAcgASgIEg4KBnNlcmllcxgIIAEoCSI1ChRMaXN0QXJ0aWZhY3RzUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBHRhc2sYAiABKAkiPAoVTGlzdEFydGlmYWN0c1Jlc3BvbnNlEiMKCWFydGlmYWN0cxgBIAMoCzIQLmYxMC52MS5BcnRpZmFjdCJlChJHZXRBcnRpZmFjdFJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEiIKBGtpbmQYAyABKA4yFC5mMTAudjEuQXJ0aWZhY3RLaW5kEgwKBG5hbWUYBCABKAkiSgoTR2V0QXJ0aWZhY3RSZXNwb25zZRIiCghhcnRpZmFjdBgBIAEoCzIQLmYxMC52MS5BcnRpZmFjdBIPCgdjb250ZW50GAIgASgMIjMKEkdldFRhc2tDYXJkUmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBHRhc2sYAiABKAkiNQoTR2V0VGFza0NhcmRSZXNwb25zZRIeCgRjYXJkGAEgASgLMhAuZjEwLnYxLlRhc2tDYXJkIvgGCghUYXNrQ2FyZBIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSDQoFc3RhZ2UYAiABKAkSGQoCcHIYAyABKAsyDS5mMTAudjEuUHJSZWYSIwoGcmV2aWV3GAQgASgLMhMuZjEwLnYxLlJldmlld0ZhY3RzEiIKC2VhcmxpZXJfcHJzGAUgAygLMg0uZjEwLnYxLlByUmVmEhoKBGRlbW8YBiABKAsyDC5mMTAudjEuRGVtbxIeCgRwbGFuGAcgASgLMhAuZjEwLnYxLkFydGlmYWN0EicKDWVhcmxpZXJfcGxhbnMYCCADKAsyEC5mMTAudjEuQXJ0aWZhY3QSHwoFc3Bpa2UYCSABKAsyEC5mMTAudjEuQXJ0aWZhY3QSIQoHaGFuZG9mZhgKIAEoCzIQLmYxMC52MS5BcnRpZmFjdBIlCgh2ZXJkaWN0cxgLIAMoCzITLmYxMC52MS5DYXJkVmVyZGljdBIlCgZyb3VuZHMYDCADKAsyFS5mMTAudjEuRmluZGluZ3NSb3VuZBIeCgVhZnRlchgNIAEoCzIPLmYxMC52MS5UYXNrUmVmEiMKCmJsb2NrZWRfYnkYDiADKAsyDy5mMTAudjEuVGFza1JlZhIaCgRuZXh0GA8gASgLMgwuZjEwLnYxLk5leHQSLAoIYm9hcmRfYXQYECABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiMKB2FjdGlvbnMYESADKAsyEi5mMTAudjEuQ2FyZEFjdGlvbhIiCghwcm9ncmVzcxgSIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIRCglwYXJ0X29wZW4YEyABKAgSHgoGYnVuZGxlGBQgASgLMg4uZjEwLnYxLkJ1bmRsZRIiCglpbl9idW5kbGUYFSABKAsyDy5mMTAudjEuVGFza1JlZhIhCghzaWduX29mZhgWIAEoCzIPLmYxMC52MS5TaWduT2ZmEiQKCHNlcnZpY2VzGBcgAygLMhIuZjEwLnYxLlNlcnZpY2VSdW4SJgoHb3V0c2lkZRgYIAMoCzIVLmYxMC52MS5PdXRzaWRlU2VydmVyEiAKCGV4cGxhaW5zGBkgAygLMg4uZjEwLnYxLlJlY29yZBIhCglxdWVzdGlvbnMYGiADKAsyDi5hZ2VudHMudjEuQXNrIkMKCkNhcmRBY3Rpb24SJAoEa2luZBgBIAEoDjIWLmYxMC52MS5DYXJkQWN0aW9uS2luZBIPCgdjb21tYW5kGAIgASgJIjUKBERlbW8SIAoGcmVwb3J0GAEgASgLMhAuZjEwLnYxLkFydGlmYWN0EgsKA3VybBgCIAEoCSJsCgtDYXJkVmVyZGljdBIeCgRmaWxlGAEgASgLMhAuZjEwLnYxLkFydGlmYWN0Eg4KBmp1ZGdlZBgCIAEoCRIPCgd2ZXJkaWN0GAMgASgJEg4KBnJlYXNvbhgEIAEoCRIMCgRkb25lGAUgASgJItEBCg1GaW5kaW5nc1JvdW5kEh4KBGZpbGUYASABKAsyEC5mMTAudjEuQXJ0aWZhY3QSDQoFcm91bmQYAiABKAUSEAoIcmV2aWV3ZXIYAyABKAkSDwoHdmVyZGljdBgEIAEoCRIlCghmaW5kaW5ncxgFIAMoCzITLmYxMC52MS5DYXJkRmluZGluZxIfCgVydWxlcxgGIAMoCzIQLmYxMC52MS5DYXJkUnVsZRImCghzZWN0aW9ucxgHIAMoCzIULmYxMC52MS5Sb3VuZFNlY3Rpb24iNQoIQ2FyZFJ1bGUSDAoEdGV4dBgBIAEoCRINCgVzdGF0ZRgCIAEoCRIMCgRub3RlGAMgASgJIisKDFJvdW5kU2VjdGlvbhINCgV0aXRsZRgBIAEoCRIMCgR0ZXh0GAIgASgJIsgCCgtDYXJkRmluZGluZxIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIQCghzZXZlcml0eRgDIAEoCRIQCghjYXRlZ29yeRgEIAEoCRIPCgd2ZXJkaWN0GAUgASgJEg4KBnJlYXNvbhgGIAEoCRINCgV3aGVyZRgHIAEoCRIPCgdzdW1tYXJ5GAggASgJEg8KB2ZhaWx1cmUYCSABKAkSEgoKY29uZmlkZW5jZRgKIAEoCRIMCgRib2R5GAsgASgJEhQKDHByb3Bvc2VkX2ZpeBgMIAEoCRIPCgdjaGFuZ2VkGA0gASgJEhAKCHF1ZXN0aW9uGA4gASgJEg4KBmFuc3dlchgPIAEoCRIOCgZjb21taXQYECABKAkSDgoGc291cmNlGBEgASgJEg0KBXByaW9yGBIgASgIEg4KBnN0YXR1cxgTIAEoCSJVChRHZXRGaW5kaW5nRml4UmVxdWVzdBIPCgdwcm9qZWN0GAEgASgJEgwKBHRhc2sYAiABKAkSDQoFcm91bmQYAyABKAkSDwoHZmluZGluZxgEIAEoCSKWAQoVR2V0RmluZGluZ0ZpeFJlc3BvbnNlEh8KBXBsYWNlGAEgASgOMhAuZjEwLnYxLkZpeFBsYWNlEg4KBmNvbW1pdBgCIAEoCRILCgN1cmwYAyABKAkSDgoGcHVzaGVkGAQgASgIEhAKCHJlY29yZGVkGAUgASgJEh0KBGRpZmYYBiABKAsyDy5mMTAudjEuRml4RGlmZiJvCgdGaXhEaWZmEg4KBmNvbW1pdBgBIAEoCRIMCgR0ZXh0GAIgASgJEg0KBXdob2xlGAMgASgIEhEKCXRydW5jYXRlZBgEIAEoCBIUCgxzaW5jZV9yZXZpZXcYBSABKAgSDgoGb3RoZXJzGAYgAygJKsgBCgxBcnRpZmFjdEtpbmQSHQoZQVJUSUZBQ1RfS0lORF9VTlNQRUNJRklFRBAAEhYKEkFSVElGQUNUX0tJTkRfUExBThABEhcKE0FSVElGQUNUX0tJTkRfU1BJS0UQAhIZChVBUlRJRkFDVF9LSU5EX0hBTkRPRkYQAxIWChJBUlRJRkFDVF9LSU5EX0RFTU8QBBIZChVBUlRJRkFDVF9LSU5EX1ZFUkRJQ1QQBRIaChZBUlRJRkFDVF9LSU5EX0ZJTkRJTkdTEAYq4AEKDkNhcmRBY3Rpb25LaW5kEiAKHENBUkRfQUNUSU9OX0tJTkRfVU5TUEVDSUZJRUQQABIbChdDQVJEX0FDVElPTl9LSU5EX0ZJTklTSBABEhwKGENBUkRfQUNUSU9OX0tJTkRfT1BFTl9QUhACEhoKFkNBUkRfQUNUSU9OX0tJTkRfU1RBUlQQAxIbChdDQVJEX0FDVElPTl9LSU5EX1JFU1VNRRAEEhsKF0NBUkRfQUNUSU9OX0tJTkRfQU5TV0VSEAUSGwoXQ0FSRF9BQ1RJT05fS0lORF9TRVRUTEUQBiqFAQoIRml4UGxhY2USGQoVRklYX1BMQUNFX1VOU1BFQ0lGSUVEEAASFgoSRklYX1BMQUNFX1JFQ09SREVEEAESFwoTRklYX1BMQUNFX1JFV1JJVFRFThACEhQKEEZJWF9QTEFDRV9MQU5ERUQQAxIXChNGSVhfUExBQ0VfTk9UX0ZPVU5EEAQyvQIKD0FydGlmYWN0U2VydmljZRJMCg1MaXN0QXJ0aWZhY3RzEhwuZjEwLnYxLkxpc3RBcnRpZmFjdHNSZXF1ZXN0Gh0uZjEwLnYxLkxpc3RBcnRpZmFjdHNSZXNwb25zZRJGCgtHZXRBcnRpZmFjdBIaLmYxMC52MS5HZXRBcnRpZmFjdFJlcXVlc3QaGy5mMTAudjEuR2V0QXJ0aWZhY3RSZXNwb25zZRJGCgtHZXRUYXNrQ2FyZBIaLmYxMC52MS5HZXRUYXNrQ2FyZFJlcXVlc3QaGy5mMTAudjEuR2V0VGFza0NhcmRSZXNwb25zZRJMCg1HZXRGaW5kaW5nRml4EhwuZjEwLnYxLkdldEZpbmRpbmdGaXhSZXF1ZXN0Gh0uZjEwLnYxLkdldEZpbmRpbmdGaXhSZXNwb25zZUKGAQoKY29tLmYxMC52MUIOQXJ0aWZhY3RzUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM", [file_agents_v1_asks, file_f10_v1_board, file_f10_v1_records, file_f10_v1_services, file_f10_v1_tasks, file_google_protobuf_timestamp]);
+  fileDesc("ChZmMTAvdjEvYXJ0aWZhY3RzLnByb3RvEgZmMTAudjEi0gEKCEFydGlmYWN0EiIKBGtpbmQYASABKA4yFC5mMTAudjEuQXJ0aWZhY3RLaW5kEgwKBG5hbWUYAiABKAkSDQoFdGl0bGUYAyABKAkSDAoEc2l6ZRgEIAEoBRIsCghtb2RpZmllZBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoMY29udGVudF90eXBlGAYgASgJEhAKCGFyY2hpdmVkGAcgASgIEg4KBnNlcmllcxgIIAEoCRIRCglraW5kX25hbWUYCSABKAkiNQoUTGlzdEFydGlmYWN0c1JlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJIjwKFUxpc3RBcnRpZmFjdHNSZXNwb25zZRIjCglhcnRpZmFjdHMYASADKAsyEC5mMTAudjEuQXJ0aWZhY3QieAoSR2V0QXJ0aWZhY3RSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEdGFzaxgCIAEoCRIiCgRraW5kGAMgASgOMhQuZjEwLnYxLkFydGlmYWN0S2luZBIMCgRuYW1lGAQgASgJEhEKCWtpbmRfbmFtZRgFIAEoCSJKChNHZXRBcnRpZmFjdFJlc3BvbnNlEiIKCGFydGlmYWN0GAEgASgLMhAuZjEwLnYxLkFydGlmYWN0Eg8KB2NvbnRlbnQYAiABKAwiMwoSR2V0VGFza0NhcmRSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSDAoEdGFzaxgCIAEoCSI1ChNHZXRUYXNrQ2FyZFJlc3BvbnNlEh4KBGNhcmQYASABKAsyEC5mMTAudjEuVGFza0NhcmQioQcKCFRhc2tDYXJkEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhINCgVzdGFnZRgCIAEoCRIZCgJwchgDIAEoCzINLmYxMC52MS5QclJlZhIjCgZyZXZpZXcYBCABKAsyEy5mMTAudjEuUmV2aWV3RmFjdHMSIgoLZWFybGllcl9wcnMYBSADKAsyDS5mMTAudjEuUHJSZWYSGgoEZGVtbxgGIAEoCzIMLmYxMC52MS5EZW1vEh4KBHBsYW4YByABKAsyEC5mMTAudjEuQXJ0aWZhY3QSKwoNZWFybGllcl9wbGFucxgIIAMoCzIQLmYxMC52MS5BcnRpZmFjdEICGAESIwoFc3Bpa2UYCSABKAsyEC5mMTAudjEuQXJ0aWZhY3RCAhgBEiEKB2hhbmRvZmYYCiABKAsyEC5mMTAudjEuQXJ0aWZhY3QSJQoIdmVyZGljdHMYCyADKAsyEy5mMTAudjEuQ2FyZFZlcmRpY3QSJQoGcm91bmRzGAwgAygLMhUuZjEwLnYxLkZpbmRpbmdzUm91bmQSHgoFYWZ0ZXIYDSABKAsyDy5mMTAudjEuVGFza1JlZhIjCgpibG9ja2VkX2J5GA4gAygLMg8uZjEwLnYxLlRhc2tSZWYSGgoEbmV4dBgPIAEoCzIMLmYxMC52MS5OZXh0EiwKCGJvYXJkX2F0GBAgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIjCgdhY3Rpb25zGBEgAygLMhIuZjEwLnYxLkNhcmRBY3Rpb24SIgoIcHJvZ3Jlc3MYEiABKAsyEC5mMTAudjEuUHJvZ3Jlc3MSEQoJcGFydF9vcGVuGBMgASgIEh4KBmJ1bmRsZRgUIAEoCzIOLmYxMC52MS5CdW5kbGUSIgoJaW5fYnVuZGxlGBUgASgLMg8uZjEwLnYxLlRhc2tSZWYSIQoIc2lnbl9vZmYYFiABKAsyDy5mMTAudjEuU2lnbk9mZhIkCghzZXJ2aWNlcxgXIAMoCzISLmYxMC52MS5TZXJ2aWNlUnVuEiYKB291dHNpZGUYGCADKAsyFS5mMTAudjEuT3V0c2lkZVNlcnZlchIgCghleHBsYWlucxgZIAMoCzIOLmYxMC52MS5SZWNvcmQSIQoJcXVlc3Rpb25zGBogAygLMg4uYWdlbnRzLnYxLkFzaxIfCgVmaWxlcxgbIAMoCzIQLmYxMC52MS5DYXJkRmlsZSJkCghDYXJkRmlsZRIeCgRmaWxlGAEgASgLMhAuZjEwLnYxLkFydGlmYWN0EgwKBG5hbWUYAiABKAkSDAoEbm90ZRgDIAEoCRIPCgdlYXJsaWVyGAQgASgIEgsKA3VybBgFIAEoCSJDCgpDYXJkQWN0aW9uEiQKBGtpbmQYASABKA4yFi5mMTAudjEuQ2FyZEFjdGlvbktpbmQSDwoHY29tbWFuZBgCIAEoCSI1CgREZW1vEiAKBnJlcG9ydBgBIAEoCzIQLmYxMC52MS5BcnRpZmFjdBILCgN1cmwYAiABKAkibAoLQ2FyZFZlcmRpY3QSHgoEZmlsZRgBIAEoCzIQLmYxMC52MS5BcnRpZmFjdBIOCgZqdWRnZWQYAiABKAkSDwoHdmVyZGljdBgDIAEoCRIOCgZyZWFzb24YBCABKAkSDAoEZG9uZRgFIAEoCSLRAQoNRmluZGluZ3NSb3VuZBIeCgRmaWxlGAEgASgLMhAuZjEwLnYxLkFydGlmYWN0Eg0KBXJvdW5kGAIgASgFEhAKCHJldmlld2VyGAMgASgJEg8KB3ZlcmRpY3QYBCABKAkSJQoIZmluZGluZ3MYBSADKAsyEy5mMTAudjEuQ2FyZEZpbmRpbmcSHwoFcnVsZXMYBiADKAsyEC5mMTAudjEuQ2FyZFJ1bGUSJgoIc2VjdGlvbnMYByADKAsyFC5mMTAudjEuUm91bmRTZWN0aW9uIjUKCENhcmRSdWxlEgwKBHRleHQYASABKAkSDQoFc3RhdGUYAiABKAkSDAoEbm90ZRgDIAEoCSIrCgxSb3VuZFNlY3Rpb24SDQoFdGl0bGUYASABKAkSDAoEdGV4dBgCIAEoCSLIAgoLQ2FyZEZpbmRpbmcSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSEAoIc2V2ZXJpdHkYAyABKAkSEAoIY2F0ZWdvcnkYBCABKAkSDwoHdmVyZGljdBgFIAEoCRIOCgZyZWFzb24YBiABKAkSDQoFd2hlcmUYByABKAkSDwoHc3VtbWFyeRgIIAEoCRIPCgdmYWlsdXJlGAkgASgJEhIKCmNvbmZpZGVuY2UYCiABKAkSDAoEYm9keRgLIAEoCRIUCgxwcm9wb3NlZF9maXgYDCABKAkSDwoHY2hhbmdlZBgNIAEoCRIQCghxdWVzdGlvbhgOIAEoCRIOCgZhbnN3ZXIYDyABKAkSDgoGY29tbWl0GBAgASgJEg4KBnNvdXJjZRgRIAEoCRINCgVwcmlvchgSIAEoCBIOCgZzdGF0dXMYEyABKAkiVQoUR2V0RmluZGluZ0ZpeFJlcXVlc3QSDwoHcHJvamVjdBgBIAEoCRIMCgR0YXNrGAIgASgJEg0KBXJvdW5kGAMgASgJEg8KB2ZpbmRpbmcYBCABKAkilgEKFUdldEZpbmRpbmdGaXhSZXNwb25zZRIfCgVwbGFjZRgBIAEoDjIQLmYxMC52MS5GaXhQbGFjZRIOCgZjb21taXQYAiABKAkSCwoDdXJsGAMgASgJEg4KBnB1c2hlZBgEIAEoCBIQCghyZWNvcmRlZBgFIAEoCRIdCgRkaWZmGAYgASgLMg8uZjEwLnYxLkZpeERpZmYibwoHRml4RGlmZhIOCgZjb21taXQYASABKAkSDAoEdGV4dBgCIAEoCRINCgV3aG9sZRgDIAEoCBIRCgl0cnVuY2F0ZWQYBCABKAgSFAoMc2luY2VfcmV2aWV3GAUgASgIEg4KBm90aGVycxgGIAMoCSrIAQoMQXJ0aWZhY3RLaW5kEh0KGUFSVElGQUNUX0tJTkRfVU5TUEVDSUZJRUQQABIWChJBUlRJRkFDVF9LSU5EX1BMQU4QARIXChNBUlRJRkFDVF9LSU5EX1NQSUtFEAISGQoVQVJUSUZBQ1RfS0lORF9IQU5ET0ZGEAMSFgoSQVJUSUZBQ1RfS0lORF9ERU1PEAQSGQoVQVJUSUZBQ1RfS0lORF9WRVJESUNUEAUSGgoWQVJUSUZBQ1RfS0lORF9GSU5ESU5HUxAGKuABCg5DYXJkQWN0aW9uS2luZBIgChxDQVJEX0FDVElPTl9LSU5EX1VOU1BFQ0lGSUVEEAASGwoXQ0FSRF9BQ1RJT05fS0lORF9GSU5JU0gQARIcChhDQVJEX0FDVElPTl9LSU5EX09QRU5fUFIQAhIaChZDQVJEX0FDVElPTl9LSU5EX1NUQVJUEAMSGwoXQ0FSRF9BQ1RJT05fS0lORF9SRVNVTUUQBBIbChdDQVJEX0FDVElPTl9LSU5EX0FOU1dFUhAFEhsKF0NBUkRfQUNUSU9OX0tJTkRfU0VUVExFEAYqhQEKCEZpeFBsYWNlEhkKFUZJWF9QTEFDRV9VTlNQRUNJRklFRBAAEhYKEkZJWF9QTEFDRV9SRUNPUkRFRBABEhcKE0ZJWF9QTEFDRV9SRVdSSVRURU4QAhIUChBGSVhfUExBQ0VfTEFOREVEEAMSFwoTRklYX1BMQUNFX05PVF9GT1VORBAEMr0CCg9BcnRpZmFjdFNlcnZpY2USTAoNTGlzdEFydGlmYWN0cxIcLmYxMC52MS5MaXN0QXJ0aWZhY3RzUmVxdWVzdBodLmYxMC52MS5MaXN0QXJ0aWZhY3RzUmVzcG9uc2USRgoLR2V0QXJ0aWZhY3QSGi5mMTAudjEuR2V0QXJ0aWZhY3RSZXF1ZXN0GhsuZjEwLnYxLkdldEFydGlmYWN0UmVzcG9uc2USRgoLR2V0VGFza0NhcmQSGi5mMTAudjEuR2V0VGFza0NhcmRSZXF1ZXN0GhsuZjEwLnYxLkdldFRhc2tDYXJkUmVzcG9uc2USTAoNR2V0RmluZGluZ0ZpeBIcLmYxMC52MS5HZXRGaW5kaW5nRml4UmVxdWVzdBodLmYxMC52MS5HZXRGaW5kaW5nRml4UmVzcG9uc2VChgEKCmNvbS5mMTAudjFCDkFydGlmYWN0c1Byb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_agents_v1_asks, file_f10_v1_board, file_f10_v1_records, file_f10_v1_services, file_f10_v1_tasks, file_google_protobuf_timestamp]);
 
 /**
  * An Artifact is one file of a task.
@@ -83,6 +83,14 @@ export type Artifact = Message<"f10.v1.Artifact"> & {
    * @generated from field: string series = 8;
    */
   series: string;
+
+  /**
+   * kind_name is the kind in a word, set for every kind: brief, plan, spike,
+   * verdict, findings, handoff, demo, or one added since.
+   *
+   * @generated from field: string kind_name = 9;
+   */
+  kindName: string;
 };
 
 /**
@@ -156,6 +164,14 @@ export type GetArtifactRequest = Message<"f10.v1.GetArtifactRequest"> & {
    * @generated from field: string name = 4;
    */
   name: string;
+
+  /**
+   * kind_name is the kind as the artifact's kind_name gives it. It wins over
+   * kind, which cannot name a newer kind.
+   *
+   * @generated from field: string kind_name = 5;
+   */
+  kindName: string;
 };
 
 /**
@@ -279,14 +295,18 @@ export type TaskCard = Message<"f10.v1.TaskCard"> & {
 
   /**
    * earlier_plans are the plans a re-plan or a finish archived, when a
-   * newer one stands in plan.
+   * newer one stands in plan. files has them too.
    *
-   * @generated from field: repeated f10.v1.Artifact earlier_plans = 8;
+   * @generated from field: repeated f10.v1.Artifact earlier_plans = 8 [deprecated = true];
+   * @deprecated
    */
   earlierPlans: Artifact[];
 
   /**
-   * @generated from field: f10.v1.Artifact spike = 9;
+   * spike is the spike report. files has it too.
+   *
+   * @generated from field: f10.v1.Artifact spike = 9 [deprecated = true];
+   * @deprecated
    */
   spike?: Artifact | undefined;
 
@@ -410,6 +430,15 @@ export type TaskCard = Message<"f10.v1.TaskCard"> & {
    * @generated from field: repeated agents.v1.Ask questions = 26;
    */
   questions: Ask[];
+
+  /**
+   * files are the files kept for the task, in the order to list them: the
+   * current one of each kind and the earlier ones after it. The fields for
+   * one kind, such as plan and verdicts, are for a view of that kind.
+   *
+   * @generated from field: repeated f10.v1.CardFile files = 27;
+   */
+  files: CardFile[];
 };
 
 /**
@@ -418,6 +447,55 @@ export type TaskCard = Message<"f10.v1.TaskCard"> & {
  */
 export const TaskCardSchema: GenMessage<TaskCard> = /*@__PURE__*/
   messageDesc(file_f10_v1_artifacts, 7);
+
+/**
+ * A CardFile is one file in the list of a task's files.
+ *
+ * @generated from message f10.v1.CardFile
+ */
+export type CardFile = Message<"f10.v1.CardFile"> & {
+  /**
+   * @generated from field: f10.v1.Artifact file = 1;
+   */
+  file?: Artifact | undefined;
+
+  /**
+   * name is what the list calls it, such as "Plan" or "Review round 2".
+   *
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * note is a few words on what the file says, such as "Cause confirmed";
+   * empty when it says nothing short.
+   *
+   * @generated from field: string note = 3;
+   */
+  note: string;
+
+  /**
+   * earlier marks a file that a newer one of its kind replaced.
+   *
+   * @generated from field: bool earlier = 4;
+   */
+  earlier: boolean;
+
+  /**
+   * url is where the file opens in place of its own text, set for a demo
+   * that was published.
+   *
+   * @generated from field: string url = 5;
+   */
+  url: string;
+};
+
+/**
+ * Describes the message f10.v1.CardFile.
+ * Use `create(CardFileSchema)` to create a new message.
+ */
+export const CardFileSchema: GenMessage<CardFile> = /*@__PURE__*/
+  messageDesc(file_f10_v1_artifacts, 8);
 
 /**
  * A CardAction is one thing a card offers to do with its task.
@@ -443,7 +521,7 @@ export type CardAction = Message<"f10.v1.CardAction"> & {
  * Use `create(CardActionSchema)` to create a new message.
  */
 export const CardActionSchema: GenMessage<CardAction> = /*@__PURE__*/
-  messageDesc(file_f10_v1_artifacts, 8);
+  messageDesc(file_f10_v1_artifacts, 9);
 
 /**
  * A Demo is a task's demo report: a local page, a published one, or both.
@@ -471,7 +549,7 @@ export type Demo = Message<"f10.v1.Demo"> & {
  * Use `create(DemoSchema)` to create a new message.
  */
 export const DemoSchema: GenMessage<Demo> = /*@__PURE__*/
-  messageDesc(file_f10_v1_artifacts, 9);
+  messageDesc(file_f10_v1_artifacts, 10);
 
 /**
  * A CardVerdict is one judge verdict on the task.
@@ -516,7 +594,7 @@ export type CardVerdict = Message<"f10.v1.CardVerdict"> & {
  * Use `create(CardVerdictSchema)` to create a new message.
  */
 export const CardVerdictSchema: GenMessage<CardVerdict> = /*@__PURE__*/
-  messageDesc(file_f10_v1_artifacts, 10);
+  messageDesc(file_f10_v1_artifacts, 11);
 
 /**
  * A FindingsRound is one review round's findings file.
@@ -571,7 +649,7 @@ export type FindingsRound = Message<"f10.v1.FindingsRound"> & {
  * Use `create(FindingsRoundSchema)` to create a new message.
  */
 export const FindingsRoundSchema: GenMessage<FindingsRound> = /*@__PURE__*/
-  messageDesc(file_f10_v1_artifacts, 11);
+  messageDesc(file_f10_v1_artifacts, 12);
 
 /**
  * A CardRule is one rule the task sets, as the reviewer judged it.
@@ -606,7 +684,7 @@ export type CardRule = Message<"f10.v1.CardRule"> & {
  * Use `create(CardRuleSchema)` to create a new message.
  */
 export const CardRuleSchema: GenMessage<CardRule> = /*@__PURE__*/
-  messageDesc(file_f10_v1_artifacts, 12);
+  messageDesc(file_f10_v1_artifacts, 13);
 
 /**
  * A RoundSection is a section of a findings file: its title and its markdown.
@@ -630,7 +708,7 @@ export type RoundSection = Message<"f10.v1.RoundSection"> & {
  * Use `create(RoundSectionSchema)` to create a new message.
  */
 export const RoundSectionSchema: GenMessage<RoundSection> = /*@__PURE__*/
-  messageDesc(file_f10_v1_artifacts, 13);
+  messageDesc(file_f10_v1_artifacts, 14);
 
 /**
  * A CardFinding is one finding and how it was settled.
@@ -763,7 +841,7 @@ export type CardFinding = Message<"f10.v1.CardFinding"> & {
  * Use `create(CardFindingSchema)` to create a new message.
  */
 export const CardFindingSchema: GenMessage<CardFinding> = /*@__PURE__*/
-  messageDesc(file_f10_v1_artifacts, 14);
+  messageDesc(file_f10_v1_artifacts, 15);
 
 /**
  * @generated from message f10.v1.GetFindingFixRequest
@@ -801,7 +879,7 @@ export type GetFindingFixRequest = Message<"f10.v1.GetFindingFixRequest"> & {
  * Use `create(GetFindingFixRequestSchema)` to create a new message.
  */
 export const GetFindingFixRequestSchema: GenMessage<GetFindingFixRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_artifacts, 15);
+  messageDesc(file_f10_v1_artifacts, 16);
 
 /**
  * @generated from message f10.v1.GetFindingFixResponse
@@ -851,7 +929,7 @@ export type GetFindingFixResponse = Message<"f10.v1.GetFindingFixResponse"> & {
  * Use `create(GetFindingFixResponseSchema)` to create a new message.
  */
 export const GetFindingFixResponseSchema: GenMessage<GetFindingFixResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_artifacts, 16);
+  messageDesc(file_f10_v1_artifacts, 17);
 
 /**
  * A FixDiff is a commit's change, cut to the files of the finding. It is
@@ -911,10 +989,12 @@ export type FixDiff = Message<"f10.v1.FixDiff"> & {
  * Use `create(FixDiffSchema)` to create a new message.
  */
 export const FixDiffSchema: GenMessage<FixDiff> = /*@__PURE__*/
-  messageDesc(file_f10_v1_artifacts, 17);
+  messageDesc(file_f10_v1_artifacts, 18);
 
 /**
- * ArtifactKind is what an artifact is to its task.
+ * ArtifactKind is what an artifact is to its task, for clients older than
+ * kind_name. It takes no new value: a newer kind is UNSPECIFIED here and has
+ * its word in kind_name.
  *
  * @generated from enum f10.v1.ArtifactKind
  */
@@ -1077,16 +1157,18 @@ export const FixPlaceSchema: GenEnum<FixPlace> = /*@__PURE__*/
 
 /**
  * ArtifactService reads the files f10 keeps for a task under the project's
- * storage root: its plan, spike report, handoff, demo report, verdicts and
- * review findings. A file is named by kind and name, never by path, so a
- * client reads only what the listing offers.
+ * storage root, such as its debug brief, plan, verdicts, review findings and
+ * demo report. A file is named by kind and name, never by path, so a client
+ * reads only what is kept for the task.
  *
  * @generated from service f10.v1.ArtifactService
  */
 export const ArtifactService: GenService<{
   /**
-   * ListArtifacts lists a task's files: its plan, spike report, handoff,
-   * verdicts, review findings and demo files, each by kind and name.
+   * ListArtifacts lists a task's files, such as its debug brief, plan,
+   * verdicts, review findings, handoff and demo report, each by kind and
+   * name. The files a demo report shows, such as screenshots, are left out:
+   * GetArtifact reads one by the path the report gives it.
    *
    * @generated from rpc f10.v1.ArtifactService.ListArtifacts
    */

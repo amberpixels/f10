@@ -111,6 +111,7 @@ A static report also carries the script and the live url.
    The only statement derived from the diff alone is point 2's, and it is phrased as what the change *does*.
 10. **Report, in two places.**
     In chat, report the task, the PR url, and **only the artifacts this run wrote**.
+    Write these rows yourself, because `f10 task report` prints every file kept for the task.
     Then write prose in this order:
     1. what changed
     2. what was demonstrated

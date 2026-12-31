@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/projectname"
 	"github.com/amberpixels/f10/cli/internal/shell"
+	"github.com/amberpixels/f10/cli/internal/taskfiles"
 )
 
 // Supervisor is what the handlers need of the daemon: who it is, the drives
@@ -54,7 +55,7 @@ func Handler(sup Supervisor) http.Handler {
 	days := &dayService{sup: sup, poller: &follow.Poller{Work: sup.Working}}
 
 	mux.Handle(f10v1connect.NewEventServiceHandler(&eventService{days: days}, opts...))
-	mux.Handle(f10v1connect.NewArtifactServiceHandler(&artifactService{sup: sup}, opts...))
+	mux.Handle(f10v1connect.NewArtifactServiceHandler(&artifactService{sup: sup, kinds: taskfiles.All()}, opts...))
 	mux.Handle(f10v1connect.NewRecordServiceHandler(&recordService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewExplainServiceHandler(newExplainService(sup), opts...))
 	mux.Handle(

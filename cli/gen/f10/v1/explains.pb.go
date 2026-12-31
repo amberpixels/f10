@@ -226,10 +226,13 @@ func (x *ExplainRun) GetWhole() bool {
 
 // A TaskFile is one of a task's files, as ArtifactService lists it.
 type TaskFile struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Task          string                 `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
-	Kind          ArtifactKind           `protobuf:"varint,2,opt,name=kind,proto3,enum=f10.v1.ArtifactKind" json:"kind,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Task  string                 `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
+	Kind  ArtifactKind           `protobuf:"varint,2,opt,name=kind,proto3,enum=f10.v1.ArtifactKind" json:"kind,omitempty"`
+	Name  string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// kind_name is the kind as the artifact's kind_name gives it, and wins
+	// over kind.
+	KindName      string `protobuf:"bytes,4,opt,name=kind_name,json=kindName,proto3" json:"kind_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -281,6 +284,13 @@ func (x *TaskFile) GetKind() ArtifactKind {
 func (x *TaskFile) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *TaskFile) GetKindName() string {
+	if x != nil {
+		return x.KindName
 	}
 	return ""
 }
@@ -859,11 +869,12 @@ const file_f10_v1_explains_proto_rawDesc = "" +
 	"\bquestion\x18\n" +
 	" \x01(\tR\bquestion\x12\x12\n" +
 	"\x04beat\x18\v \x01(\x05R\x04beat\x12\x14\n" +
-	"\x05whole\x18\f \x01(\bR\x05whole\"\\\n" +
+	"\x05whole\x18\f \x01(\bR\x05whole\"y\n" +
 	"\bTaskFile\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12(\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x14.f10.v1.ArtifactKindR\x04kind\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"\x99\x02\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1b\n" +
+	"\tkind_name\x18\x04 \x01(\tR\bkindName\"\x99\x02\n" +
 	"\x13StartExplainRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
 	"\x04text\x18\x02 \x01(\tH\x00R\x04text\x12\x14\n" +

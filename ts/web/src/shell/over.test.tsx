@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AnswerSource, AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
-import { ArtifactKind, TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
+import { TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { DayCandidateSchema } from "../../../gen/f10/v1/day_pb";
 import { ExplainRunSchema, ExplainState } from "../../../gen/f10/v1/explains_pb";
@@ -27,8 +27,12 @@ const card = (id: string, o: object = {}) =>
   create(TaskCardSchema, {
     task: { id, title: `Title of ${id}`, url: `https://github.com/acme/widgets/issues/${id.slice(3)}` },
     progress: { step: "built", mover: "person", viewer: true, move: "review it" },
-    plan: { kind: ArtifactKind.PLAN, name: `${id}.md`, title: "Plan", contentType: MD },
-    verdicts: [{ verdict: "proceed", file: { kind: ArtifactKind.VERDICT, name: "1.md" } }],
+    plan: { kindName: "plan", name: `${id}.md`, title: "Plan", contentType: MD },
+    files: [
+      { name: "Plan", file: { kindName: "plan", name: `${id}.md` } },
+      { name: "Verdict", file: { kindName: "verdict", name: "1.md" } },
+    ],
+    verdicts: [{ verdict: "proceed", file: { kindName: "verdict", name: "1.md" } }],
     after: { id: "FT-7", title: "Title of FT-7" },
     earlierPrs: [{ number: 7, state: "merged", url: "https://github.com/acme/widgets/pull/7" }],
     ...o,

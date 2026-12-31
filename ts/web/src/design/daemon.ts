@@ -3,7 +3,7 @@ import { Code, ConnectError, createRouterTransport } from "@connectrpc/connect";
 
 import { AgentService } from "../../../gen/agents/v1/agents_pb";
 import { InboxService } from "../../../gen/agents/v1/asks_pb";
-import { ArtifactKind, ArtifactService } from "../../../gen/f10/v1/artifacts_pb";
+import { ArtifactService } from "../../../gen/f10/v1/artifacts_pb";
 import { BoardService } from "../../../gen/f10/v1/board_pb";
 import { BundleService } from "../../../gen/f10/v1/bundle_pb";
 import { type Caller, CallerSchema, DaemonService } from "../../../gen/f10/v1/daemon_pb";
@@ -106,7 +106,7 @@ function transport(mood: Mood) {
     serve(ArtifactService, {
       getTaskCard: () => read({ card: has ? s.card : s.bareCard }),
       getFindingFix: () => read(s.fix),
-      getArtifact: (r) => read({ artifact: { kind: r.kind || ArtifactKind.PLAN, name: r.name, title: "Plan", contentType: "text/markdown" }, content: new TextEncoder().encode(s.planText) }),
+      getArtifact: (r) => read({ artifact: { kindName: r.kindName || "plan", name: r.name, title: "Plan", contentType: "text/markdown" }, content: new TextEncoder().encode(s.planText) }),
     });
     serve(RecordService, {
       listRecords: (r) => {

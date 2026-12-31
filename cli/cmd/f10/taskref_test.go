@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
@@ -30,13 +31,13 @@ esac
 		t.Fatalf("create = %q, %v", out, err)
 	}
 
-	storage := filepath.Join(repo, ".f10")
-	if got, want := readFile(t, filepath.Join(storage, "stdin")),
+	root := filepath.Join(repo, ".f10")
+	if got, want := readFile(t, filepath.Join(root, "stdin")),
 		"# Add the index\n\nbody\n\nAfter: [FT-1041: Base \\[task\\]](https://tracker.example/1041)"; strings.TrimSpace(got) != want {
 		t.Errorf("driver stdin = %q, want %q", got, want)
 	}
 
-	if got := readFile(t, filepath.Join(storage, "args")); got != "create --after 1041\n" {
+	if got := readFile(t, filepath.Join(root, "args")); got != "create --after 1041\n" {
 		t.Errorf("driver args = %q", got)
 	}
 
@@ -182,6 +183,68 @@ esac
 		"--commit", "abc1234").streams()
 	if err != nil || out != "FT-109:  ↗ https://tracker.example/109\nFT-7\ncommit:   abc1234\n" {
 		t.Errorf("several tasks = %q, %v", out, err)
+	}
+}
+
+// A task's report finds its files itself: the current one of each kind, with
+// no path passed. A flag stands in for the file found, and --report for the demo.
+func TestTaskReportFindsTheTasksFiles(t *testing.T) {
+	t.Setenv(ledger.PathEnv, filepath.Join(t.TempDir(), "f10.db"))
+
+	repo := createRepo(t, `case "$1 $2" in
+"read 109") echo "# FT-109: Base" ;;
+*) echo "no task $2" >&2; exit 1 ;;
+esac
+`)
+	// the report prints the root as git resolves it
+	resolved, err := filepath.EvalSymlinks(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	root := storage.InRepo(resolved)
+	verdict := func(n string) string { return filepath.Join(root.Verdicts("FT-109"), n+".md") }
+	demo := filepath.Join(root.Demo("FT-109"), storage.DemoHTML)
+
+	for _, p := range []string{
+		root.DebugBrief("FT-109"), root.Plan("FT-109"), filepath.Join(root.Archive(), "FT-109.md"),
+		verdict("1"), verdict("2"), demo, filepath.Join(root.Demo("FT-109"), "a.png"),
+	} {
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(p, []byte("text"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	report := func(args ...string) string {
+		out, _, err := runAppStdin(t, strings.NewReader(""),
+			append([]string{"-C", repo, "task", "report"}, args...)...).streams()
+		if err != nil {
+			t.Fatalf("report %v: %v", args, err)
+		}
+
+		return out
+	}
+
+	row := func(label, value string) string { return fmt.Sprintf("%-8s   %s\n", label, value) }
+	head := row("task:", "FT-109") + row("title:", "Base") + row("brief:", root.DebugBrief("FT-109"))
+
+	want := head + row("plan:", root.Plan("FT-109")) + row("verdict:", verdict("2")) + row("demo:", demo)
+	if out := report("FT-109"); out != want {
+		t.Errorf("report =\n%s\nwant\n%s", out, want)
+	}
+
+	want = head + row("plan:", "/other.md") + row("verdict:", verdict("2")) + row("report:", demo)
+	if out := report("FT-109", "--plan", "/other.md", "--report", demo); out != want {
+		t.Errorf("with flags =\n%s\nwant\n%s", out, want)
+	}
+
+	// a tree of tasks has no row to say whose a file is
+	if out := report("FT-109", "FT-7"); strings.Contains(out, ".md") {
+		t.Errorf("several tasks = %q, want no files", out)
 	}
 }
 

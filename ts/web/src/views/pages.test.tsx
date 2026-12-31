@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AskSchema } from "../../../gen/agents/v1/asks_pb";
 import {
-  ArtifactKind,
   ArtifactSchema,
   CardActionKind,
   CardActionSchema,
@@ -105,8 +104,8 @@ function bare(root: Element): string {
   return copy.textContent ?? "";
 }
 
-const file = (kind: ArtifactKind, name: string, title: string, o: { archived?: boolean; series?: string } = {}) =>
-  create(ArtifactSchema, { kind, name, title, archived: o.archived ?? false, series: o.series ?? "", modified: timestampFromDate(new Date()) });
+const file = (kindName: string, name: string, title: string, o: { archived?: boolean; series?: string } = {}) =>
+  create(ArtifactSchema, { kindName, name, title, archived: o.archived ?? false, series: o.series ?? "", modified: timestampFromDate(new Date()) });
 
 const fullCard = create(TaskCardSchema, {
   task: ref("FT-2", "Three quick repairs"),
@@ -114,13 +113,24 @@ const fullCard = create(TaskCardSchema, {
   pr: create(PrRefSchema, { number: 34, title: "Repair three things", url: "https://example.com/pull/34", state: "open", checks: "green" }),
   review: create(ReviewFactsSchema, { approvals: 1, open: 2 }),
   earlierPrs: [create(PrRefSchema, { number: 30, title: "The first try", url: "https://example.com/pull/30" })],
-  demo: create(DemoSchema, { report: file(ArtifactKind.DEMO, "report.html", "Demo report"), url: "https://example.com/demo" }),
-  plan: file(ArtifactKind.PLAN, "FT-2", "Plan"),
-  earlierPlans: [file(ArtifactKind.PLAN, "FT-2.1", "Plan (archived)", { archived: true })],
-  handoff: file(ArtifactKind.HANDOFF, "FT-2", "Handoff"),
+  demo: create(DemoSchema, { report: file("demo", "report.html", "Demo report"), url: "https://example.com/demo" }),
+  plan: file("plan", "FT-2", "Plan"),
+  // as the daemon lists them: the current file of each kind, then the ones before it
+  files: [
+    { file: file("brief", "FT-2", "Debug brief"), name: "Debug brief", note: "Cause confirmed" },
+    { file: file("plan", "FT-2", "Plan"), name: "Plan" },
+    { file: file("plan", "archive/FT-2", "Plan (archived)", { archived: true }), name: "Earlier plan", earlier: true },
+    { file: file("verdict", "1", "plan FT-2"), name: "Verdict", note: "Proceed with changes" },
+    { file: file("findings", "1", "Review round 1"), name: "Review round 1", note: "2 findings" },
+    { file: file("findings", "FT-2.1/1", "Review round 1", { archived: true, series: "FT-2.1" }), name: "Review round 1", earlier: true },
+    { file: file("handoff", "FT-2", "Handoff"), name: "Handoff" },
+    { file: file("demo", "report.html", "Demo report"), name: "Demo report" },
+    { file: file("demo", "report.url", "Demo report (published url)"), name: "Published demo", url: "https://example.com/demo" },
+  ],
+  handoff: file("handoff", "FT-2", "Handoff"),
   verdicts: [
     create(CardVerdictSchema, {
-      file: file(ArtifactKind.VERDICT, "1", "plan FT-2"),
+      file: file("verdict", "1", "plan FT-2"),
       judged: "plan",
       verdict: "proceed with changes",
       reason: "one change folds in",
@@ -129,7 +139,7 @@ const fullCard = create(TaskCardSchema, {
   ],
   rounds: [
     create(FindingsRoundSchema, {
-      file: file(ArtifactKind.FINDINGS, "1", "Review round 1"),
+      file: file("findings", "1", "Review round 1"),
       round: 1,
       reviewer: "local",
       verdict: "findings",
@@ -139,7 +149,7 @@ const fullCard = create(TaskCardSchema, {
       ],
     }),
     create(FindingsRoundSchema, {
-      file: file(ArtifactKind.FINDINGS, "FT-2.1/1", "Review round 1", { archived: true, series: "FT-2.1" }),
+      file: file("findings", "FT-2.1/1", "Review round 1", { archived: true, series: "FT-2.1" }),
       round: 1,
     }),
   ],
@@ -351,7 +361,7 @@ describe("the task card", () => {
     expect(root.querySelector(".f-facts")!.textContent).toContain("1 approved, 2 findings open");
     expect(root.querySelector('a[href="https://example.com/pull/30"]')).not.toBeNull();
     const files = [...root.querySelectorAll(".aside .f-rows a")].map((l) => l.textContent);
-    expect(files).toEqual(["Plan", "Verdict", "Review round 1", "Handoff", "Demo report", "Published demo", "Earlier plan", "Review round 1"]);
+    expect(files).toEqual(["Debug brief", "Plan", "Verdict", "Review round 1", "Handoff", "Demo report", "Published demo", "Earlier plan", "Review round 1"]);
     expect(root.querySelector('.aside a[href$="/demo"]')).not.toBeNull();
     expect(root.querySelector('a[href="https://example.com/demo"]')).not.toBeNull();
     // the task it builds on is listed once, though it also blocks it
@@ -379,9 +389,26 @@ describe("the task card", () => {
     expect(root.querySelector(".f-road")).toBeNull();
     expect(root.querySelector(".f-move")).toBeNull();
 
-    const one = await page(create(TaskCardSchema, { task: ref("FT-5"), plan: file(ArtifactKind.PLAN, "FT-5", "Plan") }));
+    const one = await page(create(TaskCardSchema, { task: ref("FT-5"), files: [{ file: file("plan", "FT-5", "Plan"), name: "Plan" }] }));
     expect(texts(one, ".part > h2")).toEqual(["Details", "Files", "Explains"]);
     expect(one.querySelector(".aside a")!.getAttribute("href")).toBe(`/widgets/tasks/FT-5/files/plan/FT-5`);
+  });
+
+  it("lists and opens a kind of file it has never heard of", async () => {
+    const root = await page(create(TaskCardSchema, { task: ref("FT-5"), files: [{ file: file("sketch", "FT-5", "Sketch"), name: "Sketch", note: "Rough" }] }));
+    const row = root.querySelector(".aside .f-rows li")!;
+    expect(row.textContent).toBe("SketchRough");
+    expect(row.querySelector("a")!.getAttribute("href")).toBe("/widgets/tasks/FT-5/files/sketch/FT-5");
+
+    const read = vi.spyOn(api.artifacts, "getArtifact").mockResolvedValue({
+      content: new TextEncoder().encode("a sketch"),
+      artifact: create(ArtifactSchema, { kindName: "sketch", name: "FT-5", title: "Sketch", contentType: "text/markdown" }),
+    } as never);
+    const opened = mount(<ArtifactView root={P} task="FT-5" kind="sketch" name="FT-5" />);
+    await tick();
+    await tick();
+    expect(read).toHaveBeenCalledWith({ project: P, task: "FT-5", kindName: "sketch", name: "FT-5" });
+    expect(opened.textContent).toContain("a sketch");
   });
 
   it("links the task's servers that are up, and dates only the step the tracker dates", async () => {
@@ -778,7 +805,7 @@ describe("the demo page", () => {
   const demoCard = (id: string, title: string, withDemo: boolean) =>
     create(TaskCardSchema, {
       task: ref(id, title),
-      demo: withDemo ? create(DemoSchema, { report: file(ArtifactKind.DEMO, "report.html", "Demo report") }) : undefined,
+      demo: withDemo ? create(DemoSchema, { report: file("demo", "report.html", "Demo report") }) : undefined,
     });
 
   it("follows the home's order to the next task", () => {
@@ -801,7 +828,7 @@ describe("the demo page", () => {
     })) as never);
     vi.spyOn(api.artifacts, "getArtifact").mockResolvedValue({
       content: new TextEncoder().encode("<p>what it does</p><script>alert(1)</script>"),
-      artifact: file(ArtifactKind.DEMO, "report.html", "Demo report"),
+      artifact: file("demo", "report.html", "Demo report"),
     } as never);
 
     const root = mount(<DemoView root={P} task="FT-2" />);

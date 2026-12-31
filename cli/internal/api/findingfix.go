@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"os"
 	"path/filepath"
 	"slices"
 
@@ -17,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/seriesend"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/storage"
+	"github.com/amberpixels/f10/cli/internal/taskfiles"
 )
 
 // GetFindingFix takes a round and a finding, never a sha, so a token that
@@ -54,19 +54,14 @@ func (s *artifactService) GetFindingFix(
 
 // fixOf reads what a round's file and its series say about one fix.
 func fixOf(root storage.Root, task, round, id string) (fixcommit.Fix, error) {
-	file, err := pick(listArtifacts(root, task), f10v1.ArtifactKind_ARTIFACT_KIND_FINDINGS, round)
+	file, err := pick(taskfiles.All().List(root, task), taskfiles.Findings, round)
 	if err != nil {
 		return fixcommit.Fix{}, err
 	}
 
-	raw, err := os.ReadFile(file.path)
-	if err != nil {
-		return fixcommit.Fix{}, connect.NewError(connect.CodeNotFound, fmt.Errorf("round %s: %w", round, err))
-	}
-
-	parsed, err := findings.Parse(string(raw))
-	if err != nil {
-		return fixcommit.Fix{}, connect.NewError(connect.CodeNotFound, fmt.Errorf("round %s: %w", round, err))
+	parsed := file.Facts().Findings
+	if parsed == nil {
+		return fixcommit.Fix{}, connect.NewError(connect.CodeNotFound, fmt.Errorf("round %s could not be read", round))
 	}
 
 	i := slices.IndexFunc(parsed.Findings, func(fd findings.Finding) bool { return fd.ID == id })
@@ -79,8 +74,8 @@ func fixOf(root storage.Root, task, round, id string) (fixcommit.Fix, error) {
 		Commit: parsed.Findings[i].Commit, Paths: parsed.Findings[i].Paths(), Snapshot: parsed.Snapshot,
 	}
 
-	if file.GetSeries() != "" {
-		if end := seriesend.Read(filepath.Dir(file.path)); end.Outcome != seriesend.Closed {
+	if file.Series != "" {
+		if end := seriesend.Read(filepath.Dir(file.Path)); end.Outcome != seriesend.Closed {
 			fix.End = end.Head
 		}
 	}

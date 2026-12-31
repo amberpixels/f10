@@ -3,7 +3,7 @@ package api
 import (
 	"cmp"
 	"context"
-	"os"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,7 +18,6 @@ import (
 	"github.com/amberpixels/f10/cli/internal/board"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
-	"github.com/amberpixels/f10/cli/internal/findings"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
@@ -27,6 +26,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/taskfiles"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 )
 
@@ -49,6 +49,7 @@ func (s *artifactService) GetTaskCard(
 
 	src := cardSources{
 		project: project,
+		kinds:   s.kinds,
 		saved:   func() (lookaround.Board, bool) { return savedBoard(ctx, t) },
 		refs:    func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, project, ids) },
 		tracker: func(id string) *f10v1.Task {
@@ -118,6 +119,7 @@ func (s *artifactService) GetTaskCard(
 // machine.
 type cardSources struct {
 	project string // the project id, which a request's address is built on
+	kinds   taskfiles.Registry
 	saved   func() (lookaround.Board, bool)
 	refs    func(ids []string) map[string]ledger.TaskRef
 	tracker func(id string) *f10v1.Task // nil for a task the tracker does not give
@@ -138,7 +140,6 @@ type cardSources struct {
 // taskCard is everything root and src hold about task. A part that does
 // not exist stays nil, so the client draws no section for it.
 func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
-	files := listArtifacts(root, task)
 	card := &f10v1.TaskCard{Task: &f10v1.TaskRef{Id: task}}
 
 	saved, _ := src.saved()
@@ -257,7 +258,7 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 	}
 
 	cardRequests(card, root, task, saved, src.project)
-	cardFiles(card, root, task, files)
+	cardFiles(card, root, task, src.kinds.List(root, task))
 
 	if src.services != nil {
 		card.Services, card.Outside = src.services(task)
@@ -373,48 +374,69 @@ func hostURL(project, github, gitlab, name string) string {
 	return ""
 }
 
-// cardFiles sorts the task's listed files into the card's parts.
-func cardFiles(card *f10v1.TaskCard, root storage.Root, task string, files []artifactFile) {
-	verdicts := map[string]archive.VerdictFile{}
-	for _, v := range archive.JudgeFiles(string(root), task) {
-		verdicts[v.Path] = v
-	}
+// cardFiles gives the card the task's files as the registry lists them, and
+// the parts that show one kind in a view of its own.
+func cardFiles(card *f10v1.TaskCard, root storage.Root, task string, files []*taskfiles.File) {
+	var (
+		demo   f10v1.Demo
+		rounds []*taskfiles.File
+	)
 
-	var demo f10v1.Demo
+	for _, f := range taskfiles.Shown(files) {
+		a := artifactOf(f)
 
-	for _, f := range files {
-		switch f.GetKind() {
-		case f10v1.ArtifactKind_ARTIFACT_KIND_PLAN:
-			if card.GetPlan() == nil {
-				card.Plan = f.Artifact
+		card.Files = append(card.Files, &f10v1.CardFile{
+			File: a, Name: f.Label, Note: f.Facts().Note, Earlier: f.Earlier, Url: f.URL,
+		})
+
+		switch f.Kind {
+		case taskfiles.Plan:
+			if f.Earlier {
+				//nolint:staticcheck // kept for clients older than files
+				card.EarlierPlans = append(card.EarlierPlans, a)
 			} else {
-				card.EarlierPlans = append(card.EarlierPlans, f.Artifact)
+				card.Plan = a
 			}
-		case f10v1.ArtifactKind_ARTIFACT_KIND_SPIKE:
-			if card.GetSpike() == nil {
-				card.Spike = f.Artifact
+		case taskfiles.Spike:
+			if !f.Earlier {
+				card.Spike = a //nolint:staticcheck // kept for clients older than files
 			}
-		case f10v1.ArtifactKind_ARTIFACT_KIND_HANDOFF:
-			if card.GetHandoff() == nil {
-				card.Handoff = f.Artifact
+		case taskfiles.Handoff:
+			if !f.Earlier {
+				card.Handoff = a
 			}
-		case f10v1.ArtifactKind_ARTIFACT_KIND_VERDICT:
-			v := &f10v1.CardVerdict{File: f.Artifact}
+		case taskfiles.Verdict:
+			v := &f10v1.CardVerdict{File: a}
 
-			if parsed, ok := verdicts[f.path]; ok {
+			if parsed := f.Facts().Verdict; parsed != nil {
 				v.Judged, v.Verdict, v.Reason = parsed.Judged, parsed.Outcome.Verdict, parsed.Outcome.Reason
 				v.Done = parsed.Outcome.Done()
 			}
 
 			card.Verdicts = append(card.Verdicts, v)
-		case f10v1.ArtifactKind_ARTIFACT_KIND_FINDINGS:
-			card.Rounds = append(card.Rounds, findingsRound(f))
-		case f10v1.ArtifactKind_ARTIFACT_KIND_DEMO:
-			if f.GetName() == storage.DemoHTML {
-				demo.Report = f.Artifact
+		case taskfiles.Findings:
+			rounds = append(rounds, f)
+		case taskfiles.Demo:
+			if f.Name == storage.DemoHTML {
+				demo.Report = a
 			}
-		case f10v1.ArtifactKind_ARTIFACT_KIND_UNSPECIFIED:
 		}
+	}
+
+	// the views of these two read a series from its first file
+	slices.Reverse(card.GetVerdicts())
+
+	for len(rounds) > 0 {
+		n := slices.IndexFunc(rounds, func(f *taskfiles.File) bool { return f.Series != rounds[0].Series })
+		if n < 0 {
+			n = len(rounds)
+		}
+
+		for _, f := range slices.Backward(rounds[:n]) {
+			card.Rounds = append(card.Rounds, findingsRound(f))
+		}
+
+		rounds = rounds[n:]
 	}
 
 	demo.Url = root.DemoPublished(task)
@@ -426,24 +448,14 @@ func cardFiles(card *f10v1.TaskCard, root storage.Root, task string, files []art
 
 // findingsRound is one findings file with its findings. A file that does
 // not parse is the file alone, so one bad file never empties the card.
-func findingsRound(f artifactFile) *f10v1.FindingsRound {
-	out := &f10v1.FindingsRound{File: f.Artifact}
+func findingsRound(f *taskfiles.File) *f10v1.FindingsRound {
+	out := &f10v1.FindingsRound{File: artifactOf(f)}
 
-	name := f.GetName()
-	if i := strings.LastIndex(name, "/"); i >= 0 {
-		name = name[i+1:]
-	}
-
-	n, _ := strconv.Atoi(name)
+	n, _ := strconv.Atoi(path.Base(f.Name))
 	out.Round = int32(n) //nolint:gosec // a round number
 
-	raw, err := os.ReadFile(f.path)
-	if err != nil {
-		return out
-	}
-
-	parsed, err := findings.Parse(string(raw))
-	if err != nil {
+	parsed := f.Facts().Findings
+	if parsed == nil {
 		return out
 	}
 
