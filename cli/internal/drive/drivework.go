@@ -31,9 +31,19 @@ const (
 // every tick. w.Since is set only where the step began before now.
 func (in *DriveInput) begin(ctx context.Context, r *DriveRun, w drivestore.Work) {
 	if cur := r.work; cur != nil && cur.Step == w.Step && cur.Agent == w.Agent && cur.On == w.On && cur.Head == w.Head {
+		moved := false
+
 		// the host may name the checks' start only once they are registered
 		if !r.workTimed && !w.Since.IsZero() {
-			cur.Since, r.workTimed = w.Since, true
+			cur.Since, r.workTimed, moved = w.Since, true, true
+		}
+
+		// the check to look at is one still running
+		if w.Look != "" && w.Look != cur.Look {
+			cur.Look, moved = w.Look, true
+		}
+
+		if moved {
 			in.keepWork(r)
 		}
 

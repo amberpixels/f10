@@ -635,8 +635,15 @@ func (r *row) answered() bool {
 }
 
 // under reports a step on record for the task: somebody works on it, or it
-// waits for something the batch names. An open question comes before it.
-func (r *row) under() bool { return r.Doing != nil && !r.asks() }
+// waits for something the batch names. An open question comes before it, and
+// so does a sign-off only the reader can give: that one is their move.
+func (r *row) under() bool {
+	if r.Doing == nil || r.asks() {
+		return false
+	}
+
+	return r.Doing.Step != drivestore.StepSignOff || !r.ownSignOffs()
+}
 
 // driveAt reports a step the daemon takes itself.
 func (r *row) driveAt() bool { return r.under() && r.Doing.By == drivestore.ByDrive }

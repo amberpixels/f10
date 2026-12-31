@@ -58,6 +58,7 @@ const (
 // A Doing is what goes on with a task, in words every surface prints.
 type Doing struct {
 	By    string    `json:"by"`
+	Step  string    `json:"step,omitempty"` // the Work's, "" for a wait the phase alone says
 	Text  string    `json:"text"`
 	Since time.Time `json:"since,omitzero"` // zero where nobody kept it
 	// SlowAt is when it starts to count as slow, zero for never
@@ -153,7 +154,7 @@ func (t *Task) Doing() (Doing, bool) {
 
 	if w := t.Work; w != nil {
 		if text := w.text(); text != "" {
-			d := Doing{By: w.by(), Text: text, Since: w.Since, Look: w.Look}
+			d := Doing{By: w.by(), Step: w.Step, Text: text, Since: w.Since, Look: w.Look}
 			if w.SlowAfter > 0 {
 				d.SlowAt = w.Since.Add(w.SlowAfter)
 			}

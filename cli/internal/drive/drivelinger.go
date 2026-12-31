@@ -130,7 +130,7 @@ func staleAttach(r *DriveRun, run *state.Run, since time.Time) bool {
 // noteStuck says once, in the log and on the task's record, that the agent
 // still shows as working long after its run reported.
 func (in *DriveInput) noteStuck(r *DriveRun, run *state.Run) {
-	what := r.Skill + " reported"
+	what := skillWord(r.Skill) + " reported"
 	if p, ok := run.StoppedPhase(); ok {
 		what = p + " " + run.PhaseText(p)
 	}

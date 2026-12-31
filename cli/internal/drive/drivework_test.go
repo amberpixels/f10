@@ -295,8 +295,10 @@ func TestWorkOfAFinish(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assertWork(t, "said", seen.said, []string{"daemon: waiting for CI", "daemon: merging", "daemon: cleaning up"})
-	assertWork(t, "ended", seen.ended, []string{"ci left", "ci ok", "merge ok", "cleanup ok"})
+	assertWork(t, "said", seen.said, []string{
+		"daemon: checking that it can merge", "daemon: waiting for CI", "daemon: merging", "daemon: cleaning up",
+	})
+	assertWork(t, "ended", seen.ended, []string{"ready left", "ci left", "ci ok", "merge ok", "cleanup ok"})
 	noneLeft(t, in)
 }
 
@@ -316,7 +318,7 @@ func TestWorkEndsWithAHalt(t *testing.T) {
 		t.Fatalf("end = %+v, %v; want halted", r.End, err)
 	}
 
-	assertWork(t, "ended", seen.ended, []string{"ci failed"})
+	assertWork(t, "ended", seen.ended, []string{"ready left", "ci failed"})
 	noneLeft(t, in)
 }
 
@@ -341,6 +343,53 @@ func TestWorkOfASignOff(t *testing.T) {
 		if !strings.HasPrefix(got, "waiting for Ann to accept GH-2, ") {
 			t.Errorf("standing = %q", got)
 		}
+	}
+}
+
+// A slow wait for CI points at a check that still runs, not at the first one.
+func TestWorkLooksAtACheckStillRunning(t *testing.T) {
+	in, _ := checksDrive("")
+	r, seen := workDrive(t, in)
+
+	began := time.Unix(1_800_000_000, 0)
+	for _, url := range []string{"https://gh/pr/9", "https://gh/run/lint", "https://gh/run/e2e"} {
+		in.begin(t.Context(), r, drivestore.Work{Step: drivestore.StepCI, Head: "h3ad", Look: url, Since: began})
+
+		if w := in.Rec.Task("GH-1").Work; w.Look != url || !w.Since.Equal(began) {
+			t.Errorf("work = %+v, want it to look at %s", w, url)
+		}
+	}
+
+	assertWork(t, "said", seen.said, []string{"daemon: waiting for CI"})
+}
+
+// Finish reads the host after a push of its own, and says so.
+func TestWorkAfterFinishsOwnPush(t *testing.T) {
+	in, _ := checksDrive()
+	r, seen := workDrive(t, in)
+	in.Finish = func(context.Context, io.Writer, DriveFinish) error {
+		if d, ok := in.Rec.Task("GH-1").Doing(); !ok || d.Text != "checking that it can merge" {
+			t.Errorf("while finish reads the host the task says %+v, %v", d, ok)
+		}
+
+		return nil
+	}
+
+	pushed := func() (string, error) { return workOK, nil }
+	_ = in.during(t.Context(), r, drivestore.Work{Step: drivestore.StepPush}, pushed)
+
+	if _, ok := endOf(in.finishOrHold(t.Context(), r)); !ok {
+		t.Error("the finish did not end")
+	}
+
+	assertWork(t, "said", seen.said, []string{"daemon: pushing", "daemon: checking that it can merge"})
+}
+
+// A stuck catchup is named for what it does.
+func TestStuckNamesNoInternalStep(t *testing.T) {
+	got := taskStanding(drivestore.Task{Skill: "catchup", Stuck: "its agent still works"}, true, nil, nil)
+	if got != "catching up with its base stuck: its agent still works" {
+		t.Errorf("standing = %q", got)
 	}
 }
 

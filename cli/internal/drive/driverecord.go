@@ -589,7 +589,7 @@ func taskStanding(t drivestore.Task, running bool, tasks []drivestore.Task, plan
 	case len(waits) > 0 && t.Skill == "" && (t.Phase == "" || t.Phase == drivestore.PhasePending):
 		return "waiting " + drivectl.JoinWaitPhrase(waits, planned != nil)
 	case running && t.Stuck != "":
-		return strings.TrimSpace(t.Skill + " stuck: " + t.Stuck)
+		return strings.TrimSpace(skillWord(t.Skill) + " stuck: " + t.Stuck)
 	case running && doing:
 		return d.SlowLine(time.Now())
 	case running && t.Resent != "" && t.Skill != "":

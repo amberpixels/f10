@@ -189,6 +189,10 @@ func (in *DriveInput) finishOrHold(ctx context.Context, r *DriveRun) error {
 		}
 
 		r.signWait = nil
+	}
+
+	// a wait for CI is read again here on each tick, and still waits meanwhile
+	if !r.at(drivestore.StepCI) {
 		in.begin(ctx, r, drivestore.Work{Step: drivestore.StepReady})
 	}
 
