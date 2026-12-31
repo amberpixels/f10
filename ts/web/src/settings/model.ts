@@ -40,7 +40,7 @@ export function optionsOf(e: SettingEntry): Option[] {
 }
 
 /** inWords is a value of an entry as a person reads it. */
-export function inWords(e: SettingEntry, value: string): string {
+function inWords(e: SettingEntry, value: string): string {
   const words = new Map(e.words.map((w) => [w.value, w.label]));
   if (e.kind?.name === "switch") return value === "on" ? "on" : "off";
   if (e.kind?.name === "choices") return listOf(value).map((v) => words.get(v) ?? v).join(", ") || "none";
@@ -74,7 +74,7 @@ export function pacesFor(s: Settings, e: SettingEntry): Option[] {
 }
 
 /** doesOf is what a speed changes, in a line. */
-export function doesOf(p: SettingsPace): string {
+function doesOf(p: SettingsPace): string {
   const skips = p.changes.filter((c) => c.value === "off").map((c) => c.key);
   const tunes = p.changes.filter((c) => c.value !== "off").map((c) => (c.withheld ? c.key : `${c.key}: ${c.value}`));
   const all = [skips.length ? `skips ${skips.join(", ")}` : "", ...tunes].filter(Boolean).join("; ");

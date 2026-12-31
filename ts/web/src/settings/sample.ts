@@ -8,7 +8,7 @@ import { type Calls, idOf } from "./saving";
 // a Go test writes it from the real schema (TestSettingsFixture in cli/internal/api)
 import schema from "./testdata/settings.json";
 
-/** fresh is the settings of a project where almost nothing is set, every setting there is among them. */
+/** fresh is the settings of a project where almost nothing is set. Every setting there exists is among them. */
 export const fresh = (): Settings => fromJson(SettingsSchema, schema as unknown as JsonValue);
 
 type Change = Parameters<Calls["change"]>[0];
@@ -19,8 +19,8 @@ const refused = (text: string, code: Code, detail?: Record<string, unknown>) =>
 
 /**
  * SampleFiles is the settings files of a daemon in memory, for the stylebook
- * and the tests: a mark per file, the questions of the schema and a refusal
- * of what is no number.
+ * and the tests. It keeps a mark per file, asks what the schema asks, and
+ * refuses what is no number.
  */
 export class SampleFiles {
   private version = 0;

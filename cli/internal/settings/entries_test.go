@@ -52,8 +52,8 @@ func TestASettingWaitsForAnother(t *testing.T) {
 	}
 }
 
-// What a reset brings back is the value of whoever is next: the edition, the
-// person, what was found out, else the default.
+// A reset brings back what the edition or the person set, or what was found
+// out. With none of them it is the default.
 func TestWhatAResetBringsBack(t *testing.T) {
 	b := newBench(t, "---\nreports: pane\ncatchup: merge\nmerge_method: merge\n---\n")
 	b.put(filepath.Join(b.user, "inbox.md"), "---\nreports: notify\n---\n")

@@ -9,9 +9,9 @@ const ARROWS: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -
 
 /**
  * OptionGroup is one choice out of a few that need a line each. With still
- * set it shows what its caller says and nothing else, for a choice that may
- * be refused: an arrow then only moves the focus, and Space, Enter or a click
- * asks for the option.
+ * set it shows only what its caller says, for a choice that may be refused.
+ * An arrow then moves the focus alone, and Space, Enter or a click asks for
+ * the option.
  */
 export function OptionGroup(props: {
   legend: ComponentChildren;

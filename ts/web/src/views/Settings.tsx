@@ -109,7 +109,7 @@ function Found({ s, sections, saving, query }: { s: Settings; sections: Section[
 }
 
 /** SettingsBody is the page under its head. */
-export function SettingsBody({ s, project, section, saving }: { s: Settings; project: string; section: string; saving: Saving }) {
+function SettingsBody({ s, project, section, saving }: { s: Settings; project: string; section: string; saving: Saving }) {
   const query = route.value.q.get("q") ?? "";
   const find = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);

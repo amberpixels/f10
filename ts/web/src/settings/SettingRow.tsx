@@ -6,7 +6,7 @@ import { Icon } from "../kit/Icon";
 import "../kit/tone.css";
 import "./settings.css";
 
-export type RowProps = {
+type RowProps = {
   /** What happens, in words. Never the key. */
   label: string;
   about?: ComponentChildren;

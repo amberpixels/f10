@@ -105,7 +105,7 @@ function Control(p: Drawn) {
   }
 }
 
-/** EntryRow is one setting with its control and how it stands. why is why it cannot be changed, where the page has not said so already. */
+/** EntryRow is one setting with its control and how it stands. Why it cannot be changed is said once, over the section. */
 export function EntryRow({ s, e, saving }: { s: Settings; e: SettingEntry; saving: Saving }) {
   const id = idOf(e);
   const row = saving.row(id);
