@@ -100,6 +100,7 @@ None names a date, and the fold reads no clock and no time zone, so the same row
 
 The fold reads two more kinds, because a task can end with no merged request.
 `task_finished` ends the task it names, and one with `wont_do` is not counted as finished.
+One with `part` landed only part of the task, which stays open on the tracker.
 `task_status_changed` ends a task whose newest status is closed, until a later row says it is open again.
 
 Before the first `now_*` row, Now is what the Day's rows left.
@@ -197,10 +198,19 @@ A row is written once per change, never once per read, so a request that stands 
 - `spike_saved` is a spike report written under the storage root's `spikes/`, recorded as `plan_saved` is for a plan.
   `f10 spike save` records it, and so does a Write of the report by a session in the main checkout.
 - `f10 board --state` reads `task_finished` and `parent_delivered` ([board.md](board.md)).
-  `parent_delivered` is a batch's or the watcher's finish of a parent's last open subtask, which left the parent open because nobody was there to ask.
-  A person who keeps the parent open with `--keep-parent` writes no row, because they expect more subtasks.
+  `parent_delivered` is what became of a parent once its last open subtask finished, and a parent's newest row holds.
+  Its `outcome` says which:
+  - empty: left open with every subtask closed
+  - `closed`: closed by a batch, the watcher or the janitor
+  - `kept`: kept open by a person with `--keep-parent`
+  - `settled`: found closed already by the janitor
+  - `unread`: could not be checked, so the janitor tries again
+
+  A closed parent also gets a `task_finished` row of its own.
   Its row's task is the parent.
-  Its payload names the parent, every subtask, and who finished, `batch` or `watch`.
+  Its payload names the parent, every subtask and who wrote the row: `batch`, `watch`, `janitor` or `finish`.
+  It also holds the project's storage root, which keys the status line's notice.
+- `f10 finish` and the janitor read both kinds, whatever their age, to tell which subtasks another finish just ended and which parents were left open.
 
 ## Versions
 

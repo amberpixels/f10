@@ -339,6 +339,33 @@ func TestNotifyModeNotifiesAnEndOnce(t *testing.T) {
 	f.wantTold(t, "T-1 ended: T-1 done")
 }
 
+// A parent that closed shows on the status line and prompts and notifies
+// nobody. Any other outcome shows nothing.
+func TestAClosedParentIsShown(t *testing.T) {
+	f := setup(t)
+
+	for _, outcome := range []string{ledger.ParentLeft, ledger.ParentKept, ledger.ParentSettled, ledger.ParentClosed} {
+		f.record(t, ledger.ParentDelivered, "T-9", &ledger.ParentDeliveredPayload{
+			Parent: "T-9", Outcome: outcome, Root: f.root,
+		})
+
+		if outcome != ledger.ParentClosed {
+			f.pass(t)
+			f.wantNotices(t)
+		}
+	}
+
+	f.pass(t)
+	f.pass(t)
+	f.want(t)
+	f.wantTold(t)
+
+	name := filepath.Join(asks.NoticesDir(f.inbox), asks.ProjectHash(f.root)+".0.done.T-9")
+	if text, err := os.ReadFile(name); err != nil || string(text) != "T-9 closed\n" {
+		t.Errorf("notice = %q, %v", text, err)
+	}
+}
+
 // A halt notifies when it happens, from its row here or from the drive for
 // a halt that writes none, so a halted end never notifies, in any mode.
 func TestAHaltedEndNeverNotifies(t *testing.T) {

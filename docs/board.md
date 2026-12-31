@@ -126,8 +126,10 @@ The stage is the ask or the stop, and the place is what [Progress](#progress) re
 8. **Planning**: a live run in `plan`, the judge an old task gets before planning included (`local`).
 9. **Planned**: a plan file or a worktree with no commits past the default branch, for a task the tracker lists as open (`local`).
    So is a worktree with a live plan or a run, made after the task's last finish (`local`).
-10. **Delivered parent**: a parent the tracker lists as open is `ready` (`local`) when a batch or the watcher left it open after finishing its last open subtask.
-   The ledger's `parent_delivered` row records that, and the row stands until a finish of the parent itself.
+10. **Delivered parent**: a parent the tracker lists as open is `ready` (`local`) when a finish left it open with every subtask closed.
+   Something still held it, such as a box not ticked, or a person had closed only the parent below it.
+   The ledger's `parent_delivered` row records that.
+   It stands until a finish of the parent, or a newer row that says the parent was closed or kept open.
    Its next action is `f10 finish <id>`.
    Only a parent some finish recognised shows, because a tracker with no parent link records none outside a batch.
 11. **Next**: a task the tracker lists as open (`tracker`).

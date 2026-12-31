@@ -97,6 +97,22 @@ func TestNoticesAreClearedByWhatSettlesThem(t *testing.T) {
 		t.Fatalf("after the task ran again, notices = %q", got)
 	}
 
+	// a parent closed with no batch is a clean end of its project
+	must(asks.NoticeClosed(dir, root, "ft-9"))
+
+	want = []string{h + ".0.done.FT-9", o + ".1.done"}
+	slices.Sort(want)
+
+	if got := noticeNames(t, dir); !slices.Equal(got, want) {
+		t.Fatalf("after a parent closed, notices = %q, want %q", got, want)
+	}
+
+	asks.ClearDoneNotices(dir, root)
+
+	if got := noticeNames(t, dir); !slices.Equal(got, []string{o + ".1.done"}) {
+		t.Fatalf("after a read, notices = %q", got)
+	}
+
 	asks.PruneNotices(dir, time.Now().Add(23*time.Hour))
 
 	if got := noticeNames(t, dir); len(got) != 1 {

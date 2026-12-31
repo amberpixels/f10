@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/layout"
+	"github.com/amberpixels/f10/cli/internal/ownbinary"
 	"github.com/amberpixels/f10/cli/internal/probe"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
@@ -194,6 +195,15 @@ func TestChecks(t *testing.T) {
 			StatusProblem,
 			"claude plugin update",
 		},
+		{CheckVersion, "binary behind, in a terminal", func(f *fixture) {
+			delete(f.env, "CLAUDECODE")
+			f.e.Version = "0.33.0"
+			f.e.Own = &ownbinary.Own{Place: ownbinary.Terminal, Kind: ownbinary.Checkout, From: "/src/f10"}
+		}, StatusProblem, "once /src/f10 is at 0.34.0, run `just install` there"},
+		{CheckVersion, "plugin behind, in a terminal", func(f *fixture) {
+			delete(f.env, "CLAUDECODE")
+			f.e.Version = "0.35.0"
+		}, StatusProblem, "then restart any open Claude Code session"},
 		{CheckVersion, "dev build", func(f *fixture) { f.e.Version = "devel abc" }, StatusOK, ""},
 		{CheckVersion, "not installed", func(f *fixture) {
 			f.install = nil

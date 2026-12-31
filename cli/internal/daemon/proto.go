@@ -14,6 +14,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/flock"
+	"github.com/amberpixels/f10/cli/internal/ownbinary"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
@@ -255,23 +256,48 @@ func (r Refresh) String() string {
 const ExitRefreshPending = 9
 
 // A VersionLockedError is a client older than the daemon, outside any batch:
-// it would run the work on a release it was not built for.
-type VersionLockedError struct{ Client, Daemon string }
+// it would run the work on a release it was not built for. Own is the client's
+// copy, which decides how to update it.
+type VersionLockedError struct {
+	Client, Daemon string
+	Own            ownbinary.Own
+}
 
-func (e *VersionLockedError) Error() string { return lockMessage(e.Client, e.Daemon) }
+func (e *VersionLockedError) Error() string { return lockMessage(e.Client, e.Daemon, e.Own) }
 
 // lockMessage names what to move when a client is older than its daemon. A
 // custom edition runs the release its manifest pins, so a session restart
 // would load the same one: the pin has to move.
-func lockMessage(client, daemon string) string {
+func lockMessage(client, daemon string, own ownbinary.Own) string {
 	if e := edition.Process(); !e.IsDefault() {
 		return fmt.Sprintf("the %s edition runs f10 %s and the daemon runs %s: update the %s edition; "+
 			"its maintainer moves the manifest's `f10:` pin to %s and rebuilds it with `%s edition build --manifest`",
 			e.Name(), client, daemon, e.Name(), daemon, edition.DefaultName)
 	}
 
-	return fmt.Sprintf("this "+edition.CLI()+" is %s and the "+edition.CLI()+" daemon runs %s: "+
-		"restart this Claude Code session to load %s (/exit, then claude --continue)", client, daemon, daemon)
+	msg := fmt.Sprintf("this "+edition.CLI()+" is %s and the "+edition.CLI()+" daemon runs %s", client, daemon)
+	if fix := updateOwn(own, daemon); fix != "" {
+		msg += ": " + fix
+	}
+
+	return msg
+}
+
+// updateOwn is how the person at the client brings its copy to version, "" when
+// nobody is there to type. A restart loads the plugin's own copy alone.
+func updateOwn(own ownbinary.Own, version string) string {
+	switch {
+	case own.Place == ownbinary.Elsewhere:
+		return ""
+	case own.Place == ownbinary.Session && own.Kind == ownbinary.Plugin:
+		return "restart this Claude Code session to load " + version + " (/exit, then claude --continue)"
+	}
+
+	if fix := own.Update(version); fix != "" {
+		return "it ran from " + own.Path + "; " + fix
+	}
+
+	return "it ran from " + own.Path + ", and this copy has to be " + version + " too"
 }
 
 // Status is what the daemon runs and watches, with who it is.

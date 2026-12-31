@@ -663,6 +663,8 @@ type Child struct {
 	Body   string
 	Labels []string
 	Type   string // the GitHub issue type's name, "" for none
+	// Dropped: closed as not planned or as a duplicate, which only GitHub says
+	Dropped bool
 }
 
 // Children reads an issue's linked children: GitHub sub-issues, or GitLab
@@ -686,6 +688,7 @@ func (h Host) subIssues(ctx context.Context, number string) ([]Child, error) {
 		Number  int     `json:"number"`
 		Title   string  `json:"title"`
 		State   string  `json:"state"`
+		Reason  string  `json:"state_reason"`
 		HTMLURL string  `json:"html_url"`
 		Body    string  `json:"body"`
 		Labels  []label `json:"labels"`
@@ -710,6 +713,8 @@ func (h Host) subIssues(ctx context.Context, number string) ([]Child, error) {
 			URL:    iss.HTMLURL,
 			State:  iss.State,
 			Body:   iss.Body,
+
+			Dropped: iss.Reason == "not_planned" || iss.Reason == "duplicate",
 		}
 
 		for _, l := range iss.Labels {

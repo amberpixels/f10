@@ -26,6 +26,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
+	"github.com/amberpixels/f10/cli/internal/taskstatus"
 	"github.com/amberpixels/f10/cli/internal/transient"
 )
 
@@ -98,6 +99,9 @@ type JanitorInput struct {
 	// only by the janitor. Nil Record records nothing
 	Finished func(ctx context.Context, id string, since time.Time) bool
 	Record   func(ctx context.Context, e ledger.Event)
+	// Parents closes the delivered parents a finish left open, a line each,
+	// or only says so when dry. Nil closes none
+	Parents func(ctx context.Context, dry bool) []string
 }
 
 func JanitorFor(t *target.Target) JanitorInput {
@@ -117,6 +121,19 @@ func JanitorFor(t *target.Target) JanitorInput {
 		return finishedSince(ctx, main, id, since)
 	}
 	in.Record = func(ctx context.Context, e ledger.Event) { recordFinished(ctx, main, e) }
+	in.Parents = func(ctx context.Context, dry bool) []string {
+		h, err := hostops.LandingHostOf(t)
+		// a tracker with no word for finished is one where nothing closes a
+		// parent, and none says it closed: every pass would repeat itself
+		if err != nil || taskstatus.For(t).Word(ctx, taskstatus.Finished) == "" {
+			return nil
+		}
+
+		fin := InputFor(t, main, h, ref.Ref{})
+		fin.Caller = CallerJanitor
+
+		return closeLeft(ctx, fin, t.Reference, dry)
+	}
 
 	return in
 }
@@ -157,6 +174,11 @@ func Janitor(ctx context.Context, in JanitorInput) ([]string, error) {
 
 	j.archive(branches, removed)
 	j.expireIdeas(ctx)
+
+	// last, since a branch swept above may be all that held a parent
+	if in.Parents != nil {
+		j.Lines = append(j.Lines, in.Parents(ctx, in.Dry)...)
+	}
 
 	if len(j.Lines) == 0 {
 		j.Lines = append(j.Lines, "nothing to clear")

@@ -20,4 +20,6 @@ type RawChild struct {
 	Stated bool `json:"-"`
 	// Kind is the kind the task itself states, as Info reports it.
 	Kind string `json:"-"`
+	// Dropped: closed with nothing delivered, which only GitHub's issues say
+	Dropped bool `json:"-"`
 }

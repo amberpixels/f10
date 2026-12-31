@@ -92,3 +92,27 @@ func TestAddLedgerKeepsARePlannedTaskOpen(t *testing.T) {
 		t.Errorf("stated open %+v, stated closed %+v", nextPR, closed)
 	}
 }
+
+// A parent's newest row says whether it is still ready to finish.
+func TestDeliveredFollowsTheNewestRow(t *testing.T) {
+	t.Parallel()
+
+	row := func(parent, outcome string) ledger.Event {
+		return ledger.MustEvent(
+			ledger.ParentDelivered,
+			&ledger.ParentDeliveredPayload{Parent: parent, Outcome: outcome},
+		)
+	}
+
+	l := &Local{Delivered: map[string]bool{}}
+	deliveredFrom([]ledger.Event{
+		row("FT-1", ledger.ParentLeft),
+		row("FT-2", ledger.ParentLeft), row("FT-2", ledger.ParentKept),
+		row("FT-3", ledger.ParentLeft), row("FT-3", ledger.ParentClosed),
+		row("FT-4", ledger.ParentClosed), row("FT-4", ledger.ParentLeft),
+	}, l)
+
+	if len(l.Delivered) != 2 || !l.Delivered["FT-1"] || !l.Delivered["FT-4"] {
+		t.Errorf("Delivered = %v, want FT-1 and FT-4", l.Delivered)
+	}
+}

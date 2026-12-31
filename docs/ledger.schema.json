@@ -916,7 +916,13 @@
         "by": {
           "type": "string"
         },
+        "outcome": {
+          "type": "string"
+        },
         "parent": {
+          "type": "string"
+        },
+        "root": {
           "type": "string"
         },
         "subtasks": {
@@ -2604,6 +2610,9 @@
         },
         "by": {
           "type": "string"
+        },
+        "part": {
+          "type": "boolean"
         },
         "v": {
           "const": 1

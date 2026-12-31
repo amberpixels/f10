@@ -713,7 +713,7 @@ func (s HostSource) Children(ctx context.Context, r ref.Ref) ([]RawChild, error)
 			raw,
 			RawChild{
 				ID: k.Number, Title: k.Title, URL: k.URL, State: k.State, Body: k.Body, Labels: k.Labels,
-				Type: k.Type, Stated: true,
+				Type: k.Type, Stated: true, Dropped: k.Dropped,
 			},
 		)
 	}

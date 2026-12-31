@@ -164,7 +164,8 @@ func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision,
 
 	if in.Outcome != nil {
 		*in.Outcome = outcomeOf(in.Task.ID, rows, errs.removed, d.place == inWorktree)
-		in.Outcome.Notes, in.Outcome.Parent = notes, l.parentLeft
+		in.Outcome.Notes, in.Outcome.Parent = notes, l.parents.asked
+		in.Outcome.ParentsClosed, in.Outcome.ParentsHeld = l.parents.closed, l.parents.held
 	}
 
 	if err := render.WriteReport(w, rows, notes); err != nil {

@@ -5,11 +5,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
-	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -132,10 +132,18 @@ func DriveFinishInput(t *target.Target, main string, h hostops.Host, req DriveFi
 	in.Progress, in.Handoff, in.Deferred = req.Progress, req.Handoff, req.Deferred
 	in.Outcome, in.Done = req.Outcome, req.Done
 
-	// a batch started from the parent knows it, which covers a driver
-	// without the parent verb
-	if req.Parent != "" {
-		in.Parent = func(ctx context.Context, _ ref.Ref) (ref.Ref, error) { return t.Reference(ctx, req.Parent) }
+	// a batch started from the parent knows it, which covers GitLab, a driver
+	// without the parent verb and a tracker that does not answer. Only its own
+	// tasks have that parent: the parent itself has another, or none
+	if tracker := in.Parent; req.Parent != "" {
+		in.Parent = func(ctx context.Context, r ref.Ref) (ref.Ref, error) {
+			p, err := tracker(ctx, r)
+			if (err != nil || p.ID == "") && slices.Contains(req.Task.Members(), r.ID) {
+				return t.Reference(ctx, req.Parent)
+			}
+
+			return p, err
+		}
 	}
 	// a batch asks no second question, since a resume carries only the latest
 	// answer. So the PR body says which riders close, an empty branch halts
@@ -326,10 +334,11 @@ func (in *DriveInput) runFinish(ctx context.Context, r *DriveRun) (driveResult, 
 		lines = append(lines, id+" finished; "+pulled)
 	}
 
-	// the batch never closes a parent: nobody is there to ask
-	if out.Parent != "" {
-		lines = append(lines, finish.ParentLeftOpen(edition.Process(), out.Parent))
+	for _, p := range out.ParentsClosed {
+		lines = append(lines, p+" closed: its last subtask is done")
 	}
+
+	lines = append(lines, out.ParentsHeld...)
 
 	return driveResult{Row: drivectl.RowFinished, Lines: append(lines, handoffBlock(id, hand)...)}, nil
 }

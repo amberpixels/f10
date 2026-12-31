@@ -61,6 +61,7 @@ The batches that ended and the tasks that halted add one count per outcome, over
 | ` 󱊴 ✓ 3 tasks done, 2 tasks planned` | some batches only planned |
 | ` 󱊴 ✗ FT-12 stopped ✓ 3 tasks done` | a task halted, and shows first because it needs you |
 | ` 󱊴 ✓ FT-12 cancelled` | you stopped the batch with `f10 stop` |
+| ` 󱊴 ✓ FT-90 closed` | a parent closed by itself with its last subtask |
 
 A bundle counts as each of its tasks.
 A batch that ends with a halt shows its halted tasks alone, so its finished ones are not in the count.

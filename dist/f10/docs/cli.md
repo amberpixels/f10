@@ -351,7 +351,7 @@ It changes nothing, so it is always safe to run; `-C` points it at another check
 
 | check | what it reads | a problem's remedy |
 |---|---|---|
-| `version` | the plugin's `plugin.json` version against `f10 --version`; an unstamped dev build is not compared | run the plugin's `bin/f10` in place of the `f10` earlier on PATH, or `claude plugin update f10@<marketplace>` when the plugin is the one behind |
+| `version` | the plugin's `plugin.json` version against `f10 --version`; an unstamped dev build is not compared | run the plugin's `bin/f10` in place of the `f10` earlier on PATH, or, outside a session, the command that updates the copy that ran; `claude plugin update f10@<marketplace>` when the plugin is the one behind |
 | `scripts` | every file in the plugin's `bin/`, the `f10` shim included: executable, and inside a Claude Code session resolved from that `bin/` on PATH | `claude plugin update`, or restart the session; for a shadowed `f10`, remove the copy PATH reaches first |
 | `hooks` | the plugin enabled in `settings.json` (a plugin loaded on the session's PATH counts as enabled) and its `hooks/hooks.json`; "registered but needs a restart" when the install changed after this session started (the `<session>.started` marker the SessionStart hook writes), or, outside a session, after the last session start anywhere | `claude plugin enable`, or restart Claude Code |
 | `statusline` | `statusLine` in `settings.json` runs `~/.claude/f10/statusline` (the edition's own link for another edition), and the link resolves; scoped to the status-line segment | add the segment from [the status line](statusline.md), or start a session to relink it |
@@ -817,19 +817,41 @@ A subtask still open or still holding a branch is named in the refusal, and the 
 A finish of the subtask that leaves its parent with nothing open offers to close the parent too, so no separate finish of the parent is needed.
 Before anything lands, finish reads the subtask's parent.
 On GitHub it reads the issue's sub-issue link, and on a driver its optional `parent` verb.
-In a batch started from the parent, it takes that parent.
-GitLab and a driver without the verb have no parent link there, so the check is skipped.
+A batch started from the parent uses that parent where the tracker names none, which is the case on GitLab and with a driver without the verb.
+Any other finish there skips the check.
 It then checks that every other subtask is closed with no branch left, as above, and that this finish leaves the subtask closed.
 A merge whose body only says `Part of #n`, or a branch that adds nothing and never landed, leaves the subtask open, so nothing is offered.
 While the riders question is open, every rider counts as finishing, so the parent question comes in the same round.
 The question is a choice like the others (step 1).
 `--close-parent` closes the parent after the landing, the way `f10 finish <parent>` would.
 `--keep-parent` leaves it open.
-A batch and the watcher never close the parent, because nobody is there to ask.
-They leave it open, and their report says that every subtask is done and that `f10 finish <parent>` closes the parent.
-The ledger also records a `parent_delivered` row, so `f10 board --state` lists the parent with `f10 finish <parent>` as its next move.
-In a batch, a subtask the batch already finished counts as closed, because the host's closing keyword may not have fired yet.
-`--keep-parent` writes no `parent_delivered` row, because a person who keeps the parent open expects more subtasks.
+With every subtask closed as won't do, nothing was delivered, so nothing is offered and a note says that the parent stays open.
+A batch and the watcher have nobody to ask, so they close the parent themselves, after the landing.
+They leave it open when something says that work is left, and the finish's notes name each reason:
+
+- a subtask that is open, or closed with a branch left
+- a branch or an open request of the parent's own
+- a box in the parent's text that is not ticked
+- a read of any of these that failed, or a tracker with no finished status to write
+
+A box in a code block does not count, and neither does one that names only a closed subtask.
+The batch's report repeats every reason but an open subtask, because such a parent is just not done.
+
+A parent of a parent closes by the same rule, and so does the parent of a rider.
+A person who closes a parent was not asked about the parent above it, so that one is named with its `f10 finish <parent>` and listed as left open.
+A request that delivers only part of its task leaves the task open, so its parent is left alone.
+A pull request the batch left open does the same.
+Two finishes at once close the parent once.
+Each takes a lock for the check.
+A subtask that another finish recorded in the last ten minutes counts as closed, because the host closes it some seconds late and its branch goes last.
+The batch's report and the [status line](statusline.md) name the parent as closed.
+There is no setting for this.
+The ledger's `parent_delivered` row holds what became of the parent.
+`f10 board --state` lists one left open with every subtask closed, with `f10 finish <parent>` as its next move.
+The [janitor](#janitor) closes it once nothing holds it any more.
+A parent that could not be checked, such as when the host did not answer, is recorded for the janitor to try again.
+`--keep-parent` records that a person kept the parent, because that person expects more subtasks.
+The board then does not list it, and the janitor does not close it.
 A parent read that fails is a note in the report, never a refusal.
 Once a finish succeeds, it marks the task finished in the record of every stopped batch that lists it, so `f10 status --batches` is right without resuming the batch.
 It takes each batch's own lease without waiting, so a running batch's record is left to that batch.
@@ -1082,6 +1104,11 @@ The output is one line per removal and per branch kept for a reason worth knowin
 `nothing to clear` when nothing was.
 The janitor also archives an idle idea: an open transient task with no saved plan and no linked branch, whose file nobody touched for 30 days.
 Its status reads `expired`, it leaves `task search` and the board, and it still reads by id.
+After the branches it settles the parents a finish left open though every subtask was closed ([Finish](#finish)).
+It closes each one that nothing holds any more, and names what holds the others.
+A parent closed by hand since is only recorded, and one a person kept open with `--keep-parent` stays.
+On a tracker with no finished status it leaves the parents alone, because nothing there says that one was closed.
+
 The last run is the mtime of `state/janitor.stamp` in the shared storage root (main's `.f10/`, or the out-of-tree root).
 The stamp moves before the run, so starts in quick succession run it once; `--dry-run` leaves it alone.
 Finish runs it before any workspace closes, since closing its own workspace ends the process; its lines go to stderr, as start's do.
@@ -1698,7 +1725,7 @@ What a project or a machine meets on the first release after 0.77.0:
   `tracker.status: off` in the frontmatter turns every status write off.
 - **The installed plugin cannot build its binary.** The marketplace installs `dist/f10`, which carries no Go source, so the shim downloads the release binary and has no build to fall back on.
   A source checkout still builds its own.
-- **Client and daemon versions are locked.** A client older than the running daemon is refused with `restart this Claude Code session to load <version>`, unless it runs inside a batch.
+- **Client and daemon versions are locked.** A client older than the running daemon is refused with how to update the copy that ran, unless it runs inside a batch.
   A newer release takes the daemon's batches over at their next tick, and a start sent meanwhile is queued for it ([Daemon](#daemon)).
   So `f10 start` no longer exits 9, and `--after-refresh` does nothing.
 - **State files moved into `.f10/state/`.** The first command in a project moves the storage root's state files there by itself, and warns about any it could not move.
@@ -1882,7 +1909,7 @@ The rest of `f10.v1` and `agents.v1` serve tasks, runs, the board, events and ag
 - **Starting one.** A client dials the socket; with nothing listening it takes the `start` lock, dials again (another client may have started one), else starts `f10 daemon` detached in its own session and waits up to 5s for it to listen. The daemon holds its own `daemon` lock for life and exits at once if another holds it, so two clients at once get one daemon.
 - **A batch.** The client sends the command line, its directory and an allowlisted copy of its environment. The copy holds `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `TMPDIR`, `LANG`, `LC_*`, `TERM`, `SSH_AUTH_SOCK`, `XDG_*`, `GH_*`, `GITHUB_TOKEN`, `GLAB_*`, `GITLAB_TOKEN`, `HERDR_*`, `F10_*`, `CLAUDE_*`, and the keys the frontmatter's `batch_env` lists. The daemon reads the storage root from that directory. It runs `f10 start --foreground <command line>` in it with exactly that environment, its output going to the batch's log. `F10_BATCH_FILE` names a file the batch writes its record number to once the record is open, and `F10_BATCH_RESUMES` tells the batch its daemon can start it again. When the batch ends, the daemon writes `<log>.exit` with the exit code and the batch's number. For exit 6 or 8 it also writes the reason. The reason `upgrade` means the next daemon resumes it. `stopped` means it waits for `f10 resume`. `resumed` goes with exit 8 and means this daemon runs it again. A request for a batch already running in the same storage root (the same command line, or a resume of it) with no `--answer` follows that batch's log instead.
 - **Versions.** A client says hello first, with its version and its binary's path, and reads the daemon's version and API version from the reply. A daemon kept whose API version differs from the client's is an error naming both versions, never a decode error. A development build, or any version the client cannot order against its own, uses the daemon running and says which version it runs.
-- **An older client** is refused: `this f10 is 0.80.0 and the f10 daemon runs 0.82.0: restart this Claude Code session to load 0.82.0`. It would run work on a release it was not built for. Two older clients are served all the same. One is a client inside a batch: an agent a batch runs (`F10_DRIVEN` set), or a client whose checkout is on the branch of a task a live batch holds, for the calls that read or finish that task (`f10 task`, `f10 status`, `f10 finish`), which covers a pane handed back with `/f10:resume` and an agent that takes no settings. Such a client is still refused a `f10 start` or a `f10 resume`, because those run new work on the daemon's release. Its batch started on the older release, and it must still finish. The batch may have moved to the newer daemon in a handover, or resumed there after an ask. With a marketplace install, a running session keeps its versioned plugin until it restarts. So after a handover, every agent of a moved batch is such a client. The other is a client released before this rule. Only its own code could refuse it, so it keeps the daemon for this one release.
+- **An older client** is refused, because it would run work on a release it was not built for. In a Claude Code session on the plugin's own copy, the message says `this f10 is 0.80.0 and the f10 daemon runs 0.82.0: restart this Claude Code session to load 0.82.0`. In a terminal, or in a session where another copy comes first on PATH, a restart does not help. The message then names the path of the copy that ran, and the command that updates it: `just install` in the checkout it was built from, once that is at the release, or `go install <package>@v0.82.0`. For any other copy it names the path alone. A caller that is neither, such as a cron job, gets the two versions alone. Two older clients are served all the same. One is a client inside a batch: an agent a batch runs (`F10_DRIVEN` set), or a client whose checkout is on the branch of a task a live batch holds, for the calls that read or finish that task (`f10 task`, `f10 status`, `f10 finish`), which covers a pane handed back with `/f10:resume` and an agent that takes no settings. Such a client is still refused a `f10 start` or a `f10 resume`, because those run new work on the daemon's release. Its batch started on the older release, and it must still finish. The batch may have moved to the newer daemon in a handover, or resumed there after an ask. With a marketplace install, a running session keeps its versioned plugin until it restarts. So after a handover, every agent of a moved batch is such a client. The other is a client released before this rule. Only its own code could refuse it, so it keeps the daemon for this one release.
 - **A newer client** makes the daemon hand every batch over to its release at once. So an install never holds a start back while the longest batch runs. Its hello records the refresh only when it comes over this machine's socket. A tailnet caller's hello records nothing, so no token can make the daemon exit. A daemon with no batch exits at once, and the client starts its own binary's daemon. A daemon with batches drains them. Each batch stops at its next tick, after any finish it is in the middle of. It ends no task, releases its leases and exits 6. The daemon writes it to `drained.json` (`0600`) for the newer daemon to resume. Its agents keep working in their panes, because only the batch's daemon side moves. A catchup's verify running at that moment is stopped and runs again after the resume. Meanwhile `f10 daemon status`, `f10 status` and the [status line](statusline.md) show `refresh pending: 0.82.0, after 2 batches`. A client keeps the stopping daemon rather than waiting for it, and it still serves every call. A new batch or a resume sent meanwhile is queued in `queued.json`. `f10 start` then prints `handing over from f10 0.80.0: the batch starts on 0.82.0 in a few seconds` and returns. A start that follows its batch waits for the newer daemon and follows the batch there. The same start queued twice is kept once, `f10 daemon status` lists the queued starts, and `f10 stop <task-id>` drops the one that names the task. Once the batches drained, the daemon keeps its socket one more second for a client that kept it a moment ago, then exits. If it drained batches, watched a project, queued a start or had the tailnet listener on, it starts the newer client's binary as it goes. No client may come to start it then. Otherwise the next f10 command starts the newer release. The binary comes only from a local client's hello, never from a tailnet caller's. That daemon resumes the drained batches, starts the queued ones and takes the watches over. A batch that has not stopped after ten minutes is stopped outright and not resumed. Rerunning its command resumes it. `f10 daemon stop` is how to replace a daemon at once by hand.
 - **A rebuilt binary** at the same version is a refresh too. The daemon records its own executable when it starts, and checks it on every hello and every five seconds. `just install` and the shim's build replace the file at that path. Once that happens, the daemon hands its batches over to that same file the way it does for a newer release, showing `refresh pending: 0.82.0 (rebuilt), after 2 batches` meanwhile. A build in another checkout's cache slot is a different file, so it never replaces the daemon.
 - **Upgrades from a daemon that waits.** A daemon from 0.78 to 0.109 waits for its batches to end before it refreshes, and refuses a new batch meanwhile. A newer `f10 start` meeting one sends its start to be queued there, asks it to drain for an upgrade, and returns at once. It leaves behind a daemon of its own release that waits for the lease, then resumes the drained batches and starts the queued one.

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"sync"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/archive"
@@ -61,7 +62,10 @@ func Finish(ctx context.Context, w io.Writer, in FinishInput) error {
 		return err
 	}
 
-	recordFinish(ctx, in, d)
+	// asked twice below, and it may read the tracker
+	closes := sync.OnceValue(func() bool { return leadCloses(ctx, in, d) })
+
+	recordFinish(ctx, in, d, closes)
 
 	if d.textNote != "" {
 		l.notes = append(l.notes, d.textNote)
@@ -72,8 +76,8 @@ func Finish(ctx context.Context, w io.Writer, in FinishInput) error {
 	}
 
 	l.notes = append(l.notes, settleTracker(ctx, in, d)...)
-	parent, left := parentOutcome(ctx, in, d)
-	l.notes, l.parentLeft = append(l.notes, parent...), left
+	l.parents = parentOutcome(ctx, in, d, closes)
+	l.notes = append(l.notes, l.parents.notes...)
 
 	err = cleanup(ctx, w, in, d, l, errs)
 

@@ -15,7 +15,9 @@ const (
 	GhMerge = "gh pr merge GH-1 --squash"
 	GhDel   = "gh api -X DELETE repos/{owner}/{repo}/git/refs/heads/GH-1"
 	GhStack = "gh pr list --base GH-1 --state open --limit 1000 --json number,url,headRefName"
-	LsRem   = "git ls-remote --heads origin GH-1"
+	// GhOpenAll is every open request, which a parent's own is looked for in
+	GhOpenAll = "gh pr list --state open --limit 1000 --json number,title,state,url,headRefName,body"
+	LsRem     = "git ls-remote --heads origin GH-1"
 	// DropRemoteRef is finish dropping the local copy of origin's branch along with the branch
 	DropRemoteRef = "git update-ref -d refs/remotes/origin/GH-1"
 	CurBr         = "git branch --show-current"

@@ -38,8 +38,8 @@ const (
 	AskAnswered = "ask_answered" // the first answer closed it
 
 	WatchReported = "watch_reported" // a fact the watcher told, once
-	// ParentDelivered is a batch's or the watcher's finish of a parent's last
-	// open subtask, which left the parent open
+	// ParentDelivered is what became of a parent once its last open subtask
+	// finished. Its newest row holds
 	ParentDelivered = "parent_delivered"
 	// BatchEnded is a daemon batch's end, an ask pause excluded, with its report
 	BatchEnded = "batch_ended"

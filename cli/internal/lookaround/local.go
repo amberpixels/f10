@@ -548,6 +548,8 @@ func readLedger(ctx context.Context, path, project string, resolve func(string) 
 }
 
 // deliveredFrom marks each parent a finish left open with every subtask done.
+// The parent's newest row holds, so one closed or kept open since is no longer
+// ready to finish.
 func deliveredFrom(events []ledger.Event, l *Local) {
 	for _, e := range events {
 		if e.Kind != ledger.ParentDelivered {
@@ -555,7 +557,11 @@ func deliveredFrom(events []ledger.Event, l *Local) {
 		}
 
 		if p, err := ledger.Decode[*ledger.ParentDeliveredPayload](e); err == nil && p.GetParent() != "" {
-			l.Delivered[p.GetParent()] = true
+			if p.GetOutcome() == ledger.ParentLeft {
+				l.Delivered[p.GetParent()] = true
+			} else {
+				delete(l.Delivered, p.GetParent())
+			}
 		}
 	}
 }

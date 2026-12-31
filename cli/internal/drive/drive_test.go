@@ -3217,6 +3217,18 @@ func TestDriveFinishInputTakesTheSettings(t *testing.T) {
 		t.Errorf("close = %v, caller %v; want the PR body to decide the riders, as a batch", in.Close, in.Caller)
 	}
 
+	// the batch's own parent stands in where the tracker names none, for the
+	// batch's tasks alone: the parent itself must not get itself as its parent
+	req.Parent = "DM-5"
+	in = DriveFinishInput(tg, repo, hostops.NewHost("gh", repo), req)
+
+	for id, want := range map[string]string{"DM-1": "DM-5", "DM-2": "DM-5", "DM-5": ""} {
+		_, n, _ := strings.Cut(id, "-")
+		if p, _ := in.Parent(t.Context(), ref.Ref{ID: id, Number: n}); p.ID != want {
+			t.Errorf("the parent of %s = %q, want %q", id, p.ID, want)
+		}
+	}
+
 	w := watcherFinishInput(tg, repo, hostops.NewHost("gh", repo), bundle, "DM-1-b")
 	if w.Close != nil || w.Caller != finish.CallerWatcher || w.Branch != "DM-1-b" || w.Cwd != repo {
 		t.Errorf("watcher = close %v, caller %v, branch %q, cwd %q; "+
@@ -4579,8 +4591,9 @@ func TestDrivePlanOnlyStartsADependentOnItsBasesPlan(t *testing.T) {
 }
 
 // A batch's finish gets the parent the task was expanded from and the
-// batch's finished tasks, and a parent it left open is a line in its report.
-func TestDriveFinishReportsAParentLeftOpen(t *testing.T) {
+// batch's finished tasks, and each parent it closed or left open is a line in
+// its report.
+func TestDriveFinishReportsItsParents(t *testing.T) {
 	var (
 		gotParent string
 		gotDone   []string
@@ -4591,7 +4604,8 @@ func TestDriveFinishReportsAParentLeftOpen(t *testing.T) {
 		Now:  time.Now,
 		Finish: func(_ context.Context, _ io.Writer, req DriveFinish) error {
 			gotParent, gotDone = req.Parent, req.Done
-			req.Outcome.Parent = req.Parent
+			req.Outcome.ParentsClosed = []string{req.Parent, "GH-6"}
+			req.Outcome.ParentsHeld = []string{"GH-7 stays open: 1 box in its text is not ticked"}
 
 			return nil
 		},
@@ -4609,8 +4623,12 @@ func TestDriveFinishReportsAParentLeftOpen(t *testing.T) {
 		t.Errorf("finish got parent %q and done %v, want GH-5 and GH-2,GH-3", gotParent, gotDone)
 	}
 
-	if res.Row != drivectl.RowFinished || !slices.Contains(res.Lines, finish.ParentLeftOpen(edition.Default, "GH-5")) {
-		t.Errorf("runFinish = %+v, want the parent line", res)
+	want := []string{
+		"GH-5 closed: its last subtask is done", "GH-6 closed: its last subtask is done",
+		"GH-7 stays open: 1 box in its text is not ticked",
+	}
+	if res.Row != drivectl.RowFinished || !slices.Equal(res.Lines, want) {
+		t.Errorf("runFinish = %+v, want a line per parent", res)
 	}
 }
 

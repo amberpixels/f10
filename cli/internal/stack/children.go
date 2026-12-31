@@ -43,6 +43,8 @@ type ChildRow struct {
 	Stated bool `json:"-"`
 	// Kind is the kind the task itself states, which wins over its labels
 	Kind string `json:"-"`
+	// Dropped: closed with nothing delivered, where the tracker says so
+	Dropped bool `json:"-"`
 }
 
 // RawChildrenFor is the task's subtasks as the tracker holds them;
@@ -81,6 +83,8 @@ func ShapeChildren(
 			Type:   c.Type,
 			Stated: c.Stated,
 			Kind:   c.Kind,
+
+			Dropped: c.Dropped,
 		}
 		if row.Labels == nil {
 			row.Labels = []string{}

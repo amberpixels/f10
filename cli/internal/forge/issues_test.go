@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -209,6 +210,53 @@ func TestClassifyMissingValue(t *testing.T) {
 	} {
 		if got := classify(stderr); !errors.Is(got, ErrMissingValue) {
 			t.Errorf("classify(%q) = %v", stderr, got)
+		}
+	}
+}
+
+// A parent must not close over a request the list left out, so a full page is
+// an error. Each request comes with its head branch and body.
+func TestOpenRequestsMissesNone(t *testing.T) {
+	page := func(n int) string {
+		return "[" + strings.TrimSuffix(
+			strings.Repeat(`{"iid":1,"source_branch":"GH-5","description":"b"},`, n),
+			",",
+		) + "]"
+	}
+
+	script(t, map[string]string{
+		"gh pr list --state open --limit 1000 --json number,title,state,url,headRefName,body": `[{"number":7,"headRefName":"GH-5/x","body":"Closes #5"}]`,
+		"glab mr list --per-page 100 -F json":                                                 page(100),
+	})
+
+	prs, err := Host{Name: "gh"}.OpenRequests(t.Context())
+	if err != nil || len(prs) != 1 || prs[0].Head != "GH-5/x" || prs[0].Body != "Closes #5" {
+		t.Errorf("gh = %+v, %v", prs, err)
+	}
+
+	if _, err := (Host{Name: "glab"}).OpenRequests(t.Context()); err == nil {
+		t.Error("a full page on glab is no error")
+	}
+}
+
+// GitHub says why a sub-issue closed: only a completed one delivered something.
+func TestChildrenSayWhatWasDropped(t *testing.T) {
+	script(t, map[string]string{
+		"gh api --paginate repos/{owner}/{repo}/issues/7/sub_issues": `[
+			{"number":1,"state":"closed","state_reason":"completed"},
+			{"number":2,"state":"closed","state_reason":"not_planned"},
+			{"number":3,"state":"closed","state_reason":"duplicate"},
+			{"number":4,"state":"open","state_reason":null}]`,
+	})
+
+	kids, err := Host{Name: "gh"}.Children(t.Context(), "7")
+	if err != nil || len(kids) != 4 {
+		t.Fatalf("children = %+v, %v", kids, err)
+	}
+
+	for i, want := range []bool{false, true, true, false} {
+		if kids[i].Dropped != want {
+			t.Errorf("#%s dropped = %v, want %v", kids[i].Number, kids[i].Dropped, want)
 		}
 	}
 }

@@ -124,6 +124,13 @@ func newFinishFixture(t *testing.T) *finishFixture {
 		})
 	})
 
+	seam.Swap(t, &finishRows, func(_ context.Context, _ string, since time.Time) ([]ledger.Event, error) {
+		return slices.DeleteFunc(
+			slices.Clone(fx.finished),
+			func(e ledger.Event) bool { return e.At.Before(since) },
+		), nil
+	})
+
 	f := fx.f
 	f.Script(testkit.RefsLocal, testkit.Heads("GH-1"))
 	f.Script(testkit.Worktrees, testkit.Porcelain("GH-1", fx.wt))

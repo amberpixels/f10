@@ -28,9 +28,12 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
-// Kinds are the ledger kinds the router reads: the three it delivers, and an
-// ask's answer, which drops the ask while it still waits.
-var Kinds = []string{ledger.BatchEnded, ledger.TaskHalted, ledger.AskRaised, ledger.AskAnswered}
+// Kinds are the ledger kinds the router reads. It delivers the first three. An
+// ask's answer drops the ask while it still waits. A closed parent is only
+// shown.
+var Kinds = []string{
+	ledger.BatchEnded, ledger.TaskHalted, ledger.AskRaised, ledger.AskAnswered, ledger.ParentDelivered,
+}
 
 const (
 	// PaneWait is how long a busy starting pane holds a delivery before it
@@ -339,6 +342,19 @@ func (r *Router) take(st *state, ed edition.Edition, e ledger.Event) {
 
 		st.Notify = append(st.Notify, asknotify.Event{Task: d.Task, What: asknotify.Halted, Text: why})
 		r.pend(st, d, rec)
+	case ledger.ParentDelivered:
+		// nothing waits on the user, so it notifies nobody
+		p, err := ledger.Decode[*ledger.ParentDeliveredPayload](e)
+		if (err != nil && !errors.Is(err, ledger.ErrNewerVersion)) || p.GetOutcome() != ledger.ParentClosed ||
+			p.GetRoot() == "" {
+			return
+		}
+
+		if err := asks.NoticeClosed(r.inbox(ed), p.GetRoot(), p.GetParent()); err != nil {
+			r.log("showing that %s closed: %v", p.GetParent(), err)
+		}
+
+		st.Delivered[e.ID] = r.now()
 	case ledger.AskRaised:
 		// the inbox segment shows an ask and its raise notified it once
 		if d, ok := askRaised(ed, e); ok {

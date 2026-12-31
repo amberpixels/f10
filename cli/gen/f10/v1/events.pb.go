@@ -1508,7 +1508,10 @@ type TaskFinished struct {
 	By    string                 `protobuf:"bytes,2,opt,name=by,proto3" json:"by,omitempty"`
 	// wont_do is the reason a task closed without landing, "" for a finish
 	// that landed or closed it normally.
-	WontDo        string `protobuf:"bytes,3,opt,name=wont_do,json=wontDo,proto3" json:"wont_do,omitempty"`
+	WontDo string `protobuf:"bytes,3,opt,name=wont_do,json=wontDo,proto3" json:"wont_do,omitempty"`
+	// part marks a landing that delivered only part of the task, which stays
+	// open on the tracker.
+	Part          bool `protobuf:"varint,4,opt,name=part,proto3" json:"part,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1562,6 +1565,13 @@ func (x *TaskFinished) GetWontDo() string {
 		return x.WontDo
 	}
 	return ""
+}
+
+func (x *TaskFinished) GetPart() bool {
+	if x != nil {
+		return x.Part
+	}
+	return false
 }
 
 // SessionStopped is ledger kind session_stopped: a turn ending.
@@ -3156,16 +3166,22 @@ func (x *ProcessChanged) GetReport() string {
 	return ""
 }
 
-// ParentDelivered is ledger kind parent_delivered: a batch's or the
-// watcher's finish of a parent's last open subtask, which left the parent
-// open, for the board to list it as ready to finish.
+// ParentDelivered is ledger kind parent_delivered: what became of a parent
+// once its last open subtask finished. A parent's newest row is the one that
+// holds.
 type ParentDelivered struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Parent string                 `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// subtasks are every subtask of the parent, the finished one included.
 	Subtasks []string `protobuf:"bytes,2,rep,name=subtasks,proto3" json:"subtasks,omitempty"`
-	// by is who ran the finish: `batch` or `watch`.
-	By            string `protobuf:"bytes,3,opt,name=by,proto3" json:"by,omitempty"`
+	// by is who wrote the row: `batch`, `watch`, `janitor` or `finish`.
+	By string `protobuf:"bytes,3,opt,name=by,proto3" json:"by,omitempty"`
+	// outcome is `closed`, `kept` (a person passed --keep-parent), `settled`
+	// (the janitor found it closed already), `unread` (it could not be checked,
+	// so the janitor tries again), or "" for a parent left open.
+	Outcome string `protobuf:"bytes,4,opt,name=outcome,proto3" json:"outcome,omitempty"`
+	// root is the project's storage root, which keys its status-line notices.
+	Root          string `protobuf:"bytes,5,opt,name=root,proto3" json:"root,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3217,6 +3233,20 @@ func (x *ParentDelivered) GetSubtasks() []string {
 func (x *ParentDelivered) GetBy() string {
 	if x != nil {
 		return x.By
+	}
+	return ""
+}
+
+func (x *ParentDelivered) GetOutcome() string {
+	if x != nil {
+		return x.Outcome
+	}
+	return ""
+}
+
+func (x *ParentDelivered) GetRoot() string {
+	if x != nil {
+		return x.Root
 	}
 	return ""
 }
@@ -5527,11 +5557,12 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x05agent\x18\x05 \x01(\tR\x05agent\x12.\n" +
 	"\aprofile\x18\x06 \x01(\v2\x14.f10.v1.AgentProfileR\aprofile\"#\n" +
 	"\vStepEntered\x12\x14\n" +
-	"\x05steps\x18\x01 \x03(\tR\x05steps\"K\n" +
+	"\x05steps\x18\x01 \x03(\tR\x05steps\"_\n" +
 	"\fTaskFinished\x12\x12\n" +
 	"\x04args\x18\x01 \x03(\tR\x04args\x12\x0e\n" +
 	"\x02by\x18\x02 \x01(\tR\x02by\x12\x17\n" +
-	"\awont_do\x18\x03 \x01(\tR\x06wontDo\"\xff\x01\n" +
+	"\awont_do\x18\x03 \x01(\tR\x06wontDo\x12\x12\n" +
+	"\x04part\x18\x04 \x01(\bR\x04part\"\xff\x01\n" +
 	"\x0eSessionStopped\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x14\n" +
 	"\x05phase\x18\x02 \x01(\tR\x05phase\x12\x16\n" +
@@ -5673,11 +5704,13 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x04file\x18\n" +
 	" \x01(\tR\x04file\x12 \n" +
 	"\vinstruction\x18\v \x01(\tR\vinstruction\x12\x16\n" +
-	"\x06report\x18\f \x01(\tR\x06report\"U\n" +
+	"\x06report\x18\f \x01(\tR\x06report\"\x83\x01\n" +
 	"\x0fParentDelivered\x12\x16\n" +
 	"\x06parent\x18\x01 \x01(\tR\x06parent\x12\x1a\n" +
 	"\bsubtasks\x18\x02 \x03(\tR\bsubtasks\x12\x0e\n" +
-	"\x02by\x18\x03 \x01(\tR\x02by\"a\n" +
+	"\x02by\x18\x03 \x01(\tR\x02by\x12\x18\n" +
+	"\aoutcome\x18\x04 \x01(\tR\aoutcome\x12\x12\n" +
+	"\x04root\x18\x05 \x01(\tR\x04root\"a\n" +
 	"\rWatchReported\x12\x16\n" +
 	"\x06report\x18\x01 \x01(\tR\x06report\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x12\n" +

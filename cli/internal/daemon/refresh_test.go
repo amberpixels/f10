@@ -19,6 +19,7 @@ import (
 	"connectrpc.com/connect"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/ownbinary"
 )
 
 // An older client outside a batch is refused; inside a batch, following,
@@ -34,7 +35,10 @@ func TestEnsureLocksAnOlderClient(t *testing.T) {
 	spawned := false
 	spawn := func(context.Context) error { spawned = true; return nil }
 
-	_, err := (&Ensurer{Dir: dir, Version: "0.45.0", Driven: new(false), Spawn: spawn}).Ensure(t.Context())
+	_, err := (&Ensurer{
+		Dir: dir, Version: "0.45.0", Driven: new(false), Spawn: spawn,
+		Own: &ownbinary.Own{Place: ownbinary.Session, Kind: ownbinary.Plugin},
+	}).Ensure(t.Context())
 
 	var locked *VersionLockedError
 	if !errors.As(err, &locked) || !strings.Contains(err.Error(), "restart this Claude Code session to load 0.46.0") {

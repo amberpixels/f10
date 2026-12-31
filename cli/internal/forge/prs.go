@@ -74,6 +74,46 @@ func (h Host) StackedPRs(ctx context.Context, branch string) ([]PR, error) {
 	return out, err
 }
 
+// openPage is how many open requests OpenRequests reads: every one on GitHub,
+// whose CLI pages by itself, and one full page on GitLab.
+const (
+	openPage   = 1000
+	openPageGL = 100
+)
+
+// OpenRequests is every open request with its head branch and its body, for a
+// caller that must not miss one. A list cut at the page is an error.
+func (h Host) OpenRequests(ctx context.Context) ([]PR, error) {
+	var found []pull
+
+	err := h.decode(ctx, &found, h.pick(
+		[]string{
+			"pr", "list", "--state", "open", "--limit", strconv.Itoa(openPage),
+			"--json", "number,title,state,url,headRefName,body",
+		},
+		[]string{"mr", "list", "--per-page", strconv.Itoa(openPageGL), "-F", "json"},
+	)...)
+	if err != nil {
+		return nil, err
+	}
+
+	limit := openPage
+	if h.glab() {
+		limit = openPageGL
+	}
+
+	if len(found) >= limit {
+		return nil, fmt.Errorf("%s has more than %d open requests, and only those were listed", h.Name, limit)
+	}
+
+	out := make([]PR, 0, len(found))
+	for _, p := range found {
+		out = append(out, p.pr())
+	}
+
+	return out, nil
+}
+
 // ShowPR prints the request to the terminal through the CLI, or opens it in
 // the browser.
 func (h Host) ShowPR(ctx context.Context, number string, web bool) error {

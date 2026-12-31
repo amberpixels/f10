@@ -16,6 +16,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/buildinfo"
 	"github.com/amberpixels/f10/cli/internal/doctor"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/ownbinary"
 	"github.com/amberpixels/f10/cli/internal/runplan"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -55,6 +56,7 @@ func runDoctor(ctx context.Context, cmd *cli.Command) error {
 		NeedsDriver: !t.HostIssues() && !t.Files(),
 		Remote:      remoteState(ctx, home),
 		Commands:    referenceDigest(),
+		Own:         new(ownbinary.Here()),
 		Getenv:      os.Getenv,
 		Here:        agenthost.Here,
 		LookPath:    shell.LookPath,
