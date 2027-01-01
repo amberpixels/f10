@@ -27,6 +27,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/taskfiles"
+	"github.com/amberpixels/f10/cli/internal/tasksize"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 )
 
@@ -52,6 +53,7 @@ func (s *artifactService) GetTaskCard(
 		kinds:   s.kinds,
 		saved:   func() (lookaround.Board, bool) { return savedBoard(ctx, t) },
 		refs:    func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, project, ids) },
+		size:    func(id string) string { return tasksize.Read(ctx, project, id)[tasksize.Key(id)].Size },
 		tracker: func(id string) *f10v1.Task {
 			r, err := t.Reference(ctx, id)
 			if err != nil {
@@ -133,6 +135,9 @@ type cardSources struct {
 	services func(id string) ([]*f10v1.ServiceRun, []*f10v1.OutsideServer)
 	// explains is the saved explains about the task, nil for none read
 	explains func(id string) []*f10v1.Record
+	// size is the size recorded here, for a task the saved board does not
+	// hold. Nil knows none
+	size func(id string) string
 	// questions is the task's answered asks, nil for none read
 	questions func(id string) []asks.Ask
 }
@@ -141,6 +146,9 @@ type cardSources struct {
 // not exist stays nil, so the client draws no section for it.
 func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 	card := &f10v1.TaskCard{Task: &f10v1.TaskRef{Id: task}}
+	if src.size != nil {
+		card.Size = src.size(task)
+	}
 
 	saved, _ := src.saved()
 	titles := map[string]*f10v1.TaskRef{}
@@ -162,6 +170,7 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 		}
 
 		card.Stage, blocked, row = r.Stage, r.BlockedBy, &r
+		card.Size = cmp.Or(r.Size, card.GetSize())
 		if r.Task != nil {
 			after = r.Task.After
 		}

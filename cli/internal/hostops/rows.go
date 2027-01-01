@@ -10,6 +10,11 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
+// SettleRows is rows with their priorities and sizes in the contract's words.
+func SettleRows(rows []Row, warn io.Writer) []Row {
+	return SettleSizes(SettlePriorities(rows, warn), warn)
+}
+
 // SettlePriorities warns once per distinct unknown value: a driver emitting
 // its tracker's own word does so on every row of the page.
 func SettlePriorities(rows []Row, warn io.Writer) []Row {

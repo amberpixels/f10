@@ -3,9 +3,11 @@ package follow
 import (
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/tasksize"
 )
 
 // A Recorder writes what a read found moved, for one project.
@@ -19,6 +21,9 @@ type Recorder struct {
 	// what was just written included.
 	Events func() ([]ledger.Event, error)
 	Write  func(events ...ledger.Event)
+	// Sizes is the newest recorded size of each task, by tasksize.Key,
+	// whatever its age. Nil is none.
+	Sizes func() map[string]tasksize.Row
 }
 
 // A Change is one row Requests wrote.
@@ -168,6 +173,70 @@ func (r Recorder) Tasks(tasks []TaskStatus) ([]TaskStatus, error) {
 	}
 
 	return out, nil
+}
+
+// sizeLag is how late a tracker's list may still show the size a write
+// replaced. It is under trackerOverlap, so a change skipped for it is listed
+// again by the next read.
+const sizeLag = time.Minute
+
+// TaskSizes writes one task_size_set row for each task whose size on the
+// tracker is not the one last known to be there. A size set after began, when
+// the read started, or just before it, is newer than what the read shows. A
+// task with no size listed says nothing. One that neither a row nor the saved
+// board knows is left to the next full read.
+func (r Recorder) TaskSizes(tasks []TaskStatus, began time.Time) error {
+	if !slices.ContainsFunc(tasks, func(t TaskStatus) bool { return t.Size != "" }) {
+		return nil
+	}
+
+	var known map[string]tasksize.Row
+	if r.Sizes != nil {
+		known = r.Sizes()
+	}
+
+	board := map[string]string{}
+	saved := r.saved()
+
+	for _, t := range saved.Pool {
+		board[tasksize.Key(t.ID)] = t.Size
+	}
+
+	for _, t := range saved.Tasks {
+		board[tasksize.Key(t.ID)] = t.Size
+	}
+
+	var rows []ledger.Event
+
+	for _, t := range tasks {
+		key := tasksize.Key(t.ID)
+		row := known[key]
+		shown, listed := board[key]
+
+		was, held := row.Size, row.Held
+		if !row.Known() {
+			was, held = shown, shown
+		}
+
+		if t.Size == "" || t.Size == held || !row.Known() && !listed || row.At.Add(sizeLag).After(began) {
+			continue
+		}
+
+		e, err := tasksize.Event(tasksize.Row{
+			Task: t.ID, Size: t.Size, Was: was, By: tasksize.ByTracker, Held: t.Size,
+		})
+		if err != nil {
+			return err
+		}
+
+		rows = append(rows, r.placed(e, t.ID))
+	}
+
+	if len(rows) > 0 {
+		r.Write(rows...)
+	}
+
+	return nil
 }
 
 func (r Recorder) saved() lookaround.Facts {

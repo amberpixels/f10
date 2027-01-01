@@ -7,6 +7,7 @@ import { message, P } from "../api";
 import { blocksOf } from "../custom/look";
 import { ago } from "../format";
 import { caller, can } from "../session";
+import { sizeOf, sizeWords } from "../now/order";
 import { api, boardChanged, homeOrder, rememberRequests, rememberTitles } from "../store";
 import { EmptyState } from "../kit/EmptyState";
 import { Fold } from "../kit/Fold";
@@ -142,6 +143,7 @@ function linesOf({ lead, riders }: Entry, project: string): Line[] {
   const with_ = riders.flatMap((r) => rowTask(r).task ?? []);
   const out: Line[] = [];
   if (with_.length > 0) out.push({ text: <>Ships with {names(with_, project)}</> });
+  if (lead.size) out.push({ text: sizeWords(sizeOf(lead)) });
   // a blocked move names what it waits on itself
   if (lead.blockedBy.length > 0 && p?.mover !== "blocked") out.push({ text: <>Blocked by {names(lead.blockedBy.map((id) => ({ id })), project)}</> });
   // a row an older daemon sent has no progress, and keeps its stage word

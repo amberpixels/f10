@@ -324,6 +324,7 @@ func boardTaskOf(t *lookaround.Task) *f10v1.BoardTask {
 		Ref:      &f10v1.TaskRef{Id: t.ID, Title: t.Title, Url: t.URL, ApiUrl: t.APIURL},
 		Status:   t.Status,
 		Priority: t.Priority,
+		Size:     t.Size,
 		Assignee: t.Assignee,
 		After:    t.After,
 	}

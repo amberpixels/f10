@@ -78,6 +78,11 @@ func runTaskCreate(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	size, err := readSize(cmd)
+	if err != nil {
+		return err
+	}
+
 	props := map[string]string{}
 
 	for _, kv := range p.Set {
@@ -97,6 +102,9 @@ func runTaskCreate(ctx context.Context, cmd *cli.Command) error {
 		Unassigned: cmd.IsSet("assignee") && p.Assignee == "",
 		Milestone:  p.Milestone,
 		After:      strings.TrimSpace(cmd.String("after")),
+		Size:       size.Size,
+		SizeBy:     cmd.String("size-by"),
+		SizeWhy:    size.Why,
 		Caller:     caller,
 	}))
 	if err != nil {

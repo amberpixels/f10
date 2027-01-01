@@ -135,6 +135,7 @@ func gather(f Facts, since time.Time) []*row {
 		r := find(t.ID)
 		task := t
 		r.Task = &task
+		r.Size = task.Size
 	}
 
 	bases := basesOf(f)

@@ -1,5 +1,5 @@
 Roles: senior JavaScript engineer
-Size: small - one method on Notes, one file and its test
+Design: small - one method on Notes, one file and its test
 
 # EV-1: Search notes by text
 

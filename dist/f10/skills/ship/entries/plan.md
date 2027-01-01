@@ -43,9 +43,11 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
      - It plans only the members that section names as unplanned, each into its own file `<storage root>/plans/<ID>.md`, with no `Bundle:` line.
      - It leaves every saved plan as it is, because those plans were reviewed one by one.
      - Each member's lore intent goes to `--change <that member's id>`, because the lead's intent belongs to the lead's work and is neither replaced nor superseded.
-   - **Size** comes last.
-     It holds the plan's size and the reason in a clause, such as `Size: small - one cause at <file:line>, one area`.
-     How to choose the size comes after the full plan shape, below.
+   - **Design** comes last.
+     It says how much design is left for the implementer: small, normal or large.
+     The reason follows in a clause, such as `Design: small - one cause at <file:line>, one area`.
+     How to choose it comes after the full plan shape, below.
+     It does not say how big the task is, which **The task's size** in point 3 covers.
 
    A bug, a refactor and a spike each open with a section of their own, after the header lines and before the stages:
    - **bug** - `## Reproduction` opens with the debug pass's outcome.
@@ -74,7 +76,7 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
    - **Each bullet says what the plan did with one fact**, `kept as is, because ...` included, and cites the ids the line printed.
      A plan that ignores a recurring finding, or contradicts a decision, says why in that bullet.
    - **The history is evidence for the design, not a rule over it.**
-     The history may change only one header line, the size.
+     The history may change only one header line, `Design:`.
      A `small` plan is raised to `normal` when its files' tasks needed a median of 2 review rounds or more, which means most of them needed a second round.
      If it stays `small`, its bullet says why this one differs.
    - **A plan that departs from a lesson or a decision records it as a decision of its own.**
@@ -85,7 +87,7 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
 
    ```
    ## History
-   - drive/drivetick.go: median 2 review rounds over FT-388, FT-402, FT-410. Size raised to normal; stage 3 adds a resume-path test.
+   - drive/drivetick.go: median 2 review rounds over FT-388, FT-402, FT-410. Design raised to normal; stage 3 adds a resume-path test.
    - recurring finding: tests and docs in 4 of 5 (FT-371, FT-390, FT-395, FT-401). Stage 2 covers it.
    - decision 01M705ARP6 (FT-301) rejected an in-memory title cache, because hooks are separate processes. This plan reads task_refs instead.
    ```
@@ -102,7 +104,7 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
    Consequences records what the chosen alternative costs.
    Gaps holds what is still undecided.
 
-   **Size the plan** by how much design the implementer still has to do, the same way capture sizes a task body.
+   **Size the plan** by how much design the implementer still has to do, not by how big the task is.
    Most plans are normal, which means the full shape above.
 
    A plan is small when the work is already decided, which means all of these are true:
@@ -127,8 +129,8 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
    A plan is large when it bundles tasks, cuts across the codebase, or has a boundary worth fencing off.
    It has the normal shape, with the stages arranged around that boundary.
 
-   Once the plan is saved, its size changes only when a judge's change is folded into it.
-   That change rewrites the `Size:` line and adds the sections a normal plan has.
+   Once the plan is saved, its `Design:` line changes only when a judge's change is folded into it.
+   That change rewrites the line and adds the sections a normal plan has.
    A decision the implementer meets while building goes in the implement step's hand-off, as it does for any plan, and does not resize the plan.
 
    **Altitude: write as a senior engineer who knows this codebase, not as a code generator.**
@@ -159,9 +161,15 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
      A replan is a run that archived a plan, and it supersedes the standing intent.
      A follow-up PR's plan is not a replan, because `f10 finish` archived the first PR's plan, so it writes a fresh intent into its own change.
      A judge revising the plan file in place is not a replan.
+   - **The task's size** is small, medium, large or very large, as the capture step defines the words.
+     It says how big the task is, so a large task can have a small plan.
+     Set it on a task that has none, which its status line shows by naming no size.
+     Otherwise set it only when the code showed a different one, with the reason in a clause.
+     The command keeps a size a person set, and says so.
+     A bundle's members each have their own.
 4. **Hand off.**
    Confirm the file exists and present the plan.
-   In the report, name the size and its reason in one line.
+   In the report, name how much design is left and the reason in one line, and a task size you changed in another.
    Then offer to fill the open gaps (**Gaps**, below).
 
 **On failure:** when the file cannot be written for any reason other than read-only mode, put the full plan in the message, with the path it was meant for.

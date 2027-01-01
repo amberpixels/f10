@@ -15,6 +15,7 @@ import { Flow } from "../agents/Flow";
 import { flowOf } from "../agents/words";
 import { message, P } from "../api";
 import { sizeText, taskId } from "../day";
+import { sizeOf, sizeWords } from "../now/order";
 import { readNow } from "../now/read";
 import { ago, phaseWord } from "../format";
 import { Button } from "../kit/Button";
@@ -247,7 +248,8 @@ export function Details(props: { card: TaskCard | null; status?: RunStatus | nul
         ],
         ["Ships with", card?.inBundle && <TaskLink task={card.inBundle} project={project} inline />],
         ["Now", place && place.at > 0 && `${place.at} of ${place.of}`],
-        ["Size", day && sizeText(day.additions, day.deletions) && `${sizeText(day.additions, day.deletions)} lines`],
+        ["Size", card && sizeWords(sizeOf(card))],
+        ["Changes", day && sizeText(day.additions, day.deletions) && `${sizeText(day.additions, day.deletions)} lines`],
         ["Note", day && !day.noteOutdated && day.note && <NoteText text={day.note} project={project} own={taskId(day)} addresses />],
         ["Run", status?.run && runLine(status.run)],
         ["Read", card?.boardAt && ago(card.boardAt)],

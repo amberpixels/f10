@@ -360,13 +360,15 @@ func (e *Effective) resolveTracker(
 
 	// nothing detects it
 	if fm.Tracker.Priority != nil {
-		e.PriorityLabels = priorityIndex(fm.Tracker.Priority)
+		e.PriorityLabels = labelIndex(fm.Tracker.Priority, trackerdriver.Priorities)
 		e.Facts = append(e.Facts, Fact{
 			Key:    "tracker.priority",
-			Value:  priorityShown(fm.Tracker.Priority),
+			Value:  levelsShown(fm.Tracker.Priority, trackerdriver.Priorities),
 			Origin: DeclaredFrontmatter(fm.origin["tracker"]),
 		})
 	}
+
+	e.resolveSize(fm)
 
 	// a template check() refuses stays unset, so nothing writes through it.
 	// The default needs the kind settled above, and a driver gets none
@@ -514,13 +516,47 @@ func mapShown(m map[string]string) string {
 	return strings.Join(pairs, ", ")
 }
 
-// priorityIndex inverts the declared map, each label lower-cased. Levels go
+// DefaultSizeLabels are the host labels that carry a size where tracker.size
+// names none, each to its size.
+func DefaultSizeLabels() map[string]string {
+	out := make(map[string]string, len(trackerdriver.Sizes))
+	for _, size := range trackerdriver.Sizes {
+		out["size: "+size] = size
+	}
+
+	return out
+}
+
+// resolveSize settles the labels a size is kept under. Nothing detects them,
+// and only a declaration is shown as a fact.
+func (e *Effective) resolveSize(fm *layered) {
+	d := fm.Tracker.Size
+	value := "off"
+
+	switch {
+	case d.Off:
+		e.SizeOff = true
+	case d.Labels != nil:
+		e.SizeLabels, e.SizeDeclared = labelIndex(d.Labels, trackerdriver.Sizes), true
+		value = levelsShown(d.Labels, trackerdriver.Sizes)
+	default:
+		e.SizeLabels = DefaultSizeLabels()
+
+		return
+	}
+
+	e.Facts = append(e.Facts, Fact{
+		Key: "tracker.size", Value: value, Origin: DeclaredFrontmatter(fm.origin["tracker"]),
+	})
+}
+
+// labelIndex inverts the declared map, each label lower-cased. Levels go
 // in vocabulary order and the first keeps a label, so a label check() reports
 // under two levels still indexes the same way on every run.
-func priorityIndex(declared map[string]Labels) map[string]string {
+func labelIndex(declared map[string]Labels, levels []string) map[string]string {
 	index := map[string]string{}
 
-	for _, level := range trackerdriver.Priorities {
+	for _, level := range levels {
 		for _, name := range declared[level] {
 			if key := strings.ToLower(name); index[key] == "" {
 				index[key] = level
@@ -531,11 +567,11 @@ func priorityIndex(declared map[string]Labels) map[string]string {
 	return index
 }
 
-// priorityShown is the map as config prints it, levels in vocabulary order.
-func priorityShown(declared map[string]Labels) string {
+// levelsShown is the map as config prints it, levels in vocabulary order.
+func levelsShown(declared map[string]Labels, levels []string) string {
 	var shown []string
 
-	for _, level := range trackerdriver.Priorities {
+	for _, level := range levels {
 		if names := declared[level]; len(names) > 0 {
 			shown = append(shown, level+": "+strings.Join(names, ", "))
 		}

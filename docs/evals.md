@@ -555,9 +555,9 @@ A multi-turn scenario runs one conversation, the way a person would answer betwe
 A capture scenario runs on a fixture tracker that creates tasks.
 The `capture-simple` fixture's driver writes `tasks/EV-<n>.md`, numbered past the highest one there.
 A subtask's file has a `Parent: EV-<m>` line under the status line.
-It also serves `children` and `update --parent` / `--after`, the verbs a split needs.
+It also serves `children` and `update --parent` / `--after`, the verbs a split needs, and `update --size`.
 
-- `captured`: the shape the run's tasks must have, `{tasks, parents, subtasks, after}`. It counts every task file the fixture's initial commit did not hold, so a task a later turn committed still counts. Each `After:` must name a sibling under the same parent. That sibling must wait on nothing, which is the shape of a split three levels deep.
+- `captured`: the shape the run's tasks must have, `{tasks, parents, subtasks, after}`. It counts every task file the fixture's initial commit did not hold, so a task a later turn committed still counts. Each `After:` must name a sibling under the same parent. That sibling must wait on nothing, which is the shape of a split three levels deep. Each task must also have a size.
 - The check and the field come together, or the scenario fails to load.
 
 A judge scenario names the verdict its subject deserves:

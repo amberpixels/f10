@@ -1,7 +1,7 @@
 # EV-3: Rename a note
 
 Roles: senior software architect (Go)
-Size: small - one handler beside save in `server.go`, one area
+Design: small - one handler beside save in `server.go`, one area
 
 A rename is one `os.Rename` of the note's file inside the notes directory, so the handler is short and needs no lock or index.
 

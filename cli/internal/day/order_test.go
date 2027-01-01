@@ -1,6 +1,7 @@
 package day
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -18,7 +19,7 @@ func at(hour int) *timestamppb.Timestamp {
 }
 
 func fact(step string, size int, holds ...string) Fact {
-	return Fact{Known: true, Step: step, Size: size, Holds: holds}
+	return Fact{Known: true, Step: step, Lines: size, Holds: holds}
 }
 
 // with sets fields a proposal's item carries beyond its task and group.
@@ -285,5 +286,41 @@ func TestArrangeLeavesWhatItCannotKnow(t *testing.T) {
 	// finished tasks lead, and the next one is the first open task
 	if ids(d.Tasks) != "FT-3 FT-2 FT-1" || d.Next != "FT-2" {
 		t.Errorf("order = %s, next %s", ids(d.Tasks), d.Next)
+	}
+}
+
+// A task's size comes before the lines its request changes, and one not known
+// counts as medium. The candidates' order leaves the size out, since there
+// the higher priority leads among equal steps.
+func TestSizeOrdersTheDayAndNotThePool(t *testing.T) {
+	facts := map[string]Fact{
+		"FT-1": {Known: true, Step: lookaround.StepReady, Size: "very large"},
+		"FT-2": {Known: true, Step: lookaround.StepReady, Lines: 900},
+		"FT-3": {Known: true, Step: lookaround.StepReady, Size: "medium", Lines: 20},
+		"FT-4": {Known: true, Step: lookaround.StepReady, Size: "small", Lines: 3000},
+	}
+
+	d := Day{Date: "2026-12-29"}
+	for _, id := range []string{"FT-1", "FT-2", "FT-3", "FT-4"} {
+		d.Tasks = append(d.Tasks, Task{ID: id, State: Planned})
+	}
+
+	Arrange(&d, facts, time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC))
+
+	var got []string
+	for _, task := range d.Tasks {
+		got = append(got, task.ID)
+	}
+
+	if want := []string{"FT-4", "FT-3", "FT-2", "FT-1"}; !slices.Equal(got, want) {
+		t.Errorf("the Day = %v, want %v", got, want)
+	}
+
+	pool := map[string]Fact{
+		"FT-1": {Known: true, Step: lookaround.StepIdea, Size: "large"},
+		"FT-2": {Known: true, Step: lookaround.StepIdea, Size: "small"},
+	}
+	if ids := ByFacts([]string{"FT-1", "FT-2"}, pool, "", time.Now()); ids[0] != "FT-1" {
+		t.Errorf("the pool = %v, want the order given", ids)
 	}
 }

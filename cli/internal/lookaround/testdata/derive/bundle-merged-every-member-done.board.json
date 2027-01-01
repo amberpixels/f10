@@ -82,7 +82,8 @@
             }
           }
         ]
-      }
+      },
+      "size": "very large"
     },
     {
       "key": "FT-2",

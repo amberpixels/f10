@@ -47,6 +47,8 @@ message Task {
   repeated TaskProperty properties = 7;
   // text is markdown without its title and what the other fields say.
   string text = 8;
+  // size is small, medium, large or very large, empty when not known.
+  string size = 9;
 }
 
 // A TaskProperty is one named value a tracker keeps on a task.
@@ -91,6 +93,13 @@ message CreateTaskRequest {
   // unassigned leaves the task with no one, whatever tracker.create says. A
   // request that sets assignee too is refused.
   bool unassigned = 16;
+  // size is small, medium, large or very large, empty for none. It is written
+  // after the task exists, so a tracker that cannot hold it loses nothing.
+  string size = 17;
+  // size_by is capture, plan or implement, empty for a person. No skill
+  // changes a size a person set. size_why is the reason in a clause.
+  string size_by = 18;
+  string size_why = 19;
 }
 
 message CreateTaskResponse {

@@ -171,6 +171,9 @@ message TaskCard {
   // current one of each kind and the earlier ones after it. The fields for
   // one kind, such as plan and verdicts, are for a view of that kind.
   repeated CardFile files = 27;
+  // size is small, medium, large or very large, empty when not known. A
+  // bundle's lead is very large.
+  string size = 28;
 }
 
 // A CardFile is one file in the list of a task's files.

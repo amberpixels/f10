@@ -45,6 +45,7 @@ type Row struct {
 	URL      string    `json:"url,omitempty"`
 	APIURL   string    `json:"api_url,omitempty"` // the address the tracker's API takes, where the driver gives one
 	Priority string    `json:"priority,omitempty"`
+	Size     string    `json:"size,omitempty"`     // how big it is, one of trackerdriver.Sizes
 	After    string    `json:"after,omitempty"`    // the base its body's After: line names, where the source gives one
 	Body     string    `json:"body,omitempty"`     // read for its After: line; never printed
 	Assignee string    `json:"assignee,omitempty"` // the tracker's assignee, where the source gives one

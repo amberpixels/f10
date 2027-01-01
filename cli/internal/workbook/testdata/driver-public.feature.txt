@@ -241,14 +241,14 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 
 1. Name other tasks by title: one call gives every title and url; a closed one prints [closed], which stays out of the text.
    $ f10 task ref <id>... --md
-2. A transient id (`<prefix>-T<n>`): read it, and the plan saved under that id, then draft from them as below. Pipe the draft to task promote in place of task create: it creates the tracker task, renames the plan, verdicts and lore to the new id, and prints that id. A split promotes the transient to the parent, then creates each subtask with --parent. Promote takes one property flag, --assignee "", when the description asks for no one. So set the properties the draft settles on the new id in one update, each flag only when its value is settled, and skip the update when the draft settles none. An update the tracker refuses for the kind's label is run once more without --kind, and the report names the missing kind. A driver that refuses --milestone there has written the other properties: that is the milestone's drop, one line in the report. Neither is a failed step or a reason to promote or create again.
+2. A transient id (`<prefix>-T<n>`): read it, and the plan saved under that id, then draft from them as below. Pipe the draft to task promote in place of task create: it creates the tracker task, renames the plan, verdicts and lore to the new id, and prints that id. A split promotes the transient to the parent, then creates each subtask with --parent. Promote takes one property flag, --assignee "", when the description asks for no one. So set the properties the draft settles on the new id in one update, each flag only when its value is settled, with --size always among them, so the update is never empty. An update the tracker refuses for the kind's label is run once more without --kind, and the report names the missing kind. A driver that refuses --milestone there has written the other properties: that is the milestone's drop, one line in the report. Neither is a failed step or a reason to promote or create again.
    when: the argument is a transient task's id
    $ f10 task read <transient-id>
    $ f10 plan read <transient-id>
    $ f10 task promote <transient-id>
-   $ f10 task update <new-id> --kind <bug|refactor|spike> --priority <priority> --label <label> --assignee <assignee> --milestone <milestone> --set <key>=<value>
-3. Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. The command adds tracker.create's status, labels and assignee, so pass only defaults project.md states in prose, and --assignee "" when the description asks for no one. Pass each property flag only when the draft settles its value, and leave the others out. It prints the new id.
-   $ f10 task create --kind <bug|refactor|spike> --priority <priority> --label <label> --assignee <assignee> --milestone <milestone> --set <key>=<value>
+   $ f10 task update <new-id> --kind <bug|refactor|spike> --priority <priority> --label <label> --assignee <assignee> --milestone <milestone> --set <key>=<value> --size <size> --size-by capture
+3. Create the task: the draft on stdin, `# <title>` first. A bug or a refactor gets --kind, a debug brief always --kind bug, a spike --kind spike only when the user calls it one. The command adds tracker.create's status, labels and assignee, so pass only defaults project.md states in prose, and --assignee "" when the description asks for no one. Pass --size with --size-by capture on every task, without --size-by for a size the user stated. Pass each other property flag only when the draft settles its value, and leave the rest out. It prints the new id.
+   $ f10 task create --kind <bug|refactor|spike> --priority <priority> --label <label> --assignee <assignee> --milestone <milestone> --set <key>=<value> --size <size> --size-by capture
    $ f10 task open <id> --link
 4. A dropped --assignee and a --set a driver dropped are each retried on the created task, never by creating again. A dropped --milestone is not retried: the report names it in one line. A retry the tracker refuses is that property's drop, named in the report the same way, never a failed step.
    when: task create passed on a warning that --assignee was dropped, or on a driver's warning that a --set was dropped
@@ -277,7 +277,9 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 
 1. Create the task through the notion skill, the draft rendered for the tracker; an After: line is what task ref --md prints on a GFM tracker, else the bare id.
    $ f10 task ref <id> --md
-2. Retitle the new task when config shows a tracker.title other than none; a failed retitle is reported, and the task is never created again.
+2. Set the size of each task created, once it exists; without --size-by for a size the user stated. A size the tracker does not keep is one line in the report.
+   $ f10 task update <id> --size <size> --size-by capture
+3. Retitle the new task when config shows a tracker.title other than none; a failed retitle is reported, and the task is never created again.
    $ f10 task retitle <id>
 
 f10 workbook · step catchup - the branch brought up to date with its base
@@ -433,7 +435,10 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
    when: verify is green and the work went beyond the plan's stages, by your own call or at the user's request
    $ f10 lore change ABC-1 && f10 lore add addition --change <change> --origin <implement|user> -m "<what was added, and why>"
    $ f10 lore add intent --change <change> --supersedes <the standing intent's id> -m "<what the change does now, and why>"
-5. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
+5. Set the task's size again. A line that says the size stays is a normal end.
+   when: the work turned out clearly bigger or smaller than the size the task has
+   $ f10 task update ABC-1 --size <small|medium|large|very-large> --size-by implement --size-why "<the reason, in a clause>"
+6. On a failure: mark the badge failed (partial when this run left commits, a PR or a deploy), note what failed and what unblocks it, then print the failure block and stop.
    $ f10 state set ship failed|partial <leaf>; f10 state note "<what failed>" "<next>"
 
 f10 workbook · step investigate - what a fetched task needs, before it is planned
@@ -513,7 +518,10 @@ facts: tracker notion, public, verify `make test`, traces on, storage /work/app/
 5. A plan that departs from a lesson or decision records its own decision once the file is on disk.
    when: the history names a lesson or decision the plan overrides
    $ f10 lore add decision --change <change> --anchor <the entry's anchor> --chosen <the plan's approach> --rejected '<what the entry holds>: <why it no longer holds>' -m "<why>"
-6. Report the task, whose block has the plan row; the hook closes the plan phase once the file is on disk.
+6. Set the task's size, each member's for a bundle. Skip it for a task whose size the code did not change. A line that says the size stays is a normal end.
+   when: the task states no size, or the code showed a different one
+   $ f10 task update ABC-1 --size <small|medium|large|very-large> --size-by plan --size-why "<the reason, in a clause>"
+7. Report the task, whose block has the plan row; the hook closes the plan phase once the file is on disk.
    $ f10 task report ABC-1
 
 f10 workbook · step pr - verified code to an open PR, opened or refreshed

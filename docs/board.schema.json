@@ -223,6 +223,16 @@
         "sign_off": {
           "$ref": "#/$defs/SignOff",
           "description": "The row's own sign-off; absent for a task nobody has to accept."
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium",
+            "large",
+            "very large"
+          ],
+          "description": "How big the row's work is, never how long it takes; very large for a bundle, absent when not known."
         }
       },
       "additionalProperties": false,
@@ -253,6 +263,15 @@
         },
         "status": {
           "type": "string"
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium",
+            "large",
+            "very large"
+          ]
         },
         "priority": {
           "type": "string",

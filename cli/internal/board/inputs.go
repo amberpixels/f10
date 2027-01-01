@@ -38,6 +38,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/tasksize"
 )
 
 func People(people []scope.Person) []lookaround.Person {
@@ -105,6 +106,8 @@ func Collect(
 				f, at := r.snap.Facts, r.snap.At
 				if stateView {
 					f, at = overlaid(ctx, r.project, r.snap)
+				} else {
+					laySizes(ctx, r.project, &f, trackerReadAt(r.snap))
 				}
 
 				f.People, f.Edition = people, edition.From(ctx)
@@ -123,6 +126,7 @@ func Collect(
 
 			in.People, in.Feed = people, !stateView
 			f := lookaround.Collect(ctx, in)
+			laySizes(ctx, f.Project.ID, &f, now)
 			f.Email = readerEmail(ctx, f)
 			found[i] = &f
 		})
@@ -265,10 +269,66 @@ func poolFor(
 	return out
 }
 
-// overlaid lays the changes recorded since each source was read over a
+// laySizes lays the sizes this machine recorded over facts whose tracker was
+// read at readAt, and returns the time of the newest one that changed a task.
+// They are read whatever their age, because one the tracker dropped is here alone.
+func laySizes(ctx context.Context, project string, f *lookaround.Facts, readAt time.Time) time.Time {
+	rows := tasksize.Read(ctx, project)
+	if len(rows) == 0 {
+		return time.Time{}
+	}
+
+	var newest time.Time
+
+	lay := func(t *lookaround.Task) {
+		row := rows[tasksize.Key(t.ID)]
+
+		size := tasksize.Settle(t.Size, readAt, row)
+		if size != t.Size && row.At.After(newest) {
+			newest = row.At
+		}
+
+		t.Size = size
+	}
+
+	// copies, because the facts are shared with every reader of the file
+	f.Tasks, f.Pool = slices.Clone(f.Tasks), slices.Clone(f.Pool)
+
+	for i := range f.Tasks {
+		lay(&f.Tasks[i])
+	}
+
+	for i := range f.Pool {
+		lay(&f.Pool[i].Task)
+	}
+
+	return newest
+}
+
+// overlaid is changesLaid with the recorded sizes laid over it too.
+func overlaid(ctx context.Context, project string, snap boardsnap.Snapshot) (lookaround.Facts, time.Time) {
+	f, at := changesLaid(ctx, project, snap)
+
+	if newest := laySizes(ctx, project, &f, trackerReadAt(snap)); newest.After(at) {
+		at = newest
+	}
+
+	return f, at
+}
+
+// trackerReadAt is when a snapshot's tasks were read.
+func trackerReadAt(snap boardsnap.Snapshot) time.Time {
+	if at := snap.ReadAt[lookaround.SourceTracker]; !at.IsZero() {
+		return at
+	}
+
+	return snap.At
+}
+
+// changesLaid lays the changes recorded since each source was read over a
 // snapshot's facts, with no host call. The board is then as of the newest
 // change, because a recorded merge is later than the file.
-func overlaid(ctx context.Context, project string, snap boardsnap.Snapshot) (lookaround.Facts, time.Time) {
+func changesLaid(ctx context.Context, project string, snap boardsnap.Snapshot) (lookaround.Facts, time.Time) {
 	f := snap.Facts
 	liveLocal(ctx, snap, &f)
 	liveBundles(ctx, project, &f)
@@ -621,7 +681,7 @@ func inputs(
 			return nil, err
 		}
 
-		return Tasks(hostops.SettlePriorities(rows, warn), t.Effective.IDPrefix), nil
+		return Tasks(hostops.SettleRows(rows, warn), t.Effective.IDPrefix), nil
 	}
 
 	in.Pool = func(ctx context.Context, listed []lookaround.Task) ([]lookaround.PoolTask, error) {
@@ -630,7 +690,7 @@ func inputs(
 			return nil, err
 		}
 
-		return PoolTasks(hostops.SettlePriorities(rows, warn), t.Effective.IDPrefix), nil
+		return PoolTasks(hostops.SettleRows(rows, warn), t.Effective.IDPrefix), nil
 	}
 
 	if t.Probes.RemoteURL == "" {
@@ -725,7 +785,7 @@ func repoInputs(r scope.RepoRef, warn io.Writer, since time.Time) lookaround.Inp
 				return nil, err
 			}
 
-			return Tasks(hostops.SettlePriorities(rows, warn), r.Prefix), nil
+			return Tasks(hostops.SettleRows(rows, warn), r.Prefix), nil
 		},
 	}
 }
@@ -783,6 +843,7 @@ func Tasks(rows []hostops.Row, prefix string) []lookaround.Task {
 
 		out = append(out, lookaround.Task{
 			ID: r.ID, Title: r.Title, URL: r.URL, APIURL: r.APIURL, Status: r.Status, Priority: r.Priority,
+			Size:     r.Size,
 			Assignee: r.Assignee, After: after, Created: r.Created,
 		})
 	}

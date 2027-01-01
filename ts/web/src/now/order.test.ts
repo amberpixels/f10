@@ -1,7 +1,7 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
-import { BundleMemberSchema, ProgressSchema } from "../../../gen/f10/v1/board_pb";
+import { ProgressSchema } from "../../../gen/f10/v1/board_pb";
 import { DaySchema, DayTaskSchema, DayTaskState } from "../../../gen/f10/v1/day_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { columnsOf, isTight, type Item, itemsOf, moveWords, type Size, sizeWords, stepsOf, stopsOf, widthOf } from "./order";
@@ -40,11 +40,13 @@ describe("itemsOf", () => {
     expect(moveWords(x.task)).toBe("You: start it");
   });
 
-  it("knows a bundle's size and no other", () => {
-    const member = (id: string) => create(BundleMemberSchema, { task: ref(id) });
-    const day = create(DaySchema, { tasks: [task("A", { additions: 9000 }), task("B", { members: [member("B"), member("C")] }), task("D", { members: [member("D")] })] });
+  it("draws the size a task has, and medium for one not known", () => {
+    const day = create(DaySchema, { tasks: [task("A", { additions: 9000 }), ...["small", "medium", "large", "very large"].map((size) => task(size, { size })), task("F", { size: "huge" })] });
     expect(itemsOf(day).map((x) => [x.size, sizeWords(x)])).toEqual([
       ["M", "Size not known"],
+      ["S", "Small"],
+      ["M", "Medium"],
+      ["L", "Large"],
       ["XL", "Very large"],
       ["M", "Size not known"],
     ]);

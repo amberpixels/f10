@@ -6,6 +6,9 @@ import { cap, moverWord, type Side, sideOf } from "../task/progress";
 /** How big a task is, never how long it takes. */
 export type Size = "S" | "M" | "L" | "XL";
 
+/** What the API's words for a size are drawn as. */
+const DRAWN: Record<string, Size> = { small: "S", medium: "M", large: "L", "very large": "XL" };
+
 const SIZE_WORDS: Record<Size, string> = { S: "Small", M: "Medium", L: "Large", XL: "Very large" };
 
 /** An Item is a task as both views of the merge order draw it. */
@@ -21,9 +24,10 @@ export type Item = {
   next: boolean;
 };
 
-/** sizeOf is a task's size, the one place it is read. Now gives none yet, so only a bundle's is known. */
-export function sizeOf(t: DayTask): { size: Size; known: boolean } {
-  return t.members.length > 1 ? { size: "XL", known: true } : { size: "M", known: false };
+/** sizeOf is a task's size, the one place it is read. One not known is drawn as medium. */
+export function sizeOf(t: { size: string }): { size: Size; known: boolean } {
+  const size = DRAWN[t.size];
+  return { size: size ?? "M", known: !!size };
 }
 
 /** itemsOf is the planned tasks in merge order. One closed without a merge has no place in it. */
@@ -38,7 +42,7 @@ export function itemsOf(listing: Pick<Listing, "tasks" | "next">): Item[] {
   }));
 }
 
-export const sizeWords = (x: Item) => (x.known ? SIZE_WORDS[x.size] : "Size not known");
+export const sizeWords = (x: Pick<Item, "size" | "known">) => (x.known ? SIZE_WORDS[x.size] : "Size not known");
 
 /** moveWords is whose move it is and what it is, as plain text. */
 export function moveWords(t: DayTask): string {

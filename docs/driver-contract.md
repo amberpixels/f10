@@ -46,7 +46,7 @@ Three are **write verbs**:
 | `comment` | task number; the comment as markdown on stdin | the comment's url alone on a line, or nothing |
 | `update` | task number; the properties to set as flags | ignored |
 
-A `read` doc states two facts to f10 on one status line. That line is the first one under its `# <ID>: <title>` heading, or under the url line f10 adds. Its items are joined by ` · `. f10 web shows the first item with no name as the task's state, and lists the others beside it. Two items say more to f10. `created YYYY-MM-DD` gives the task's age, so `stale_after` sends an old task to the judge before it is planned. `kind: bug`, `kind: refactor` or `kind: spike` gives its kind, so a bug goes to debug first. Both are optional. A doc with no such date is never judged for its age, and one with no kind item has its kind settled from the description. A date written any other way, such as `Created: 2026-10-01`, is not read.
+A `read` doc states two facts to f10 on one status line. That line is the first one under its `# <ID>: <title>` heading, or under the url line f10 adds. Its items are joined by ` · `. f10 web shows the first item with no name as the task's state, and lists the others beside it. Three items say more to f10. `created YYYY-MM-DD` gives the task's age, so `stale_after` sends an old task to the judge before it is planned. `kind: bug`, `kind: refactor` or `kind: spike` gives its kind, so a bug goes to debug first. `size: large` gives its size. All three are optional. A doc with no such date is never judged for its age, and one with no kind item has its kind settled from the description. A date written any other way, such as `Created: 2026-10-01`, is not read.
 A `read` doc may also state the task's properties, one `Name: value` per line. They stand under the status line or in its place, with a blank line before the task's text. f10 web shows them as a list apart from the text. `Status` and `Labels` are read as those. The list ends at the first line that is not a name and a value, so print a value on one line. It needs two lines or a `Status`, since a single one may be a sentence of the text. A name has at most 40 characters.
 For the host's own issues, `f10 task read` prints the date and marks it `(stale: older than <stale_after>)` itself, and `f10 task stale` reads it from the host.
 
@@ -79,6 +79,10 @@ A row without it keeps any address f10 recorded before.
 A fifth, `"priority": "high"`, is optional: one of `urgent`, `high`, `medium`, `low`, in that order.
 A driver maps its tracker's own values onto these (Jira's `Highest` becomes `urgent`); a row without the field has no priority and ranks after every row with one.
 A value outside the vocabulary is dropped with a warning on stderr, never an error, so a driver that gets one word wrong still lists its tasks.
+A sixth, `"size": "large"`, is optional.
+It says how big the task is, as `small`, `medium`, `large` or `very large`.
+A driver that takes `--size` returns it here, in every verb that lists rows, so that a size changed in the tracker reaches f10.
+A value outside the vocabulary is dropped with a warning too.
 A `list` row may also carry `after` (the id of the task it waits for) or a `body` with an `After:` line, as a `children` row does: `f10 board` reads the dependency from it, and a row with neither has no base.
 It may carry `assignee`, the tracker's name for who holds the task, which `f10 board` groups by.
 It may carry `created`, when the tracker created the task as an RFC 3339 time, which puts the task under `new tasks` in `f10 board`'s feed for the window it falls in; a row without it never shows there.
@@ -176,6 +180,7 @@ Print the comment's url if the tracker gives one; f10 prints it back.
 ```
 <driver> update <n> [--status <s>] [--priority <p>] [--label <l>]... [--assignee <a>] [--set <key>=<value>]...
 <driver> update <n> --milestone <m>
+<driver> update <n> --size <size>
 <driver> update <n> --parent <m>
 <driver> update <n> --after <m>
 ```
@@ -186,6 +191,9 @@ Print the comment's url if the tracker gives one; f10 prints it back.
 - `--priority` is one of the contract's four levels; `--label` repeats and adds a label.
 - `--assignee` is the tracker's own name for who holds the task.
 - `--set` names a property the project's driver config knows (a Notion property, a Jira field) and the value to give it.
+- `--size` is how big the task is, one of `small`, `medium`, `large` and `very large`, which is one argument.
+  It arrives in an update of its own, after a `create` as well, and never in the `create`.
+  Text on that update's stderr, a declined `update` or any failure means the size was dropped. f10 then warns, keeps the size on this machine and goes on.
 - `--milestone` is the tracker's own name for the milestone.
   It arrives in an update of its own, after the other flags' update, so a driver that fails on a flag it does not know fails the milestone alone.
 - `--parent` arrives in an update of its own, after the other flags' update, as a number like `create`'s.
@@ -213,7 +221,7 @@ On GitLab the assignee and the milestone are written, and the `After:` base beco
 `--set` takes GitLab's own keys there, which [`f10 task create`](cli.md#create) lists.
 `--parent` there is a GitHub sub-issue link.
 GitLab nests no issue under an issue, so `f10 task update --parent` exits 3.
-A priority there is the label `tracker.priority` maps the level to.
+A priority there is the label `tracker.priority` maps the level to, and a size the label `tracker.size` maps it to.
 
 ## Exit codes
 

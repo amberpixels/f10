@@ -413,3 +413,13 @@ func (h Host) SetStatus(ctx context.Context, sha string, s CommitStatus) error {
 
 	return err
 }
+
+// CreateLabel adds a label to the repository.
+func (h Host) CreateLabel(ctx context.Context, name, about string) error {
+	_, err := h.run(ctx, h.pick(
+		[]string{"label", "create", name, "--description", about},
+		[]string{"label", "create", "--name", name, "--description", about},
+	)...)
+
+	return err
+}

@@ -141,7 +141,7 @@ describe("a change the daemon recorded", () => {
     await vi.advanceTimersByTimeAsync(1500);
     expect(boardChanged.value).toBe(before);
 
-    for (const kind of ["request_changed", "request_changed", "task_status_changed", "watch_reported"]) {
+    for (const kind of ["request_changed", "request_changed", "task_status_changed", "task_size_set", "watch_reported"]) {
       onEvent(create(EventSchema, { kind }));
     }
     await vi.advanceTimersByTimeAsync(1500);

@@ -31,6 +31,14 @@ set_line() {
   mv "$tmp" "$f"
 }
 
+# set_size <file> <size>: the size's item on the status line
+set_size() {
+  local f="$1" size="$2" tmp
+  tmp="$(mktemp)"
+  awk -v size="$size" 'NR == 3 { sub(/ · size: .*/, ""); $0 = $0 " · size: " size } { print }' "$f" >"$tmp"
+  mv "$tmp" "$f"
+}
+
 case "$verb" in
   read)
     cat "$(file "$1")"
@@ -112,6 +120,10 @@ case "$verb" in
           ;;
         --after)
           set_line "$(file "$n")" After "${2:+EV-$2}"
+          shift 2
+          ;;
+        --size)
+          set_size "$(file "$n")" "$2"
           shift 2
           ;;
         --*) shift 2 ;;

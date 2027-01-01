@@ -207,6 +207,7 @@ func (s FilesSource) Read(_ context.Context, r ref.Ref) (string, ledger.TaskRef,
 			strings.Join(f.labels(), ", "),
 			kind,
 			milestone,
+			hostops.SizeShown(f.size()),
 			created,
 			f.url(),
 		},
@@ -238,7 +239,14 @@ func (s FilesSource) Info(_ context.Context, r ref.Ref) (TaskInfo, error) {
 		return TaskInfo{}, err
 	}
 
-	return TaskInfo{Body: f.text(), Closed: s.closed(f), Stated: true, Labels: f.labels(), Kind: f.kind()}, nil
+	return TaskInfo{
+		Body:   f.text(),
+		Closed: s.closed(f),
+		Stated: true,
+		Labels: f.labels(),
+		Kind:   f.kind(),
+		Size:   f.size(),
+	}, nil
 }
 
 func (s FilesSource) URL(_ context.Context, r ref.Ref) (string, error) {
@@ -655,6 +663,7 @@ func (s FilesSource) row(f taskFile) hostops.Row {
 		Title:    f.title(),
 		Status:   f.status(),
 		Priority: f.get("priority"),
+		Size:     f.size(),
 		After:    hostops.AfterIn(f.fields()),
 		Body:     f.text(),
 		Assignee: f.get("assignee"),
@@ -805,6 +814,8 @@ func (f *taskFile) labels() []string {
 
 	return out
 }
+
+func (f *taskFile) size() string { return trackerdriver.SizeWord(f.get("size")) }
 
 func (f *taskFile) status() string { return cmp.Or(f.get("status"), filesOpen) }
 

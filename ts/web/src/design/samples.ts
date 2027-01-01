@@ -508,7 +508,7 @@ export const task = create(TaskSchema, {
 });
 export const planText = `# HB-221: Timetable tab
 
-Size: normal - one page and one query
+Design: normal - one page and one query
 
 ## Stages
 

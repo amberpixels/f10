@@ -8,6 +8,7 @@ import { message, P, refusal, type Refusal } from "../api";
 import { problems } from "../custom/theme";
 import { backWord } from "../day";
 import { ago } from "../format";
+import { sizeOf, sizeWords } from "../now/order";
 import { addToNow } from "../now/read";
 import { Button } from "../kit/Button";
 import { Checkbox } from "../kit/Checkbox";
@@ -115,6 +116,7 @@ function Second({ c, project }: { c: DayCandidate; project: string }) {
           )}
         </span>
       )}
+      {c.size && <span class="f-muted">{sizeWords(sizeOf(c))}</span>}
       {c.putOff && (
         <span class="f-muted" data-why>
           Put off {ago(c.putOffAt)}

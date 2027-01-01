@@ -417,7 +417,7 @@ func (s driverSource) Ref(ctx context.Context, r ref.Ref) (ledger.TaskRef, error
 func (s driverSource) Info(ctx context.Context, r ref.Ref) (TaskInfo, error) {
 	body, err := s.d.Run(ctx, trackerdriver.VerbRead, r.Number)
 
-	return TaskInfo{Body: body}, err
+	return TaskInfo{Body: body, Size: hostops.ReadHeader(body, true).Size}, err
 }
 
 func (s driverSource) URL(ctx context.Context, r ref.Ref) (string, error) {
@@ -674,6 +674,7 @@ func (s HostSource) Info(ctx context.Context, r ref.Ref) (TaskInfo, error) {
 		Pull:   iss.Pull,
 		Labels: iss.Labels,
 		Type:   iss.Type,
+		Size:   s.h.SizeOf(iss.Labels),
 	}, nil
 }
 

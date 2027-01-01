@@ -142,7 +142,7 @@ func Command() *cli.Command {
 				DisableSliceFlagSeparator: true,
 				Usage: "create a task through the driver, else as an issue on the host, from markdown on stdin, " +
 					"`# <title>` first, and print its id (exit 3: neither creates tasks here)",
-				Flags: []cli.Flag{
+				Flags: append([]cli.Flag{
 					&cli.StringFlag{Name: "status", Usage: "the status, in the tracker's own word"},
 					&cli.StringFlag{Name: "priority", Usage: "one of " + strings.Join(trackerdriver.Priorities, ", ")},
 					&cli.StringSliceFlag{Name: "label", Usage: "a label; repeat for several"},
@@ -169,7 +169,7 @@ func Command() *cli.Command {
 						Name:  "set",
 						Usage: "`key=value` for a property the tracker knows; repeat for several",
 					},
-				},
+				}, sizeFlags()...),
 				Action: runTaskCreate,
 			},
 			{
@@ -235,10 +235,10 @@ func Command() *cli.Command {
 				Name: "update",
 				// a --set value may hold commas, such as a multi select's options
 				DisableSliceFlagSeparator: true,
-				Usage: "set the task's status, priority, labels, assignee, milestone, parent, After: line or a named property " +
+				Usage: "set the task's status, priority, labels, assignee, milestone, parent, After: line, size or a named property " +
 					"(exit 3: this tracker takes no updates here)",
 				ArgsUsage: "[task-id]",
-				Flags: []cli.Flag{
+				Flags: append([]cli.Flag{
 					&cli.StringFlag{
 						Name:  "status",
 						Usage: "the status, in the tracker's own word (host issues: open or closed)",
@@ -264,7 +264,7 @@ func Command() *cli.Command {
 						Name:  "after",
 						Usage: "the task id its body's After: line names; none drops the line",
 					},
-				},
+				}, sizeFlags()...),
 				Action: runTaskUpdate,
 			},
 		},
@@ -352,7 +352,7 @@ func WriteTaskList(ctx context.Context, t *target.Target, w, warn io.Writer) err
 		return err
 	}
 
-	return hostops.WriteRows(w, RankRows(hostops.SettlePriorities(rows, warn)), "no open tasks")
+	return hostops.WriteRows(w, RankRows(hostops.SettleRows(rows, warn)), "no open tasks")
 }
 
 func runTaskSearch(ctx context.Context, cmd *cli.Command) error {
@@ -372,7 +372,7 @@ func runTaskSearch(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	// search keeps the tracker's relevance order; only the open list ranks
-	return hostops.WriteRows(cmd.Writer, hostops.SettlePriorities(rows, cmd.ErrWriter), "no matches")
+	return hostops.WriteRows(cmd.Writer, hostops.SettleRows(rows, cmd.ErrWriter), "no matches")
 }
 
 // RankRows is stable, so the tracker's order holds inside a level.

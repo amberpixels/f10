@@ -660,6 +660,7 @@ const BOARD_KINDS = new Set([
   "batch_step",
   "watch_reported",
   "task_signoff",
+  "task_size_set",
   "plan_saved",
   "judge_verdict",
   "review_round_opened",

@@ -39,6 +39,8 @@ type New struct {
 	KindFallback []string
 	// Unassigned leaves out tracker.create's assignee.
 	Unassigned bool
+	// Size is written once the task exists, zero for none.
+	Size Sizing
 }
 
 // ApplyKind adds the labels a task of kind gets, so no caller repeats the
@@ -186,6 +188,10 @@ func Create(ctx context.Context, warn io.Writer, t *target.Target, n New) (ref.R
 		assignDefault(ctx, warn, t, r)
 	}
 
+	if err := SetSize(ctx, warn, t, r, n.Size); err != nil {
+		sayOf(warn, r, "the task was created, but its size was not recorded: "+err.Error())
+	}
+
 	return r, k, nil
 }
 
@@ -224,6 +230,8 @@ func Read(ctx context.Context, t *target.Target, r ref.Ref) (string, error) {
 	doc, k, err := tasksource.TasksFor(t).Read(ctx, r)
 	if err == nil {
 		stack.RememberRefsFor(ctx, t, k)
+
+		doc = sized(ctx, t, r, doc)
 	}
 
 	return doc, err

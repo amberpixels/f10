@@ -58,7 +58,8 @@ With no map, or none claiming it, `person` is that identity as its source spelle
 | field | meaning |
 |---|---|
 | `key` | the task id in the project's format; `#<number>` for a request naming no task |
-| `task` | the tracker's row: `id`, `title`, `url`, `status`, `priority` (`urgent`, `high`, `medium`, `low`), `assignee` (the first, where the tracker gives one), `after` (the base its body names), `created` (when the tracker created it, where it says); absent for a request naming no task |
+| `task` | the tracker's row: `id`, `title`, `url`, `status`, `priority` (`urgent`, `high`, `medium`, `low`), `size` (the task's own: `small`, `medium`, `large`, `very large`), `assignee` (the first, where the tracker gives one), `after` (the base its body names), `created` (when the tracker created it, where it says); absent for a request naming no task |
+| `size` | how big the row's work is, in the same words; `very large` for a bundle, absent when not known |
 | `stage`, `stage_from` | below |
 | `who` | `agent` and `agent_status` (the Herdr agent in the task's worktree: `idle`, `working`, `done`), `model` (the one `f10 start --model` recorded on the branch), `author` (the request's), `assignees` (the tracker's first, then the request's), `reviewers` (requested and not yet heard from), `committers` (the distinct author emails on the row's commits, where they were read), `person` (below) |
 | `where` | `pr` (`number`, `title`, `url`, `state` `open`, `merged` or `closed`, `draft`, `head`, `base`, `mergeable` `clean`, `conflicts`, `blocked` or `behind`, on an open request only, `checks` `green`, `red` or `pending`, `text` when the request's description is behind its head, such as `2 commits behind`, or `head moved` where this clone cannot count without a fetch, `held_by` or `landed_on` on a merged one ([Where a merged request stands](#bundles))), `branch`, `worktree`, `workspace`, `branch_left` (a merged row whose branch outlived its worktree) |

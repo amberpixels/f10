@@ -153,6 +153,11 @@ A row is written once per change, never once per read, so a request that stands 
   `checks` is the head's rollup of every check, and only the poller writes it and `draft`.
   A watch pass counts the required checks alone and does not read the draft mark, so it writes neither.
 - `task_status_changed` is a task in another status than was last known.
+- `task_size_set` is how big a task is, as a person, a skill or the tracker said it. A task's newest row holds, whatever its age.
+  `size` is small, medium, large or very large, and `was` the size before.
+  `by` is `person`, `capture`, `plan` or `implement`, or `tracker` for a size a read found changed there. `why` is the reason, where one was given.
+  `held` is the size the tracker held after the write. While the tracker still shows that one, nobody changed it there, so the row's size stands.
+  It has nothing to do with `task_sized`, which is the lines a branch changed.
 - `task_signoff` is one change to who has to accept a task's work, or to whether they did.
   `needs` names the person, and an empty one says nobody has to. `given` records the acceptance, and false withdraws it.
   The last row of each sort wins, and naming another person leaves the sign-off owed again.
@@ -197,7 +202,7 @@ A row is written once per change, never once per read, so a request that stands 
   f10 web reads the kind as the sign to read a task again.
 - f10 web's Explains pages read `explain_changed` as the sign to list the runs again, which is how an explain started on one device shows on another.
 - f10 web's Settings page reads `settings_changed` as the sign to read the settings again.
-- The saved board reads `request_changed` and `task_status_changed`.
+- The saved board reads `request_changed`, `task_status_changed` and `task_size_set`.
 - The board and `f10 finish` read `task_signoff`, whatever its age: a sign-off stands until someone changes it.
   The rows recorded after the board's file was read are laid over that file.
   So `f10 now`, a task card and f10 web's Candidates page show a recorded change with no call to the host.

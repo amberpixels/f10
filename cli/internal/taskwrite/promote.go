@@ -117,6 +117,7 @@ func Promote(ctx context.Context, warn io.Writer, t *target.Target, p Promotion)
 	// and after a failed rename too, since the task exists by then
 	if promoted.ID != "" {
 		assignPromoted(ctx, warn, t, promoted, p, existed, owed != "")
+		carrySize(ctx, warn, t, old, promoted)
 
 		if owed != "" {
 			// a mark that stays only has a rerun assign the task again

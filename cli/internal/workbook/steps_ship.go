@@ -49,7 +49,12 @@ func implementStep(f Facts, a Args) []Action {
 	// a spike's report holds what it did, so it records no addition
 	if a.Kind != KindSpike {
 		out = append(out, additionAction(a, "<implement|user>",
-			"verify is green and the work went beyond the plan's stages, by your own call or at the user's request"))
+			"verify is green and the work went beyond the plan's stages, by your own call or at the user's request"),
+			Action{
+				Text: "Set the task's size again. A line that says the size stays is a normal end.",
+				When: "the work turned out clearly bigger or smaller than the size the task has",
+				Run:  []Line{sizeLine(a, "implement")},
+			})
 	}
 
 	return append(out, failAction("ship"))

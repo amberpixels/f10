@@ -24,6 +24,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/tasksize"
 )
 
 // monday is a working day at ten, local.
@@ -1189,5 +1190,53 @@ func TestAClosedRequestOfATaskOffTheTableIsNotRecorded(t *testing.T) {
 
 	if len(host.asked) < 3 || landedRows(t, src) != 0 {
 		t.Errorf("asked %v, %d rows", host.asked, landedRows(t, src))
+	}
+}
+
+// A task captured since the board was read has its size from the ledger, and
+// a board's row keeps the one it settled on.
+func TestNowGivesEachTaskItsSize(t *testing.T) {
+	row := dayRow("FT-1", "First", 11)
+	row.Size = "very large"
+
+	src, _ := daySrc(t, monday, row)
+	src.sizes = func() map[string]tasksize.Row {
+		return map[string]tasksize.Row{"FT-1": {Size: "small"}, "FT-2": {Size: "large"}}
+	}
+	src.refs = func([]string) map[string]ledger.TaskRef {
+		return map[string]ledger.TaskRef{"FT-2": {ID: "FT-2", Title: "Just captured"}, "FT-3": {ID: "FT-3"}}
+	}
+
+	if err := propose(src, proposal("FT-1", "FT-2", "FT-3")); err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string]string{}
+	for _, task := range mustNow(t, &dayService{}, src).GetTasks() {
+		got[task.GetTask().GetId()] = task.GetSize()
+	}
+
+	if got["FT-1"] != "very large" || got["FT-2"] != "large" || got["FT-3"] != "" {
+		t.Errorf("sizes = %v", got)
+	}
+}
+
+// A row with no tracker task, such as one past the list's first page, is
+// placed by the recorded size the page shows for it.
+func TestNowPlacesATaskByTheSizeItShows(t *testing.T) {
+	first, second := dayRow("FT-1", "First", 11), dayRow("FT-2", "Second", 12)
+	first.Task, second.Task = nil, nil
+	first.Progress = &lookaround.Progress{Step: lookaround.StepReady}
+	second.Progress = first.Progress
+
+	src, _ := daySrc(t, monday, first, second)
+	src.sizes = func() map[string]tasksize.Row {
+		return map[string]tasksize.Row{"FT-1": {Size: "very large"}, "FT-2": {Size: "small"}}
+	}
+
+	rows := src.rows()
+	if got := src.factsOf(nil, rows, nil); got[day.Key("FT-1")].Size != "very large" ||
+		got[day.Key("FT-2")].Size != "small" {
+		t.Errorf("facts = %+v", got)
 	}
 }

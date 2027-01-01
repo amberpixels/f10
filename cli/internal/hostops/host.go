@@ -27,6 +27,10 @@ type Host struct {
 
 	Titles tasktitle.Template // tracker.title; zero leaves titles as the host holds them
 	Prefix string             // the task id prefix titles are rendered and stripped with
+	// Sizes are the labels that carry a size, lower-cased, each to its size.
+	// OwnSizes says the project named them, so a missing one is not created
+	Sizes    map[string]string
+	OwnSizes bool
 }
 
 func NewHost(name, dir string) Host { return Host{Name: name, Dir: dir} }
@@ -160,7 +164,10 @@ func (h Host) IssueDoc(
 	}
 
 	meta := slices.DeleteFunc(
-		[]string{iss.State, strings.Join(iss.Labels, ", "), KindShown(kindOf, iss.Type, iss.Labels), created, iss.URL},
+		[]string{
+			iss.State, strings.Join(h.otherLabels(iss.Labels), ", "), KindShown(kindOf, iss.Type, iss.Labels),
+			SizeShown(h.SizeOf(iss.Labels)), created, iss.URL,
+		},
 		func(s string) bool { return s == "" },
 	)
 	if len(meta) > 0 {
@@ -301,6 +308,7 @@ func issueRows(h Host, found []forge.Issue, prefix string, priorities map[string
 			Status:   statusWord(iss),
 			URL:      iss.URL,
 			Priority: priorityOf(iss.Labels, priorities),
+			Size:     h.SizeOf(iss.Labels),
 			After:    AfterIn(iss.Body),
 			Created:  iss.CreatedAt,
 			Parent:   iss.Parent,
@@ -825,6 +833,7 @@ func HostOf(t *target.Target) (Host, error) {
 		h := NewHost(t.Probes.CLI.Value, t.Dir)
 		if t.Effective != nil {
 			h.Titles, h.Prefix = t.Effective.TitleTemplate, t.Effective.IDPrefix
+			h.Sizes, h.OwnSizes = t.Effective.SizeLabels, t.Effective.SizeDeclared
 		}
 
 		return h, nil

@@ -673,6 +673,7 @@ var (
 // A capturedTask is one task file the fixture driver wrote.
 type capturedTask struct {
 	id, parent, after string
+	sized             bool
 }
 
 // checkCaptured reads the task files the run added to the fixture tracker,
@@ -714,6 +715,10 @@ func checkCaptured(ctx context.Context, dir string, s Scenario) Check {
 	}
 
 	for _, c := range tasks {
+		if !c.sized {
+			problems = append(problems, c.id+": it has no size")
+		}
+
 		if c.parent != "" && byID[c.parent].id == "" {
 			problems = append(problems, fmt.Sprintf("%s: parent %s is not a task the run made", c.id, c.parent))
 		}
@@ -781,6 +786,8 @@ func capturedTasks(ctx context.Context, dir string) ([]capturedTask, error) {
 			if m := afterRE.FindStringSubmatch(line); m != nil {
 				c.after = m[1]
 			}
+
+			c.sized = c.sized || strings.Contains(line, " · size: ")
 		})
 
 		tasks = append(tasks, c)

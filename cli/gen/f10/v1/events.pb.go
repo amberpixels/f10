@@ -414,6 +414,7 @@ type Event struct {
 	//	*Event_ExplainChanged
 	//	*Event_SettingsChanged
 	//	*Event_BatchStep
+	//	*Event_TaskSizeSet
 	Payload       isEvent_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -908,6 +909,15 @@ func (x *Event) GetBatchStep() *BatchStep {
 	return nil
 }
 
+func (x *Event) GetTaskSizeSet() *TaskSizeSet {
+	if x != nil {
+		if x, ok := x.Payload.(*Event_TaskSizeSet); ok {
+			return x.TaskSizeSet
+		}
+	}
+	return nil
+}
+
 type isEvent_Payload interface {
 	isEvent_Payload()
 }
@@ -1089,6 +1099,10 @@ type Event_BatchStep struct {
 	BatchStep *BatchStep `protobuf:"bytes,53,opt,name=batch_step,json=batchStep,proto3,oneof"`
 }
 
+type Event_TaskSizeSet struct {
+	TaskSizeSet *TaskSizeSet `protobuf:"bytes,54,opt,name=task_size_set,json=taskSizeSet,proto3,oneof"`
+}
+
 func (*Event_RunStarted) isEvent_Payload() {}
 
 func (*Event_StepEntered) isEvent_Payload() {}
@@ -1176,6 +1190,8 @@ func (*Event_ExplainChanged) isEvent_Payload() {}
 func (*Event_SettingsChanged) isEvent_Payload() {}
 
 func (*Event_BatchStep) isEvent_Payload() {}
+
+func (*Event_TaskSizeSet) isEvent_Payload() {}
 
 // AgentProfile is the profile f10 started the agent with; an empty segment
 // was left to the agent's default.
@@ -5589,6 +5605,99 @@ func (x *SettingsChanged) GetFiles() []string {
 	return nil
 }
 
+// TaskSizeSet is ledger kind task_size_set: how big a task is, as a person, a
+// skill or the tracker said it. A task's newest row holds.
+type TaskSizeSet struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Task  string                 `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
+	// size is small, medium, large or very large.
+	Size string `protobuf:"bytes,2,opt,name=size,proto3" json:"size,omitempty"`
+	// was is the size before, empty for a task with none.
+	Was string `protobuf:"bytes,3,opt,name=was,proto3" json:"was,omitempty"`
+	// by is person, capture, plan or implement, or tracker for a size found
+	// changed there, by a person or by another machine.
+	By string `protobuf:"bytes,4,opt,name=by,proto3" json:"by,omitempty"`
+	// why is the reason in a clause, empty with none given.
+	Why string `protobuf:"bytes,5,opt,name=why,proto3" json:"why,omitempty"`
+	// held is the size the tracker held after the write, empty for none. The
+	// tracker kept the size when the two are the same.
+	Held          string `protobuf:"bytes,6,opt,name=held,proto3" json:"held,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskSizeSet) Reset() {
+	*x = TaskSizeSet{}
+	mi := &file_f10_v1_events_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskSizeSet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskSizeSet) ProtoMessage() {}
+
+func (x *TaskSizeSet) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_events_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskSizeSet.ProtoReflect.Descriptor instead.
+func (*TaskSizeSet) Descriptor() ([]byte, []int) {
+	return file_f10_v1_events_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *TaskSizeSet) GetTask() string {
+	if x != nil {
+		return x.Task
+	}
+	return ""
+}
+
+func (x *TaskSizeSet) GetSize() string {
+	if x != nil {
+		return x.Size
+	}
+	return ""
+}
+
+func (x *TaskSizeSet) GetWas() string {
+	if x != nil {
+		return x.Was
+	}
+	return ""
+}
+
+func (x *TaskSizeSet) GetBy() string {
+	if x != nil {
+		return x.By
+	}
+	return ""
+}
+
+func (x *TaskSizeSet) GetWhy() string {
+	if x != nil {
+		return x.Why
+	}
+	return ""
+}
+
+func (x *TaskSizeSet) GetHeld() string {
+	if x != nil {
+		return x.Held
+	}
+	return ""
+}
+
 var File_f10_v1_events_proto protoreflect.FileDescriptor
 
 const file_f10_v1_events_proto_rawDesc = "" +
@@ -5614,7 +5723,7 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x05kinds\x18\x05 \x03(\tR\x05kinds\"R\n" +
 	"\x13WatchEventsResponse\x12#\n" +
 	"\x05event\x18\x01 \x01(\v2\r.f10.v1.EventR\x05event\x12\x16\n" +
-	"\x06cursor\x18\x02 \x01(\tR\x06cursor\"\xa0\x16\n" +
+	"\x06cursor\x18\x02 \x01(\tR\x06cursor\"\xdb\x16\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x18\n" +
@@ -5680,7 +5789,8 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x0fexplain_changed\x183 \x01(\v2\x16.f10.v1.ExplainChangedH\x00R\x0eexplainChanged\x12D\n" +
 	"\x10settings_changed\x184 \x01(\v2\x17.f10.v1.SettingsChangedH\x00R\x0fsettingsChanged\x122\n" +
 	"\n" +
-	"batch_step\x185 \x01(\v2\x11.f10.v1.BatchStepH\x00R\tbatchStepB\t\n" +
+	"batch_step\x185 \x01(\v2\x11.f10.v1.BatchStepH\x00R\tbatchStep\x129\n" +
+	"\rtask_size_set\x186 \x01(\v2\x13.f10.v1.TaskSizeSetH\x00R\vtaskSizeSetB\t\n" +
 	"\apayload\"P\n" +
 	"\fAgentProfile\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x14\n" +
@@ -6042,7 +6152,14 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x06record\x18\x05 \x01(\tR\x06record\x12\x1a\n" +
 	"\bquestion\x18\x06 \x01(\bR\bquestion\"'\n" +
 	"\x0fSettingsChanged\x12\x14\n" +
-	"\x05files\x18\x01 \x03(\tR\x05files2\x91\x01\n" +
+	"\x05files\x18\x01 \x03(\tR\x05files\"}\n" +
+	"\vTaskSizeSet\x12\x12\n" +
+	"\x04task\x18\x01 \x01(\tR\x04task\x12\x12\n" +
+	"\x04size\x18\x02 \x01(\tR\x04size\x12\x10\n" +
+	"\x03was\x18\x03 \x01(\tR\x03was\x12\x0e\n" +
+	"\x02by\x18\x04 \x01(\tR\x02by\x12\x10\n" +
+	"\x03why\x18\x05 \x01(\tR\x03why\x12\x12\n" +
+	"\x04held\x18\x06 \x01(\tR\x04held2\x91\x01\n" +
 	"\fEventService\x12H\n" +
 	"\vWatchEvents\x12\x1a.f10.v1.WatchEventsRequest\x1a\x1b.f10.v1.WatchEventsResponse0\x01\x127\n" +
 	"\x06Follow\x12\x15.f10.v1.FollowRequest\x1a\x16.f10.v1.FollowResponseB\x83\x01\n" +
@@ -6061,7 +6178,7 @@ func file_f10_v1_events_proto_rawDescGZIP() []byte {
 	return file_f10_v1_events_proto_rawDescData
 }
 
-var file_f10_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 59)
+var file_f10_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 60)
 var file_f10_v1_events_proto_goTypes = []any{
 	(*FollowRequest)(nil),         // 0: f10.v1.FollowRequest
 	(*FollowResponse)(nil),        // 1: f10.v1.FollowResponse
@@ -6120,20 +6237,21 @@ var file_f10_v1_events_proto_goTypes = []any{
 	(*ServiceChanged)(nil),        // 54: f10.v1.ServiceChanged
 	(*ExplainChanged)(nil),        // 55: f10.v1.ExplainChanged
 	(*SettingsChanged)(nil),       // 56: f10.v1.SettingsChanged
-	nil,                           // 57: f10.v1.Usage.ByModelEntry
-	nil,                           // 58: f10.v1.ReviewRoundOpened.CategoriesEntry
-	(*CallerContext)(nil),         // 59: f10.v1.CallerContext
-	(*timestamppb.Timestamp)(nil), // 60: google.protobuf.Timestamp
-	(*v1.AskRaised)(nil),          // 61: agents.v1.AskRaised
-	(*v1.AskAnswered)(nil),        // 62: agents.v1.AskAnswered
+	(*TaskSizeSet)(nil),           // 57: f10.v1.TaskSizeSet
+	nil,                           // 58: f10.v1.Usage.ByModelEntry
+	nil,                           // 59: f10.v1.ReviewRoundOpened.CategoriesEntry
+	(*CallerContext)(nil),         // 60: f10.v1.CallerContext
+	(*timestamppb.Timestamp)(nil), // 61: google.protobuf.Timestamp
+	(*v1.AskRaised)(nil),          // 62: agents.v1.AskRaised
+	(*v1.AskAnswered)(nil),        // 63: agents.v1.AskAnswered
 }
 var file_f10_v1_events_proto_depIdxs = []int32{
-	59, // 0: f10.v1.FollowRequest.caller:type_name -> f10.v1.CallerContext
+	60, // 0: f10.v1.FollowRequest.caller:type_name -> f10.v1.CallerContext
 	2,  // 1: f10.v1.FollowResponse.sources:type_name -> f10.v1.FollowedSource
-	60, // 2: f10.v1.FollowedSource.answered_at:type_name -> google.protobuf.Timestamp
-	60, // 3: f10.v1.FollowedSource.limited_until:type_name -> google.protobuf.Timestamp
+	61, // 2: f10.v1.FollowedSource.answered_at:type_name -> google.protobuf.Timestamp
+	61, // 3: f10.v1.FollowedSource.limited_until:type_name -> google.protobuf.Timestamp
 	5,  // 4: f10.v1.WatchEventsResponse.event:type_name -> f10.v1.Event
-	60, // 5: f10.v1.Event.at:type_name -> google.protobuf.Timestamp
+	61, // 5: f10.v1.Event.at:type_name -> google.protobuf.Timestamp
 	9,  // 6: f10.v1.Event.run_started:type_name -> f10.v1.RunStarted
 	10, // 7: f10.v1.Event.step_entered:type_name -> f10.v1.StepEntered
 	11, // 8: f10.v1.Event.task_finished:type_name -> f10.v1.TaskFinished
@@ -6156,8 +6274,8 @@ var file_f10_v1_events_proto_depIdxs = []int32{
 	30, // 25: f10.v1.Event.regression_found:type_name -> f10.v1.RegressionFound
 	31, // 26: f10.v1.Event.regression_claimed:type_name -> f10.v1.RegressionClaimed
 	35, // 27: f10.v1.Event.claim:type_name -> f10.v1.Claim
-	61, // 28: f10.v1.Event.ask_raised:type_name -> agents.v1.AskRaised
-	62, // 29: f10.v1.Event.ask_answered:type_name -> agents.v1.AskAnswered
+	62, // 28: f10.v1.Event.ask_raised:type_name -> agents.v1.AskRaised
+	63, // 29: f10.v1.Event.ask_answered:type_name -> agents.v1.AskAnswered
 	34, // 30: f10.v1.Event.watch_reported:type_name -> f10.v1.WatchReported
 	33, // 31: f10.v1.Event.parent_delivered:type_name -> f10.v1.ParentDelivered
 	27, // 32: f10.v1.Event.batch_ended:type_name -> f10.v1.BatchEnded
@@ -6178,45 +6296,46 @@ var file_f10_v1_events_proto_depIdxs = []int32{
 	55, // 47: f10.v1.Event.explain_changed:type_name -> f10.v1.ExplainChanged
 	56, // 48: f10.v1.Event.settings_changed:type_name -> f10.v1.SettingsChanged
 	28, // 49: f10.v1.Event.batch_step:type_name -> f10.v1.BatchStep
-	57, // 50: f10.v1.Usage.by_model:type_name -> f10.v1.Usage.ByModelEntry
-	7,  // 51: f10.v1.Usage.subagents:type_name -> f10.v1.Tokens
-	6,  // 52: f10.v1.RunStarted.profile:type_name -> f10.v1.AgentProfile
-	6,  // 53: f10.v1.SessionStopped.profile:type_name -> f10.v1.AgentProfile
-	8,  // 54: f10.v1.TurnUsed.usage:type_name -> f10.v1.Usage
-	58, // 55: f10.v1.ReviewRoundOpened.categories:type_name -> f10.v1.ReviewRoundOpened.CategoriesEntry
-	60, // 56: f10.v1.DayWindow.start:type_name -> google.protobuf.Timestamp
-	60, // 57: f10.v1.DayWindow.end:type_name -> google.protobuf.Timestamp
-	36, // 58: f10.v1.DayItem.window:type_name -> f10.v1.DayWindow
-	37, // 59: f10.v1.DayProposed.groups:type_name -> f10.v1.DayGroup
-	38, // 60: f10.v1.DayProposed.tasks:type_name -> f10.v1.DayItem
-	39, // 61: f10.v1.DayProposed.left_out:type_name -> f10.v1.DayLeftOut
-	41, // 62: f10.v1.DayEdited.order:type_name -> f10.v1.DayOrder
-	42, // 63: f10.v1.DayEdited.after:type_name -> f10.v1.DayAfter
-	36, // 64: f10.v1.DayEdited.window:type_name -> f10.v1.DayWindow
-	38, // 65: f10.v1.DayEdited.added:type_name -> f10.v1.DayItem
-	36, // 66: f10.v1.DayTaskMoved.window:type_name -> f10.v1.DayWindow
-	60, // 67: f10.v1.DayTaskLanded.at:type_name -> google.protobuf.Timestamp
-	37, // 68: f10.v1.NowProposed.groups:type_name -> f10.v1.DayGroup
-	38, // 69: f10.v1.NowProposed.tasks:type_name -> f10.v1.DayItem
-	41, // 70: f10.v1.NowEdited.order:type_name -> f10.v1.DayOrder
-	42, // 71: f10.v1.NowEdited.after:type_name -> f10.v1.DayAfter
-	38, // 72: f10.v1.NowEdited.added:type_name -> f10.v1.DayItem
-	36, // 73: f10.v1.NowEdited.window:type_name -> f10.v1.DayWindow
-	36, // 74: f10.v1.NowPutOff.window:type_name -> f10.v1.DayWindow
-	60, // 75: f10.v1.NowLanded.at:type_name -> google.protobuf.Timestamp
-	60, // 76: f10.v1.RequestChanged.review_at:type_name -> google.protobuf.Timestamp
-	60, // 77: f10.v1.RequestChanged.merged_at:type_name -> google.protobuf.Timestamp
-	60, // 78: f10.v1.RequestChanged.closed_at:type_name -> google.protobuf.Timestamp
-	7,  // 79: f10.v1.Usage.ByModelEntry.value:type_name -> f10.v1.Tokens
-	3,  // 80: f10.v1.EventService.WatchEvents:input_type -> f10.v1.WatchEventsRequest
-	0,  // 81: f10.v1.EventService.Follow:input_type -> f10.v1.FollowRequest
-	4,  // 82: f10.v1.EventService.WatchEvents:output_type -> f10.v1.WatchEventsResponse
-	1,  // 83: f10.v1.EventService.Follow:output_type -> f10.v1.FollowResponse
-	82, // [82:84] is the sub-list for method output_type
-	80, // [80:82] is the sub-list for method input_type
-	80, // [80:80] is the sub-list for extension type_name
-	80, // [80:80] is the sub-list for extension extendee
-	0,  // [0:80] is the sub-list for field type_name
+	57, // 50: f10.v1.Event.task_size_set:type_name -> f10.v1.TaskSizeSet
+	58, // 51: f10.v1.Usage.by_model:type_name -> f10.v1.Usage.ByModelEntry
+	7,  // 52: f10.v1.Usage.subagents:type_name -> f10.v1.Tokens
+	6,  // 53: f10.v1.RunStarted.profile:type_name -> f10.v1.AgentProfile
+	6,  // 54: f10.v1.SessionStopped.profile:type_name -> f10.v1.AgentProfile
+	8,  // 55: f10.v1.TurnUsed.usage:type_name -> f10.v1.Usage
+	59, // 56: f10.v1.ReviewRoundOpened.categories:type_name -> f10.v1.ReviewRoundOpened.CategoriesEntry
+	61, // 57: f10.v1.DayWindow.start:type_name -> google.protobuf.Timestamp
+	61, // 58: f10.v1.DayWindow.end:type_name -> google.protobuf.Timestamp
+	36, // 59: f10.v1.DayItem.window:type_name -> f10.v1.DayWindow
+	37, // 60: f10.v1.DayProposed.groups:type_name -> f10.v1.DayGroup
+	38, // 61: f10.v1.DayProposed.tasks:type_name -> f10.v1.DayItem
+	39, // 62: f10.v1.DayProposed.left_out:type_name -> f10.v1.DayLeftOut
+	41, // 63: f10.v1.DayEdited.order:type_name -> f10.v1.DayOrder
+	42, // 64: f10.v1.DayEdited.after:type_name -> f10.v1.DayAfter
+	36, // 65: f10.v1.DayEdited.window:type_name -> f10.v1.DayWindow
+	38, // 66: f10.v1.DayEdited.added:type_name -> f10.v1.DayItem
+	36, // 67: f10.v1.DayTaskMoved.window:type_name -> f10.v1.DayWindow
+	61, // 68: f10.v1.DayTaskLanded.at:type_name -> google.protobuf.Timestamp
+	37, // 69: f10.v1.NowProposed.groups:type_name -> f10.v1.DayGroup
+	38, // 70: f10.v1.NowProposed.tasks:type_name -> f10.v1.DayItem
+	41, // 71: f10.v1.NowEdited.order:type_name -> f10.v1.DayOrder
+	42, // 72: f10.v1.NowEdited.after:type_name -> f10.v1.DayAfter
+	38, // 73: f10.v1.NowEdited.added:type_name -> f10.v1.DayItem
+	36, // 74: f10.v1.NowEdited.window:type_name -> f10.v1.DayWindow
+	36, // 75: f10.v1.NowPutOff.window:type_name -> f10.v1.DayWindow
+	61, // 76: f10.v1.NowLanded.at:type_name -> google.protobuf.Timestamp
+	61, // 77: f10.v1.RequestChanged.review_at:type_name -> google.protobuf.Timestamp
+	61, // 78: f10.v1.RequestChanged.merged_at:type_name -> google.protobuf.Timestamp
+	61, // 79: f10.v1.RequestChanged.closed_at:type_name -> google.protobuf.Timestamp
+	7,  // 80: f10.v1.Usage.ByModelEntry.value:type_name -> f10.v1.Tokens
+	3,  // 81: f10.v1.EventService.WatchEvents:input_type -> f10.v1.WatchEventsRequest
+	0,  // 82: f10.v1.EventService.Follow:input_type -> f10.v1.FollowRequest
+	4,  // 83: f10.v1.EventService.WatchEvents:output_type -> f10.v1.WatchEventsResponse
+	1,  // 84: f10.v1.EventService.Follow:output_type -> f10.v1.FollowResponse
+	83, // [83:85] is the sub-list for method output_type
+	81, // [81:83] is the sub-list for method input_type
+	81, // [81:81] is the sub-list for extension type_name
+	81, // [81:81] is the sub-list for extension extendee
+	0,  // [0:81] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_events_proto_init() }
@@ -6270,6 +6389,7 @@ func file_f10_v1_events_proto_init() {
 		(*Event_ExplainChanged)(nil),
 		(*Event_SettingsChanged)(nil),
 		(*Event_BatchStep)(nil),
+		(*Event_TaskSizeSet)(nil),
 	}
 	file_f10_v1_events_proto_msgTypes[43].OneofWrappers = []any{
 		(*DayEdited_Order)(nil),
@@ -6301,7 +6421,7 @@ func file_f10_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_events_proto_rawDesc), len(file_f10_v1_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   59,
+			NumMessages:   60,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

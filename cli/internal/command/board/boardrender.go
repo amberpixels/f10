@@ -317,6 +317,10 @@ func BoardNode(r BoardLine, p lookaround.Project, withProject bool, links *rende
 
 	var tail []string
 
+	if r.Size != "" {
+		tail = append(tail, r.Size)
+	}
+
 	if r.PR != 0 {
 		var prs []string
 		for _, part := range r.Parts {

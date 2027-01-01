@@ -39,7 +39,7 @@ func capturedRepo(t *testing.T, added map[string]string) string {
 }
 
 func task(id, parent, after string) string {
-	body := "# " + id + ": t\n\nOPEN · created 2026-11-24\n"
+	body := "# " + id + ": t\n\nOPEN · created 2026-11-24 · size: small\n"
 	if parent != "" {
 		body += "Parent: " + parent + "\n"
 	}
@@ -73,7 +73,10 @@ func TestCapturedCheck(t *testing.T) {
 		"one flat task":                     {map[string]string{"EV-10": task("EV-10", "", "")}, &Captured{Tasks: 1}, true, "found 1 tasks"},
 		"a three-level split":               {split, splitShape, true, "found 5 tasks, 1 parents, 4 subtasks, 2 After:"},
 		"a split where one task was wanted": {split, &Captured{Tasks: 1}, false, "want 1 tasks"},
-		"nothing captured":                  {nil, &Captured{Tasks: 1}, false, "found 0 tasks"},
+		"a task with no size": {map[string]string{
+			"EV-10": strings.ReplaceAll(task("EV-10", "", ""), " · size: small", ""),
+		}, &Captured{Tasks: 1}, false, "EV-10: it has no size"},
+		"nothing captured": {nil, &Captured{Tasks: 1}, false, "found 0 tasks"},
 		"a dependent under another parent": {map[string]string{
 			"EV-10": task("EV-10", "", ""),
 			"EV-11": task("EV-11", "EV-10", ""),

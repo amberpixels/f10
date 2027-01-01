@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/amberpixels/f10/cli/internal/mdline"
+	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 )
 
 // A Property is one named value a tracker keeps on a task.
@@ -17,6 +18,8 @@ type Header struct {
 	URL     string
 	Labels  []string
 	Created time.Time
+	// Size is one of trackerdriver.Sizes, "" for none stated
+	Size string
 	// Properties are the tracker's other fields, in its order. A driver's
 	// Status is State and is not among them.
 	Properties []Property
@@ -110,6 +113,8 @@ func (h *Header) status(line string, driver bool) bool {
 			}
 		case bareAddress(item):
 			got.URL, known = item, true
+		case name == sizeKey && trackerdriver.SizeWord(value) != "":
+			got.Size, known = trackerdriver.SizeWord(value), true
 		case name == "kind" || name == "milestone":
 			got.Properties = append(got.Properties, Property{strings.ToUpper(name[:1]) + name[1:], value})
 			known = true
@@ -141,7 +146,7 @@ func (h *Header) status(line string, driver bool) bool {
 		h.URL = got.URL
 	}
 
-	h.Created, h.Properties = got.Created, got.Properties
+	h.Created, h.Properties, h.Size = got.Created, got.Properties, got.Size
 
 	return true
 }
@@ -188,6 +193,8 @@ func (h *Header) block(lines []string) int {
 			h.State = p.Value
 		case strings.EqualFold(p.Name, "labels") && len(h.Labels) == 0:
 			h.Labels = strings.Split(p.Value, ", ")
+		case strings.EqualFold(p.Name, sizeKey) && h.Size == "" && trackerdriver.SizeWord(p.Value) != "":
+			h.Size = trackerdriver.SizeWord(p.Value)
 		default:
 			h.Properties = append(h.Properties, p)
 		}

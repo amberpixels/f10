@@ -733,7 +733,10 @@ type TaskCard struct {
 	// files are the files kept for the task, in the order to list them: the
 	// current one of each kind and the earlier ones after it. The fields for
 	// one kind, such as plan and verdicts, are for a view of that kind.
-	Files         []*CardFile `protobuf:"bytes,27,rep,name=files,proto3" json:"files,omitempty"`
+	Files []*CardFile `protobuf:"bytes,27,rep,name=files,proto3" json:"files,omitempty"`
+	// size is small, medium, large or very large, empty when not known. A
+	// bundle's lead is very large.
+	Size          string `protobuf:"bytes,28,opt,name=size,proto3" json:"size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -957,6 +960,13 @@ func (x *TaskCard) GetFiles() []*CardFile {
 		return x.Files
 	}
 	return nil
+}
+
+func (x *TaskCard) GetSize() string {
+	if x != nil {
+		return x.Size
+	}
+	return ""
 }
 
 // A CardFile is one file in the list of a task's files.
@@ -1935,7 +1945,7 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\";\n" +
 	"\x13GetTaskCardResponse\x12$\n" +
-	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\x8a\t\n" +
+	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\x9e\t\n" +
 	"\bTaskCard\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x14\n" +
 	"\x05stage\x18\x02 \x01(\tR\x05stage\x12\x1d\n" +
@@ -1966,7 +1976,8 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\aoutside\x18\x18 \x03(\v2\x15.f10.v1.OutsideServerR\aoutside\x12*\n" +
 	"\bexplains\x18\x19 \x03(\v2\x0e.f10.v1.RecordR\bexplains\x12,\n" +
 	"\tquestions\x18\x1a \x03(\v2\x0e.agents.v1.AskR\tquestions\x12&\n" +
-	"\x05files\x18\x1b \x03(\v2\x10.f10.v1.CardFileR\x05files\"\x84\x01\n" +
+	"\x05files\x18\x1b \x03(\v2\x10.f10.v1.CardFileR\x05files\x12\x12\n" +
+	"\x04size\x18\x1c \x01(\tR\x04size\"\x84\x01\n" +
 	"\bCardFile\x12$\n" +
 	"\x04file\x18\x01 \x01(\v2\x10.f10.v1.ArtifactR\x04file\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
