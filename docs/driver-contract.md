@@ -79,7 +79,8 @@ A row without it keeps any address f10 recorded before.
 A fifth, `"priority": "high"`, is optional: one of `urgent`, `high`, `medium`, `low`, in that order.
 A driver maps its tracker's own values onto these (Jira's `Highest` becomes `urgent`); a row without the field has no priority and ranks after every row with one.
 A value outside the vocabulary is dropped with a warning on stderr, never an error, so a driver that gets one word wrong still lists its tasks.
-A sixth, `"size": "large"`, is optional: how big the task is, one of `small`, `medium`, `large`, `very large`.
+A sixth, `"size": "large"`, is optional.
+It says how big the task is, as `small`, `medium`, `large` or `very large`.
 A driver that takes `--size` returns it here, in every verb that lists rows, so that a size changed in the tracker reaches f10.
 A value outside the vocabulary is dropped with a warning too.
 A `list` row may also carry `after` (the id of the task it waits for) or a `body` with an `After:` line, as a `children` row does: `f10 board` reads the dependency from it, and a row with neither has no base.

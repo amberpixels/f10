@@ -483,12 +483,12 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
    - A subtask takes its own properties, never the parent's by default, because the pieces of a split often differ in kind or owner.
    - **The size** is always set, for a parent and for each subtask by itself.
      It says how big the task is, never how long it takes.
-     Judge it from what the task asks for:
+     A size the user stated is theirs, so it goes without `--size-by`, and no skill changes it later.
+     Judge any other size from what the task asks for:
      - **small** - one change in one place
      - **medium** - several places in one area
      - **large** - several areas, or a new part with its own rules
-     - **very large** - it crosses most of the system, or would be several tasks if it could be split
-     A size the user stated is theirs, so it goes without `--size-by`, and no skill changes it later.
+     - **very large** - most of the system, or several tasks' worth of work that cannot be split
    - A tracker with no place for a property drops it with a warning and still creates the task.
      The procedure sets a dropped property on the created task where the tracker's update takes it.
      GitHub and GitLab issues take the milestone and the assignee in the create, and a local task file keeps the milestone, so none of them drops it.

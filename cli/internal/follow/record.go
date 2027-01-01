@@ -181,10 +181,10 @@ func (r Recorder) Tasks(tasks []TaskStatus) ([]TaskStatus, error) {
 const sizeLag = time.Minute
 
 // TaskSizes writes one task_size_set row for each task whose size on the
-// tracker is neither the one last known to be there nor the one it has. began
-// is when the read started: a size set after that, or just before it, is newer
-// than what the read shows. A task with no size listed says nothing, and one
-// only this read knows is left to the next full read.
+// tracker is not the one last known to be there. A size set after began, when
+// the read started, or just before it, is newer than what the read shows. A
+// task with no size listed says nothing. One that neither a row nor the saved
+// board knows is left to the next full read.
 func (r Recorder) TaskSizes(tasks []TaskStatus, began time.Time) error {
 	if !slices.ContainsFunc(tasks, func(t TaskStatus) bool { return t.Size != "" }) {
 		return nil

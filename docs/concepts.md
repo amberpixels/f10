@@ -299,7 +299,7 @@ A superseded plan is archived, never edited.
 
 The plan closes with **Consequences**, which says what the chosen design costs and when to revisit it, and then **Gaps**.
 Its `Design:` line says small, normal or large, by how much the implementer still has to design.
-A task's own size is another thing: small, medium, large or very large, by how big the task is.
+It does not say how big the task is, which is the task's own size ([cli.md](cli.md#task-size)).
 A small plan is one stage, and its Consequences and Gaps are one-liners ending in `- none`.
 
 ### Findings file

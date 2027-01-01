@@ -39,9 +39,10 @@ Its commands are in the procedure (`f10 workbook step:plan`), which the skill pr
      - It leaves every saved plan as it is, because those plans were reviewed one by one.
      - Each member's lore intent goes to `--change <that member's id>`, because the lead's intent belongs to the lead's work and is neither replaced nor superseded.
    - **Design** comes last.
-     It says how much design is left for the implementer, as small, normal or large, with the reason in a clause, such as `Design: small - one cause at <file:line>, one area`.
+     It says how much design is left for the implementer: small, normal or large.
+     The reason follows in a clause, such as `Design: small - one cause at <file:line>, one area`.
      How to choose it comes after the full plan shape, below.
-     How big the task is, is another question, which **The task's size** in point 3 answers.
+     It does not say how big the task is, which **The task's size** in point 3 covers.
 
    A bug, a refactor and a spike each open with a section of their own, after the header lines and before the stages:
    - **bug** - `## Reproduction` opens with the debug pass's outcome.

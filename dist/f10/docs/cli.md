@@ -3690,21 +3690,6 @@ It shows no run stages or gates, which a task just captured cannot have.
 
 ## Comment and update
 
-### Task size
-
-`--size`, on `task create` and `task update`, says how big the task is: `small`, `medium`, `large` or `very large` (`very-large` is read too).
-It never says how long the task takes, and nothing adds sizes up.
-
-- **Who sets it.** With no `--size-by` the size is a person's. The skills pass `--size-by capture`, `plan` or `implement`, and may add the reason with `--size-why`.
-  Capture sizes each task it creates, plan corrects that once the code is read, and implement corrects it when the work turned out bigger or smaller.
-- **No skill changes a size a person set**, nor one that was set on the tracker. The command then prints `<id>: the size stays large, because a person set it`, and exits 0.
-  A tracker does not say who set a size. So a skill also leaves one alone that this machine has no record of, such as a size capture chose on another machine.
-- **Where it is kept.** The tracker keeps it: a label on GitHub and GitLab ([Size](project-setup.md#size)), a `size` key in a local task file, or what the driver maps it to ([driver contract](driver-contract.md#commenting-on-and-updating-a-task)).
-  The ledger keeps it too, with who set it ([ledger.md](ledger.md#changes-on-the-host-and-the-tracker)).
-  A tracker that does not take it loses nothing else: the command warns, exits 0, and this machine still knows the size.
-- **Where it shows.** `f10 task read` has it on the status line. `f10 board --state`, `f10 now` and f10 web show it beside the task.
-  A task nobody sized is "Size not known" on the page. A bundle counts as very large.
-
 `f10 task comment` posts markdown on stdin as a comment on the task, through the driver's `comment` verb, else the host's issues (`gh issue comment`, `glab issue note`), and prints the comment's url when one comes back.
 It refuses a closed task, exiting 1 with `<id> is closed; pass --closed to comment on it anyway` and posting nothing, because a comment there is usually meant for open work.
 It reads the tracker's state, which wins over the ledger because a reopen never clears a finish.
@@ -3737,6 +3722,28 @@ A blocked-by link to any other issue stays, and a link that fails is a warning, 
 It goes to the driver as an update of its own, after the other properties, so a tracker without parent links declines only the link.
 On GitHub issues it is a sub-issue link.
 GitLab nests no issue under an issue, so there update exits **3**, as it does on a tracker whose driver declines it.
+
+## Task size
+
+`f10 task create` and `f10 task update` take `--size`, which says how big the task is: `small`, `medium`, `large` or `very large`.
+`very-large` is read too.
+A size never says how long the task takes, and nothing adds sizes up.
+
+- **Who sets it.** With no `--size-by` the size is a person's.
+  The skills pass `--size-by capture`, `plan` or `implement`, and may add the reason with `--size-why`.
+  Capture sizes each task it creates.
+  Plan corrects the size once the code is read, and implement corrects it when the work turned out bigger or smaller.
+- **No skill changes a size a person set**, nor one that was set on the tracker.
+  The command then prints `<id>: the size stays large, because a person set it`, and exits 0.
+  A tracker does not say who set a size.
+  So a skill also keeps a size this machine has no record of, such as one that capture chose on another machine.
+- **Where it is kept.** GitHub and GitLab hold it as a label ([Size](project-setup.md#size)), and a local task file as a `size` key.
+  A driver maps it to a property of its tracker ([driver contract](driver-contract.md#commenting-on-and-updating-a-task)).
+  The ledger keeps it too, with who set it ([ledger.md](ledger.md#changes-on-the-host-and-the-tracker)).
+  When the tracker does not take the size, the command warns and exits 0.
+  Only the size is dropped. The rest of the command is written as it would be without it, and this machine still knows the size.
+- **Where it shows.** `f10 task read` has it on the status line. `f10 board --state`, `f10 now` and f10 web show it beside the task.
+  A task nobody sized is "Size not known" on the page. A bundle counts as very large.
 
 ## Rewrite
 

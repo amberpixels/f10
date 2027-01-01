@@ -68,8 +68,8 @@ const SizeVeryLarge = "very large"
 // say nothing of how long it takes.
 var Sizes = []string{"small", "medium", "large", SizeVeryLarge}
 
-// SizeRank is value's index in Sizes, case and surrounding space ignored and
-// a hyphen read as a space; -1 and false outside the vocabulary.
+// SizeRank is value's index in Sizes, or -1 and false outside the vocabulary.
+// Case and surrounding space are ignored, and a hyphen reads as a space.
 func SizeRank(value string) (int, bool) {
 	i := slices.Index(Sizes, strings.ReplaceAll(strings.ToLower(strings.TrimSpace(value)), "-", " "))
 
