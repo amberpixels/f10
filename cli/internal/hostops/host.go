@@ -165,7 +165,7 @@ func (h Host) IssueDoc(
 
 	meta := slices.DeleteFunc(
 		[]string{
-			iss.State, strings.Join(iss.Labels, ", "), KindShown(kindOf, iss.Type, iss.Labels),
+			iss.State, strings.Join(h.otherLabels(iss.Labels), ", "), KindShown(kindOf, iss.Type, iss.Labels),
 			SizeShown(h.SizeOf(iss.Labels)), created, iss.URL,
 		},
 		func(s string) bool { return s == "" },

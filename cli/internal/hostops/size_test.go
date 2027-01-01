@@ -103,6 +103,10 @@ func TestWithSize(t *testing.T) {
 			"one it had", "# FT-7: A\n\nOPEN · size: small · created 2026-12-29\n\nText\n",
 			"# FT-7: A\n\nOPEN · created 2026-12-29 · size: large\n\nText\n", false,
 		},
+		{
+			"labels that start with a size", "# FT-7: A\n\nOPEN · size: medium, zeta · created 2026-12-29\n\nText\n",
+			"# FT-7: A\n\nOPEN · size: medium, zeta · created 2026-12-29 · size: large\n\nText\n", false,
+		},
 		{"no line", "# A-7: A\n\nhttps://x/7\n\nText\n", "# A-7: A\n\nhttps://x/7\n\nsize: large\n\nText\n", true},
 		{
 			"a driver's properties", "# A-7: A\n\nStatus: Todo\nOwner: ann\n\nText\n",
@@ -117,6 +121,23 @@ func TestWithSize(t *testing.T) {
 		h := hostops.ReadHeader(got, c.driver)
 		if h.Size != "large" || h.Text != "Text" {
 			t.Errorf("%s reads back as size %q, text %q", c.name, h.Size, h.Text)
+		}
+	}
+}
+
+// A size label is said once, as the size, beside the labels that are none.
+func TestIssueDocSaysTheSizeOnce(t *testing.T) {
+	for labels, want := range map[string]string{
+		`[{"name":"size: medium"}]`:                 "OPEN · size: medium · https://x/7",
+		`[{"name":"size: medium"},{"name":"zeta"}]`: "OPEN · zeta · size: medium · https://x/7",
+	} {
+		f := testkit.NewFakes(t)
+		f.Script("gh issue view 7 --json number,title,state,labels,createdAt,url,body,assignees,comments",
+			`{"number":7,"title":"A","state":"OPEN","url":"https://x/7","labels":`+labels+`}`)
+
+		doc, _, err := sizedHost(false).IssueDoc(t.Context(), "FT-7", "7", facts.StaleAfter{}, nil)
+		if err != nil || !strings.Contains(doc, want) {
+			t.Errorf("doc = %q, %v; want %q", doc, err, want)
 		}
 	}
 }

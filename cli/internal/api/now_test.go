@@ -1220,3 +1220,23 @@ func TestNowGivesEachTaskItsSize(t *testing.T) {
 		t.Errorf("sizes = %v", got)
 	}
 }
+
+// A row with no tracker task, such as one past the list's first page, is
+// placed by the recorded size the page shows for it.
+func TestNowPlacesATaskByTheSizeItShows(t *testing.T) {
+	first, second := dayRow("FT-1", "First", 11), dayRow("FT-2", "Second", 12)
+	first.Task, second.Task = nil, nil
+	first.Progress = &lookaround.Progress{Step: lookaround.StepReady}
+	second.Progress = first.Progress
+
+	src, _ := daySrc(t, monday, first, second)
+	src.sizes = func() map[string]tasksize.Row {
+		return map[string]tasksize.Row{"FT-1": {Size: "very large"}, "FT-2": {Size: "small"}}
+	}
+
+	rows := src.rows()
+	if got := src.factsOf(nil, rows, nil); got[day.Key("FT-1")].Size != "very large" ||
+		got[day.Key("FT-2")].Size != "small" {
+		t.Errorf("facts = %+v", got)
+	}
+}

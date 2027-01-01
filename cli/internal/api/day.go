@@ -980,7 +980,7 @@ func (src daySources) factsOf(
 			Known: true,
 			Step:  p.GetStep(),
 			Holds: p.GetHolds(),
-			Size:  row.Size,
+			Size:  src.sizeOf(k, row.Size),
 			Lines: lines(row, 0),
 		}
 	}

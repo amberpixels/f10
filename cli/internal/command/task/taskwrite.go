@@ -197,7 +197,7 @@ func runTaskRewrite(ctx context.Context, cmd *cli.Command) error {
 // runTaskUpdate takes absolute values, so a rerun after a failure is safe.
 // The parent link is a write of its own, after the properties, so a tracker
 // without parent links declines only the link. The size comes last, and is
-// written even where the tracker takes no update, since the ledger holds it.
+// written even where the tracker refused the rest, since the ledger holds it.
 func runTaskUpdate(ctx context.Context, cmd *cli.Command) error {
 	p, err := readProps(cmd)
 	if err != nil {
@@ -250,40 +250,57 @@ func runTaskUpdate(ctx context.Context, cmd *cli.Command) error {
 		}
 	}
 
+	err = taskChange{props: p, relink: relink, parent: parent, reorder: reorder, base: base}.
+		write(ctx, cmd.ErrWriter, t, r)
+
+	// a tracker that refused another property says nothing of the size
+	if serr := taskwrite.SetSize(ctx, cmd.ErrWriter, t, r, size); err == nil {
+		return serr
+	}
+
+	return err
+}
+
+// A taskChange is what task update writes besides the size, all of it
+// resolved before the first write.
+type taskChange struct {
+	props           hostops.Props
+	relink, reorder bool
+	parent          string
+	base            ref.Ref
+}
+
+func (c taskChange) write(ctx context.Context, warn io.Writer, t *target.Target, r ref.Ref) error {
 	// a kind alone goes too: a local task file keeps it as a key, and a
 	// GitHub issue may file it as its type
-	if !p.Empty() || p.Kind != "" {
-		if err := tasksource.TasksFor(t).Update(ctx, cmd.ErrWriter, r, p); err != nil {
+	if !c.props.Empty() || c.props.Kind != "" {
+		if err := tasksource.TasksFor(t).Update(ctx, warn, r, c.props); err != nil {
 			return err
 		}
 	}
 
-	if relink {
+	if c.relink {
 		// the parent goes alone, so a source declining it has dropped nothing else
 		unwritten := tasksource.UnwrittenNothing
-		if !p.Empty() {
+		if !c.props.Empty() {
 			unwritten = "the other properties were written, the parent link was not"
 		}
 
-		if err := tasksource.TasksFor(t).Relink(ctx, cmd.ErrWriter, r, parent, unwritten); err != nil {
+		if err := tasksource.TasksFor(t).Relink(ctx, warn, r, c.parent, unwritten); err != nil {
 			return err
 		}
 	}
 
-	if !reorder {
-		return taskwrite.SetSize(ctx, cmd.ErrWriter, t, r, size)
+	if !c.reorder {
+		return nil
 	}
 
-	err = tasksource.TasksFor(t).SetAfter(ctx, cmd.ErrWriter, r, base)
-	if err != nil && (!p.Empty() || relink) {
+	err := tasksource.TasksFor(t).SetAfter(ctx, warn, r, c.base)
+	if err != nil && (!c.props.Empty() || c.relink) {
 		return fmt.Errorf("%w\nthe other properties were written, the After: line was not", err)
 	}
 
-	if err != nil {
-		return err
-	}
-
-	return taskwrite.SetSize(ctx, cmd.ErrWriter, t, r, size)
+	return err
 }
 
 // afterRef resolves --after before anything is written; none, or empty,

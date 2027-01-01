@@ -41,6 +41,12 @@ func (h Host) SizeOf(labels []string) string {
 	return trackerdriver.Sizes[best]
 }
 
+// otherLabels is labels without the ones that carry a size, which a task's
+// doc states as an item of its own.
+func (h Host) otherLabels(labels []string) []string {
+	return slices.DeleteFunc(slices.Clone(labels), func(l string) bool { return h.Sizes[strings.ToLower(l)] != "" })
+}
+
 // SetSize puts the label of size on the issue and takes the other sizes' off.
 // It is a write of its own, because gh refuses a whole edit over one label
 // the repository lacks. A label f10 chose is created when it is missing. One
@@ -131,7 +137,9 @@ func WithSize(doc, size string, driver bool) string {
 	if at < len(lines) && new(Header).status(strings.TrimRight(lines[at], "\r"), driver) {
 		items := strings.Split(strings.TrimRight(lines[at], "\r"), " · ")
 		items = slices.DeleteFunc(items, func(s string) bool {
-			return strings.HasPrefix(strings.TrimSpace(s), sizeKey+": ")
+			word, ok := strings.CutPrefix(strings.TrimSpace(s), sizeKey+": ")
+
+			return ok && trackerdriver.SizeWord(word) != ""
 		})
 		lines[at] = strings.Join(append(items, SizeShown(size)), " · ")
 
