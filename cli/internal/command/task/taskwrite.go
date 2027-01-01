@@ -14,6 +14,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/statusview"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/tasksize"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 	"github.com/amberpixels/f10/cli/internal/taskwrite"
 	"github.com/amberpixels/f10/cli/internal/trackerdriver"
@@ -70,6 +71,27 @@ func readProps(cmd *cli.Command) (hostops.Props, error) {
 	}
 
 	return p, nil
+}
+
+// sizeFlags are create's and update's alike.
+func sizeFlags() []cli.Flag {
+	return []cli.Flag{
+		&cli.StringFlag{
+			Name: "size",
+			Usage: "how big the task is, never how long it takes: one of " + strings.Join(trackerdriver.Sizes, ", ") +
+				"; a tracker that cannot hold it leaves it on this machine",
+		},
+		&cli.StringFlag{
+			Name: "size-by",
+			Usage: "the skill that judged the size, one of " + strings.Join(tasksize.Skills, ", ") +
+				", which changes no size a person set; without it the size is a person's",
+		},
+		&cli.StringFlag{Name: "size-why", Usage: "the reason for the size, in a clause"},
+	}
+}
+
+func readSize(cmd *cli.Command) (taskwrite.Sizing, error) {
+	return taskwrite.NewSizing(cmd.String("size"), cmd.String("size-by"), cmd.String("size-why"))
 }
 
 func runTaskComment(ctx context.Context, cmd *cli.Command) error {
@@ -174,24 +196,40 @@ func runTaskRewrite(ctx context.Context, cmd *cli.Command) error {
 
 // runTaskUpdate takes absolute values, so a rerun after a failure is safe.
 // The parent link is a write of its own, after the properties, so a tracker
-// without parent links declines only the link.
+// without parent links declines only the link. The size comes last, and is
+// written even where the tracker takes no update, since the ledger holds it.
 func runTaskUpdate(ctx context.Context, cmd *cli.Command) error {
 	p, err := readProps(cmd)
 	if err != nil {
 		return err
 	}
 
+	size, err := readSize(cmd)
+	if err != nil {
+		return err
+	}
+
 	relink, reorder, kind := cmd.IsSet("parent"), cmd.IsSet("after"), strings.TrimSpace(cmd.String("kind"))
-	if p.Empty() && !relink && !reorder && kind == "" {
+	sizeOnly := p.Empty() && !relink && !reorder && kind == ""
+
+	if sizeOnly && size.Size == "" {
 		return errors.New(
 			"task update needs a property to set: --status, --priority, --label, --kind, --assignee, --milestone, " +
-				"--parent, --after or --set",
+				"--parent, --after, --size or --set",
 		)
 	}
 
-	t, r, err := writeTarget(ctx, cmd, trackerdriver.VerbUpdate)
+	t, r, err := taskTarget(ctx, cmd)
 	if err != nil {
 		return err
+	}
+
+	if rs, ok := taskwrite.RefusedUpFront(t); ok || sizeOnly {
+		if err := taskwrite.SetSize(ctx, cmd.ErrWriter, t, r, size); err != nil || sizeOnly {
+			return err
+		}
+
+		return rs.RefuseWrite(trackerdriver.VerbUpdate, tasksource.UnwrittenNothing)
 	}
 
 	if _, err := taskwrite.ApplyKind(t.Effective, &p, kind, false); err != nil {
@@ -233,7 +271,7 @@ func runTaskUpdate(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if !reorder {
-		return nil
+		return taskwrite.SetSize(ctx, cmd.ErrWriter, t, r, size)
 	}
 
 	err = tasksource.TasksFor(t).SetAfter(ctx, cmd.ErrWriter, r, base)
@@ -241,7 +279,11 @@ func runTaskUpdate(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("%w\nthe other properties were written, the After: line was not", err)
 	}
 
-	return err
+	if err != nil {
+		return err
+	}
+
+	return taskwrite.SetSize(ctx, cmd.ErrWriter, t, r, size)
 }
 
 // afterRef resolves --after before anything is written; none, or empty,
@@ -285,6 +327,20 @@ func parentNumber(ctx context.Context, t *target.Target, r ref.Ref, raw string) 
 // writeTarget settles the task for a write verb, and refuses before stdin
 // is read when nothing could take the write.
 func writeTarget(ctx context.Context, cmd *cli.Command, verb string) (*target.Target, ref.Ref, error) {
+	t, r, err := taskTarget(ctx, cmd)
+	if err != nil {
+		return nil, ref.Ref{}, err
+	}
+
+	if rs, ok := taskwrite.RefusedUpFront(t); ok {
+		return nil, ref.Ref{}, rs.RefuseWrite(verb, tasksource.UnwrittenNothing)
+	}
+
+	return t, r, nil
+}
+
+// taskTarget is the checkout and the task the command names in it.
+func taskTarget(ctx context.Context, cmd *cli.Command) (*target.Target, ref.Ref, error) {
 	t, err := target.For(ctx, cmd)
 	if err != nil {
 		return nil, ref.Ref{}, err
@@ -293,10 +349,6 @@ func writeTarget(ctx context.Context, cmd *cli.Command, verb string) (*target.Ta
 	r, err := t.Reference(ctx, cmd.Args().First())
 	if err != nil {
 		return nil, ref.Ref{}, err
-	}
-
-	if rs, ok := taskwrite.RefusedUpFront(t); ok {
-		return nil, ref.Ref{}, rs.RefuseWrite(verb, tasksource.UnwrittenNothing)
 	}
 
 	return t, r, nil

@@ -34,6 +34,7 @@ type TaskStatus struct {
 	Status string
 	Title  string
 	URL    string
+	Size   string    // the size the tracker shows, "" for none or not said
 	At     time.Time // when its row was recorded, zero for a read
 }
 

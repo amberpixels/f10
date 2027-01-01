@@ -313,6 +313,10 @@ func renderTask(w io.Writer, at int, t *f10v1.DayTask, next string, today bool) 
 		marks = append(marks, g)
 	}
 
+	if size := t.GetSize(); size != "" {
+		marks = append(marks, size)
+	}
+
 	fmt.Fprintf(w, "%2d. %s  [%s]\n", at, withPR(t.GetTask(), t.GetPr()), strings.Join(marks, " · "))
 
 	detail := func(label, text string) {
@@ -567,7 +571,7 @@ func CandidateLine(c *f10v1.DayCandidate, now time.Time) string {
 		line += "  " + bar
 	}
 
-	why := strings.Join(nonEmpty(c.GetWhy().GetText(), c.GetPriority()), ", ")
+	why := strings.Join(nonEmpty(c.GetWhy().GetText(), c.GetPriority(), c.GetSize()), ", ")
 	if why != "" {
 		line += "  (" + why + ")"
 	}

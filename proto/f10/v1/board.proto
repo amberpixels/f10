@@ -121,6 +121,8 @@ message BoardTask {
   string assignee = 4;
   string after = 5;
   google.protobuf.Timestamp created = 6;
+  // size is the task's own: small, medium, large or very large, empty when not known.
+  string size = 7;
 }
 
 message Who {
@@ -253,6 +255,9 @@ message Row {
   Bundle bundle = 14;
   // sign_off is the row's own, unset for a task nobody has to accept.
   SignOff sign_off = 15;
+  // size is how big the row's work is, in BoardTask.size's words. A bundle
+  // is very large.
+  string size = 16;
 }
 
 // A SignOff is one person's acceptance of a task's work.

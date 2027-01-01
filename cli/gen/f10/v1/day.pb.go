@@ -447,8 +447,10 @@ type DayCandidate struct {
 	PutOffAt *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=put_off_at,json=putOffAt,proto3" json:"put_off_at,omitempty"`
 	// back_on is the date it is back on the table by itself, and day_named
 	// says the person named it. Both are empty in a project with no calendar.
-	BackOn        string `protobuf:"bytes,12,opt,name=back_on,json=backOn,proto3" json:"back_on,omitempty"`
-	DayNamed      bool   `protobuf:"varint,13,opt,name=day_named,json=dayNamed,proto3" json:"day_named,omitempty"`
+	BackOn   string `protobuf:"bytes,12,opt,name=back_on,json=backOn,proto3" json:"back_on,omitempty"`
+	DayNamed bool   `protobuf:"varint,13,opt,name=day_named,json=dayNamed,proto3" json:"day_named,omitempty"`
+	// size is as DayTask.size.
+	Size          string `protobuf:"bytes,14,opt,name=size,proto3" json:"size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -572,6 +574,13 @@ func (x *DayCandidate) GetDayNamed() bool {
 		return x.DayNamed
 	}
 	return false
+}
+
+func (x *DayCandidate) GetSize() string {
+	if x != nil {
+		return x.Size
+	}
+	return ""
 }
 
 // A CandidateWhy is the reason a task is in the pool.
@@ -970,6 +979,9 @@ type DayTask struct {
 	LeftOverSince string `protobuf:"bytes,26,opt,name=left_over_since,json=leftOverSince,proto3" json:"left_over_since,omitempty"`
 	MustSince     string `protobuf:"bytes,27,opt,name=must_since,json=mustSince,proto3" json:"must_since,omitempty"`
 	WindowMissed  bool   `protobuf:"varint,28,opt,name=window_missed,json=windowMissed,proto3" json:"window_missed,omitempty"`
+	// size is small, medium, large or very large, empty when not known. A
+	// bundle is very large.
+	Size          string `protobuf:"bytes,29,opt,name=size,proto3" json:"size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1198,6 +1210,13 @@ func (x *DayTask) GetWindowMissed() bool {
 		return x.WindowMissed
 	}
 	return false
+}
+
+func (x *DayTask) GetSize() string {
+	if x != nil {
+		return x.Size
+	}
+	return ""
 }
 
 // DayCarried is where a carried task came from and how ready it was then.
@@ -3220,7 +3239,7 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\tteammates\x18\x11 \x03(\v2\x13.f10.v1.DayTeammateR\tteammates\"D\n" +
 	"\vDayTeammate\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x10\n" +
-	"\x03who\x18\x02 \x01(\tR\x03who\"\xaf\x03\n" +
+	"\x03who\x18\x02 \x01(\tR\x03who\"\xc3\x03\n" +
 	"\fDayCandidate\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x1d\n" +
 	"\x02pr\x18\x02 \x01(\v2\r.f10.v1.PrRefR\x02pr\x12,\n" +
@@ -3236,7 +3255,8 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\n" +
 	"put_off_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\bputOffAt\x12\x17\n" +
 	"\aback_on\x18\f \x01(\tR\x06backOn\x12\x1b\n" +
-	"\tday_named\x18\r \x01(\bR\bdayNamed\"a\n" +
+	"\tday_named\x18\r \x01(\bR\bdayNamed\x12\x12\n" +
+	"\x04size\x18\x0e \x01(\tR\x04size\"a\n" +
 	"\fCandidateWhy\x12\x12\n" +
 	"\x04rule\x18\x01 \x01(\tR\x04rule\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12)\n" +
@@ -3260,7 +3280,7 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x16\n" +
 	"\x06hidden\x18\x03 \x01(\bR\x06hidden\x12-\n" +
 	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\x17\n" +
-	"\x15MarkCandidateResponse\"\xda\a\n" +
+	"\x15MarkCandidateResponse\"\xee\a\n" +
 	"\aDayTask\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x1d\n" +
 	"\x02pr\x18\x02 \x01(\v2\r.f10.v1.PrRefR\x02pr\x12\x14\n" +
@@ -3292,7 +3312,8 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\x0fleft_over_since\x18\x1a \x01(\tR\rleftOverSince\x12\x1d\n" +
 	"\n" +
 	"must_since\x18\x1b \x01(\tR\tmustSince\x12#\n" +
-	"\rwindow_missed\x18\x1c \x01(\bR\fwindowMissed\"b\n" +
+	"\rwindow_missed\x18\x1c \x01(\bR\fwindowMissed\x12\x12\n" +
+	"\x04size\x18\x1d \x01(\tR\x04size\"b\n" +
 	"\n" +
 	"DayCarried\x12\x12\n" +
 	"\x04from\x18\x01 \x01(\tR\x04from\x12\x16\n" +

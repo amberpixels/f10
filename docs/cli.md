@@ -121,12 +121,12 @@ f10 task open [id]       # in the browser, no id the task list (--link writes th
                          # on a files tracker every task verb answers from the markdown files, and open opens the file (project-setup.md, Local file tracker)
 f10 task search <query>  # rows, not a picker
 f10 task children [id] [--json | --plain] [--open]   # the task's open subtasks, in After: order
-f10 task create [--kind k] [--status s] [--priority p] [--label l]... [--assignee a] [--milestone m] [--parent id] [--after id] [--set k=v]... < task.md   # through the driver, else as a host issue, with the kind's labels (on GitHub its issue type, where one has that name) and tracker.create's status, labels and assignee; prints the new id; the body's first bare mention of each task id is linked
+f10 task create [--kind k] [--status s] [--priority p] [--label l]... [--assignee a] [--milestone m] [--parent id] [--after id] [--size z [--size-by skill] [--size-why text]] [--set k=v]... < task.md   # through the driver, else as a host issue, with the kind's labels (on GitHub its issue type, where one has that name) and tracker.create's status, labels and assignee; prints the new id; the body's first bare mention of each task id is linked
 f10 task create --transient [--text t] < idea.md   # keep the text as typed as a task on this machine only, FT-T12; the tracker is not called
 f10 task promote <transient id> [--assignee a | --as id | --clear] [< task.md]   # create the tracker task from the draft on stdin, else from the transient's text; its plan, verdicts and lore move to the new id
 f10 task comment [id] [--closed] < comment.md   # a comment on the task; prints its url when the tracker gives one; a closed task needs --closed; the first bare mention of each task id is linked
 f10 task rewrite [id] --preview | --approved <token> < text.md   # replace the task's text, the original kept in a callout on top; --preview prints the whole new text and a token and writes nothing, --approved writes that text; exit 3 where the tracker takes no rewrite
-f10 task update [id] [--status s] [--priority p] [--label l]... [--kind k] [--assignee a] [--milestone m] [--parent id] [--after id | none] [--set k=v]...   # absolute values
+f10 task update [id] [--status s] [--priority p] [--label l]... [--kind k] [--assignee a] [--milestone m] [--parent id] [--after id | none] [--size z [--size-by skill] [--size-why text]] [--set k=v]...   # absolute values
 f10 task retitle [id | --all] [--dry-run]   # write tracker.title onto the host's issue titles
 f10 plan read [id]       # the plan saved for that task; a bundle planned member by member prints each member's plan in order, under a `=== plan <id>: <path> ===` line
 f10 plan open [id]       # in your editor (--link writes the path, a file:// link on a terminal)
@@ -1896,7 +1896,7 @@ A closed task is left out the same way.
 A typed bundle stays bundled.
 
 For each task it reads, cheapest first, the `After:` line and the labels from the tracker.
-Next it reads a saved plan's `Kind:`, `Areas:` and `Size:` header lines.
+Next it reads a saved plan's `Kind:`, `Areas:` and `Design:` header lines. A plan saved before the `Design:` line has `Size:` in its place, which reads the same.
 A small plan counts as a quarter of `bundle_max_lines`, marked estimated, because it is one change in one area.
 Next it reads the flow `flow_by_area` maps the first mapped area to.
 If `--flow` or `--local` names a flow, all tasks share that one.
@@ -2697,7 +2697,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
   1. With working days, a task that must be done today comes first, the one with the earliest time leading.
   2. A task that does not wait comes before one that waits for another person or for a date.
   3. Then the least work left, by the task's step. Inside a step, a task nothing holds comes before one whose checks still run, and that one before a task an agent can settle.
-  4. Then the smaller change.
+  4. Then the smaller task by its [size](#task-size), one not known counting as medium, and then the smaller change.
   5. Then the proposal's own order.
 
   A conflict, a red check, an open finding and changes a reviewer asked for are things an agent settles. So each of them moves a task behind the clean ones of its own step and never further. The page offers to send the task's agent the command that settles it.
@@ -2790,7 +2790,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
   - **Blocks** is the same order in steps. Tasks in one step can merge in any order, and a new step starts where a task has to wait.
     A step's name says for what: "After 6", or "Then" behind a task that ships alone. "Waits for 3" is a task that a hand order puts before the one it must follow.
     A column holds three small blocks, two medium or one large, and a very large one takes two columns. Past eight columns a medium block is drawn as a small one.
-  - **A size** is how big a task is, not how long it takes. A bundle is very large. Any other task is drawn as medium, and says "Size not known".
+  - **A size** is how big a task is, not how long it takes. [Task size](#task-size) says who sets it. A bundle is very large. A task with no size is drawn as medium, and says "Size not known".
   - **View** (`V`) chooses Line or Blocks, and lists the tasks by whose move they are or in merge order. The browser remembers both choices, for every project. A project's own page has no View.
   - **The task on your move** is a panel: the first one in order whose move is yours, with its reason, its note and one key. Its tab says "Next: your move" when it is also the task marked next.
   - **The rest** is listed by whose move it is or in merge order. By move, yours come first, then agents', then others'. The merged tasks are folded under their count, with since when, such as "3 merged since 14:05". It says "finished" when one of them had no request. Then comes a line that links to the candidates.
@@ -3689,6 +3689,21 @@ A tracker with no parent link prints the parent's facts with a note on stderr, a
 It shows no run stages or gates, which a task just captured cannot have.
 
 ## Comment and update
+
+### Task size
+
+`--size`, on `task create` and `task update`, says how big the task is: `small`, `medium`, `large` or `very large` (`very-large` is read too).
+It never says how long the task takes, and nothing adds sizes up.
+
+- **Who sets it.** With no `--size-by` the size is a person's. The skills pass `--size-by capture`, `plan` or `implement`, and may add the reason with `--size-why`.
+  Capture sizes each task it creates, plan corrects that once the code is read, and implement corrects it when the work turned out bigger or smaller.
+- **No skill changes a size a person set**, nor one that was set on the tracker. The command then prints `<id>: the size stays large, because a person set it`, and exits 0.
+  A tracker does not say who set a size. So a skill also leaves one alone that this machine has no record of, such as a size capture chose on another machine.
+- **Where it is kept.** The tracker keeps it: a label on GitHub and GitLab ([Size](project-setup.md#size)), a `size` key in a local task file, or what the driver maps it to ([driver contract](driver-contract.md#commenting-on-and-updating-a-task)).
+  The ledger keeps it too, with who set it ([ledger.md](ledger.md#changes-on-the-host-and-the-tracker)).
+  A tracker that does not take it loses nothing else: the command warns, exits 0, and this machine still knows the size.
+- **Where it shows.** `f10 task read` has it on the status line. `f10 board --state`, `f10 now` and f10 web show it beside the task.
+  A task nobody sized is "Size not known" on the page. A bundle counts as very large.
 
 `f10 task comment` posts markdown on stdin as a comment on the task, through the driver's `comment` verb, else the host's issues (`gh issue comment`, `glab issue note`), and prints the comment's url when one comes back.
 It refuses a closed task, exiting 1 with `<id> is closed; pass --closed to comment on it anyway` and posting nothing, because a comment there is usually meant for open work.

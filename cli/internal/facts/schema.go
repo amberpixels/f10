@@ -240,6 +240,9 @@ func projectSettings() []Setting {
 	statusWords := mapOf(text("In progress", anyText), nil)
 	statusWords.keys, statusWords.word = StatusMoments, "off"
 
+	sizeLabels := mapOf(listKind{example: "size: small"}, nil)
+	sizeLabels.keys, sizeLabels.word = trackerdriver.Sizes, "off"
+
 	list := []Setting{
 		{
 			Key:   "visibility",
@@ -345,6 +348,12 @@ func projectSettings() []Setting {
 			What:        "The labels that carry each priority",
 			Kind:        labelsByKind(trackerdriver.Priorities),
 			DefaultNote: "none",
+		},
+		{
+			Key: "tracker.size", Group: groupAdvanced, Shared: true, Label: "Size labels",
+			What:        "The labels that carry each size on GitHub or GitLab, or off to keep sizes on this machine",
+			Kind:        sizeLabels,
+			DefaultNote: "size: small, size: medium, size: large and size: very large",
 		},
 		{
 			Key: "tracker.status", Group: groupTasks, Shared: true, Label: "Statuses",

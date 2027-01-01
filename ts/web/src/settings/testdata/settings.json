@@ -993,6 +993,36 @@
       "noControl": true
     },
     {
+      "name": "tracker.size",
+      "label": "Size labels",
+      "about": "The labels that carry each size on GitHub or GitLab, or off to keep sizes on this machine",
+      "group": "Advanced",
+      "kind": {
+        "name": "map",
+        "choices": [
+          "small",
+          "medium",
+          "large",
+          "very large"
+        ],
+        "each": {
+          "name": "list",
+          "example": "size: small"
+        }
+      },
+      "defaultNote": "size: small, size: medium, size: large and size: very large",
+      "places": [
+        "project"
+      ],
+      "note": "size: small, size: medium, size: large and size: very large",
+      "origin": {
+        "text": "default"
+      },
+      "changeable": true,
+      "writes": "/home/ann/widgets/.f10/instructions/project.md",
+      "noControl": true
+    },
+    {
       "name": "tracker.status",
       "label": "Statuses",
       "about": "The tracker's own word for each moment of a task",

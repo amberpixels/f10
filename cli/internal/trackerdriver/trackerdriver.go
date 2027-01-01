@@ -61,6 +61,30 @@ func PriorityRank(value string) (int, bool) {
 	return i, i >= 0
 }
 
+// SizeVeryLarge is the size a bundle counts as.
+const SizeVeryLarge = "very large"
+
+// Sizes is the contract's words for how big a task is, smallest first. They
+// say nothing of how long it takes.
+var Sizes = []string{"small", "medium", "large", SizeVeryLarge}
+
+// SizeRank is value's index in Sizes, case and surrounding space ignored and
+// a hyphen read as a space; -1 and false outside the vocabulary.
+func SizeRank(value string) (int, bool) {
+	i := slices.Index(Sizes, strings.ReplaceAll(strings.ToLower(strings.TrimSpace(value)), "-", " "))
+
+	return i, i >= 0
+}
+
+// SizeWord is value in the vocabulary's spelling, "" for one outside it.
+func SizeWord(value string) string {
+	if i, ok := SizeRank(value); ok {
+		return Sizes[i]
+	}
+
+	return ""
+}
+
 // ExitUnsupported is the contract's reserved exit code: the driver ran and
 // understood the call, but does not implement that verb. It is a normal
 // answer, not a failure, so a driver can offer `read` without `search`.

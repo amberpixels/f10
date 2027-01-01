@@ -71,7 +71,7 @@ GitHub issues need no adapter: f10 reads and creates them.
 | `visibility` | `stealth` or `public` | `stealth` |
 | `storage` | `in-repo` or `out-of-tree` | `in-repo` |
 | `layering` | `extends` or `replaces`, in a linked worktree only | `extends` |
-| `tracker` | `kind` (`github`, `gitlab`, `notion`, `jira`, `files`), `id`, the task id format, an optional `priority` map from the four levels to the host labels that carry them, an optional `status` map from `started`, `shipped` and `finished` to the tracker's own words ([Reporting back](#reporting-back)), optional `kinds` and `create` for what a new task carries ([Kinds and new tasks](#kinds-and-new-tasks)), and for `files` an optional `dir` ([Local file tracker](#local-file-tracker)) | host issues via `gh` or `glab`, else `files` when no host CLI reaches the checkout; ids prefixed from the project's name; no priority; no status moved, except a files task's `finished` move to `closed` |
+| `tracker` | `kind` (`github`, `gitlab`, `notion`, `jira`, `files`), `id`, the task id format, an optional `priority` map from the four levels to the host labels that carry them, an optional `size` map from the four sizes to their labels or `off` ([Size](#size)), an optional `status` map from `started`, `shipped` and `finished` to the tracker's own words ([Reporting back](#reporting-back)), optional `kinds` and `create` for what a new task carries ([Kinds and new tasks](#kinds-and-new-tasks)), and for `files` an optional `dir` ([Local file tracker](#local-file-tracker)) | host issues via `gh` or `glab`, else `files` when no host CLI reaches the checkout; ids prefixed from the project's name; no priority; no status moved, except a files task's `finished` move to `closed` |
 | `merge_method` | `squash`, `merge` or `rebase`, for `f10 finish` | the merge method the repo allows, else squash |
 | `catchup` | `rebase`, `merge` or `off`: how a branch is brought up to date with its base; `off` stops ship integrating before implement, `pr` and a change judge (it still asks about a base with no code), and leaves `/f10:catchup` and the daemon running | `rebase` |
 | `catchup_stacked` | `merge` or `rebase`: how a branch is brought up to date with a base that is another task's branch, the stacked PR's target. `rebase` replays that base's old commits into the branch if the base later rebases or squash-merges; `merge` never does. Once the base is rewritten, a branch holding its recorded tip catches up by `onto` instead, whichever is declared | `merge` |
@@ -638,6 +638,29 @@ A level outside the four, or a label listed under two levels, is an error like a
 `f10 config` shows the map as `tracker.priority` with its origin; `f10 init` never writes one, since no probe can tell which labels a project uses.
 With nothing declared, host issues have no priority and the list is in the host's order.
 
+## Size
+
+A task's size is `small`, `medium`, `large` or `very large` ([Task size](cli.md#task-size)).
+GitHub and GitLab issues carry it as a label.
+With nothing declared, the labels are `size: small`, `size: medium`, `size: large` and `size: very large`, and f10 creates one the first time it needs it.
+A project with size labels of its own names them:
+
+```yaml
+tracker:
+  kind: github
+  id: FT-###
+  size:
+    small: size/S
+    medium: size/M
+    large: size/L
+    "very large": size/XL
+```
+
+f10 creates none of these on GitHub, because a label the repository lacks is more likely a typo. The size then stays on this machine, with a warning.
+A size left out has no label, so it stays on this machine too.
+Setting a size takes the other sizes' labels off. An issue with two of them reads as the bigger one.
+`size: off` keeps every size off the host.
+
 ## Kinds and new tasks
 
 A task's kind (`feature`, `bug`, `refactor` or `spike`) is carried as a label, or on GitHub issues as the issue type.
@@ -953,7 +976,7 @@ A checkout no host CLI reaches (no origin remote, or one on a local path) uses i
   An absolute `dir` is taken as written.
   `dir` needs an explicit `kind: files`.
 - **The file.** One task per file, named `<number>-<slug>.md` from its title, as in `003-first-cut.md`.
-  An optional YAML frontmatter holds the properties: `status`, `priority`, `assignee`, `milestone`, `kind`, `labels`, `created` and any `--set` key.
+  An optional YAML frontmatter holds the properties: `status`, `priority`, `size`, `assignee`, `milestone`, `kind`, `labels`, `created` and any `--set` key.
   `kind` is one of the four kinds, and `milestone` is any name.
   `f10 task read` shows both on the task's header line, as `kind: <kind>` and `milestone: <name>`.
   Then come `# <title>` and the body.

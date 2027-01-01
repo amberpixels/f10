@@ -32,6 +32,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/target"
+	"github.com/amberpixels/f10/cli/internal/tasksize"
 )
 
 const (
@@ -122,6 +123,9 @@ type daySources struct {
 	// person's hides and bring-backs, oldest first. Nil reads none
 	pool  func() (board.SavedPool, bool)
 	marks func() ([]ledger.Event, error)
+	// sizes is the newest recorded size of each task, read once per source.
+	// Nil knows none
+	sizes func() map[string]tasksize.Row
 	// declared is the project's candidates key
 	declared candidates.Declared
 	// week is the project's working days, nil with no calendar. savedDay says
@@ -357,6 +361,7 @@ func (s *dayService) sourcesOf(ctx context.Context, place ledger.Place, main str
 
 			return board.SavedPoolOf(ctx, place.Project, main, board.People(cfg.People))
 		},
+		sizes: sync.OnceValue(func() map[string]tasksize.Row { return tasksize.Read(ctx, place.Project) }),
 		marks: func() ([]ledger.Event, error) {
 			return ledger.ReadEvents(ctx, ledger.Path(ctx), ledger.Filter{
 				Project: place.Project, Kinds: []string{ledger.CandidateMarked},
@@ -572,7 +577,9 @@ func (src daySources) project() follow.Project {
 }
 
 func (src daySources) recorder() follow.Recorder {
-	r := follow.Recorder{Place: src.place, Saved: src.facts, Events: src.changes, Write: src.record}
+	r := follow.Recorder{
+		Place: src.place, Saved: src.facts, Events: src.changes, Write: src.record, Sizes: src.sizes,
+	}
 	if r.Events == nil {
 		r.Events = func() ([]ledger.Event, error) { return nil, nil }
 	}
@@ -783,6 +790,7 @@ func dayTask(
 		LeftOverSince: t.LeftOver, MustSince: t.MustSince, WindowMissed: t.WindowMissed,
 		Additions: int32(t.Additions), Deletions: int32(t.Deletions), //nolint:gosec // line counts
 		State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED, Stage: row.Stage,
+		Size: src.sizeOf(t.ID, row.Size),
 	}
 
 	for _, a := range t.After {
@@ -864,6 +872,16 @@ func dayTask(
 	return out
 }
 
+// sizeOf is shown, the size the saved board settled on, else the one recorded
+// for a task that board does not hold yet, such as one captured since.
+func (src daySources) sizeOf(id, shown string) string {
+	if shown != "" || src.sizes == nil {
+		return shown
+	}
+
+	return src.sizes()[tasksize.Key(id)].Size
+}
+
 // standLanded says where a request a landing was recorded for stands, when
 // the board does not. A bundle's member lands with its bundle, never by its own
 // request. So a recorded one that nothing held was delivered, unless its base
@@ -935,14 +953,14 @@ func stepText(p *f10v1.Progress) string {
 }
 
 // factsOf is what the board knows of each task the order reads: Now's
-// tasks and every other row, by the fold's key. A change's size is the
-// host's last word where the poller has one.
+// tasks and every other row, by the fold's key. The lines of a change are
+// the host's last word where the poller has one.
 func (src daySources) factsOf(
 	tasks []day.Task, rows map[string]lookaround.Row, states map[int]forge.PullState,
 ) map[string]day.Fact {
 	out := map[string]day.Fact{}
 
-	size := func(row lookaround.Row, fallback int) int {
+	lines := func(row lookaround.Row, fallback int) int {
 		if pr := row.Where.PR; pr != nil {
 			if st, ok := states[pr.Number]; ok {
 				return st.Additions + st.Deletions
@@ -958,7 +976,13 @@ func (src daySources) factsOf(
 			continue
 		}
 
-		out[day.Key(k)] = day.Fact{Known: true, Step: p.GetStep(), Holds: p.GetHolds(), Size: size(row, 0)}
+		out[day.Key(k)] = day.Fact{
+			Known: true,
+			Step:  p.GetStep(),
+			Holds: p.GetHolds(),
+			Size:  row.Size,
+			Lines: lines(row, 0),
+		}
 	}
 
 	for _, t := range tasks {
@@ -967,11 +991,11 @@ func (src daySources) factsOf(
 			continue
 		}
 
-		// a later part's request is the row's, and the Day's size is the old one's
-		if st, read := states[t.PR]; read && f.Size == 0 {
-			f.Size = st.Additions + st.Deletions
-		} else if f.Size == 0 {
-			f.Size = t.Additions + t.Deletions
+		// a later part's request is the row's, and the Day's lines are the old one's
+		if st, read := states[t.PR]; read && f.Lines == 0 {
+			f.Lines = st.Additions + st.Deletions
+		} else if f.Lines == 0 {
+			f.Lines = t.Additions + t.Deletions
 		}
 
 		out[day.Key(t.ID)] = f

@@ -194,6 +194,9 @@ type Row struct {
 	Bundle *Bundle `json:"bundle,omitempty"`
 	// SignOff is the row's own, nil for a task nobody has to accept
 	SignOff *SignOff `json:"sign_off,omitempty"`
+	// Size is how big the row's work is: its task's, and very large for a
+	// bundle, whatever its members are
+	Size string `json:"size,omitempty"`
 
 	// Own marks the reader's row and Theirs one known to be somebody else's.
 	// Neither is set where the board cannot tell. Off the JSON, as Viewer is
@@ -353,6 +356,7 @@ type Task struct {
 	APIURL   string `json:"api_url,omitempty"` // the address the tracker's API takes, where the driver gives one
 	Status   string `json:"status,omitempty"`
 	Priority string `json:"priority,omitempty"`
+	Size     string `json:"size,omitempty"` // how big it is, one of trackerdriver.Sizes
 	Assignee string `json:"assignee,omitempty"`
 	After    string `json:"after,omitempty"` // the base its body names
 	// Created is when the tracker created it, where the tracker says.

@@ -38,6 +38,7 @@ type BoardLine struct {
 	Stage       string    `json:"stage"`
 	StageFrom   string    `json:"stage_from"`
 	Title       string    `json:"title,omitempty"`
+	Size        string    `json:"size,omitempty"` // how big the work is, empty when not known
 	PR          int       `json:"pr,omitempty"`
 	PRURL       string    `json:"pr_url,omitempty"`
 	Parts       []boardPR `json:"parts,omitempty"` // a feed row's task's other requests overlapping PR
@@ -103,6 +104,7 @@ func lineOf(r lookaround.Row) BoardLine {
 		URL:        rowURL(r),
 		Stage:      r.Stage,
 		StageFrom:  r.StageFrom,
+		Size:       r.Size,
 		Who:        boardWho(r),
 		BranchLeft: r.Where.BranchLeft,
 	}

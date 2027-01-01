@@ -8,6 +8,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/calendar"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 )
 
 // The groups read from a task's facts. A proposal that names one of them is
@@ -43,8 +44,10 @@ type Fact struct {
 	Known bool
 	Step  string
 	Holds []string
-	// Size is the lines its change adds and deletes
-	Size int
+	// Size is how big the task is, one of trackerdriver.Sizes, "" for not known
+	Size string
+	// Lines is what its change adds and deletes, 0 with no request yet
+	Lines int
 }
 
 // rank is a task's place by the facts, compared field by field.
@@ -55,13 +58,26 @@ type rank struct {
 	step    int
 	hold    int
 	size    int
+	lines   int
 }
 
 func (a rank) compare(b rank) int {
 	return cmp.Or(
 		cmp.Compare(a.late, b.late), cmp.Compare(a.by, b.by), cmp.Compare(a.waiting, b.waiting),
 		cmp.Compare(a.step, b.step), cmp.Compare(a.hold, b.hold), cmp.Compare(a.size, b.size),
+		cmp.Compare(a.lines, b.lines),
 	)
+}
+
+// sizeRank is a size's place, smallest first. One not known counts as medium,
+// as the page draws it.
+func sizeRank(size string) int {
+	i, ok := trackerdriver.SizeRank(size)
+	if !ok {
+		i, _ = trackerdriver.SizeRank("medium")
+	}
+
+	return i
 }
 
 const never = int64(1<<63 - 1)
@@ -115,7 +131,7 @@ func waits(t Task, f Fact, now time.Time) bool {
 }
 
 func rankOf(t Task, f Fact, due dueBy, now time.Time) rank {
-	r := rank{late: 1, by: never, step: len(lookaround.Steps), size: f.Size}
+	r := rank{late: 1, by: never, step: len(lookaround.Steps), size: sizeRank(f.Size), lines: f.Lines}
 
 	if by, must := due(t); must {
 		r.late, r.by = 0, by
@@ -361,14 +377,20 @@ func nextBy(tasks []Task, facts map[string]Fact, now time.Time) string {
 }
 
 // ByFacts is ids in the order Arrange would give tasks with nothing but
-// their facts: what is closest to done first.
+// their facts: what is closest to done first. Their sizes are left out, so
+// among equal steps the order of ids stands, which is by priority.
 func ByFacts(ids []string, facts map[string]Fact, date string, now time.Time) []string {
 	out := slices.Clone(ids)
 	due := dueOn(date)
 
-	slices.SortStableFunc(out, func(a, b string) int {
-		return rankOf(Task{ID: a}, facts[key(a)], due, now).compare(rankOf(Task{ID: b}, facts[key(b)], due, now))
-	})
+	of := func(id string) rank {
+		f := facts[key(id)]
+		f.Size = ""
+
+		return rankOf(Task{ID: id}, f, due, now)
+	}
+
+	slices.SortStableFunc(out, func(a, b string) int { return of(a).compare(of(b)) })
 
 	return out
 }

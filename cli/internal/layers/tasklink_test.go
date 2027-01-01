@@ -23,6 +23,7 @@ var plainIDPrint = regexp.MustCompile(
 // on purpose.
 var machineRead = map[string]string{
 	"internal/taskwrite/promote.go":          `"%s was created earlier, `,        // a warning on stderr
+	"internal/taskwrite/size.go":             `"%s: %s"`,                         // a warning on stderr
 	"internal/taskwrite/assignee.go":         `"%s was created, but it`,          // a warning on stderr
 	"internal/hostops/host.go":               `"# %s: %s\n\n"`,                   // the task as markdown, for an agent
 	"internal/command/task/taskwrite.go":     `"%s  %s  ->  %s\n"`,               // retitle's change list, plain since it was written

@@ -23,6 +23,11 @@ func runTransientCreate(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	size, err := readSize(cmd)
+	if err != nil {
+		return err
+	}
+
 	text := cmd.String("text")
 	if text == "" {
 		in, err := io.ReadAll(cmd.Reader)
@@ -35,6 +40,10 @@ func runTransientCreate(ctx context.Context, cmd *cli.Command) error {
 
 	r, err := taskwrite.CreateTransient(ctx, t, text)
 	if err != nil {
+		return err
+	}
+
+	if err := taskwrite.SetSize(ctx, cmd.ErrWriter, t, r, size); err != nil {
 		return err
 	}
 

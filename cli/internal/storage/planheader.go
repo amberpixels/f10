@@ -9,7 +9,7 @@ import (
 type PlanHeader struct {
 	Kind  string   // the Kind line's word in lower case, "" for a plan with none
 	Areas []string // the Areas: line's entries
-	Small bool     // Size: small
+	Small bool     // Design: small, or Size: small in a plan from before that line
 }
 
 // ReadPlanHeader reads the plan at path. The header lines come before the
@@ -34,8 +34,10 @@ func ReadPlanHeader(path string) (PlanHeader, error) {
 			}
 		}
 
-		if v, ok := strings.CutPrefix(line, "Size:"); ok {
-			h.Small = strings.HasPrefix(strings.TrimSpace(v), "small")
+		for _, key := range []string{"Design:", "Size:"} {
+			if v, ok := strings.CutPrefix(line, key); ok {
+				h.Small = strings.HasPrefix(strings.TrimSpace(v), "small")
+			}
 		}
 
 		if v, ok := strings.CutPrefix(line, "Areas:"); ok {

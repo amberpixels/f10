@@ -686,13 +686,15 @@ func (x *Source) GetReadAt() *timestamppb.Timestamp {
 
 // A BoardTask is a task as the board shows it.
 type BoardTask struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Ref           *TaskRef               `protobuf:"bytes,1,opt,name=ref,proto3" json:"ref,omitempty"`
-	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
-	Priority      string                 `protobuf:"bytes,3,opt,name=priority,proto3" json:"priority,omitempty"`
-	Assignee      string                 `protobuf:"bytes,4,opt,name=assignee,proto3" json:"assignee,omitempty"`
-	After         string                 `protobuf:"bytes,5,opt,name=after,proto3" json:"after,omitempty"`
-	Created       *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created,proto3" json:"created,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Ref      *TaskRef               `protobuf:"bytes,1,opt,name=ref,proto3" json:"ref,omitempty"`
+	Status   string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	Priority string                 `protobuf:"bytes,3,opt,name=priority,proto3" json:"priority,omitempty"`
+	Assignee string                 `protobuf:"bytes,4,opt,name=assignee,proto3" json:"assignee,omitempty"`
+	After    string                 `protobuf:"bytes,5,opt,name=after,proto3" json:"after,omitempty"`
+	Created  *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created,proto3" json:"created,omitempty"`
+	// size is the task's own: small, medium, large or very large, empty when not known.
+	Size          string `protobuf:"bytes,7,opt,name=size,proto3" json:"size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -767,6 +769,13 @@ func (x *BoardTask) GetCreated() *timestamppb.Timestamp {
 		return x.Created
 	}
 	return nil
+}
+
+func (x *BoardTask) GetSize() string {
+	if x != nil {
+		return x.Size
+	}
+	return ""
 }
 
 type Who struct {
@@ -1494,7 +1503,10 @@ type Row struct {
 	// bundle is set on a lead: every task its request delivers.
 	Bundle *Bundle `protobuf:"bytes,14,opt,name=bundle,proto3" json:"bundle,omitempty"`
 	// sign_off is the row's own, unset for a task nobody has to accept.
-	SignOff       *SignOff `protobuf:"bytes,15,opt,name=sign_off,json=signOff,proto3" json:"sign_off,omitempty"`
+	SignOff *SignOff `protobuf:"bytes,15,opt,name=sign_off,json=signOff,proto3" json:"sign_off,omitempty"`
+	// size is how big the row's work is, in BoardTask.size's words. A bundle
+	// is very large.
+	Size          string `protobuf:"bytes,16,opt,name=size,proto3" json:"size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1632,6 +1644,13 @@ func (x *Row) GetSignOff() *SignOff {
 		return x.SignOff
 	}
 	return nil
+}
+
+func (x *Row) GetSize() string {
+	if x != nil {
+		return x.Size
+	}
+	return ""
 }
 
 // A SignOff is one person's acceptance of a task's work.
@@ -2193,14 +2212,15 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x05notes\x18\x05 \x03(\tR\x05notes\x12\x17\n" +
 	"\atook_ms\x18\x06 \x01(\x05R\x06tookMs\x12\x14\n" +
 	"\x05stale\x18\a \x01(\bR\x05stale\x123\n" +
-	"\aread_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x06readAt\"\xca\x01\n" +
+	"\aread_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x06readAt\"\xde\x01\n" +
 	"\tBoardTask\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x03ref\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12\x1a\n" +
 	"\bpriority\x18\x03 \x01(\tR\bpriority\x12\x1a\n" +
 	"\bassignee\x18\x04 \x01(\tR\bassignee\x12\x14\n" +
 	"\x05after\x18\x05 \x01(\tR\x05after\x124\n" +
-	"\acreated\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\acreated\"\xe0\x01\n" +
+	"\acreated\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\acreated\x12\x12\n" +
+	"\x04size\x18\a \x01(\tR\x04size\"\xe0\x01\n" +
 	"\x03Who\x12\x14\n" +
 	"\x05agent\x18\x01 \x01(\tR\x05agent\x12!\n" +
 	"\fagent_status\x18\x02 \x01(\tR\vagentStatus\x12\x14\n" +
@@ -2265,7 +2285,7 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x05holds\x18\f \x03(\tR\x05holds\x120\n" +
 	"\x05since\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x123\n" +
 	"\aslow_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\x06slowAt\x12\x12\n" +
-	"\x04look\x18\x0f \x01(\tR\x04look\"\x8c\x04\n" +
+	"\x04look\x18\x0f \x01(\tR\x04look\"\xa0\x04\n" +
 	"\x03Row\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12%\n" +
 	"\x04task\x18\x02 \x01(\v2\x11.f10.v1.BoardTaskR\x04task\x12\x14\n" +
@@ -2284,7 +2304,8 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\bprogress\x18\f \x01(\v2\x10.f10.v1.ProgressR\bprogress\x12\x0e\n" +
 	"\x02in\x18\r \x01(\tR\x02in\x12&\n" +
 	"\x06bundle\x18\x0e \x01(\v2\x0e.f10.v1.BundleR\x06bundle\x12*\n" +
-	"\bsign_off\x18\x0f \x01(\v2\x0f.f10.v1.SignOffR\asignOff\"\x85\x01\n" +
+	"\bsign_off\x18\x0f \x01(\v2\x0f.f10.v1.SignOffR\asignOff\x12\x12\n" +
+	"\x04size\x18\x10 \x01(\tR\x04size\"\x85\x01\n" +
 	"\aSignOff\x12\x10\n" +
 	"\x03who\x18\x01 \x01(\tR\x03who\x12\x14\n" +
 	"\x05given\x18\x02 \x01(\bR\x05given\x12\x0e\n" +

@@ -19,7 +19,7 @@ func TestReadPlanHeader(t *testing.T) {
 		want storage.PlanHeader
 	}{
 		"header": {
-			"# T\n\nRoles: x\nKind: Bug - a regression\nAreas: api, web\nSize: small - one cause\n\n## Stages\n",
+			"# T\n\nRoles: x\nKind: Bug - a regression\nAreas: api, web\nDesign: small - one cause\n\n## Stages\n",
 			storage.PlanHeader{Kind: "bug", Areas: []string{"api", "web"}, Small: true},
 		},
 		"kind in the body only": {

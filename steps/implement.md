@@ -88,8 +88,12 @@ It says what changed, what proves it, the additions it wrote, and the decisions 
    The ship skill's **Lore** pass writes them as `decision` entries once the code is committed, because only then do their anchors stop moving.
    Most small changes note none.
    A spike notes none, because its report holds its reasoning.
+   **The task's size** is set again only when the work turned out clearly bigger or smaller than the size the task has, with the reason in a clause.
+   It says how big the task is, never how long it took.
+   A spike changes none.
 4. **Hand off.**
    Write what changed in a few lines, then go on to the next pipeline step.
+   Name a size you changed in one of them.
    A bug or a refactor names its proof in one line: the test, red before and green after, or the manual check and its result.
    A spike names its report's path and its answer in one line.
    The additions follow, one per line with its origin, or `additions: none`.

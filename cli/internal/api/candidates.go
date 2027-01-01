@@ -267,6 +267,7 @@ func (src daySources) message(
 		Why:      &f10v1.CandidateWhy{Rule: c.Rule, Text: c.Why},
 		Progress: progressOf(row, src.place.Project),
 		PutOff:   c.PutOff,
+		Size:     src.sizeOf(c.ID, cmp.Or(row.Size, v.tasks[strings.ToUpper(c.ID)].Size)),
 	}
 
 	if c.PutOff {

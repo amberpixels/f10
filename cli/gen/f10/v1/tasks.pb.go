@@ -110,7 +110,9 @@ type Task struct {
 	// status is state, and the labels are labels.
 	Properties []*TaskProperty `protobuf:"bytes,7,rep,name=properties,proto3" json:"properties,omitempty"`
 	// text is markdown without its title and what the other fields say.
-	Text          string `protobuf:"bytes,8,opt,name=text,proto3" json:"text,omitempty"`
+	Text string `protobuf:"bytes,8,opt,name=text,proto3" json:"text,omitempty"`
+	// size is small, medium, large or very large, empty when not known.
+	Size          string `protobuf:"bytes,9,opt,name=size,proto3" json:"size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -197,6 +199,13 @@ func (x *Task) GetProperties() []*TaskProperty {
 func (x *Task) GetText() string {
 	if x != nil {
 		return x.Text
+	}
+	return ""
+}
+
+func (x *Task) GetSize() string {
+	if x != nil {
+		return x.Size
 	}
 	return ""
 }
@@ -290,7 +299,14 @@ type CreateTaskRequest struct {
 	After string `protobuf:"bytes,15,opt,name=after,proto3" json:"after,omitempty"`
 	// unassigned leaves the task with no one, whatever tracker.create says. A
 	// request that sets assignee too is refused.
-	Unassigned    bool `protobuf:"varint,16,opt,name=unassigned,proto3" json:"unassigned,omitempty"`
+	Unassigned bool `protobuf:"varint,16,opt,name=unassigned,proto3" json:"unassigned,omitempty"`
+	// size is small, medium, large or very large, empty for none. It is written
+	// after the task exists, so a tracker that cannot hold it loses nothing.
+	Size string `protobuf:"bytes,17,opt,name=size,proto3" json:"size,omitempty"`
+	// size_by is capture, plan or implement, empty for a person. No skill
+	// changes a size a person set. size_why is the reason in a clause.
+	SizeBy        string `protobuf:"bytes,18,opt,name=size_by,json=sizeBy,proto3" json:"size_by,omitempty"`
+	SizeWhy       string `protobuf:"bytes,19,opt,name=size_why,json=sizeWhy,proto3" json:"size_why,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -435,6 +451,27 @@ func (x *CreateTaskRequest) GetUnassigned() bool {
 		return x.Unassigned
 	}
 	return false
+}
+
+func (x *CreateTaskRequest) GetSize() string {
+	if x != nil {
+		return x.Size
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetSizeBy() string {
+	if x != nil {
+		return x.SizeBy
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetSizeWhy() string {
+	if x != nil {
+		return x.SizeWhy
+	}
+	return ""
 }
 
 type CreateTaskResponse struct {
@@ -866,7 +903,7 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x10\n" +
 	"\x03url\x18\x03 \x01(\tR\x03url\x12\x17\n" +
-	"\aapi_url\x18\x04 \x01(\tR\x06apiUrl\"\x89\x02\n" +
+	"\aapi_url\x18\x04 \x01(\tR\x06apiUrl\"\x9d\x02\n" +
 	"\x04Task\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x03ref\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x124\n" +
@@ -877,10 +914,11 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\n" +
 	"properties\x18\a \x03(\v2\x14.f10.v1.TaskPropertyR\n" +
 	"properties\x12\x12\n" +
-	"\x04text\x18\b \x01(\tR\x04text\"8\n" +
+	"\x04text\x18\b \x01(\tR\x04text\x12\x12\n" +
+	"\x04size\x18\t \x01(\tR\x04size\"8\n" +
 	"\fTaskProperty\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value\"\xaa\x04\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\"\xf2\x04\n" +
 	"\x11CreateTaskRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
@@ -902,7 +940,10 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\x05after\x18\x0f \x01(\tR\x05after\x12\x1e\n" +
 	"\n" +
 	"unassigned\x18\x10 \x01(\bR\n" +
-	"unassigned\x1a=\n" +
+	"unassigned\x12\x12\n" +
+	"\x04size\x18\x11 \x01(\tR\x04size\x12\x17\n" +
+	"\asize_by\x18\x12 \x01(\tR\x06sizeBy\x12\x19\n" +
+	"\bsize_why\x18\x13 \x01(\tR\asizeWhy\x1a=\n" +
 	"\x0fPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"d\n" +

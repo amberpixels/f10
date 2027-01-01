@@ -1011,6 +1011,7 @@ describe("a bundle in the Day", () => {
   const bundled = () => {
     const d = day();
     d.tasks[1].members = members();
+    d.tasks[1].size = "very large";
     d.tasks[1].progress = create(ProgressSchema, {
       step: "reviewed",
       mover: "blocked",

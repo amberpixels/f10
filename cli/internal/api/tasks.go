@@ -80,6 +80,11 @@ func (s *taskService) CreateTask(
 		p.Set = append(p.Set, k+"="+m.GetProperties()[k])
 	}
 
+	size, err := taskwrite.NewSizing(m.GetSize(), m.GetSizeBy(), m.GetSizeWhy())
+	if err != nil {
+		return nil, invalid(err.Error())
+	}
+
 	o := output(c)
 
 	r, k, err := taskwrite.Create(ctx, &o.Stderr, t, taskwrite.New{
@@ -89,6 +94,7 @@ func (s *taskService) CreateTask(
 		After:        m.GetAfter(),
 		KindFallback: fallback,
 		Unassigned:   m.GetUnassigned(),
+		Size:         size,
 	})
 	if err != nil {
 		return nil, o.Wrap(err)
@@ -329,6 +335,7 @@ func taskOf(t *target.Target, r ref.Ref, doc string) *f10v1.Task {
 		After:    hostops.AfterIn(doc),
 		Labels:   h.Labels,
 		Text:     h.Text,
+		Size:     h.Size,
 	}
 
 	// a task kept in a file has a path, which no browser opens

@@ -107,7 +107,7 @@ However, never agree because agreeing is cheaper.
    A cost the section leaves out is a defect where it changes the verdict.
    So is `## Consequences - none` on a design with an evident cost.
    A plan saved before the section existed has none, so read its costs from its stages and never count the missing section against it.
-   A `Size: small` plan has one stage and `- none` sections by design, so those are its shape, not omissions.
+   A `Design: small` plan has one stage and `- none` sections by design, so those are its shape, not omissions.
    If a small plan hides a real decision, it is sized wrong.
    Resizing it to normal is then a change the verdict names, whatever its color.
 2. **Restate the problem, then find it in the code**, with a few targeted `Read` and `Grep` calls sent in one message.

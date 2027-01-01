@@ -54,6 +54,7 @@ type (
 	NowLandedPayload         = f10v1.NowLanded
 	ExplainChangedPayload    = f10v1.ExplainChanged
 	SettingsChangedPayload   = f10v1.SettingsChanged
+	TaskSizeSetPayload       = f10v1.TaskSizeSet
 
 	// AgentProfile and the four below are the messages payloads nest.
 	AgentProfile = f10v1.AgentProfile
@@ -121,6 +122,7 @@ func init() {
 	register[*NowLandedPayload](kinds, NowLanded)
 	register[*ExplainChangedPayload](kinds, ExplainChanged)
 	register[*SettingsChangedPayload](kinds, SettingsChanged)
+	register[*TaskSizeSetPayload](kinds, TaskSizeSet)
 
 	// v2 of each added the run context's keys
 	additive(kinds, RunStarted, 2)

@@ -140,6 +140,7 @@ message Event {
     ExplainChanged explain_changed = 51;
     SettingsChanged settings_changed = 52;
     BatchStep batch_step = 53;
+    TaskSizeSet task_size_set = 54;
   }
 }
 
@@ -793,4 +794,22 @@ message SettingsChanged {
   // files are the names of the files, such as project.md or paces.md. What
   // changed in them is read with GetSettings.
   repeated string files = 1;
+}
+
+// TaskSizeSet is ledger kind task_size_set: how big a task is, as a person, a
+// skill or the tracker said it. A task's newest row holds.
+message TaskSizeSet {
+  string task = 1;
+  // size is small, medium, large or very large.
+  string size = 2;
+  // was is the size before, empty for a task with none.
+  string was = 3;
+  // by is person, capture, plan or implement, or tracker for a size found
+  // changed there, by a person or by another machine.
+  string by = 4;
+  // why is the reason in a clause, empty with none given.
+  string why = 5;
+  // held is the size the tracker held after the write, empty for none. The
+  // tracker kept the size when the two are the same.
+  string held = 6;
 }

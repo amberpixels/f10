@@ -8,6 +8,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 )
 
 // ownOpen reports a member whose own request is still open: one other than
@@ -384,6 +385,7 @@ func (r *row) setBundle() {
 	}
 
 	r.Bundle = b
+	r.Size = trackerdriver.SizeVeryLarge
 }
 
 // ownSignOffs reports sign-offs owed, every one of them the reader's to give.

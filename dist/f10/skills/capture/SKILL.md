@@ -108,10 +108,10 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
    A transient task is drafted from its saved plan when there is one, because the plan holds what the investigation found, and from its own text otherwise.
    - **Title:** short and imperative.
      From a debug brief, it names the defect, not the fix.
-   - **Body**, sized by what the reader needs to act:
-     - **small** - one place, nothing to decide: a couple of paragraphs, no headings
+   - **Body**, as long as the reader needs to act:
+     - **short** - one place, nothing to decide: a couple of paragraphs, no headings
      - **normal** - several places or one decision: the problem, the scope and an _Areas_ note
-     - **large** - cross-cutting: normal, plus _Acceptance criteria_ and _Out of scope_
+     - **full** - cross-cutting: normal, plus _Acceptance criteria_ and _Out of scope_
    - A parent holds the problem, the settled shape and what is out of scope.
    - **_Areas_** names the parts touched, such as UI, schema or auth, because later steps pick roles from it.
    - **A debug brief** makes it at least normal, its evidence and root cause copied as written, with a `Reproduction: <outcome>` line from its header.
@@ -130,6 +130,14 @@ Its commands are in the procedure (`f10 workbook step:capture`), which the skill
    - The assignee is the tracker's own name for the person, such as a login on GitHub or GitLab, because that is what the flag takes.
      A project may give every new task to someone by default, so a description that asks for no one is `--assignee ""`.
    - A subtask takes its own properties, never the parent's by default, because the pieces of a split often differ in kind or owner.
+   - **The size** is always set, for a parent and for each subtask by itself.
+     It says how big the task is, never how long it takes.
+     Judge it from what the task asks for:
+     - **small** - one change in one place
+     - **medium** - several places in one area
+     - **large** - several areas, or a new part with its own rules
+     - **very large** - it crosses most of the system, or would be several tasks if it could be split
+     A size the user stated is theirs, so it goes without `--size-by`, and no skill changes it later.
    - A tracker with no place for a property drops it with a warning and still creates the task.
      The procedure sets a dropped property on the created task where the tracker's update takes it.
      GitHub and GitLab issues take the milestone and the assignee in the create, and a local task file keeps the milestone, so none of them drops it.
@@ -150,6 +158,8 @@ Its commands are in the procedure (`f10 workbook step:capture-adapter`), which t
 
 - **Render the draft for the tracker**: GFM on GitHub or GitLab, blocks for a Notion adapter, no markdown on Jira Cloud, plain paragraphs elsewhere.
 - **The adapter** sets the properties, labels and status itself.
+- **The size** is set with `f10 task update` once the task exists.
+  Where nothing writes to the tracker, it stays on this machine, and the command says so.
 - **Record the task**, which f10 cannot see: `f10 state task <id> <url>` (the parent's for a split), then `f10 state set capture done`.
 - **A split** links subtasks through the tracker's parent link or **parent** adapter, else a checklist in the parent's body.
 

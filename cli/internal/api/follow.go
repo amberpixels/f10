@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
+	"github.com/amberpixels/f10/cli/internal/trackerdriver"
 )
 
 // Follow marks the project followed: a page showing its tasks is open. The
@@ -63,7 +64,9 @@ func followedSource(s follow.Source) *f10v1.FollowedSource {
 func trackerStatuses(rows []hostops.Row) []follow.TaskStatus {
 	out := make([]follow.TaskStatus, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, follow.TaskStatus{ID: r.ID, Status: r.Status, Title: r.Title, URL: r.URL})
+		out = append(out, follow.TaskStatus{
+			ID: r.ID, Status: r.Status, Title: r.Title, URL: r.URL, Size: trackerdriver.SizeWord(r.Size),
+		})
 	}
 
 	return out

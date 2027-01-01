@@ -543,7 +543,10 @@ func (p *Poller) readTracker(ctx context.Context, f *followed, proj Project, now
 	}
 
 	if err == nil {
-		_, err = proj.Recorder(ctx).Tasks(tasks)
+		rec := proj.Recorder(ctx)
+
+		_, err = rec.Tasks(tasks)
+		err = errors.Join(err, rec.TaskSizes(tasks, now))
 	}
 
 	p.mu.Lock()

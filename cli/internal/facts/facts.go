@@ -52,6 +52,13 @@ type Effective struct {
 	// to the level it carries; nil when none is declared.
 	PriorityLabels map[string]string `json:"priorityLabels,omitempty"`
 
+	// SizeLabels is tracker.size inverted the same way, DefaultSizeLabels
+	// where it names none and nil where SizeOff keeps sizes off the host.
+	// SizeDeclared says the labels are the project's own.
+	SizeLabels   map[string]string `json:"-"`
+	SizeDeclared bool              `json:"-"`
+	SizeOff      bool              `json:"-"`
+
 	// TitleTemplate is tracker.title, the template a task's title is written
 	// through on the tracker. Undeclared on the host's issues it is
 	// tasktitle.Default. It is "" for bare titles: declared none, or a driver.

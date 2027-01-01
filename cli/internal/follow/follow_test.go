@@ -11,6 +11,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/tasksize"
 )
 
 var t0 = time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC)
@@ -1061,5 +1062,46 @@ func TestOverlayKeepsThePoolLive(t *testing.T) {
 
 	if len(bare.Pool) != 0 {
 		t.Errorf("a pool appeared: %+v", bare.Pool)
+	}
+}
+
+// A size the tracker shows is a change only when it is not the one a row says
+// the tracker held, whoever's write was dropped.
+func TestTaskSizesRecordsWhatChangedThere(t *testing.T) {
+	old := t0.Add(-time.Hour)
+	known := map[string]tasksize.Row{
+		"FT-1": {Size: "large", By: tasksize.ByPlan, Held: "large", At: old},
+		"FT-2": {Size: "large", By: tasksize.ByPlan, Held: "small", At: old},
+		"FT-3": {Size: "large", By: tasksize.ByPerson, Held: "small", At: old},
+		"FT-4": {Size: "large", By: tasksize.ByPlan, Held: "large", At: t0.Add(time.Second)},
+		"FT-5": {Size: "large", By: tasksize.ByPlan, Held: "large", At: t0.Add(-time.Second)},
+		"FT-6": {Size: "large", By: tasksize.ByPlan, Held: "large", At: old},
+	}
+	b := &book{now: t0}
+	r := b.recorder("p", &lookaround.Facts{Tasks: []lookaround.Task{{ID: "FT-7"}, {ID: "FT-8", Size: "small"}}})
+	r.Sizes = func() map[string]tasksize.Row { return known }
+
+	err := r.TaskSizes([]TaskStatus{
+		{ID: "FT-1", Size: "small"}, // changed there
+		{ID: "FT-2", Size: "small"}, // a skill's write it dropped
+		{ID: "FT-3", Size: "small"}, // a person's write it dropped
+		{ID: "FT-4", Size: "small"}, // set after the read began
+		{ID: "FT-5", Size: "small"}, // set just before, which a list can trail
+		{ID: "FT-6"},                // not said
+		{ID: "FT-7", Size: "small"}, // new to a task the board holds
+		{ID: "FT-8", Size: "small"}, // what the board has
+		{ID: "FT-9", Size: "small"}, // a task nothing here knows
+	}, t0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := tasksize.Fold(b.rows(ledger.TaskSizeSet))
+	if len(got) != 2 || got["FT-1"].Was != "large" || got["FT-7"].Size != "small" {
+		t.Fatalf("rows = %+v", got)
+	}
+
+	if one := got["FT-1"]; one.By != tasksize.ByTracker || one.Size != "small" || one.Held != "small" {
+		t.Errorf("row = %+v", one)
 	}
 }

@@ -103,12 +103,13 @@ type TrackerDecl struct {
 	Title    string            `yaml:"title,omitempty"`
 	Dir      string            `yaml:"dir,omitempty"`    // a files tracker's task directory, relative to the main checkout
 	Kinds    map[string]Labels `yaml:"kinds,omitempty"`  // a kind to the labels a new task of it gets
+	Size     SizeDecl          `yaml:"size,omitempty"`   // a size to the labels that carry it on the host
 	Create   CreateDecl        `yaml:"create,omitempty"` // the status, labels and assignee every new task gets
 }
 
 func (t TrackerDecl) empty() bool {
 	return t.Kind == "" && t.ID == "" && t.Priority == nil && t.Status.IsZero() && t.Title == "" && t.Dir == "" &&
-		t.Kinds == nil && t.Create.IsZero()
+		t.Kinds == nil && t.Size.IsZero() && t.Create.IsZero()
 }
 
 // StatusMoments are the moments tracker.status may name.
@@ -147,6 +148,40 @@ func (s StatusDecl) MarshalYAML() (any, error) {
 	}
 
 	return s.Words, nil
+}
+
+// SizeDecl is tracker.size: the host labels that carry each size, or the
+// scalar `off`, which keeps every size off the host.
+type SizeDecl struct {
+	Off    bool
+	Labels map[string]Labels
+}
+
+// IsZero reports nothing declared, for omitempty and the layer merge.
+func (s SizeDecl) IsZero() bool { return !s.Off && s.Labels == nil }
+
+// UnmarshalYAML accepts `off` or a mapping of sizes to labels.
+func (s *SizeDecl) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind == yaml.MappingNode {
+		return node.Decode(&s.Labels)
+	}
+
+	if node.Kind == yaml.ScalarNode && strings.TrimSpace(node.Value) == "off" {
+		s.Off = true
+
+		return nil
+	}
+
+	return fmt.Errorf("line %d: tracker.size is `off` or a mapping of sizes to labels", node.Line)
+}
+
+// MarshalYAML writes the declaration as project.md spells it.
+func (s SizeDecl) MarshalYAML() (any, error) {
+	if s.Off {
+		return "off", nil
+	}
+
+	return s.Labels, nil
 }
 
 // Labels is a list of label names, written as a YAML list or as one string.
@@ -414,7 +449,8 @@ func (d Declared) check() []string {
 		}
 	}
 
-	bad = append(bad, d.Tracker.checkPriority()...)
+	bad = append(bad, checkLevels("tracker.priority", d.Tracker.Priority, trackerdriver.Priorities)...)
+	bad = append(bad, checkLevels("tracker.size", d.Tracker.Size.Labels, trackerdriver.Sizes)...)
 	bad = append(bad, d.Tracker.checkKinds()...)
 	bad = append(bad, d.Tracker.checkCreate()...)
 
@@ -482,40 +518,41 @@ func (t TrackerDecl) checkDir() []string {
 	return nil
 }
 
-// checkPriority reports a level outside the contract's vocabulary and a
-// label listed under two levels, which would make the index ambiguous. A
-// level with no labels maps nothing and is not an error.
-func (t TrackerDecl) checkPriority() []string {
+// checkLevels reports a level of key outside levels and a label listed under
+// two levels, which would make the index ambiguous. A level with no labels
+// maps nothing and is not an error.
+func checkLevels(key string, declared map[string]Labels, levels []string) []string {
 	var bad []string
 
 	seen := map[string]string{} // lower-cased label to the level it was first seen under
 
-	for _, level := range slices.Sorted(maps.Keys(t.Priority)) {
-		if _, ok := trackerdriver.PriorityRank(level); !ok || level != strings.ToLower(level) {
+	for _, level := range slices.Sorted(maps.Keys(declared)) {
+		if !slices.Contains(levels, level) {
 			bad = append(
 				bad,
 				fmt.Sprintf(
-					"tracker.priority: %q is not one of %s",
+					"%s: %q is not one of %s",
+					key,
 					level,
-					strings.Join(trackerdriver.Priorities, ", "),
+					strings.Join(levels, ", "),
 				),
 			)
 
 			continue
 		}
 
-		for _, name := range t.Priority[level] {
-			key := strings.ToLower(name)
-			if other, dup := seen[key]; dup && other != level {
+		for _, name := range declared[level] {
+			label := strings.ToLower(name)
+			if other, dup := seen[label]; dup && other != level {
 				bad = append(
 					bad,
-					fmt.Sprintf("tracker.priority: label %q is listed under both %s and %s", name, other, level),
+					fmt.Sprintf("%s: label %q is listed under both %s and %s", key, name, other, level),
 				)
 
 				continue
 			}
 
-			seen[key] = level
+			seen[label] = level
 		}
 	}
 

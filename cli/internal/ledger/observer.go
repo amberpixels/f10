@@ -74,6 +74,10 @@ const (
 	// TaskSignoff is one change to who has to accept a task, or whether they did
 	TaskSignoff = "task_signoff"
 
+	// TaskSizeSet is how big a task is, with who said so. TaskSized is the
+	// lines its branch changed
+	TaskSizeSet = "task_size_set"
+
 	// ServiceChanged is a declared service reaching a state, written by
 	// the wrapper that runs it
 	ServiceChanged = "service_changed"

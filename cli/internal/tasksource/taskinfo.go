@@ -12,4 +12,7 @@ type TaskInfo struct {
 	// Kind is the kind the task itself states, "" where only labels name one.
 	// Only a local task file states it, and it then wins over the labels.
 	Kind string
+
+	// Size is the size the tracker holds, "" for none.
+	Size string
 }

@@ -123,7 +123,7 @@ With no draft among them, the parent goes to `f10 start` as typed, which runs ev
    Skip it when the arguments carry an order (`,` or `@`), because a proposal sets the order itself and refuses one.
    It runs before point 6 builds the expanded list, so it reads the typed arguments, and the proposal expands a parent itself.
    It prints one line only when bundling would save a CI wait, with the command that saves it.
-   The rules read saved plans (a small plan's size, its `Areas:` line), because a plain start reads no code.
+   The rules read saved plans (a small plan's `Design:` line, its `Areas:` line), because a plain start reads no code.
    Print that line under the trees, and start as asked.
    A hint that errors (a flag a proposal does not take) prints nothing here.
 
