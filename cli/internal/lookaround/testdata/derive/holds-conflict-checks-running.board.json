@@ -67,6 +67,7 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "Reviewed",
         "guessed": true,
         "mover": "person",
         "who": "ann",

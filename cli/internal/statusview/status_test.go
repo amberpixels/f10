@@ -281,7 +281,7 @@ func TestCurrentPhase(t *testing.T) {
 	}{
 		{state.Run{Capture: "upcoming", Plan: "upcoming", Ship: "upcoming"}, "capture upcoming"},
 		{state.Run{Capture: "running", Plan: "upcoming", Ship: "upcoming"}, "capture running"},
-		{state.Run{Capture: "prior", Plan: "done", Ship: "blocked", Leaf: "judge"}, "ship blocked at judge"},
+		{state.Run{Capture: "prior", Plan: "done", Ship: "blocked", Leaf: "judge"}, "ship blocked at Judge"},
 	} {
 		if got := currentPhase(&tc.run); got != tc.want {
 			t.Errorf("currentPhase(%+v) = %q, want %q", tc.run, got, tc.want)
@@ -432,7 +432,7 @@ func TestStatusJSONCarriesTheFiles(t *testing.T) {
 	r := &state.Run{Task: "GH-1", Capture: "prior", Plan: "done", Ship: "done"}
 	if err := Render(
 		StatusView{Out: &out, JSON: true},
-		runsReport([]*state.Run{r}, [][]gate{nil}, &head, false, ""),
+		runsReport([]*state.Run{r}, [][]gate{nil}, nil, &head, false, ""),
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -513,8 +513,8 @@ func TestWriteRunsGatesShareTheColumn(t *testing.T) {
 	}
 
 	got := out.String()
-	if !strings.Contains(got, "\n  judge:    plan: upcoming\n") {
-		t.Errorf("the gate row is not `  judge: plan: upcoming` in the column:\n%s", got)
+	if !strings.Contains(got, "\n  judge the plan:    upcoming\n") {
+		t.Errorf("the gate row is not `  judge the plan: upcoming` in the column:\n%s", got)
 	}
 
 	assertOneColumn(t, got)

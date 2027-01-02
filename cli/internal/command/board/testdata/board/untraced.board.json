@@ -64,6 +64,7 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "blocked",
         "move": "waiting on a review by bob",
         "holds": [
@@ -102,6 +103,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "person",
         "who": "bob",
         "move": "review it"
@@ -131,7 +133,8 @@
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {},
       "progress": {
-        "step": "done"
+        "step": "done",
+        "word": "Done"
       }
     }
   ]

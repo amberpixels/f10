@@ -4,13 +4,13 @@ import { describe, expect, it } from "vitest";
 
 import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v1/agents_pb";
 import { AnswerSource, AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
-import { GateSchema, PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
+import { FlowStepSchema, PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
 import { type AgentRow, agentRows, groupsOf } from "./rows";
-import { answeredWhere, choice, chosen, countLine, firstQuestion, flowOf, nowOf, said, titleOf } from "./words";
+import { answeredWhere, choice, chosen, countLine, firstQuestion, flowOf, nowOf, placeOf, runDoes, said, titleOf } from "./words";
 
 type RunInit = Partial<{
   task: string; root: string; at: number; plan: PhaseStatus; ship: PhaseStatus; capture: PhaseStatus;
-  leaf: string; place: number; labels: string[]; note: string; wait: string; gates: object[]; title: string;
+  now: string; note: string; wait: string; steps: [name: string, state: string][]; place: [at: number, of: number]; title: string;
 }>;
 
 const run = (r: RunInit) =>
@@ -21,14 +21,14 @@ const run = (r: RunInit) =>
       capture: r.capture ?? PhaseStatus.DONE,
       plan: r.plan ?? PhaseStatus.DONE,
       ship: r.ship ?? PhaseStatus.RUNNING,
-      leaf: r.leaf ?? "",
-      at: r.place ?? 0,
-      labels: r.labels ?? [],
       note: r.note ?? "",
       wait: r.wait ?? "",
       updated: timestampFromDate(new Date(Date.UTC(2026, 11, 17, r.at ?? 0))),
     }),
-    gates: (r.gates ?? []).map((g) => create(GateSchema, g)),
+    now: r.now ?? "",
+    steps: (r.steps ?? []).map(([name, state]) => create(FlowStepSchema, { name, state })),
+    at: r.place?.[0] ?? 0,
+    of: r.place?.[1] ?? 0,
     shipment: r.title ? { task: r.task ?? "FT-7", title: r.title } : undefined,
   });
 
@@ -130,17 +130,12 @@ const row = (r: Partial<AgentRow>): AgentRow => ({
 });
 
 describe("what an agent does now", () => {
-  const { RUNNING, DONE, UPCOMING, FAILED } = PhaseStatus;
+  const { DONE, UPCOMING, FAILED } = PhaseStatus;
   it.each<[string, Partial<AgentRow>, string]>([
-    ["a step", { run: run({ leaf: "implement" }) }, "Building"],
-    ["a step with an argument", { run: run({ leaf: "review:local" }) }, "Reviewing"],
-    ["a project's own label", { run: run({ leaf: "docs", place: 2, labels: ["", "Write the docs"] }) }, "At Write the docs"],
-    ["a step nobody named", { run: run({ leaf: "docs" }) }, "At docs"],
-    ["planning", { run: run({ plan: RUNNING, ship: UPCOMING }) }, "Planning"],
-    ["writing the task", { run: run({ capture: RUNNING, plan: UPCOMING, ship: UPCOMING }) }, "Writing the task"],
+    ["a step, as the server words it", { run: run({ now: "Building (3 of 9)" }) }, "Building (3 of 9)"],
     ["work outside the flow", { run: run({ ship: DONE }) }, "Between the steps of its flow"],
     ["a wait", { status: "idle", run: run({ wait: "FT-6", note: "waiting" }) }, "Waits for FT-6"],
-    ["a run its batch does not finish", { status: "idle", run: run({ leaf: "implement", note: "it runs outside its halted batch" }) }, "Building"],
+    ["a run its batch does not finish", { status: "idle", run: run({ now: "Building (3 of 9)", note: "it runs outside its halted batch" }) }, "Building (3 of 9)"],
     ["a stop", { status: "idle", run: run({ ship: FAILED, note: "verify is red" }) }, "Stopped: verify is red"],
     ["a finished run", { status: "done", run: run({ ship: DONE }) }, "Its run is done"],
     ["a plan alone", { status: "idle", run: run({ ship: UPCOMING }) }, "Planned"],
@@ -173,51 +168,47 @@ describe("what an agent does now", () => {
 
 describe("the steps of a flow", () => {
   const steps = (s: ReturnType<typeof run>, asking = false) => flowOf(s, asking).map((x) => [x.name, x.kind, x.side, x.word].join("|"));
-  const later = { step: "finish", state: "upcoming" };
 
-  it("puts planning first, names a second PR step, and leaves out what is not in the flow", () => {
-    const s = run({
-      gates: [
-        { step: "judge", judged: "plan", state: "done" },
-        { step: "implement", state: "running" },
-        { step: "pr", state: "upcoming" },
-        { step: "demo", state: "skipped" },
-        { step: "review", state: "not in this flow" },
-        { step: "docs", label: "Write the docs", state: "upcoming" },
-        { step: "pr", state: "upcoming" },
-      ],
-    });
-    expect(steps(s)).toEqual([
-      "Plan|done|none|Done",
-      "Judge the plan|done|none|Done",
-      "Build|now|agent|Now",
-      "Open the PR|later|none|",
-      "Demo|later|none|Skipped",
-      "Write the docs|later|none|",
-      "Update the PR|later|none|",
-    ]);
+  it("are the server's, each with what its state says", () => {
+    const s = run({ steps: [["Plan", "done"], ["Judge the plan", "settled"], ["Build", "running"], ["Demo", "skipped"], ["Open the PR", "upcoming"]] });
+    expect(steps(s)).toEqual(["Plan|done|none|Done", "Judge the plan|done|none|Done", "Build|now|agent|Now", "Demo|later|none|Skipped", "Open the PR|later|none|"]);
   });
 
-  it("marks the step yours when the run asks, wherever it stopped", () => {
-    expect(steps(run({ gates: [{ step: "judge", judged: "change", state: "blocked" }, later] }), true)[1]).toBe("Judge the change|now|you|Waits for you");
-    expect(steps(run({ plan: PhaseStatus.BLOCKED, gates: [later] }), true)[0]).toBe("Plan|now|you|Waits for you");
-    expect(steps(run({ gates: [{ step: "implement", state: "failed" }] }))[1]).toBe("Build|now|wait|Stopped");
-    expect(steps(run({ gates: [{ step: "implement", state: "waiting" }] }))[1]).toBe("Build|now|wait|Waits");
+  it.each<[string, boolean, string]>([
+    ["blocked", true, "now|you|Waits for you"],
+    ["running", true, "now|you|Waits for you"],
+    ["failed", false, "now|wait|Stopped"],
+    ["waiting", false, "now|wait|Waits"],
+    ["open", false, "now|wait|Findings are open"],
+    ["unknown", false, "later|none|Not known"],
+  ])("tells whose move a step that is %s is, asking %s", (state, asking, want) => {
+    expect(steps(run({ steps: [["Review", state]] }), asking)).toEqual([`Review|${want}`]);
   });
 
-  it.each<[string | undefined, string | undefined, string]>([
-    ["settled", undefined, "Review|done|none|Done"],
-    ["settled", "running", "Review|now|agent|Now"],
-    ["settled", "upcoming", "Review|later|none|"],
-    ["open", "settled", "Review|now|wait|Findings are open"],
-    ["settled", "unknown", "Review|later|none|Not known"],
-  ])("reads a review from its halves: %s and %s", (local, remote, want) => {
-    const half = (state?: string) => (state ? { state } : undefined);
-    expect(steps(run({ gates: [{ step: "review", local: half(local), remote: half(remote) }] }))[1]).toBe(want);
-  });
-
-  it("is empty for a run with no gates", () => {
+  it("is empty for a run with no flow", () => {
     expect(steps(run({}))).toEqual([]);
+  });
+
+  it("say what a run does, or the step it stopped on", () => {
+    expect(runDoes(run({ now: "Building (2 of 3)", place: [2, 3] }))).toBe("building (2 of 3)");
+    expect(runDoes(run({ steps: [["Plan", "done"], ["Build", "failed"]], place: [2, 2] }))).toBe("at Build (2 of 2)");
+    expect(runDoes(run({}))).toBe("");
+  });
+
+  it("counts a run's place as the server does, and not at all where it recorded none", () => {
+    const at = (r: RunInit) => {
+      const s = run(r);
+      return placeOf(s, flowOf(s, false));
+    };
+    const flow: [string, string][] = [["Plan", "done"], ["Build", "running"], ["Finish", "upcoming"]];
+    expect(at({ steps: flow, place: [2, 3] })).toBe("step 2 of 3, Build");
+    expect(at({ steps: flow })).toBe("Build");
+    // findings left open on a review the run has passed
+    const past: [string, string][] = [["Build", "done"], ["Review", "open"], ["Clean up", "running"]];
+    expect(at({ steps: past, place: [3, 3] })).toBe("step 3 of 3, Clean up");
+    expect(at({ steps: past })).toBe("Clean up");
+    expect(flowOf(run({ steps: past, place: [3, 3] }), false).map((x) => !!x.current)).toEqual([false, false, true]);
+    expect(at({ steps: [["Plan", "done"], ["Build", "done"]] })).toBe("2 steps");
   });
 });
 

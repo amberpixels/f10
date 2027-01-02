@@ -604,6 +604,7 @@ Its `signOff` is `{ who, given, you }`, or null for a task nobody has to accept.
 
 ```
 step       "idea", "planned", "built", "reviewed", "ready" or "done"
+word       what is true now of the step, such as "Building", then "Built"
 round      the review round, 0 before the second
 mover      "person", "agent" or "blocked", or "" where nothing is owed
 who        the person a person's move waits on, or ""
@@ -616,7 +617,7 @@ holds      the facts that keep the task from merging, such as "conflict" or "rev
 ```
 
 `progress` was added to version 1, since a template that does not read it draws as before.
-So were `candidates`, `candidatesMore`, `handOrder`, a task's `must`, `alone`, `noteOutdated`, `takenOver` and `members`, and `progress.holds`.
+So were `candidates`, `candidatesMore`, `handOrder`, a task's `must`, `alone`, `noteOutdated`, `takenOver` and `members`, `progress.holds` and `progress.word`.
 A candidate's `why`, `priority` and `status` were added the same way.
 `why` is the reason it is in the pool, such as "open PR", "backlog" or "follow-up of Three quick repairs".
 `tasks` is in the order the daemon gives it, from the board's facts, and `group` can be one the facts chose ([cli.md](cli.md#now)).

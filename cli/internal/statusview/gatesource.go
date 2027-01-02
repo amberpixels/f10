@@ -53,9 +53,14 @@ func (src gateSource) StorageFor(ctx context.Context, root string) string {
 // no longer resolves leaves the flow as declared, since status must still
 // show the task.
 func (src gateSource) Pipeline(ctx context.Context, name, branch, pace string) flow.Flow {
+	return src.road(ctx, name, branch, pace).Ship()
+}
+
+// road is that flow whole, its plan and finish included.
+func (src gateSource) road(ctx context.Context, name, branch, pace string) flow.Flow {
 	declared := src.Eff.Flows[name]
 	if src.Eff.PaceSet == nil {
-		return declared.Ship()
+		return declared
 	}
 
 	in := runplan.RunInput{Pace: pace}
@@ -65,15 +70,15 @@ func (src gateSource) Pipeline(ctx context.Context, name, branch, pace string) f
 
 	run, err := runplan.ResolveRun(ctx, src.Eff, in)
 	if err != nil {
-		return declared.Ship()
+		return declared
 	}
 
 	entries, err := run.Entries(name)
 	if err != nil {
-		return declared.Ship()
+		return declared
 	}
 
-	return entries.Ship()
+	return entries
 }
 
 // eventsOf is the task's ledger rows, its bundle lead's included.
@@ -85,7 +90,11 @@ func (src gateSource) eventsOf(ctx context.Context, id, branch string) []ledger.
 	return src.events(ctx, id, bundleLead(id, branch))
 }
 
-func (src gateSource) gatesOf(ctx context.Context, id, branch, root, storage string, run *state.Run) []gate {
+func (src gateSource) gatesOf(
+	ctx context.Context,
+	id, branch, root, storage string,
+	run *state.Run,
+) ([]gate, []flowStep) {
 	in := gateInput{
 		Task:       id,
 		Branch:     branch,
@@ -136,7 +145,8 @@ func (src gateSource) gatesOf(ctx context.Context, id, branch, root, storage str
 		name = "default"
 	}
 
-	in.Pipeline = src.Pipeline(ctx, name, branch, pace)
+	in.Road = src.road(ctx, name, branch, pace)
+	in.Pipeline = in.Road.Ship()
 
 	if src.host != nil && branch != "" && src.review.Remote() {
 		h := *src.host
@@ -149,7 +159,9 @@ func (src gateSource) gatesOf(ctx context.Context, id, branch, root, storage str
 		}
 	}
 
-	return taskGates(ctx, in)
+	gates := taskGates(ctx, in)
+
+	return gates, flowSteps(in, gates)
 }
 
 // A driveFlow is the flow and the --pace a drive record names, and whether

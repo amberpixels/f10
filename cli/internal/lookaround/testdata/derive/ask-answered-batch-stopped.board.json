@@ -66,6 +66,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "person",
         "who": "ann",
         "move": "resume its batch: it stopped before it took your answer"

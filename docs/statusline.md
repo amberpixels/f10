@@ -1,13 +1,14 @@
 # The status line
 
-f10's segment in Claude Code's [status line](https://code.claude.com/docs/en/statusline) shows six things.
+f10's segment in Claude Code's [status line](https://code.claude.com/docs/en/statusline) shows seven things.
 An F10 keycap says f10 is on for the session's project.
 The inbox part says a driven agent is waiting on you.
 The notice part says a batch ended or a task halted.
+The step part says where the session's own run is.
 The clock part says what the daemon does with the task of the session's own checkout.
 The commit part says a PR's head holds commits newer than its title and body.
 The refresh part says the daemon is handing its batches over to a newer f10.
-Where a run is lives in `f10 status`, because a run now passes through more steps than a glyph per phase can say.
+Every other run, and the whole flow of this one, is in `f10 status`.
 
 ## Wiring
 
@@ -70,6 +71,13 @@ Nothing is typed into a conversation for a batch's end or a halt, unless the pro
 `f10 status` or `/f10:status` in the main checkout gives the details and clears the `✓` notices.
 A halt stays until the task is finished or runs again, in its batch or outside it.
 The daemon writes one small file per notice under `notices` in the inbox directory, and the renderer adds those files up, so it never calls the daemon.
+
+The session's own run adds what it does and where that is in its flow: ` 󱊴 building (3 of 9)`.
+The words and the count are the ones `f10 status`, the board and f10 web print ([board](board.md#the-words)).
+It shows while a phase runs, and goes once the run stops, asks or ends.
+It is also absent while the daemon's own step shows, because the agent is idle then.
+The binary writes the line to `<session>.step` in the state dir each time it writes the run's state.
+The renderer ignores a line older than `F10_STATE_TTL`.
 
 A task the daemon works on adds what it does and for how long: ` 󱊴 󰥔 testing before the push, 2m`.
 It shows only in the sessions of that task's own checkout, whose agent is idle meanwhile.

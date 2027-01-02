@@ -93,10 +93,7 @@ func (r *row) next(ed edition.Edition) {
 		switch r.Stage {
 		case StagePlanning, StagePlanned, StageImplementing, StagePROpen, StageInReview:
 			r.Next = text(
-				"at " + cmp.Or(
-					r.Run.Leaf,
-					r.Run.Furthest(),
-				) + ": " + r.Run.Note + "; " + r.Run.Next + " takes it back in",
+				AgentMove(r.Run) + ": " + r.Run.Note + "; " + r.Run.Next + " takes it back in",
 			)
 
 			return
@@ -143,7 +140,7 @@ func (r *row) next(ed edition.Edition) {
 		case r.Review != nil && r.Review.ChangesRequested > 0:
 			r.Next = text("changes requested")
 		case r.running():
-			r.Next = text("at " + r.Run.Leaf)
+			r.Next = text(AgentMove(r.Run))
 		default:
 			r.Next = text("waiting on review")
 		}
@@ -152,7 +149,7 @@ func (r *row) next(ed edition.Edition) {
 	case StageImplementing:
 		switch {
 		case r.running():
-			r.Next = text("at " + cmp.Or(r.Run.Leaf, "implement"))
+			r.Next = text(AgentMove(r.Run))
 		case r.Worktree != nil:
 			r.Next = command(cmdShip)
 		default:

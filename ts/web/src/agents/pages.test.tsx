@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v1/agents_pb";
 import { AnswerSource, type Ask, AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
-import { GateSchema, PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
+import { FlowStepSchema, PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
 import { P as procs } from "../api";
 import { mount, q, settled, type, unmountAll } from "../kit/testing";
 import { navigate, rename, route } from "../router";
@@ -288,9 +288,13 @@ describe("the inbox", () => {
 describe("the agents", () => {
   const working = create(RunStatusSchema, {
     run: create(RunSchema, { task: "FT-7", root: `${MAIN}.FT-7-x`, leaf: "implement", plan: PhaseStatus.DONE, ship: PhaseStatus.RUNNING }),
+    now: "Building (2 of 3)",
     shipment: { task: "FT-7", title: "Sort the list" },
   });
-  const flow = create(RunStatusSchema, { ...working, gates: [create(GateSchema, { step: "implement", state: "running" }), create(GateSchema, { step: "finish", state: "upcoming" })] });
+  const flow = create(RunStatusSchema, {
+    ...working,
+    steps: [["Plan", "done"], ["Build", "running"], ["Finish", "upcoming"]].map(([name, state]) => create(FlowStepSchema, { name, state })),
+  });
 
   async function page(address = "/agents") {
     navigate(address);
@@ -323,7 +327,7 @@ describe("the agents", () => {
     expect([...document.querySelectorAll(".f-group h3")].map((h) => h.textContent)).toEqual(["Working 1", "Idle 2"]);
     expect(q(".f-head p").textContent).toBe("1 is working, 2 are idle.");
     expect(shown()).toBe("FT-7 Sort the list");
-    expect(q(".f-agentpanel .state").textContent).toBe("Working: Building");
+    expect(q(".f-agentpanel .state").textContent).toBe("Working: Building (2 of 3)");
     expect([...document.querySelectorAll(".f-gates li")].map((l) => l.textContent)).toEqual(["PlanDone", "BuildNow", "Finish"]);
     expect(q("[aria-current=step]").textContent).toBe("BuildNow");
     expect(q('[data-pane="main"]').textContent).toBe("mainMain session of f10No task");
@@ -359,9 +363,9 @@ describe("the agents", () => {
   });
 
   it("names a task whose title nobody read by its id, once", async () => {
-    runs.value = [create(RunStatusSchema, { run: working.run })];
+    runs.value = [create(RunStatusSchema, { run: working.run, now: working.now })];
     await page();
-    expect(q('[data-pane="seven"]').textContent).toBe("FT-7Building");
+    expect(q('[data-pane="seven"]').textContent).toBe("FT-7Building (2 of 3)");
   });
 
   it("tells two main sessions apart by name", async () => {

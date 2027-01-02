@@ -145,6 +145,7 @@ func subtasksOf(m *f10v1.GetRunStatusRequest, rep statusview.Report) []*f10v1.Su
 	for _, r := range rep.Rows {
 		out = append(out, &f10v1.Subtask{
 			Id: r.ID, Title: r.Title, Url: r.URL, Stage: r.Stage, Step: r.Step, Pr: r.PR, PrState: r.PRState,
+			Words: r.Shown(),
 		})
 	}
 

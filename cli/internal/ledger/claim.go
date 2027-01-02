@@ -12,9 +12,22 @@ type Claim struct {
 // EncodeClaim is the payload of a claim row.
 func EncodeClaim(r *state.Run, args []string) *ClaimPayload {
 	return &ClaimPayload{
-		Args: args, Capture: r.Capture, Plan: r.Plan, Ship: r.Ship,
-		Leaf: r.Leaf, Final: r.Final, Note: r.Note, Next: r.Next, Ask: r.Ask, Wait: r.Wait, Done: r.Done,
-		Pipeline: r.Pipeline, Labels: r.Labels, At: int32(r.At), //nolint:gosec // a pipeline index
+		Args:     args,
+		Capture:  r.Capture,
+		Plan:     r.Plan,
+		Ship:     r.Ship,
+		Leaf:     r.Leaf,
+		Final:    r.Final,
+		Note:     r.Note,
+		Next:     r.Next,
+		Ask:      r.Ask,
+		Wait:     r.Wait,
+		Done:     r.Done,
+		Road:     r.Road,
+		Unit:     r.Unit,
+		Pipeline: r.Pipeline,
+		Labels:   r.Labels,
+		At:       int32(r.At), //nolint:gosec // a pipeline index
 	}
 }
 
@@ -37,6 +50,8 @@ func DecodeClaim(e Event) Claim {
 			Pipeline: p.GetPipeline(),
 			Labels:   p.GetLabels(),
 			At:       int(p.GetAt()),
+			Road:     p.GetRoad(),
+			Unit:     p.GetUnit(),
 			Note:     p.GetNote(),
 			Next:     p.GetNext(),
 			Ask:      p.GetAsk(),

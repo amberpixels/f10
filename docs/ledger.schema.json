@@ -1809,7 +1809,19 @@
         "plan": {
           "type": "string"
         },
+        "road": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "ship": {
+          "type": "string"
+        },
+        "unit": {
           "type": "string"
         },
         "v": {
@@ -1886,7 +1898,19 @@
         "plan": {
           "type": "string"
         },
+        "road": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "ship": {
+          "type": "string"
+        },
+        "unit": {
           "type": "string"
         },
         "v": {
@@ -1963,7 +1987,19 @@
         "plan": {
           "type": "string"
         },
+        "road": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "ship": {
+          "type": "string"
+        },
+        "unit": {
           "type": "string"
         },
         "v": {
@@ -2040,7 +2076,19 @@
         "plan": {
           "type": "string"
         },
+        "road": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "ship": {
+          "type": "string"
+        },
+        "unit": {
           "type": "string"
         },
         "v": {
@@ -2117,7 +2165,19 @@
         "plan": {
           "type": "string"
         },
+        "road": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "ship": {
+          "type": "string"
+        },
+        "unit": {
           "type": "string"
         },
         "v": {
@@ -2194,7 +2254,19 @@
         "plan": {
           "type": "string"
         },
+        "road": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "ship": {
+          "type": "string"
+        },
+        "unit": {
           "type": "string"
         },
         "v": {
@@ -2271,7 +2343,19 @@
         "plan": {
           "type": "string"
         },
+        "road": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "ship": {
+          "type": "string"
+        },
+        "unit": {
           "type": "string"
         },
         "v": {
@@ -2348,7 +2432,19 @@
         "plan": {
           "type": "string"
         },
+        "road": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "ship": {
+          "type": "string"
+        },
+        "unit": {
           "type": "string"
         },
         "v": {
@@ -2425,7 +2521,19 @@
         "plan": {
           "type": "string"
         },
+        "road": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "ship": {
+          "type": "string"
+        },
+        "unit": {
           "type": "string"
         },
         "v": {
@@ -2502,7 +2610,19 @@
         "plan": {
           "type": "string"
         },
+        "road": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "ship": {
+          "type": "string"
+        },
+        "unit": {
           "type": "string"
         },
         "v": {
@@ -2579,7 +2699,19 @@
         "plan": {
           "type": "string"
         },
+        "road": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "ship": {
+          "type": "string"
+        },
+        "unit": {
           "type": "string"
         },
         "v": {

@@ -69,6 +69,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "blocked",
         "move": "waiting for the open request of FT-4",
         "holds": [
@@ -86,7 +87,8 @@
               "status": "open"
             },
             "progress": {
-              "step": "ready"
+              "step": "ready",
+              "word": "Ready"
             }
           },
           {
@@ -99,6 +101,7 @@
             },
             "progress": {
               "step": "built",
+              "word": "Built",
               "mover": "person",
               "who": "bo",
               "move": "review it",
@@ -145,6 +148,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "person",
         "who": "bo",
         "move": "review it",

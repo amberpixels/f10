@@ -53,6 +53,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Building",
         "mover": "person",
         "move": "go on with the build"
       }

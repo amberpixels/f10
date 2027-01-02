@@ -59,26 +59,30 @@
       "last_activity": "2026-10-21T10:00:00Z",
       "next": {},
       "progress": {
-        "step": "done"
+        "step": "done",
+        "word": "Done"
       },
       "bundle": {
         "members": [
           {
             "key": "FT-1",
             "progress": {
-              "step": "done"
+              "step": "done",
+              "word": "Done"
             }
           },
           {
             "key": "FT-2",
             "progress": {
-              "step": "done"
+              "step": "done",
+              "word": "Done"
             }
           },
           {
             "key": "FT-4",
             "progress": {
-              "step": "done"
+              "step": "done",
+              "word": "Done"
             }
           }
         ]
@@ -114,7 +118,8 @@
       "last_activity": "2026-10-21T10:00:00Z",
       "next": {},
       "progress": {
-        "step": "done"
+        "step": "done",
+        "word": "Done"
       },
       "in": "FT-1"
     },
@@ -147,7 +152,8 @@
       "last_activity": "2026-10-21T10:00:00Z",
       "next": {},
       "progress": {
-        "step": "done"
+        "step": "done",
+        "word": "Done"
       },
       "in": "FT-1"
     }

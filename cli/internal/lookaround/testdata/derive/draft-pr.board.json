@@ -62,6 +62,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Building",
         "mover": "person",
         "who": "ann",
         "move": "in progress"

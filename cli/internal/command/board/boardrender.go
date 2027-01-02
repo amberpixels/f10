@@ -360,9 +360,13 @@ func BoardNode(r BoardLine, p lookaround.Project, withProject bool, links *rende
 		cells = append(cells, tasktree.Cell{Text: p.Name, Render: faint})
 	}
 
-	cells = append(cells,
+	cells = append(
+		cells,
 		tasktree.Cell{Text: r.Key, Render: func(string) string { return links.ID(p.Name, r.Key) }},
-		tasktree.Cell{Text: r.Stage, Render: func(s string) string { return statusview.StageStyle(r.Stage).Render(s) }},
+		tasktree.Cell{
+			Text:   cmp.Or(r.Word, r.Stage),
+			Render: func(s string) string { return statusview.StageStyle(r.Stage).Render(s) },
+		},
 		tasktree.Cell{Text: from, Render: faint},
 		tasktree.Cell{Text: r.Title, Fill: true},
 		tasktree.Cell{Text: strings.Join(tail, "  "), Render: faint},

@@ -70,6 +70,7 @@
       },
       "progress": {
         "step": "ready",
+        "word": "Ready",
         "mover": "blocked",
         "move": "waiting on FT-7",
         "holds": [
@@ -113,6 +114,7 @@
       },
       "progress": {
         "step": "ready",
+        "word": "Ready",
         "mover": "person",
         "who": "ann",
         "move": "sanity check and merge"
@@ -160,6 +162,7 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "person",
         "who": "ann",
         "move": "settle 2 open findings",
@@ -185,6 +188,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "move": "start it"
       }
@@ -210,6 +214,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "blocked",
         "move": "waiting on FT-7",
         "holds": [

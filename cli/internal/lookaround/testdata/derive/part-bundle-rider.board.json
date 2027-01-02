@@ -61,6 +61,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "who": "ann",
         "move": "part 2 is not started",
@@ -96,7 +97,8 @@
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {},
       "progress": {
-        "step": "done"
+        "step": "done",
+        "word": "Done"
       }
     }
   ]

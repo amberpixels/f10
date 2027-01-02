@@ -4,7 +4,10 @@
 |---|---|---|
 | Project | its name | ProjectSwitcher |
 | Task | id, then title | TaskLink, TaskRow, TaskHeader |
-| Step | Idea, Planned, Built, Reviewed, Ready, Done | Steps |
+| Step, while it goes on | Planning, Building, In review | Steps |
+| Step, once it is over | Idea, Started, Planned, Built, Reviewed, Ready, Done | Steps |
+| Step, still ahead | Plan, Build, Review, Ready, Done | Steps, `wide` only |
+| Where a run is | Building (3 of 9) | AgentList, AgentPanel, Mover |
 | Move | You, Agent, a name, Blocked | Mover |
 | Now | Now, with no date unless the project has working days | MergeRail, DayBlocks, NextTask, TaskList |
 | Step of Now | Can go together, After 6, Ships alone | DayBlocks |

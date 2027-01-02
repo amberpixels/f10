@@ -64,7 +64,10 @@ type Run struct {
 	Pipeline []string `json:"pipeline,omitempty"`
 	// Labels is each Pipeline entry's display name by index ("" for none);
 	// nil when no entry has one. Nothing matches on it, only shows it
-	Labels     []string `json:"labels,omitempty"`
+	Labels []string `json:"labels,omitempty"`
+	// Road is the whole flow as it runs, labels included: a leading plan and
+	// a trailing finish beside Pipeline's entries. Every count is in it
+	Road       []string `json:"road,omitempty"`
 	Note       string   `json:"note,omitempty"`        // why the run stopped
 	Next       string   `json:"next,omitempty"`        // what unblocks it
 	Ask        string   `json:"ask,omitempty"`         // the question a driven run stopped on, options included
@@ -357,6 +360,8 @@ func Load(path string) (*Run, error) {
 			r.Pipeline = SplitPipeline(value)
 		case "labels":
 			r.Labels = splitLabels(value)
+		case "road":
+			r.Road = SplitPipeline(value)
 		case "note":
 			r.Note = value
 		case "next":
@@ -588,8 +593,8 @@ func (r *Run) StoppedPhase() (string, bool) {
 }
 
 // PhaseText is the status with its step where one belongs to it: `running:
-// implement`, `blocked at judge`. The leaf is a pipeline step, so only ship
-// carries one, except plan's judge, which fetch runs before planning.
+// building (3 of 9)`, `blocked at Judge the plan (2 of 9)`. The leaf is a
+// pipeline step, so only ship and the plan phase's own judge carry one.
 func (r *Run) PhaseText(phase string) string {
 	status := r.Status(phase)
 
@@ -597,9 +602,9 @@ func (r *Run) PhaseText(phase string) string {
 	case r.Leaf == "" || (phase != "ship" && (phase != "plan" || r.Leaf != "judge")):
 		return status
 	case status == "running":
-		return status + ": " + r.LeafShown()
+		return status + ": " + Inline(r.StepDoing())
 	case Stopped(status):
-		return status + " at " + r.LeafShown()
+		return status + " at " + r.StepName()
 	default:
 		return status
 	}

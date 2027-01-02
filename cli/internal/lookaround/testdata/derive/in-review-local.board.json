@@ -59,12 +59,13 @@
       },
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {
-        "text": "at review"
+        "text": "reviewing"
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "agent",
-        "move": "at review"
+        "move": "reviewing"
       }
     }
   ]

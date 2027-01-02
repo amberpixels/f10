@@ -5,6 +5,7 @@ import type { Progress } from "../../../gen/f10/v1/board_pb";
 import { DayMovedSchema, DayOutSchema, DaySchema, DayTaskState, type Day, type DayTask } from "../../../gen/f10/v1/day_pb";
 import type { DayWindow } from "../../../gen/f10/v1/events_pb";
 import { dateIn } from "../day";
+import { cap } from "../task/progress";
 import { offToday, type Listing } from "../now/read";
 
 /**
@@ -59,6 +60,8 @@ export type MemberV1 = TaskRefV1 & {
 export type ProgressV1 = {
   /** step is idea, planned, built, reviewed, ready or done. */
   step: string;
+  /** word is what is true now of the step, such as Building, then Built. */
+  word: string;
   /** round is the review round, 0 before the second. */
   round: number;
   /** mover is person, agent or blocked, "" where nothing is owed. */
@@ -124,6 +127,7 @@ export const progressOf = (p: Progress | undefined): ProgressV1 | null =>
   p
     ? {
         step: p.step,
+        word: p.word || cap(p.step),
         round: p.round,
         mover: p.mover,
         who: p.who,

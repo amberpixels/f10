@@ -243,6 +243,7 @@ type gateInput struct {
 	Finishes bool                   // drive finishes the branch: its finish record is there
 	Finish   branchmeta.DriveFinish // drive's record of running finish, zero for none or a drive gone
 	Pipeline flow.Flow              // ship's entries of the branch's flow, when the run recorded none
+	Road     flow.Flow              // that flow whole, its plan and finish included
 	// RemoteFlow is a remote reviewer declared: it reviews every PR
 	RemoteFlow bool
 
@@ -309,9 +310,15 @@ func (in gateInput) stepStates(entries flow.Flow) []string {
 	ship := entries[:shipLen].Strings()
 	at, j := -1, 0
 
-	for _, step := range shipSteps(in.Events, r.Session, in.Now) {
-		if k := slices.Index(ship[j:], step); k >= 0 {
-			at, j = j+k, j+k+1
+	// the claims tell the place only of a run that recorded none: read by
+	// name, they pass over a step the flow names twice
+	if r.At > 0 && r.At <= shipLen && len(r.Pipeline) > 0 {
+		at = r.At - 1
+	} else {
+		for _, step := range shipSteps(in.Events, r.Session, in.Now) {
+			if k := slices.Index(ship[j:], step); k >= 0 {
+				at, j = j+k, j+k+1
+			}
 		}
 	}
 
@@ -484,16 +491,16 @@ func (in gateInput) judge(g *gate, judged string, entries flow.Flow, steps []str
 	}
 
 	for i, e := range entries {
-		if e.Step != "judge" {
+		if e.Step != "judge" || entries.JudgeKind(i) != judged {
 			continue
 		}
 
 		switch s := steps[i]; {
-		case s == gateRunning && judged == "change":
+		case s == gateRunning:
 			g.State, g.Via = gateRunning, viaShip
 
 			return
-		case state.Stopped(s) && judged == "change":
+		case state.Stopped(s):
 			g.State = s
 
 			return

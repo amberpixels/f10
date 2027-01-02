@@ -69,8 +69,9 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "agent",
-        "move": "at resolve",
+        "move": "settling the findings",
         "holds": [
           "findings"
         ]
@@ -87,8 +88,9 @@
             },
             "progress": {
               "step": "reviewed",
+              "word": "In review",
               "mover": "agent",
-              "move": "at resolve",
+              "move": "settling the findings",
               "holds": [
                 "findings"
               ]
@@ -104,8 +106,9 @@
             },
             "progress": {
               "step": "reviewed",
+              "word": "In review",
               "mover": "agent",
-              "move": "at resolve",
+              "move": "settling the findings",
               "holds": [
                 "findings"
               ]
@@ -154,8 +157,9 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "agent",
-        "move": "at resolve",
+        "move": "settling the findings",
         "holds": [
           "findings"
         ]

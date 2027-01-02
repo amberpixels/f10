@@ -4,6 +4,7 @@ package preamble
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -16,10 +17,13 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/command"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/fsx"
+	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/preamble"
@@ -138,12 +142,48 @@ func run(ctx context.Context, cmd *cli.Command) error {
 
 			return err == nil && fl.Planless
 		}
+		env.Road = func(ctx context.Context, name, pace string) flow.Flow { return roadOf(ctx, t, name, pace) }
 		env.Procedure = Procedure(t)
 	}
 
 	_, err = fmt.Fprint(cmd.Writer, preamble.Build(ctx, env))
 
 	return err
+}
+
+// roadOf is the flow a run here will follow under its pace: the one typed,
+// else the one the branch records, else the default. It is nil where the
+// task's area still picks the flow, and for a flow that does not resolve.
+func roadOf(ctx context.Context, t *target.Target, name, pace string) flow.Flow {
+	in := runplan.RunInput{
+		Pace:   pace,
+		Main:   cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot),
+		Branch: gitx.CurrentBranch(ctx, t.Layout.CheckoutRoot),
+	}
+
+	if name == "" && in.Branch != "" {
+		name = branchmeta.Out(ctx, in.Main, in.Branch, branchmeta.Flow)
+	}
+
+	if name == "" {
+		if len(t.Effective.FlowByArea) > 0 {
+			return nil
+		}
+
+		name = "default"
+	}
+
+	run, err := runplan.ResolveRun(ctx, t.Effective, in)
+	if err != nil {
+		return nil
+	}
+
+	road, err := run.Entries(strings.ToLower(name))
+	if err != nil {
+		return nil
+	}
+
+	return road
 }
 
 // Procedure builds a skill's procedure in process from the target, as

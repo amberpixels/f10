@@ -31,6 +31,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/scope"
 	"github.com/amberpixels/f10/cli/internal/shell"
+	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/tasksize"
 )
@@ -935,12 +936,12 @@ func landedProgress(p *f10v1.Progress, current bool) *f10v1.Progress {
 		return p
 	}
 
-	return &f10v1.Progress{Step: lookaround.StepDone, Part: p.GetPart(), Parts: p.GetParts()}
+	return &f10v1.Progress{Step: lookaround.StepDone, Word: lookaround.WordDone, Part: p.GetPart(), Parts: p.GetParts()}
 }
 
-// stepText is a progress as one phrase, such as "reviewed, review 2, part 2".
+// stepText is a progress as one phrase, such as "in review, review 2, part 2".
 func stepText(p *f10v1.Progress) string {
-	out := p.GetStep()
+	out := state.Inline(cmp.Or(p.GetWord(), p.GetStep()))
 	if p.GetRound() > 1 {
 		out += ", review " + strconv.Itoa(int(p.GetRound()))
 	}

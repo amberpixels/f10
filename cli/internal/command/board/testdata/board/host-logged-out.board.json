@@ -54,12 +54,13 @@
       },
       "last_activity": "2026-10-23T12:00:00Z",
       "next": {
-        "text": "at cleanup"
+        "text": "cleaning up"
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "agent",
-        "move": "at cleanup"
+        "move": "cleaning up"
       }
     },
     {
@@ -79,6 +80,7 @@
       },
       "progress": {
         "step": "planned",
+        "word": "Planned",
         "mover": "person",
         "move": "start it"
       }
@@ -101,6 +103,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "move": "start it"
       }

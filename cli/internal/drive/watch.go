@@ -1065,12 +1065,7 @@ func decideWatch(t WatchedTask, mode string, now time.Time) (*watchReport, bool)
 func runStopText(run *state.Run) string {
 	for _, phase := range slices.Backward(state.Phases) {
 		if s := run.Status(phase); state.Stopped(s) || (phase == "ship" && s == "done") {
-			text := phase + " " + s
-			if run.Leaf != "" && s != "done" {
-				text += " at " + run.Leaf
-			}
-
-			return text
+			return phase + " " + run.PhaseText(phase)
 		}
 	}
 

@@ -66,6 +66,7 @@
       },
       "progress": {
         "step": "ready",
+        "word": "Ready",
         "mover": "agent",
         "move": "batch: merging #10"
       }

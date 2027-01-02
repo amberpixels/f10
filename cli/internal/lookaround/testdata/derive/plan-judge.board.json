@@ -59,12 +59,13 @@
       },
       "last_activity": "2026-10-23T11:59:00Z",
       "next": {
-        "text": "at judge"
+        "text": "judging the change"
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "agent",
-        "move": "at judge (6 of 7)"
+        "move": "judging the change"
       }
     },
     {
@@ -96,12 +97,13 @@
       },
       "last_activity": "2026-10-23T11:59:00Z",
       "next": {
-        "text": "at review:local"
+        "text": "reviewing"
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "agent",
-        "move": "at review:local (5 of 7)"
+        "move": "reviewing"
       }
     },
     {
@@ -127,8 +129,9 @@
       },
       "progress": {
         "step": "planned",
+        "word": "Planning",
         "mover": "agent",
-        "move": "at judge"
+        "move": "judging the task"
       }
     },
     {
@@ -154,8 +157,9 @@
       },
       "progress": {
         "step": "planned",
+        "word": "Planned",
         "mover": "agent",
-        "move": "at judge (1 of 7)"
+        "move": "judging the plan"
       }
     }
   ]

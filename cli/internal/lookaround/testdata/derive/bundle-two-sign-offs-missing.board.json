@@ -69,6 +69,7 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "Reviewed",
         "mover": "blocked",
         "move": "waiting for 3 sign-offs: FT-1 (Cy), FT-2 (Ann) and 1 more",
         "holds": [
@@ -87,6 +88,7 @@
             },
             "progress": {
               "step": "reviewed",
+              "word": "Reviewed",
               "mover": "blocked",
               "move": "waiting for Cy to sign off FT-1",
               "holds": [
@@ -107,6 +109,7 @@
             },
             "progress": {
               "step": "reviewed",
+              "word": "Reviewed",
               "mover": "blocked",
               "move": "waiting for Ann to sign off FT-2",
               "holds": [
@@ -136,6 +139,7 @@
             },
             "progress": {
               "step": "reviewed",
+              "word": "Reviewed",
               "mover": "blocked",
               "move": "waiting for Bo to sign off FT-4",
               "holds": [
@@ -165,6 +169,7 @@
             },
             "progress": {
               "step": "ready",
+              "word": "Ready",
               "move": "ships with FT-1"
             }
           }
@@ -214,6 +219,7 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "Reviewed",
         "mover": "blocked",
         "move": "waiting for Ann to sign off FT-2",
         "holds": [
@@ -257,6 +263,7 @@
       },
       "progress": {
         "step": "ready",
+        "word": "Ready",
         "move": "ships with FT-1"
       },
       "in": "FT-1"
@@ -293,6 +300,7 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "Reviewed",
         "mover": "blocked",
         "move": "waiting for Bo to sign off FT-4",
         "holds": [

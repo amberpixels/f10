@@ -65,6 +65,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "person",
         "who": "ann",
         "move": "review it"
@@ -93,6 +94,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "who": "ann",
         "move": "start it"

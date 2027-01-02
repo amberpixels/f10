@@ -3467,7 +3467,11 @@ type Claim struct {
 	Pipeline []string               `protobuf:"bytes,12,rep,name=pipeline,proto3" json:"pipeline,omitempty"`
 	Labels   []string               `protobuf:"bytes,13,rep,name=labels,proto3" json:"labels,omitempty"`
 	// at is leaf's place in pipeline, counted from 1.
-	At            int32 `protobuf:"varint,14,opt,name=at,proto3" json:"at,omitempty"`
+	At int32 `protobuf:"varint,14,opt,name=at,proto3" json:"at,omitempty"`
+	// road is the whole flow the run follows, its plan and finish included.
+	Road []string `protobuf:"bytes,15,rep,name=road,proto3" json:"road,omitempty"`
+	// unit is the part of leaf that runs: ci, catchup, step or resolve.
+	Unit          string `protobuf:"bytes,16,opt,name=unit,proto3" json:"unit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3598,6 +3602,20 @@ func (x *Claim) GetAt() int32 {
 		return x.At
 	}
 	return 0
+}
+
+func (x *Claim) GetRoad() []string {
+	if x != nil {
+		return x.Road
+	}
+	return nil
+}
+
+func (x *Claim) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
 }
 
 // A DayWindow is when a task should land. Either end may be unset. zone is
@@ -5989,7 +6007,7 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x06report\x18\x01 \x01(\tR\x06report\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x12\n" +
 	"\x04next\x18\x03 \x01(\tR\x04next\x12\x10\n" +
-	"\x03ask\x18\x04 \x01(\tR\x03ask\"\xad\x02\n" +
+	"\x03ask\x18\x04 \x01(\tR\x03ask\"\xd5\x02\n" +
 	"\x05Claim\x12\x12\n" +
 	"\x04args\x18\x01 \x03(\tR\x04args\x12\x18\n" +
 	"\acapture\x18\x02 \x01(\tR\acapture\x12\x12\n" +
@@ -6005,7 +6023,9 @@ const file_f10_v1_events_proto_rawDesc = "" +
 	"\x04done\x18\v \x01(\tR\x04done\x12\x1a\n" +
 	"\bpipeline\x18\f \x03(\tR\bpipeline\x12\x16\n" +
 	"\x06labels\x18\r \x03(\tR\x06labels\x12\x0e\n" +
-	"\x02at\x18\x0e \x01(\x05R\x02at\"\x7f\n" +
+	"\x02at\x18\x0e \x01(\x05R\x02at\x12\x12\n" +
+	"\x04road\x18\x0f \x03(\tR\x04road\x12\x12\n" +
+	"\x04unit\x18\x10 \x01(\tR\x04unit\"\x7f\n" +
 	"\tDayWindow\x120\n" +
 	"\x05start\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05start\x12,\n" +
 	"\x03end\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x03end\x12\x12\n" +

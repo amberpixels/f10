@@ -12,6 +12,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/workbook"
@@ -457,10 +458,10 @@ func writePlan(t *testing.T, root storage.Root, id, body string) {
 // Members planned one by one ship every plan, lead first. A member with no
 // plan beside another's is planned before the flow, and only that member.
 func TestBundlePlannedMemberByMember(t *testing.T) {
-	flow := "pace  medium\nplan\njudge\nimplement\npr\n"
+	declared := "pace  medium\nplan\njudge\nimplement\npr\n"
 
 	t.Run("ship builds every plan", func(t *testing.T) {
-		f := &fake{forward: 3, flow: flow}
+		f := &fake{forward: 3, flow: declared}
 		env := newEnv(t, f, "ship", "FT-1+FT-2 --driven")
 		env.Storage = storage.Root(t.TempDir())
 		writePlan(t, env.Storage, "FT-1", "# one\n")
@@ -475,7 +476,7 @@ func TestBundlePlannedMemberByMember(t *testing.T) {
 	})
 
 	t.Run("ship plans a rider with none first", func(t *testing.T) {
-		f := &fake{forward: 3, flow: flow}
+		f := &fake{forward: 3, flow: declared}
 		env := newEnv(t, f, "ship", "FT-1+FT-2 --driven")
 		env.Storage = storage.Root(t.TempDir())
 		writePlan(t, env.Storage, "FT-1", "# one\n")
@@ -499,7 +500,7 @@ func TestBundlePlannedMemberByMember(t *testing.T) {
 	})
 
 	t.Run("a rider typed as a number finds its plan", func(t *testing.T) {
-		f := &fake{forward: 3, flow: flow, header: "# FT-1: One\n\n# FT-2: Two"}
+		f := &fake{forward: 3, flow: declared, header: "# FT-1: One\n\n# FT-2: Two"}
 		env := newEnv(t, f, "ship", "FT-1+2 --driven")
 		env.Storage = storage.Root(t.TempDir())
 		writePlan(t, env.Storage, "FT-1", "# one\n")
@@ -523,7 +524,7 @@ func TestBundlePlannedMemberByMember(t *testing.T) {
 	})
 
 	t.Run("a plan carrying Bundle: covers the riders", func(t *testing.T) {
-		f := &fake{forward: 3, flow: flow}
+		f := &fake{forward: 3, flow: declared}
 		env := newEnv(t, f, "ship", "FT-1+FT-2 --driven")
 		env.Storage = storage.Root(t.TempDir())
 		writePlan(t, env.Storage, "FT-1", "# one\n\nBundle: FT-1+FT-2\n")
@@ -1247,5 +1248,46 @@ func TestBrainstormOnANotionLink(t *testing.T) {
 		if read := calledWith(f, "f10 task read "+page); read != notion {
 			t.Errorf("notion %v: read = %v: %v", notion, read, f.calls)
 		}
+	}
+}
+
+// Whichever path opens the plan phase, the run already holds the flow it is
+// counted in, and a run ship walks keeps its own.
+func TestPreambleRecordsTheRoad(t *testing.T) {
+	road := flow.Of([]string{"plan", "implement", "finish"})
+
+	for name, c := range map[string]struct {
+		skill, args string
+		pipeline    []string
+		want        []string
+	}{
+		"plan a task":      {"plan", "FT-1", nil, road.Written()},
+		"plan a free text": {"plan", "sort the list by date", nil, road.Written()},
+		"debug":            {"debug", "FT-1", nil, road.Written()},
+		"a judge":          {"judge", "FT-1", nil, nil},
+		"ship under way":   {"ship", "FT-1", []string{"implement"}, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			env := newEnv(t, &fake{}, c.skill, c.args)
+			env.Road = func(context.Context, string, string) flow.Flow { return road }
+
+			r := state.Fresh("s1")
+			r.Pipeline = c.pipeline
+
+			if err := r.Save(t.Context(), env.StateDir, env.Now); err != nil {
+				t.Fatal(err)
+			}
+
+			Build(t.Context(), env)
+
+			got, err := state.Load(state.Path(env.StateDir, "s1"))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if !slices.Equal(got.Road, c.want) {
+				t.Errorf("road %q, want %q", got.Road, c.want)
+			}
+		})
 	}
 }

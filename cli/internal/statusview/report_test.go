@@ -57,8 +57,8 @@ func TestReportPrintsTheSameAfterAJSONTrip(t *testing.T) {
 
 	for name, rep := range map[string]Report{
 		"line":     lineReport("no live f10 run in %s (--all lists every session)", "/code/repo"),
-		"headed":   runsReport([]*state.Run{run}, [][]gate{gates}, &ship, true, "opus"),
-		"listed":   runsReport([]*state.Run{run, run}, make([][]gate, 2), nil, true, ""),
+		"headed":   runsReport([]*state.Run{run}, [][]gate{gates}, nil, &ship, true, "opus"),
+		"listed":   runsReport([]*state.Run{run, run}, make([][]gate, 2), nil, nil, true, ""),
 		"rows":     rowsReport([]TaskRow{row, {ID: "GH-3", Title: "Count", Stage: StageDone}}, "GH-1"),
 		"fallback": {Kind: ReportFallback, Fallback: &fb},
 		"finished": {Kind: ReportFinished, Finished: &finished{Row: row, Shipment: ship}},

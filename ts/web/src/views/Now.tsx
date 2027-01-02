@@ -690,8 +690,8 @@ function runsOf(listing: Listing | null, project: string): string | null {
   if (!listing || !runs.value) return null;
   const tasks = new Set(listing.tasks.flatMap((t) => [t, ...t.members]).map((t) => t.task?.id.toUpperCase()));
   return JSON.stringify(
-    runs.value.flatMap(({ run: r }) =>
-      r && tasks.has(r.task.toUpperCase()) && sameProject(r.root, project) ? [[r.task, r.capture, r.plan, r.ship, r.leaf, r.ask !== ""]] : [],
+    runs.value.flatMap(({ run: r, now }) =>
+      r && tasks.has(r.task.toUpperCase()) && sameProject(r.root, project) ? [[r.task, r.capture, r.plan, r.ship, r.leaf, now, r.ask !== ""]] : [],
     ),
   );
 }

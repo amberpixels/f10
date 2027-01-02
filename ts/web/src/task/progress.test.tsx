@@ -45,26 +45,33 @@ describe("Steps", () => {
   });
 
   it("reads as one sentence for a screen reader, whose move it is included", () => {
-    expect(stepLabel(progress({ step: "ready", mover: "person", who: "ana", viewer: true }))).toBe("Ready, step 5 of 6, your move");
-    expect(stepLabel(progress({ step: "built", mover: "agent", part: 2 }))).toBe("Built, part 2, step 3 of 6, an agent's move");
-    expect(stepLabel(progress({ step: "built", mover: "person", who: "Mara" }))).toBe("Built, step 3 of 6, Mara's move");
-    expect(stepLabel(progress({ step: "built", mover: "blocked" }))).toBe("Built, step 3 of 6, blocked");
-    expect(stepLabel(progress({ step: "done" }))).toBe("Done, step 6 of 6");
+    expect(stepLabel(progress({ step: "ready", mover: "person", who: "ana", viewer: true }))).toBe("Ready, stage 5 of 6, your move");
+    expect(stepLabel(progress({ step: "built", mover: "agent", part: 2 }))).toBe("Built, part 2, stage 3 of 6, an agent's move");
+    expect(stepLabel(progress({ step: "built", mover: "person", who: "Mara" }))).toBe("Built, stage 3 of 6, Mara's move");
+    expect(stepLabel(progress({ step: "built", mover: "blocked" }))).toBe("Built, stage 3 of 6, blocked");
+    expect(stepLabel(progress({ step: "done" }))).toBe("Done, stage 6 of 6");
   });
 
   it("marks a review it could not compare with a question mark, and says so in words", () => {
     const p = progress({ step: "reviewed", guessed: true });
     expect(stepText(p)).toBe("Reviewed?");
-    expect(stepLabel(p)).toBe("Reviewed, step 4 of 6, not compared with the request's latest commit");
+    expect(stepLabel(p)).toBe("Reviewed, stage 4 of 6, not compared with the request's latest commit");
     expect(mount(<GuessNote progress={p} />).textContent).toBe("Commits after the review are not counted here.");
   });
 
   it("names every step when wide, the current one marked, with the dates it was given", () => {
     const root = mount(<Steps progress={progress({ step: "built", part: 2 })} wide dates={{ idea: "18 Dec" }} />);
-    expect([...root.querySelectorAll("b")].map((b) => b.textContent)).toEqual(["Idea", "Planned", "Built, part 2", "Reviewed", "Ready", "Done"]);
+    expect([...root.querySelectorAll("b")].map((b) => b.textContent)).toEqual(["Idea", "Planned", "Built, part 2", "Review", "Ready", "Done"]);
     expect(root.querySelector('[aria-current="step"]')!.textContent).toBe("Built, part 2");
     expect([...root.querySelectorAll("small")].map((s) => s.textContent)).toEqual(["18 Dec"]);
-    expect(root.querySelector("ol")!.getAttribute("aria-label")).toBe("Built, part 2, step 3 of 6");
+    expect(root.querySelector("ol")!.getAttribute("aria-label")).toBe("Built, part 2, stage 3 of 6");
+  });
+
+  it("says what is true now of the step, and a step ahead by its name", () => {
+    const building = progress({ step: "built", word: "Building", round: 2 });
+    expect(stepText(building)).toBe("Building, round 2");
+    const root = mount(<Steps progress={progress({ step: "planned", word: "Planning" })} wide />);
+    expect([...root.querySelectorAll("b")].map((b) => b.textContent)).toEqual(["Idea", "Planning", "Build", "Review", "Ready", "Done"]);
   });
 
   it("marks a finished task on its own, and no other", () => {

@@ -574,10 +574,10 @@ func TestRenderGates(t *testing.T) {
 	RunRows(&out, r, RunView{Gates: gates, Now: time.Now()})
 
 	for _, want := range []string{
-		"ship            running: review (local)\n",
-		"  implement     done\n",
+		"ship            running: at review (local)\n",
+		"  build         done\n",
 		"  review        local: round 1 running (in ship) · remote: upcoming\n",
-		"  judge         change: upcoming\n",
+		"  judge the change upcoming\n",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output lacks %q:\n%s", want, out.String())

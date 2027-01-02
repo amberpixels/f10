@@ -49,12 +49,13 @@
       },
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {
-        "text": "ship failed at implement: verify red: TestX fails"
+        "text": "ship failed at Build: verify red: TestX fails"
       },
       "progress": {
         "step": "built",
+        "word": "Building",
         "mover": "person",
-        "move": "ship failed at implement: verify red: TestX fails"
+        "move": "ship failed at Build: verify red: TestX fails"
       }
     }
   ]

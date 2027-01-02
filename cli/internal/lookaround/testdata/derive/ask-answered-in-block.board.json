@@ -72,6 +72,7 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "agent",
         "move": "takes your answer",
         "holds": [

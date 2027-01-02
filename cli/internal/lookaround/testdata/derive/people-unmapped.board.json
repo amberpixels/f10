@@ -58,6 +58,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "person",
         "who": "someone",
         "move": "review it"
@@ -98,6 +99,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "person",
         "who": "Bob Ray",
         "move": "review it"
@@ -126,6 +128,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "who": "Ann Lee",
         "move": "start it"
@@ -148,6 +151,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "move": "start it"
       }

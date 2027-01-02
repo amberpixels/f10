@@ -52,6 +52,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Building",
         "mover": "person",
         "move": "go on with the build"
       }
@@ -90,6 +91,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "who": "ann",
         "move": "part 2 is not started",

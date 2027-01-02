@@ -34,7 +34,7 @@ import {
 import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
 import { KnownProjectSchema, SettingSchema, SettingsFlowSchema, SettingsSchema } from "../../../gen/f10/v1/projects_pb";
 import { GetRecordResponseSchema, MovedState, RecordKind } from "../../../gen/f10/v1/records_pb";
-import { CheckSchema, FinishPreviewSchema, GateSchema, HeadChecksSchema, PhaseStatus, RunSchema, RunStatusSchema, ShipmentSchema } from "../../../gen/f10/v1/runs_pb";
+import { CheckSchema, FinishPreviewSchema, FlowStepSchema, HeadChecksSchema, PhaseStatus, RunSchema, RunStatusSchema, ShipmentSchema } from "../../../gen/f10/v1/runs_pb";
 import { ListServicesResponseSchema, OutsideServerSchema, ServiceDeclSchema, ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb";
 import { TaskRefSchema, TaskSchema } from "../../../gen/f10/v1/tasks_pb";
 import { type Now, NowCalendarSchema, NowHeldSchema } from "../../../gen/f10/v1/now_pb";
@@ -106,8 +106,8 @@ export const items: TaskItem[] = [
     pr: pr(352, "red"),
     progress: you("built", "it conflicts with main, and an agent can settle that"),
   },
-  { task: ref("HB-219", T.dates), pr: pr(384, "pending"), progress: progress({ step: "reviewed", round: 2, mover: "agent", move: "fixing 2 review findings" }) },
-  { task: ref("HB-207", T.mask), pr: pr(379, "green"), progress: progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }) },
+  { task: ref("HB-219", T.dates), pr: pr(384, "pending"), progress: progress({ step: "reviewed", word: "In review", round: 2, mover: "agent", move: "fixing 2 review findings" }) },
+  { task: ref("HB-207", T.mask), pr: pr(379, "green"), progress: progress({ step: "reviewed", word: "In review", mover: "person", who: "Mara", move: "approve it" }) },
   { task: ref("HB-198", T.fares, ""), progress: progress({ step: "planned", mover: "blocked", move: "waiting on HB-207" }) },
   { title: "A request that names no task", pr: { number: 351, url: hub(351), state: "open" } },
   { task: ref("HB-175", T.rules), pr: mergedPr(350), progress: progress({ step: "done" }) },
@@ -116,7 +116,7 @@ export const items: TaskItem[] = [
 export const members = [
   create(BundleMemberSchema, {
     task: ref("HB-198", T.fares),
-    progress: progress({ step: "reviewed", round: 2, mover: "agent" }),
+    progress: progress({ step: "reviewed", word: "In review", round: 2, mover: "agent" }),
     signOff: create(SignOffSchema, { who: "Mara", given: true }),
   }),
   create(BundleMemberSchema, {
@@ -203,8 +203,8 @@ export const day = create(DaySchema, {
       members,
     }),
     dayTask("HB-230", "A task nobody has started", { progress: you("idea", "start it"), next: next("f10 start HB-230"), untouched: true, movedAt: min(9 * 24 * 60) }),
-    dayTask("HB-219", T.dates, { pr: pr(384, "pending"), progress: progress({ step: "built", mover: "agent", move: "fixing 2 review findings" }), note: "Wait for the migration", noteOutdated: true }),
-    dayTask("HB-207", T.mask, { pr: pr(379, "green"), progress: progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }) }),
+    dayTask("HB-219", T.dates, { pr: pr(384, "pending"), progress: progress({ step: "reviewed", word: "In review", mover: "agent", move: "fixing 2 review findings" }), note: "Wait for the migration", noteOutdated: true }),
+    dayTask("HB-207", T.mask, { pr: pr(379, "green"), progress: progress({ step: "reviewed", word: "In review", mover: "person", who: "Mara", move: "approve it" }) }),
     dayTask("HB-216", "Mask crew records in the dev database", { state: DayTaskState.CLOSED, pr: pr(382, "", "closed") }),
   ],
   moved: [create(DayMovedSchema, { task: ref("HB-240", "Crew rosters by port"), to: today, reason: "deploys alone" })],
@@ -254,8 +254,8 @@ const NAMES: [string, string][] = [
 const MOVERS = [
   you("ready", "merge it"),
   you("built", "review it"),
-  progress({ step: "built", mover: "agent", move: "working on it" }),
-  progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }),
+  progress({ step: "built", word: "Building", mover: "agent", move: "building (2 of 6)" }),
+  progress({ step: "reviewed", word: "In review", mover: "person", who: "Mara", move: "approve it" }),
   undefined,
 ];
 
@@ -315,7 +315,7 @@ const candidate = (id: string, title: string, o: MessageInitShape<typeof DayCand
 export const candidates = [
   candidate("HB-240", "Crew rosters by port", { pr: pr(377, "green"), progress: you("ready", "merge it"), putOff: true, putOffAt: min(180), reason: "deploys alone", why: create(CandidateWhySchema, { rule: "put off", text: "put off" }) }),
   candidate("HB-233", "Cabin plans open on the right deck", { pr: pr(391, "green"), progress: you("reviewed", "merge it"), priority: "high", why: create(CandidateWhySchema, { rule: "open", text: "open PR" }) }),
-  candidate("HB-236", "Late arrivals are shown on the pier screens", { progress: progress({ step: "planned", mover: "agent", move: "building it" }), priority: "medium" }),
+  candidate("HB-236", "Late arrivals are shown on the pier screens", { progress: progress({ step: "built", word: "Building", mover: "agent", move: "building (2 of 6)" }), priority: "medium" }),
   candidate("HB-250", "Rename the port field", { priority: "low", why: create(CandidateWhySchema, { rule: "followup", text: "follow-up of", related: ref("HB-221", T.delays) }) }),
   candidate("HB-252", "Refund emails name the sailing", { removed: true, reason: "waits for the new texts" }),
 ];
@@ -383,19 +383,22 @@ export const agents = [
   agent("HB-201", AgentStatus.DONE),
 ];
 
-const gates = (at: number) =>
-  ["implement", "pr", "review", "judge", "cleanup"].map((step, i) => create(GateSchema, { step, judged: step === "judge" ? "change" : "", state: i < at ? "done" : i === at ? "running" : "upcoming" }));
+const FLOW = [["plan", "Plan", "Planning"], ["implement", "Build", "Building"], ["pr", "Open the PR", "Opening the PR"], ["review", "Review", "Reviewing"], ["judge", "Judge the change", "Judging the change"], ["cleanup", "Clean up", "Cleaning up"]];
+const steps = (at: number) => FLOW.map(([step, name, doing], i) => create(FlowStepSchema, { step, name, state: i < at ? "done" : i === at ? "running" : "upcoming", doing: i === at ? doing : "" }));
 const run = (id: string, title: string, at: number, ship: PhaseStatus) =>
   create(RunStatusSchema, {
-    run: create(RunSchema, { task: id, root: worktree(id), plan: PhaseStatus.DONE, ship, leaf: ["implement", "pr", "review", "judge", "cleanup"][at], updated: min(2) }),
-    gates: gates(at),
+    run: create(RunSchema, { task: id, root: worktree(id), plan: PhaseStatus.DONE, ship, leaf: FLOW[at]?.[0], updated: min(2) }),
+    steps: steps(at),
+    now: FLOW[at] && `${FLOW[at][2]} (${at + 1} of ${FLOW.length})`,
+    at: FLOW[at] ? at + 1 : 0,
+    of: FLOW[at] ? FLOW.length : 0,
     shipment: create(ShipmentSchema, { task: id, title }),
   });
 export const runs = [
-  run("HB-198", T.fares, 2, PhaseStatus.RUNNING),
-  run("HB-219", T.dates, 2, PhaseStatus.RUNNING),
-  run("HB-236", "Late arrivals are shown on the pier screens", 0, PhaseStatus.RUNNING),
-  run("HB-201", "Boarding passes load in one request", 5, PhaseStatus.DONE),
+  run("HB-198", T.fares, 3, PhaseStatus.RUNNING),
+  run("HB-219", T.dates, 3, PhaseStatus.RUNNING),
+  run("HB-236", "Late arrivals are shown on the pier screens", 1, PhaseStatus.RUNNING),
+  run("HB-201", "Boarding passes load in one request", 6, PhaseStatus.DONE),
 ];
 
 const file = (kindName: string, name: string, o: MessageInitShape<typeof ArtifactSchema> = {}) =>
@@ -486,8 +489,8 @@ export const slowCi = progress({ step: "ready", mover: "daemon", move: "waiting 
 /** Cards of one task on each kind of move. */
 export const cards = {
   you: card,
-  agent: create(TaskCardSchema, { ...card, progress: progress({ step: "built", mover: "agent", move: "fixing 2 review findings" }), actions: [] }),
-  other: create(TaskCardSchema, { ...card, progress: progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }), actions: [] }),
+  agent: create(TaskCardSchema, { ...card, progress: progress({ step: "reviewed", word: "In review", mover: "agent", move: "fixing 2 review findings" }), actions: [] }),
+  other: create(TaskCardSchema, { ...card, progress: progress({ step: "reviewed", word: "In review", mover: "person", who: "Mara", move: "approve it" }), actions: [] }),
   f10: create(TaskCardSchema, { ...card, progress: testing, actions: [] }),
   slow: create(TaskCardSchema, { ...card, progress: slowCi, actions: [] }),
   blocked: create(TaskCardSchema, { ...card, progress: progress({ step: "planned", mover: "blocked", move: "waiting on HB-207" }), actions: [] }),

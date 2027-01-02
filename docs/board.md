@@ -154,6 +154,7 @@ The stage stays beside it, because it orders and groups the board.
 | field | meaning |
 |---|---|
 | `step` | `idea`, `planned`, `built`, `reviewed`, `ready` or `done`: the step the task is in. Every step before it counts as passed, whether the task took it or skipped it |
+| `word` | what is true now of the step, such as `Building` or `Built` ([The words](#the-words), below) |
 | `guessed` | true for a `reviewed` step this clone could not compare with the request's head, so commits after the review may be unseen |
 | `round` | the review round, from the second on |
 | `mover` | `person`, `agent`, `daemon` or `blocked`; absent where nothing is owed. `daemon` is f10 itself, at a step of its own |
@@ -166,7 +167,7 @@ The stage stays beside it, because it orders and groups the board.
 | `holds` | the facts that keep the current part from merging ([Holds](#holds), below); absent with none |
 | `since`, `slow_at`, `look` | when the step the move names began, from when on it is slow, and what to look at then; absent for a move that is no step on a batch's record |
 
-**The step** is read from the row's place, never from an ask or a block over it, so a blocked task is still Built or Reviewed:
+**The step** is read from the row's place, never from an ask or a block over it, so a blocked task keeps the step it reached:
 
 | place | step |
 |---|---|
@@ -181,7 +182,9 @@ Repeated work stays inside its step.
 A row in `implementing` or `pr-open` is `reviewed` once a review round exists.
 The round is the state block's on an open request, else the findings file's.
 The row is also `reviewed` while a run stands at `review`, `resolve`, `cleanup` or the judge of the change.
-So the rounds, their fixes, the judge and the cleanup are all Reviewed.
+So the rounds, their fixes, the judge and the cleanup are all in the `reviewed` step.
+
+**A build that runs again** over a reviewed task returns it to `built`.
 
 **Commits after a review** return a `reviewed` or `ready` task to `built`.
 They are counted in this clone, on first parents, between the commit the latest findings file reviewed and the branch's head.
@@ -195,6 +198,58 @@ That happens in four cases:
 - the branch was rebased since and no longer holds it
 - a dirty round kept no snapshot, or its tree is in no commit yet
 - the local collector did not run
+
+### The words
+
+The keys above stay as they are in `--json` and in the API.
+A person reads `word`, which says whether the step goes on or is over:
+
+| step | goes on | over | still ahead |
+|---|---|---|---|
+| `idea` | | Idea | |
+| `planned` | Planning | Planned | Plan |
+| `built` | Building | Built | Build |
+| `reviewed` | In review | Reviewed | Review |
+| `ready` | | Ready | Ready |
+| `done` | | Done | Done |
+
+The last column is only on a task's own page, where the strip names every step.
+
+- **Planning** while the plan phase runs. A saved plan is Planned, also while it is judged.
+- **Started** is a `planned` task with a worktree, no plan and nothing built.
+- **Building** while implement runs, and for a build that stopped or has no request yet. The move beside it says that it stopped.
+- **Built** once the request is open, or once ship is past implement and before the review. New commits after a review also make a task Built again.
+- **In review** while a run is at the review, its fixes, the judge of the change or the cleanup. It is also In review while findings are open, changes are requested or a requested review has not come.
+- **Reviewed** once none of that is left. Conflicts and red checks do not reopen it.
+
+The state board prints the word in place of the stage wherever the stage is a step of this road.
+A `blocked` or `asks-waiting` row keeps its stage, because that says more.
+
+**Where a run is** has words of its own, one per entry of its flow, and a count.
+`f10 status`, the board, the status line and every page of f10 web print the same, such as `building (3 of 9)`:
+
+| entry | its name | while it runs |
+|---|---|---|
+| `plan` | Plan | Planning |
+| `judge` before `implement` | Judge the plan | Judging the plan |
+| `implement` | Build | Building |
+| `review` | Review | Reviewing |
+| a review's `resolve` | Settle the findings | Settling the findings |
+| `judge` after `implement` | Judge the change | Judging the change |
+| `pr`, and a later one | Open the PR, Update the PR | Opening the PR, Updating the PR |
+| red checks, a catchup | Fix the checks, Catch up | Fixing the checks, Catching up with the base |
+| `cleanup`, `commit`, `push` | Clean up, Commit, Push | Cleaning up, Committing, Pushing |
+| `demo`, `handoff`, `deploy` | Demo, Handoff, Deploy | Making the demo, Writing the handoff, Deploying |
+| `finish` | Finish | Finishing |
+| an entry with a label | the label | At <label> |
+| a project's own step | the step | At <step> |
+
+- **The count is of the whole flow**, its plan and finish included, and each entry counts every time the flow names it.
+- An entry that does not run is neither listed nor counted: one the pace skips, a CI review that is dropped, what a spike cuts.
+- A run resumed in the middle counts the entries before it as done.
+- A part of an entry, such as a review's fixes, has the place of its entry.
+- The count is read from the flow the run recorded as `road`. A run that recorded none shows its step with no count.
+- While the batch works by itself, its own words show, with no count ([Steps the daemon takes](cli.md#steps-the-daemon-takes)).
 
 **The mover and the move** are read by the cases the next action is read by:
 
@@ -210,7 +265,7 @@ That happens in four cases:
 | `blocked` by its base | `blocked` | `waiting on <base>` |
 | `blocked` by a stopped run | `person` | the run's phase, status, step and note |
 | `blocked` by a verdict | `person` after rethink, `blocked` after stop | `plan it again: judged rethink`; `judged stop` |
-| a run is running | `agent` | `at <step> (<n> of <m>)` |
+| a run is running | `agent` | what it does and where, such as `building (3 of 9)` |
 | `idea` | `person` | `start it`; a declared part's `left` line; `part <n> is not started` |
 | `planned` | `person` | `start the build` with a worktree, else `start it` |
 | `built` | `person`, or as a review below | `review it again: <n> commits after the review`; `review it`; `go on with the build`; `in progress` |
@@ -340,9 +395,9 @@ Sign-offs are this machine's ([ledger.md](ledger.md)), so a board read on anothe
 | `merged-unfinished`, `ready` | `f10 finish <id>` |
 | `asks-waiting` | `/f10:status <id>` for a local ask; `answer the review's <n> questions` for a traced one; once it is answered, the move's own words |
 | `blocked` | `waiting on <base>`; the run's phase, status, step and note; `/f10:plan <id>` after rethink; `judged stop` |
-| `in-review` | `/f10:resolve <id> ci` with a remote review unhandled; `/f10:resolve <id>` with findings open; `changes requested`; `at <step>` for a live run; else `waiting on review` |
+| `in-review` | `/f10:resolve <id> ci` with a remote review unhandled; `/f10:resolve <id>` with findings open; `changes requested`; what a live run does, such as `reviewing (5 of 9)`; else `waiting on review` |
 | `pr-open` | `/f10:review <id>` |
-| `implementing` | `at <step>` for a live run; `/f10:ship <id>` for a worktree; `in progress` for a draft |
+| `implementing` | what a live run does, such as `building (3 of 9)`; `/f10:ship <id>` for a worktree; `in progress` for a draft |
 | `planning` | `/f10:status <id>` |
 | `planned` | `/f10:status <id>` while a run is at the plan judge; `/f10:ship <id>` with a worktree; else `f10 start <id>` |
 | `next` | `f10 start <id>` |

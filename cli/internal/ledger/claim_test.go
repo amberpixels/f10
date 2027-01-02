@@ -16,6 +16,7 @@ func fullRun() *state.Run {
 		Capture: "done", Plan: "prior", Ship: "running", Leaf: "pr", Final: "pr",
 		Note: "n", Next: "x", Ask: "a", Wait: "FT-2", Done: "catchup",
 		Pipeline: []string{"implement", "pr"}, Labels: []string{"", "pr-polish"}, At: 2,
+		Road: []string{"plan", "implement", "pr[pr-polish]", "finish"}, Unit: "step",
 	}
 }
 
@@ -27,11 +28,11 @@ func TestEncodeClaimKeys(t *testing.T) {
 		want []string
 	}{
 		{"full", fullRun(), []string{
-			"args", "ask", "at", "capture", "done", "final", "labels", "leaf", "next", "note", "pipeline", "plan", "ship", "v", "wait",
+			"args", "ask", "at", "capture", "done", "final", "labels", "leaf", "next", "note", "pipeline", "plan", "road", "ship", "unit", "v", "wait",
 		}},
 		// every key is written, empty or not, so an empty run stores them all
 		{"minimal", &state.Run{}, []string{
-			"args", "ask", "at", "capture", "done", "final", "labels", "leaf", "next", "note", "pipeline", "plan", "ship", "v", "wait",
+			"args", "ask", "at", "capture", "done", "final", "labels", "leaf", "next", "note", "pipeline", "plan", "road", "ship", "unit", "v", "wait",
 		}},
 	} {
 		got := slices.Sorted(maps.Keys(storedKeys(t, MustEvent(StateSet, EncodeClaim(tc.run, nil)))))

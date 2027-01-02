@@ -2,6 +2,7 @@ package board_test
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -383,7 +384,7 @@ func TestBoardHTMLRenderDrawsEveryRow(t *testing.T) {
 			for _, row := range r.Model.Rows {
 				for _, want := range []string{
 					">" + row.Key + "<",
-					`data-stage="` + row.Stage + `">` + row.Stage + "<",
+					`data-stage="` + row.Stage + `">` + cmp.Or(row.Word, row.Stage) + "<",
 					`class="from">` + row.StageFrom + "<",
 				} {
 					if !strings.Contains(r.HTML, want) {

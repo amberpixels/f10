@@ -18,6 +18,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
+	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ready"
@@ -94,6 +95,9 @@ type Env struct {
 	// tracker task and writes no plan. Nil answers no for both.
 	Untracked func(flow string) bool
 	Planless  func(flow string) bool
+	// Road is the whole flow the run will follow, from the flow and the pace
+	// typed, "" for none. It is empty while an area still decides the flow.
+	Road func(ctx context.Context, flow, pace string) flow.Flow
 	// IDOf turns a task as typed, a number or a url, into its id. Nil keeps
 	// it as typed.
 	IDOf func(string) string
@@ -255,6 +259,8 @@ func Build(ctx context.Context, env Env) string {
 			"the step this overlay extends is called now, so nothing reads the file",
 			"rename it to now.md, then run the skill again")
 	}
+
+	recordRoad(ctx, env, a)
 
 	var sections []string
 
@@ -422,6 +428,29 @@ func Build(ctx context.Context, env Env) string {
 
 	return b.String()
 }
+
+// recordRoad keeps the flow a run will follow, so its plan phase is counted
+// in the flow ship then walks. It is display only, so a failed write is none.
+func recordRoad(ctx context.Context, env Env, a Args) {
+	if env.Road == nil || env.Session == "" || !slices.Contains([]string{"plan", "ship", "debug"}, env.Skill) {
+		return
+	}
+
+	road := env.Road(ctx, a.Flow, a.Pace)
+
+	_ = state.Update(
+		ctx,
+		env.StateDir,
+		env.Session,
+		roadLockWait,
+		env.Now,
+		func(r *state.Run, loaded bool) (bool, error) {
+			return loaded && r.RecordRoad(road), nil
+		},
+	)
+}
+
+const roadLockWait = 2 * time.Second
 
 // transientSkills are the skills whose free-text argument is an idea, which
 // the preamble keeps as a transient task. Capture publishes at once, and a

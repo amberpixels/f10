@@ -229,6 +229,11 @@ func TestFlowNextMovesOnAfterTheJudgeEditsThePlan(t *testing.T) {
 		t.Fatalf("first unit is not the plan judge:\n%s", out)
 	}
 
+	// people are told the place in the whole flow, its plan and finish included
+	if got := f.run().StepDoing(); got != "Judging the plan (2 of 5)" {
+		t.Errorf("the run says %q", got)
+	}
+
 	f.plan("FT-3", "Size: small\nJudge: folded\n")
 
 	// the hook's plan write, as the badge applies it
@@ -489,6 +494,10 @@ func TestFlowNextCutsASpikePlannedThisRun(t *testing.T) {
 
 	if out := f.must(); !strings.Contains(out, "entry: implement (1 of 1)") {
 		t.Fatalf("the spike planned this run kept its later entries:\n%s", out)
+	}
+
+	if got := f.run().StepDoing(); got != "Building (2 of 2)" {
+		t.Errorf("the cut spike says %q", got)
 	}
 
 	if out := f.must(); !strings.Contains(out, "flow: done") {

@@ -70,6 +70,12 @@ type TaskRow struct {
 	Ask   string `json:"ask,omitempty"`
 	Stuck string `json:"stuck,omitempty"` // why its batch cannot go on with it, as the batch noted
 	Gates []gate `json:"gates,omitempty"`
+	// Steps is the task's whole flow, entry by entry
+	Steps []flowStep `json:"steps,omitempty"`
+	// StageWord and Words are Stage and Step as a person reads them, "" where
+	// the keys read well as they are
+	StageWord string `json:"stage_word,omitempty"`
+	Words     string `json:"words,omitempty"`
 	// Doing is what its running batch does with it now
 	Doing *drivestore.Doing `json:"doing,omitempty"`
 }
@@ -77,6 +83,7 @@ type TaskRow struct {
 // Finish settles the row's stage and the lines printed under it.
 func (row *TaskRow) Finish(f lookaround.TaskFacts, baseDone bool) {
 	row.Stage, row.Step = stageOf(f, baseDone)
+	row.StageWord, row.Words = wordsOf(row.Stage, f.Run)
 
 	// a shipped task whose finish drive holds says so where the step goes
 	if row.Stage == stageShipped {
@@ -107,6 +114,35 @@ func (row *TaskRow) Finish(f lookaround.TaskFacts, baseDone bool) {
 	}
 }
 
+// wordsOf is the stage and the step of a run in words, where its run tells
+// them. A finish the batch holds and a wait keep the words they have.
+func wordsOf(stage string, r *state.Run) (string, string) {
+	if r == nil {
+		return "", ""
+	}
+
+	switch stage {
+	case stageImplementing, stageReviewing, stageResolving, stageJudging, stagePlanning:
+		return state.Inline(lookaround.RunWord(r)), state.Inline(r.StepDoing())
+	case stageAsking, stageHalted:
+		return "", r.StepName()
+	}
+
+	return "", ""
+}
+
+// Shown is where the task stands as one phrase.
+func (row *TaskRow) Shown() string {
+	switch {
+	case row.StageWord != "":
+		return cmp.Or(row.Words, row.StageWord)
+	case cmp.Or(row.Words, row.Step) != "":
+		return row.Stage + ", " + cmp.Or(row.Words, row.Step)
+	}
+
+	return row.Stage
+}
+
 // GateColumn is the row's compact gates.
 func (row *TaskRow) GateColumn() string {
 	if len(row.Gates) == 0 {
@@ -116,9 +152,11 @@ func (row *TaskRow) GateColumn() string {
 	return compactGates(row.Gates)
 }
 
+func (row *TaskRow) stageShown() string { return cmp.Or(row.StageWord, row.Stage) }
+
 // cells is the row's stage, step, gates and PR, and the lines under it.
 func (row *TaskRow) cells(v RowView, withGates bool, faint lipgloss.Style) ([]tasktree.Cell, []tasktree.Note) {
-	cells := []tasktree.Cell{{Text: row.Stage}, {Text: row.Step}}
+	cells := []tasktree.Cell{{Text: row.stageShown()}, {Text: cmp.Or(row.Words, row.Step)}}
 
 	if withGates {
 		cells = append(cells, tasktree.Cell{Text: row.GateColumn()})
@@ -289,7 +327,7 @@ type rowSource struct {
 	// Doing is what the running batches do with their tasks
 	Doing []drivestore.DoingOn
 	// gates reads a task's gates; nil reads none
-	gates func(ctx context.Context, id, branch, root string, run *state.Run) []gate
+	gates func(ctx context.Context, id, branch, root string, run *state.Run) ([]gate, []flowStep)
 	// Requests is every child's requests by upper-cased id, read once
 	Requests map[string][]lookaround.PR
 }
@@ -419,7 +457,7 @@ func (src rowSource) Gather(ctx context.Context, k stack.ChildRow) (TaskRow, loo
 	f.Base, f.BaseFrom = lookaround.BaseOf(branchAfter, f.PR, k.After)
 
 	if src.gates != nil {
-		row.Gates = src.gates(ctx, k.ID, branch, root, f.Run)
+		row.Gates, row.Steps = src.gates(ctx, k.ID, branch, root, f.Run)
 	}
 
 	return row, f
@@ -552,16 +590,27 @@ func stateGlyph(stage string) string {
 // stageCounts is `4 done · 2 halted`, the stages in stageOrder.
 func stageCounts(rows []TaskRow) string {
 	n := map[string]int{}
-	for _, r := range rows {
-		n[r.Stage]++
-	}
 
-	var parts []string
+	var words []string
 
 	for _, st := range stageOrder {
-		if n[st] > 0 {
-			parts = append(parts, strconv.Itoa(n[st])+" "+st)
+		for _, r := range rows {
+			if r.Stage != st {
+				continue
+			}
+
+			word := r.stageShown()
+			if n[word] == 0 {
+				words = append(words, word)
+			}
+
+			n[word]++
 		}
+	}
+
+	parts := make([]string, len(words))
+	for i, w := range words {
+		parts[i] = strconv.Itoa(n[w]) + " " + w
 	}
 
 	return strings.Join(parts, " · ")

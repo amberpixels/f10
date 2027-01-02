@@ -1228,9 +1228,19 @@ type RunStatus struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Run   *Run                   `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
 	// agent is the profile the task's branch records, empty for the default.
-	Agent         string    `protobuf:"bytes,2,opt,name=agent,proto3" json:"agent,omitempty"`
-	Gates         []*Gate   `protobuf:"bytes,3,rep,name=gates,proto3" json:"gates,omitempty"`
-	Shipment      *Shipment `protobuf:"bytes,4,opt,name=shipment,proto3" json:"shipment,omitempty"`
+	Agent    string    `protobuf:"bytes,2,opt,name=agent,proto3" json:"agent,omitempty"`
+	Gates    []*Gate   `protobuf:"bytes,3,rep,name=gates,proto3" json:"gates,omitempty"`
+	Shipment *Shipment `protobuf:"bytes,4,opt,name=shipment,proto3" json:"shipment,omitempty"`
+	// steps is the run's whole flow, its plan and finish included, each entry
+	// once every time the flow names it. gates folds repeated ones.
+	Steps []*FlowStep `protobuf:"bytes,5,rep,name=steps,proto3" json:"steps,omitempty"`
+	// now is what the run does and where, such as "Building (3 of 9)", empty
+	// for a run at no step. f10 status and the board print the same.
+	Now string `protobuf:"bytes,6,opt,name=now,proto3" json:"now,omitempty"`
+	// at is the place of the step the run is at in steps, counted from 1, and
+	// of how many there are. Both are 0 for a run that recorded no flow.
+	At            int32 `protobuf:"varint,7,opt,name=at,proto3" json:"at,omitempty"`
+	Of            int32 `protobuf:"varint,8,opt,name=of,proto3" json:"of,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1293,6 +1303,108 @@ func (x *RunStatus) GetShipment() *Shipment {
 	return nil
 }
 
+func (x *RunStatus) GetSteps() []*FlowStep {
+	if x != nil {
+		return x.Steps
+	}
+	return nil
+}
+
+func (x *RunStatus) GetNow() string {
+	if x != nil {
+		return x.Now
+	}
+	return ""
+}
+
+func (x *RunStatus) GetAt() int32 {
+	if x != nil {
+		return x.At
+	}
+	return 0
+}
+
+func (x *RunStatus) GetOf() int32 {
+	if x != nil {
+		return x.Of
+	}
+	return 0
+}
+
+// A FlowStep is one entry of a run's flow and where it stands.
+type FlowStep struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// step is the entry as the flow writes it, such as review:local.
+	Step string `protobuf:"bytes,1,opt,name=step,proto3" json:"step,omitempty"`
+	// name is the entry in words, such as Build or Judge the plan.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// state is done, running, upcoming, skipped, failed, partial, blocked,
+	// open, queued, waiting or unknown.
+	State string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
+	// doing is what goes on, set on a running step.
+	Doing         string `protobuf:"bytes,4,opt,name=doing,proto3" json:"doing,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlowStep) Reset() {
+	*x = FlowStep{}
+	mi := &file_f10_v1_runs_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlowStep) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlowStep) ProtoMessage() {}
+
+func (x *FlowStep) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_runs_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlowStep.ProtoReflect.Descriptor instead.
+func (*FlowStep) Descriptor() ([]byte, []int) {
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *FlowStep) GetStep() string {
+	if x != nil {
+		return x.Step
+	}
+	return ""
+}
+
+func (x *FlowStep) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *FlowStep) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *FlowStep) GetDoing() string {
+	if x != nil {
+		return x.Doing
+	}
+	return ""
+}
+
 type GetRunStatusRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// project is a project id or the path of its main checkout.
@@ -1311,7 +1423,7 @@ type GetRunStatusRequest struct {
 
 func (x *GetRunStatusRequest) Reset() {
 	*x = GetRunStatusRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[10]
+	mi := &file_f10_v1_runs_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1323,7 +1435,7 @@ func (x *GetRunStatusRequest) String() string {
 func (*GetRunStatusRequest) ProtoMessage() {}
 
 func (x *GetRunStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[10]
+	mi := &file_f10_v1_runs_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1336,7 +1448,7 @@ func (x *GetRunStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRunStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetRunStatusRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{10}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetRunStatusRequest) GetProject() string {
@@ -1385,7 +1497,7 @@ type GetRunStatusResponse struct {
 
 func (x *GetRunStatusResponse) Reset() {
 	*x = GetRunStatusResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[11]
+	mi := &file_f10_v1_runs_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1397,7 +1509,7 @@ func (x *GetRunStatusResponse) String() string {
 func (*GetRunStatusResponse) ProtoMessage() {}
 
 func (x *GetRunStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[11]
+	mi := &file_f10_v1_runs_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1410,7 +1522,7 @@ func (x *GetRunStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRunStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetRunStatusResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{11}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetRunStatusResponse) GetRuns() []*RunStatus {
@@ -1457,15 +1569,18 @@ type Subtask struct {
 	PrState string `protobuf:"bytes,7,opt,name=pr_state,json=prState,proto3" json:"pr_state,omitempty"`
 	// pr_held_by and pr_landed_on are PrRef's held_by and landed_on, as the
 	// saved board has them.
-	PrHeldBy      string `protobuf:"bytes,8,opt,name=pr_held_by,json=prHeldBy,proto3" json:"pr_held_by,omitempty"`
-	PrLandedOn    string `protobuf:"bytes,9,opt,name=pr_landed_on,json=prLandedOn,proto3" json:"pr_landed_on,omitempty"`
+	PrHeldBy   string `protobuf:"bytes,8,opt,name=pr_held_by,json=prHeldBy,proto3" json:"pr_held_by,omitempty"`
+	PrLandedOn string `protobuf:"bytes,9,opt,name=pr_landed_on,json=prLandedOn,proto3" json:"pr_landed_on,omitempty"`
+	// words is the stage and the step as one phrase to show, such as
+	// "Building (3 of 9)".
+	Words         string `protobuf:"bytes,10,opt,name=words,proto3" json:"words,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Subtask) Reset() {
 	*x = Subtask{}
-	mi := &file_f10_v1_runs_proto_msgTypes[12]
+	mi := &file_f10_v1_runs_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1477,7 +1592,7 @@ func (x *Subtask) String() string {
 func (*Subtask) ProtoMessage() {}
 
 func (x *Subtask) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[12]
+	mi := &file_f10_v1_runs_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1490,7 +1605,7 @@ func (x *Subtask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Subtask.ProtoReflect.Descriptor instead.
 func (*Subtask) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{12}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Subtask) GetId() string {
@@ -1556,6 +1671,13 @@ func (x *Subtask) GetPrLandedOn() string {
 	return ""
 }
 
+func (x *Subtask) GetWords() string {
+	if x != nil {
+		return x.Words
+	}
+	return ""
+}
+
 type DeclarePartRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
@@ -1571,7 +1693,7 @@ type DeclarePartRequest struct {
 
 func (x *DeclarePartRequest) Reset() {
 	*x = DeclarePartRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[13]
+	mi := &file_f10_v1_runs_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1583,7 +1705,7 @@ func (x *DeclarePartRequest) String() string {
 func (*DeclarePartRequest) ProtoMessage() {}
 
 func (x *DeclarePartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[13]
+	mi := &file_f10_v1_runs_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1596,7 +1718,7 @@ func (x *DeclarePartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeclarePartRequest.ProtoReflect.Descriptor instead.
 func (*DeclarePartRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{13}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *DeclarePartRequest) GetProject() string {
@@ -1645,7 +1767,7 @@ type DeclarePartResponse struct {
 
 func (x *DeclarePartResponse) Reset() {
 	*x = DeclarePartResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[14]
+	mi := &file_f10_v1_runs_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1657,7 +1779,7 @@ func (x *DeclarePartResponse) String() string {
 func (*DeclarePartResponse) ProtoMessage() {}
 
 func (x *DeclarePartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[14]
+	mi := &file_f10_v1_runs_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1670,7 +1792,7 @@ func (x *DeclarePartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeclarePartResponse.ProtoReflect.Descriptor instead.
 func (*DeclarePartResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{14}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *DeclarePartResponse) GetUrl() string {
@@ -1734,7 +1856,7 @@ type StartRequest struct {
 
 func (x *StartRequest) Reset() {
 	*x = StartRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[15]
+	mi := &file_f10_v1_runs_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1746,7 +1868,7 @@ func (x *StartRequest) String() string {
 func (*StartRequest) ProtoMessage() {}
 
 func (x *StartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[15]
+	mi := &file_f10_v1_runs_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1759,7 +1881,7 @@ func (x *StartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartRequest.ProtoReflect.Descriptor instead.
 func (*StartRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{15}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *StartRequest) GetProject() string {
@@ -1912,7 +2034,7 @@ type StartResponse struct {
 
 func (x *StartResponse) Reset() {
 	*x = StartResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[16]
+	mi := &file_f10_v1_runs_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1924,7 +2046,7 @@ func (x *StartResponse) String() string {
 func (*StartResponse) ProtoMessage() {}
 
 func (x *StartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[16]
+	mi := &file_f10_v1_runs_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1937,7 +2059,7 @@ func (x *StartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartResponse.ProtoReflect.Descriptor instead.
 func (*StartResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{16}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *StartResponse) GetTask() string {
@@ -2023,7 +2145,7 @@ type DriveTask struct {
 
 func (x *DriveTask) Reset() {
 	*x = DriveTask{}
-	mi := &file_f10_v1_runs_proto_msgTypes[17]
+	mi := &file_f10_v1_runs_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2035,7 +2157,7 @@ func (x *DriveTask) String() string {
 func (*DriveTask) ProtoMessage() {}
 
 func (x *DriveTask) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[17]
+	mi := &file_f10_v1_runs_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2048,7 +2170,7 @@ func (x *DriveTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriveTask.ProtoReflect.Descriptor instead.
 func (*DriveTask) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{17}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *DriveTask) GetId() string {
@@ -2107,7 +2229,7 @@ type DriveRequest struct {
 
 func (x *DriveRequest) Reset() {
 	*x = DriveRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[18]
+	mi := &file_f10_v1_runs_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2119,7 +2241,7 @@ func (x *DriveRequest) String() string {
 func (*DriveRequest) ProtoMessage() {}
 
 func (x *DriveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[18]
+	mi := &file_f10_v1_runs_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2132,7 +2254,7 @@ func (x *DriveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriveRequest.ProtoReflect.Descriptor instead.
 func (*DriveRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{18}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *DriveRequest) GetProject() string {
@@ -2257,7 +2379,7 @@ type DriveResponse struct {
 
 func (x *DriveResponse) Reset() {
 	*x = DriveResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[19]
+	mi := &file_f10_v1_runs_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2269,7 +2391,7 @@ func (x *DriveResponse) String() string {
 func (*DriveResponse) ProtoMessage() {}
 
 func (x *DriveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[19]
+	mi := &file_f10_v1_runs_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2282,7 +2404,7 @@ func (x *DriveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriveResponse.ProtoReflect.Descriptor instead.
 func (*DriveResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{19}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DriveResponse) GetDrive() int32 {
@@ -2333,7 +2455,7 @@ type StartBatchRequest struct {
 
 func (x *StartBatchRequest) Reset() {
 	*x = StartBatchRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[20]
+	mi := &file_f10_v1_runs_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2345,7 +2467,7 @@ func (x *StartBatchRequest) String() string {
 func (*StartBatchRequest) ProtoMessage() {}
 
 func (x *StartBatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[20]
+	mi := &file_f10_v1_runs_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2358,7 +2480,7 @@ func (x *StartBatchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartBatchRequest.ProtoReflect.Descriptor instead.
 func (*StartBatchRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{20}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *StartBatchRequest) GetProject() string {
@@ -2421,7 +2543,7 @@ type StartBatchResponse struct {
 
 func (x *StartBatchResponse) Reset() {
 	*x = StartBatchResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[21]
+	mi := &file_f10_v1_runs_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2433,7 +2555,7 @@ func (x *StartBatchResponse) String() string {
 func (*StartBatchResponse) ProtoMessage() {}
 
 func (x *StartBatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[21]
+	mi := &file_f10_v1_runs_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2446,7 +2568,7 @@ func (x *StartBatchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartBatchResponse.ProtoReflect.Descriptor instead.
 func (*StartBatchResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{21}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *StartBatchResponse) GetBatch() int32 {
@@ -2498,7 +2620,7 @@ type ResumeRequest struct {
 
 func (x *ResumeRequest) Reset() {
 	*x = ResumeRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[22]
+	mi := &file_f10_v1_runs_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2510,7 +2632,7 @@ func (x *ResumeRequest) String() string {
 func (*ResumeRequest) ProtoMessage() {}
 
 func (x *ResumeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[22]
+	mi := &file_f10_v1_runs_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2523,7 +2645,7 @@ func (x *ResumeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeRequest.ProtoReflect.Descriptor instead.
 func (*ResumeRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{22}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ResumeRequest) GetProject() string {
@@ -2585,7 +2707,7 @@ type ResumeResponse struct {
 
 func (x *ResumeResponse) Reset() {
 	*x = ResumeResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[23]
+	mi := &file_f10_v1_runs_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2597,7 +2719,7 @@ func (x *ResumeResponse) String() string {
 func (*ResumeResponse) ProtoMessage() {}
 
 func (x *ResumeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[23]
+	mi := &file_f10_v1_runs_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2610,7 +2732,7 @@ func (x *ResumeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeResponse.ProtoReflect.Descriptor instead.
 func (*ResumeResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{23}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ResumeResponse) GetBatch() int32 {
@@ -2697,7 +2819,7 @@ type FinishRequest struct {
 
 func (x *FinishRequest) Reset() {
 	*x = FinishRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[24]
+	mi := &file_f10_v1_runs_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2709,7 +2831,7 @@ func (x *FinishRequest) String() string {
 func (*FinishRequest) ProtoMessage() {}
 
 func (x *FinishRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[24]
+	mi := &file_f10_v1_runs_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2722,7 +2844,7 @@ func (x *FinishRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishRequest.ProtoReflect.Descriptor instead.
 func (*FinishRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{24}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *FinishRequest) GetProject() string {
@@ -2879,7 +3001,7 @@ type FinishPreview struct {
 
 func (x *FinishPreview) Reset() {
 	*x = FinishPreview{}
-	mi := &file_f10_v1_runs_proto_msgTypes[25]
+	mi := &file_f10_v1_runs_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2891,7 +3013,7 @@ func (x *FinishPreview) String() string {
 func (*FinishPreview) ProtoMessage() {}
 
 func (x *FinishPreview) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[25]
+	mi := &file_f10_v1_runs_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2904,7 +3026,7 @@ func (x *FinishPreview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishPreview.ProtoReflect.Descriptor instead.
 func (*FinishPreview) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{25}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *FinishPreview) GetDoes() string {
@@ -2974,7 +3096,7 @@ type FinishResponse struct {
 
 func (x *FinishResponse) Reset() {
 	*x = FinishResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[26]
+	mi := &file_f10_v1_runs_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2986,7 +3108,7 @@ func (x *FinishResponse) String() string {
 func (*FinishResponse) ProtoMessage() {}
 
 func (x *FinishResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[26]
+	mi := &file_f10_v1_runs_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2999,7 +3121,7 @@ func (x *FinishResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishResponse.ProtoReflect.Descriptor instead.
 func (*FinishResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{26}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *FinishResponse) GetTask() string {
@@ -3086,7 +3208,7 @@ type ForwardRequest struct {
 
 func (x *ForwardRequest) Reset() {
 	*x = ForwardRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[27]
+	mi := &file_f10_v1_runs_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3098,7 +3220,7 @@ func (x *ForwardRequest) String() string {
 func (*ForwardRequest) ProtoMessage() {}
 
 func (x *ForwardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[27]
+	mi := &file_f10_v1_runs_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3111,7 +3233,7 @@ func (x *ForwardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForwardRequest.ProtoReflect.Descriptor instead.
 func (*ForwardRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{27}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ForwardRequest) GetProject() string {
@@ -3158,7 +3280,7 @@ type ForwardResponse struct {
 
 func (x *ForwardResponse) Reset() {
 	*x = ForwardResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[28]
+	mi := &file_f10_v1_runs_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3170,7 +3292,7 @@ func (x *ForwardResponse) String() string {
 func (*ForwardResponse) ProtoMessage() {}
 
 func (x *ForwardResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[28]
+	mi := &file_f10_v1_runs_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3183,7 +3305,7 @@ func (x *ForwardResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForwardResponse.ProtoReflect.Descriptor instead.
 func (*ForwardResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{28}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ForwardResponse) GetWorkspace() string {
@@ -3227,7 +3349,7 @@ type ListDrivesRequest struct {
 
 func (x *ListDrivesRequest) Reset() {
 	*x = ListDrivesRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[29]
+	mi := &file_f10_v1_runs_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3239,7 +3361,7 @@ func (x *ListDrivesRequest) String() string {
 func (*ListDrivesRequest) ProtoMessage() {}
 
 func (x *ListDrivesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[29]
+	mi := &file_f10_v1_runs_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3252,7 +3374,7 @@ func (x *ListDrivesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDrivesRequest.ProtoReflect.Descriptor instead.
 func (*ListDrivesRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{29}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListDrivesRequest) GetProject() string {
@@ -3291,7 +3413,7 @@ type DriveRecord struct {
 
 func (x *DriveRecord) Reset() {
 	*x = DriveRecord{}
-	mi := &file_f10_v1_runs_proto_msgTypes[30]
+	mi := &file_f10_v1_runs_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3303,7 +3425,7 @@ func (x *DriveRecord) String() string {
 func (*DriveRecord) ProtoMessage() {}
 
 func (x *DriveRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[30]
+	mi := &file_f10_v1_runs_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3316,7 +3438,7 @@ func (x *DriveRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriveRecord.ProtoReflect.Descriptor instead.
 func (*DriveRecord) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{30}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *DriveRecord) GetNumber() int32 {
@@ -3359,7 +3481,7 @@ type ListDrivesResponse struct {
 
 func (x *ListDrivesResponse) Reset() {
 	*x = ListDrivesResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[31]
+	mi := &file_f10_v1_runs_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3371,7 +3493,7 @@ func (x *ListDrivesResponse) String() string {
 func (*ListDrivesResponse) ProtoMessage() {}
 
 func (x *ListDrivesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[31]
+	mi := &file_f10_v1_runs_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3384,7 +3506,7 @@ func (x *ListDrivesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDrivesResponse.ProtoReflect.Descriptor instead.
 func (*ListDrivesResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{31}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListDrivesResponse) GetDrives() []*DriveRecord {
@@ -3416,7 +3538,7 @@ type CancelDriveRequest struct {
 
 func (x *CancelDriveRequest) Reset() {
 	*x = CancelDriveRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[32]
+	mi := &file_f10_v1_runs_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3428,7 +3550,7 @@ func (x *CancelDriveRequest) String() string {
 func (*CancelDriveRequest) ProtoMessage() {}
 
 func (x *CancelDriveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[32]
+	mi := &file_f10_v1_runs_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3441,7 +3563,7 @@ func (x *CancelDriveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelDriveRequest.ProtoReflect.Descriptor instead.
 func (*CancelDriveRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{32}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *CancelDriveRequest) GetProject() string {
@@ -3483,7 +3605,7 @@ type CancelDriveResponse struct {
 
 func (x *CancelDriveResponse) Reset() {
 	*x = CancelDriveResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[33]
+	mi := &file_f10_v1_runs_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3495,7 +3617,7 @@ func (x *CancelDriveResponse) String() string {
 func (*CancelDriveResponse) ProtoMessage() {}
 
 func (x *CancelDriveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[33]
+	mi := &file_f10_v1_runs_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3508,7 +3630,7 @@ func (x *CancelDriveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelDriveResponse.ProtoReflect.Descriptor instead.
 func (*CancelDriveResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{33}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *CancelDriveResponse) GetPrinted() *Printed {
@@ -3530,7 +3652,7 @@ type ListBatchesRequest struct {
 
 func (x *ListBatchesRequest) Reset() {
 	*x = ListBatchesRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[34]
+	mi := &file_f10_v1_runs_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3542,7 +3664,7 @@ func (x *ListBatchesRequest) String() string {
 func (*ListBatchesRequest) ProtoMessage() {}
 
 func (x *ListBatchesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[34]
+	mi := &file_f10_v1_runs_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3555,7 +3677,7 @@ func (x *ListBatchesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBatchesRequest.ProtoReflect.Descriptor instead.
 func (*ListBatchesRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{34}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListBatchesRequest) GetProject() string {
@@ -3602,7 +3724,7 @@ type Batch struct {
 
 func (x *Batch) Reset() {
 	*x = Batch{}
-	mi := &file_f10_v1_runs_proto_msgTypes[35]
+	mi := &file_f10_v1_runs_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3614,7 +3736,7 @@ func (x *Batch) String() string {
 func (*Batch) ProtoMessage() {}
 
 func (x *Batch) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[35]
+	mi := &file_f10_v1_runs_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3627,7 +3749,7 @@ func (x *Batch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Batch.ProtoReflect.Descriptor instead.
 func (*Batch) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{35}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *Batch) GetNumber() int32 {
@@ -3683,7 +3805,7 @@ type ListBatchesResponse struct {
 
 func (x *ListBatchesResponse) Reset() {
 	*x = ListBatchesResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[36]
+	mi := &file_f10_v1_runs_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3695,7 +3817,7 @@ func (x *ListBatchesResponse) String() string {
 func (*ListBatchesResponse) ProtoMessage() {}
 
 func (x *ListBatchesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[36]
+	mi := &file_f10_v1_runs_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3708,7 +3830,7 @@ func (x *ListBatchesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBatchesResponse.ProtoReflect.Descriptor instead.
 func (*ListBatchesResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{36}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListBatchesResponse) GetBatches() []*Batch {
@@ -3737,7 +3859,7 @@ type StopBatchRequest struct {
 
 func (x *StopBatchRequest) Reset() {
 	*x = StopBatchRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[37]
+	mi := &file_f10_v1_runs_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3749,7 +3871,7 @@ func (x *StopBatchRequest) String() string {
 func (*StopBatchRequest) ProtoMessage() {}
 
 func (x *StopBatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[37]
+	mi := &file_f10_v1_runs_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3762,7 +3884,7 @@ func (x *StopBatchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopBatchRequest.ProtoReflect.Descriptor instead.
 func (*StopBatchRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{37}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *StopBatchRequest) GetProject() string {
@@ -3796,7 +3918,7 @@ type StopBatchResponse struct {
 
 func (x *StopBatchResponse) Reset() {
 	*x = StopBatchResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[38]
+	mi := &file_f10_v1_runs_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3808,7 +3930,7 @@ func (x *StopBatchResponse) String() string {
 func (*StopBatchResponse) ProtoMessage() {}
 
 func (x *StopBatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[38]
+	mi := &file_f10_v1_runs_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3821,7 +3943,7 @@ func (x *StopBatchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopBatchResponse.ProtoReflect.Descriptor instead.
 func (*StopBatchResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{38}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *StopBatchResponse) GetPrinted() *Printed {
@@ -3861,7 +3983,7 @@ type SkillRun struct {
 
 func (x *SkillRun) Reset() {
 	*x = SkillRun{}
-	mi := &file_f10_v1_runs_proto_msgTypes[39]
+	mi := &file_f10_v1_runs_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3873,7 +3995,7 @@ func (x *SkillRun) String() string {
 func (*SkillRun) ProtoMessage() {}
 
 func (x *SkillRun) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[39]
+	mi := &file_f10_v1_runs_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3886,7 +4008,7 @@ func (x *SkillRun) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkillRun.ProtoReflect.Descriptor instead.
 func (*SkillRun) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{39}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *SkillRun) GetSkill() string {
@@ -3996,7 +4118,7 @@ type StartSkillRequest struct {
 
 func (x *StartSkillRequest) Reset() {
 	*x = StartSkillRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[40]
+	mi := &file_f10_v1_runs_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4008,7 +4130,7 @@ func (x *StartSkillRequest) String() string {
 func (*StartSkillRequest) ProtoMessage() {}
 
 func (x *StartSkillRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[40]
+	mi := &file_f10_v1_runs_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4021,7 +4143,7 @@ func (x *StartSkillRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartSkillRequest.ProtoReflect.Descriptor instead.
 func (*StartSkillRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{40}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *StartSkillRequest) GetProject() string {
@@ -4063,7 +4185,7 @@ type StartSkillResponse struct {
 
 func (x *StartSkillResponse) Reset() {
 	*x = StartSkillResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[41]
+	mi := &file_f10_v1_runs_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4075,7 +4197,7 @@ func (x *StartSkillResponse) String() string {
 func (*StartSkillResponse) ProtoMessage() {}
 
 func (x *StartSkillResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[41]
+	mi := &file_f10_v1_runs_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4088,7 +4210,7 @@ func (x *StartSkillResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartSkillResponse.ProtoReflect.Descriptor instead.
 func (*StartSkillResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{41}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *StartSkillResponse) GetRun() *SkillRun {
@@ -4116,7 +4238,7 @@ type ListSkillRunsRequest struct {
 
 func (x *ListSkillRunsRequest) Reset() {
 	*x = ListSkillRunsRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[42]
+	mi := &file_f10_v1_runs_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4128,7 +4250,7 @@ func (x *ListSkillRunsRequest) String() string {
 func (*ListSkillRunsRequest) ProtoMessage() {}
 
 func (x *ListSkillRunsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[42]
+	mi := &file_f10_v1_runs_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4141,7 +4263,7 @@ func (x *ListSkillRunsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSkillRunsRequest.ProtoReflect.Descriptor instead.
 func (*ListSkillRunsRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{42}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ListSkillRunsRequest) GetProject() string {
@@ -4172,7 +4294,7 @@ type ListSkillRunsResponse struct {
 
 func (x *ListSkillRunsResponse) Reset() {
 	*x = ListSkillRunsResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[43]
+	mi := &file_f10_v1_runs_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4184,7 +4306,7 @@ func (x *ListSkillRunsResponse) String() string {
 func (*ListSkillRunsResponse) ProtoMessage() {}
 
 func (x *ListSkillRunsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[43]
+	mi := &file_f10_v1_runs_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4197,7 +4319,7 @@ func (x *ListSkillRunsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSkillRunsResponse.ProtoReflect.Descriptor instead.
 func (*ListSkillRunsResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{43}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ListSkillRunsResponse) GetRuns() []*SkillRun {
@@ -4233,7 +4355,7 @@ type CloseSkillRequest struct {
 
 func (x *CloseSkillRequest) Reset() {
 	*x = CloseSkillRequest{}
-	mi := &file_f10_v1_runs_proto_msgTypes[44]
+	mi := &file_f10_v1_runs_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4245,7 +4367,7 @@ func (x *CloseSkillRequest) String() string {
 func (*CloseSkillRequest) ProtoMessage() {}
 
 func (x *CloseSkillRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[44]
+	mi := &file_f10_v1_runs_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4258,7 +4380,7 @@ func (x *CloseSkillRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseSkillRequest.ProtoReflect.Descriptor instead.
 func (*CloseSkillRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{44}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *CloseSkillRequest) GetProject() string {
@@ -4292,7 +4414,7 @@ type CloseSkillResponse struct {
 
 func (x *CloseSkillResponse) Reset() {
 	*x = CloseSkillResponse{}
-	mi := &file_f10_v1_runs_proto_msgTypes[45]
+	mi := &file_f10_v1_runs_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4304,7 +4426,7 @@ func (x *CloseSkillResponse) String() string {
 func (*CloseSkillResponse) ProtoMessage() {}
 
 func (x *CloseSkillResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_runs_proto_msgTypes[45]
+	mi := &file_f10_v1_runs_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4317,7 +4439,7 @@ func (x *CloseSkillResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseSkillResponse.ProtoReflect.Descriptor instead.
 func (*CloseSkillResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_runs_proto_rawDescGZIP(), []int{45}
+	return file_f10_v1_runs_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *CloseSkillResponse) GetKept() string {
@@ -4412,12 +4534,21 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	" \x01(\tR\ahandoff\x12\x12\n" +
 	"\x04demo\x18\v \x01(\tR\x04demo\x12+\n" +
 	"\bverdicts\x18\f \x03(\v2\x0f.f10.v1.FileRefR\bverdicts\x12)\n" +
-	"\areviews\x18\r \x03(\v2\x0f.f10.v1.FileRefR\areviews\"\x92\x01\n" +
+	"\areviews\x18\r \x03(\v2\x0f.f10.v1.FileRefR\areviews\"\xec\x01\n" +
 	"\tRunStatus\x12\x1d\n" +
 	"\x03run\x18\x01 \x01(\v2\v.f10.v1.RunR\x03run\x12\x14\n" +
 	"\x05agent\x18\x02 \x01(\tR\x05agent\x12\"\n" +
 	"\x05gates\x18\x03 \x03(\v2\f.f10.v1.GateR\x05gates\x12,\n" +
-	"\bshipment\x18\x04 \x01(\v2\x10.f10.v1.ShipmentR\bshipment\"\x84\x01\n" +
+	"\bshipment\x18\x04 \x01(\v2\x10.f10.v1.ShipmentR\bshipment\x12&\n" +
+	"\x05steps\x18\x05 \x03(\v2\x10.f10.v1.FlowStepR\x05steps\x12\x10\n" +
+	"\x03now\x18\x06 \x01(\tR\x03now\x12\x0e\n" +
+	"\x02at\x18\a \x01(\x05R\x02at\x12\x0e\n" +
+	"\x02of\x18\b \x01(\x05R\x02of\"^\n" +
+	"\bFlowStep\x12\x12\n" +
+	"\x04step\x18\x01 \x01(\tR\x04step\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state\x12\x14\n" +
+	"\x05doing\x18\x04 \x01(\tR\x05doing\"\x84\x01\n" +
 	"\x13GetRunStatusRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x10\n" +
@@ -4427,7 +4558,7 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x04runs\x18\x01 \x03(\v2\x11.f10.v1.RunStatusR\x04runs\x12\x12\n" +
 	"\x04view\x18\x02 \x01(\fR\x04view\x12)\n" +
 	"\aprinted\x18\x03 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\x12+\n" +
-	"\bsubtasks\x18\x04 \x03(\v2\x0f.f10.v1.SubtaskR\bsubtasks\"\xd6\x01\n" +
+	"\bsubtasks\x18\x04 \x03(\v2\x0f.f10.v1.SubtaskR\bsubtasks\"\xec\x01\n" +
 	"\aSubtask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x10\n" +
@@ -4439,7 +4570,9 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\n" +
 	"pr_held_by\x18\b \x01(\tR\bprHeldBy\x12 \n" +
 	"\fpr_landed_on\x18\t \x01(\tR\n" +
-	"prLandedOn\"\x99\x01\n" +
+	"prLandedOn\x12\x14\n" +
+	"\x05words\x18\n" +
+	" \x01(\tR\x05words\"\x99\x01\n" +
 	"\x12DeclarePartRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x12\n" +
@@ -4727,7 +4860,7 @@ func file_f10_v1_runs_proto_rawDescGZIP() []byte {
 }
 
 var file_f10_v1_runs_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_f10_v1_runs_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
+var file_f10_v1_runs_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
 var file_f10_v1_runs_proto_goTypes = []any{
 	(PhaseStatus)(0),              // 0: f10.v1.PhaseStatus
 	(StartMode)(0),                // 1: f10.v1.StartMode
@@ -4744,53 +4877,54 @@ var file_f10_v1_runs_proto_goTypes = []any{
 	(*FileRef)(nil),               // 12: f10.v1.FileRef
 	(*Shipment)(nil),              // 13: f10.v1.Shipment
 	(*RunStatus)(nil),             // 14: f10.v1.RunStatus
-	(*GetRunStatusRequest)(nil),   // 15: f10.v1.GetRunStatusRequest
-	(*GetRunStatusResponse)(nil),  // 16: f10.v1.GetRunStatusResponse
-	(*Subtask)(nil),               // 17: f10.v1.Subtask
-	(*DeclarePartRequest)(nil),    // 18: f10.v1.DeclarePartRequest
-	(*DeclarePartResponse)(nil),   // 19: f10.v1.DeclarePartResponse
-	(*StartRequest)(nil),          // 20: f10.v1.StartRequest
-	(*StartResponse)(nil),         // 21: f10.v1.StartResponse
-	(*DriveTask)(nil),             // 22: f10.v1.DriveTask
-	(*DriveRequest)(nil),          // 23: f10.v1.DriveRequest
-	(*DriveResponse)(nil),         // 24: f10.v1.DriveResponse
-	(*StartBatchRequest)(nil),     // 25: f10.v1.StartBatchRequest
-	(*StartBatchResponse)(nil),    // 26: f10.v1.StartBatchResponse
-	(*ResumeRequest)(nil),         // 27: f10.v1.ResumeRequest
-	(*ResumeResponse)(nil),        // 28: f10.v1.ResumeResponse
-	(*FinishRequest)(nil),         // 29: f10.v1.FinishRequest
-	(*FinishPreview)(nil),         // 30: f10.v1.FinishPreview
-	(*FinishResponse)(nil),        // 31: f10.v1.FinishResponse
-	(*ForwardRequest)(nil),        // 32: f10.v1.ForwardRequest
-	(*ForwardResponse)(nil),       // 33: f10.v1.ForwardResponse
-	(*ListDrivesRequest)(nil),     // 34: f10.v1.ListDrivesRequest
-	(*DriveRecord)(nil),           // 35: f10.v1.DriveRecord
-	(*ListDrivesResponse)(nil),    // 36: f10.v1.ListDrivesResponse
-	(*CancelDriveRequest)(nil),    // 37: f10.v1.CancelDriveRequest
-	(*CancelDriveResponse)(nil),   // 38: f10.v1.CancelDriveResponse
-	(*ListBatchesRequest)(nil),    // 39: f10.v1.ListBatchesRequest
-	(*Batch)(nil),                 // 40: f10.v1.Batch
-	(*ListBatchesResponse)(nil),   // 41: f10.v1.ListBatchesResponse
-	(*StopBatchRequest)(nil),      // 42: f10.v1.StopBatchRequest
-	(*StopBatchResponse)(nil),     // 43: f10.v1.StopBatchResponse
-	(*SkillRun)(nil),              // 44: f10.v1.SkillRun
-	(*StartSkillRequest)(nil),     // 45: f10.v1.StartSkillRequest
-	(*StartSkillResponse)(nil),    // 46: f10.v1.StartSkillResponse
-	(*ListSkillRunsRequest)(nil),  // 47: f10.v1.ListSkillRunsRequest
-	(*ListSkillRunsResponse)(nil), // 48: f10.v1.ListSkillRunsResponse
-	(*CloseSkillRequest)(nil),     // 49: f10.v1.CloseSkillRequest
-	(*CloseSkillResponse)(nil),    // 50: f10.v1.CloseSkillResponse
-	(*timestamppb.Timestamp)(nil), // 51: google.protobuf.Timestamp
-	(*CallerContext)(nil),         // 52: f10.v1.CallerContext
-	(*Printed)(nil),               // 53: f10.v1.Printed
-	(*durationpb.Duration)(nil),   // 54: google.protobuf.Duration
+	(*FlowStep)(nil),              // 15: f10.v1.FlowStep
+	(*GetRunStatusRequest)(nil),   // 16: f10.v1.GetRunStatusRequest
+	(*GetRunStatusResponse)(nil),  // 17: f10.v1.GetRunStatusResponse
+	(*Subtask)(nil),               // 18: f10.v1.Subtask
+	(*DeclarePartRequest)(nil),    // 19: f10.v1.DeclarePartRequest
+	(*DeclarePartResponse)(nil),   // 20: f10.v1.DeclarePartResponse
+	(*StartRequest)(nil),          // 21: f10.v1.StartRequest
+	(*StartResponse)(nil),         // 22: f10.v1.StartResponse
+	(*DriveTask)(nil),             // 23: f10.v1.DriveTask
+	(*DriveRequest)(nil),          // 24: f10.v1.DriveRequest
+	(*DriveResponse)(nil),         // 25: f10.v1.DriveResponse
+	(*StartBatchRequest)(nil),     // 26: f10.v1.StartBatchRequest
+	(*StartBatchResponse)(nil),    // 27: f10.v1.StartBatchResponse
+	(*ResumeRequest)(nil),         // 28: f10.v1.ResumeRequest
+	(*ResumeResponse)(nil),        // 29: f10.v1.ResumeResponse
+	(*FinishRequest)(nil),         // 30: f10.v1.FinishRequest
+	(*FinishPreview)(nil),         // 31: f10.v1.FinishPreview
+	(*FinishResponse)(nil),        // 32: f10.v1.FinishResponse
+	(*ForwardRequest)(nil),        // 33: f10.v1.ForwardRequest
+	(*ForwardResponse)(nil),       // 34: f10.v1.ForwardResponse
+	(*ListDrivesRequest)(nil),     // 35: f10.v1.ListDrivesRequest
+	(*DriveRecord)(nil),           // 36: f10.v1.DriveRecord
+	(*ListDrivesResponse)(nil),    // 37: f10.v1.ListDrivesResponse
+	(*CancelDriveRequest)(nil),    // 38: f10.v1.CancelDriveRequest
+	(*CancelDriveResponse)(nil),   // 39: f10.v1.CancelDriveResponse
+	(*ListBatchesRequest)(nil),    // 40: f10.v1.ListBatchesRequest
+	(*Batch)(nil),                 // 41: f10.v1.Batch
+	(*ListBatchesResponse)(nil),   // 42: f10.v1.ListBatchesResponse
+	(*StopBatchRequest)(nil),      // 43: f10.v1.StopBatchRequest
+	(*StopBatchResponse)(nil),     // 44: f10.v1.StopBatchResponse
+	(*SkillRun)(nil),              // 45: f10.v1.SkillRun
+	(*StartSkillRequest)(nil),     // 46: f10.v1.StartSkillRequest
+	(*StartSkillResponse)(nil),    // 47: f10.v1.StartSkillResponse
+	(*ListSkillRunsRequest)(nil),  // 48: f10.v1.ListSkillRunsRequest
+	(*ListSkillRunsResponse)(nil), // 49: f10.v1.ListSkillRunsResponse
+	(*CloseSkillRequest)(nil),     // 50: f10.v1.CloseSkillRequest
+	(*CloseSkillResponse)(nil),    // 51: f10.v1.CloseSkillResponse
+	(*timestamppb.Timestamp)(nil), // 52: google.protobuf.Timestamp
+	(*CallerContext)(nil),         // 53: f10.v1.CallerContext
+	(*Printed)(nil),               // 54: f10.v1.Printed
+	(*durationpb.Duration)(nil),   // 55: google.protobuf.Duration
 }
 var file_f10_v1_runs_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.Run.capture:type_name -> f10.v1.PhaseStatus
 	0,  // 1: f10.v1.Run.plan:type_name -> f10.v1.PhaseStatus
 	0,  // 2: f10.v1.Run.ship:type_name -> f10.v1.PhaseStatus
-	51, // 3: f10.v1.Run.done_at:type_name -> google.protobuf.Timestamp
-	51, // 4: f10.v1.Run.updated:type_name -> google.protobuf.Timestamp
+	52, // 3: f10.v1.Run.done_at:type_name -> google.protobuf.Timestamp
+	52, // 4: f10.v1.Run.updated:type_name -> google.protobuf.Timestamp
 	7,  // 5: f10.v1.ReviewHalf.rounds:type_name -> f10.v1.ReviewRound
 	6,  // 6: f10.v1.Gate.outcome:type_name -> f10.v1.JudgeOutcome
 	8,  // 7: f10.v1.Gate.local:type_name -> f10.v1.ReviewHalf
@@ -4803,81 +4937,82 @@ var file_f10_v1_runs_proto_depIdxs = []int32{
 	5,  // 14: f10.v1.RunStatus.run:type_name -> f10.v1.Run
 	9,  // 15: f10.v1.RunStatus.gates:type_name -> f10.v1.Gate
 	13, // 16: f10.v1.RunStatus.shipment:type_name -> f10.v1.Shipment
-	52, // 17: f10.v1.GetRunStatusRequest.caller:type_name -> f10.v1.CallerContext
-	14, // 18: f10.v1.GetRunStatusResponse.runs:type_name -> f10.v1.RunStatus
-	53, // 19: f10.v1.GetRunStatusResponse.printed:type_name -> f10.v1.Printed
-	17, // 20: f10.v1.GetRunStatusResponse.subtasks:type_name -> f10.v1.Subtask
-	52, // 21: f10.v1.DeclarePartRequest.caller:type_name -> f10.v1.CallerContext
-	1,  // 22: f10.v1.StartRequest.mode:type_name -> f10.v1.StartMode
-	52, // 23: f10.v1.StartRequest.caller:type_name -> f10.v1.CallerContext
-	53, // 24: f10.v1.StartResponse.printed:type_name -> f10.v1.Printed
-	22, // 25: f10.v1.DriveRequest.tasks:type_name -> f10.v1.DriveTask
-	54, // 26: f10.v1.DriveRequest.every:type_name -> google.protobuf.Duration
-	54, // 27: f10.v1.ResumeRequest.every:type_name -> google.protobuf.Duration
-	52, // 28: f10.v1.ResumeRequest.caller:type_name -> f10.v1.CallerContext
-	53, // 29: f10.v1.ResumeResponse.printed:type_name -> f10.v1.Printed
-	2,  // 30: f10.v1.FinishRequest.merge:type_name -> f10.v1.MergeMode
-	52, // 31: f10.v1.FinishRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 32: f10.v1.FinishRequest.parent:type_name -> f10.v1.ParentMode
-	11, // 33: f10.v1.FinishPreview.checks:type_name -> f10.v1.HeadChecks
-	53, // 34: f10.v1.FinishResponse.printed:type_name -> f10.v1.Printed
-	30, // 35: f10.v1.FinishResponse.preview:type_name -> f10.v1.FinishPreview
-	52, // 36: f10.v1.ForwardRequest.caller:type_name -> f10.v1.CallerContext
-	53, // 37: f10.v1.ForwardResponse.printed:type_name -> f10.v1.Printed
-	52, // 38: f10.v1.ListDrivesRequest.caller:type_name -> f10.v1.CallerContext
-	51, // 39: f10.v1.DriveRecord.started:type_name -> google.protobuf.Timestamp
-	35, // 40: f10.v1.ListDrivesResponse.drives:type_name -> f10.v1.DriveRecord
-	53, // 41: f10.v1.ListDrivesResponse.printed:type_name -> f10.v1.Printed
-	52, // 42: f10.v1.CancelDriveRequest.caller:type_name -> f10.v1.CallerContext
-	53, // 43: f10.v1.CancelDriveResponse.printed:type_name -> f10.v1.Printed
-	52, // 44: f10.v1.ListBatchesRequest.caller:type_name -> f10.v1.CallerContext
-	51, // 45: f10.v1.Batch.started:type_name -> google.protobuf.Timestamp
-	40, // 46: f10.v1.ListBatchesResponse.batches:type_name -> f10.v1.Batch
-	53, // 47: f10.v1.ListBatchesResponse.printed:type_name -> f10.v1.Printed
-	52, // 48: f10.v1.StopBatchRequest.caller:type_name -> f10.v1.CallerContext
-	53, // 49: f10.v1.StopBatchResponse.printed:type_name -> f10.v1.Printed
-	4,  // 50: f10.v1.SkillRun.state:type_name -> f10.v1.SkillRunState
-	51, // 51: f10.v1.SkillRun.started:type_name -> google.protobuf.Timestamp
-	52, // 52: f10.v1.StartSkillRequest.caller:type_name -> f10.v1.CallerContext
-	44, // 53: f10.v1.StartSkillResponse.run:type_name -> f10.v1.SkillRun
-	52, // 54: f10.v1.ListSkillRunsRequest.caller:type_name -> f10.v1.CallerContext
-	44, // 55: f10.v1.ListSkillRunsResponse.runs:type_name -> f10.v1.SkillRun
-	52, // 56: f10.v1.CloseSkillRequest.caller:type_name -> f10.v1.CallerContext
-	15, // 57: f10.v1.RunService.GetRunStatus:input_type -> f10.v1.GetRunStatusRequest
-	20, // 58: f10.v1.RunService.Start:input_type -> f10.v1.StartRequest
-	23, // 59: f10.v1.RunService.Drive:input_type -> f10.v1.DriveRequest
-	25, // 60: f10.v1.RunService.StartBatch:input_type -> f10.v1.StartBatchRequest
-	27, // 61: f10.v1.RunService.Resume:input_type -> f10.v1.ResumeRequest
-	29, // 62: f10.v1.RunService.Finish:input_type -> f10.v1.FinishRequest
-	32, // 63: f10.v1.RunService.Forward:input_type -> f10.v1.ForwardRequest
-	18, // 64: f10.v1.RunService.DeclarePart:input_type -> f10.v1.DeclarePartRequest
-	34, // 65: f10.v1.RunService.ListDrives:input_type -> f10.v1.ListDrivesRequest
-	37, // 66: f10.v1.RunService.CancelDrive:input_type -> f10.v1.CancelDriveRequest
-	39, // 67: f10.v1.RunService.ListBatches:input_type -> f10.v1.ListBatchesRequest
-	42, // 68: f10.v1.RunService.StopBatch:input_type -> f10.v1.StopBatchRequest
-	45, // 69: f10.v1.RunService.StartSkill:input_type -> f10.v1.StartSkillRequest
-	47, // 70: f10.v1.RunService.ListSkillRuns:input_type -> f10.v1.ListSkillRunsRequest
-	49, // 71: f10.v1.RunService.CloseSkill:input_type -> f10.v1.CloseSkillRequest
-	16, // 72: f10.v1.RunService.GetRunStatus:output_type -> f10.v1.GetRunStatusResponse
-	21, // 73: f10.v1.RunService.Start:output_type -> f10.v1.StartResponse
-	24, // 74: f10.v1.RunService.Drive:output_type -> f10.v1.DriveResponse
-	26, // 75: f10.v1.RunService.StartBatch:output_type -> f10.v1.StartBatchResponse
-	28, // 76: f10.v1.RunService.Resume:output_type -> f10.v1.ResumeResponse
-	31, // 77: f10.v1.RunService.Finish:output_type -> f10.v1.FinishResponse
-	33, // 78: f10.v1.RunService.Forward:output_type -> f10.v1.ForwardResponse
-	19, // 79: f10.v1.RunService.DeclarePart:output_type -> f10.v1.DeclarePartResponse
-	36, // 80: f10.v1.RunService.ListDrives:output_type -> f10.v1.ListDrivesResponse
-	38, // 81: f10.v1.RunService.CancelDrive:output_type -> f10.v1.CancelDriveResponse
-	41, // 82: f10.v1.RunService.ListBatches:output_type -> f10.v1.ListBatchesResponse
-	43, // 83: f10.v1.RunService.StopBatch:output_type -> f10.v1.StopBatchResponse
-	46, // 84: f10.v1.RunService.StartSkill:output_type -> f10.v1.StartSkillResponse
-	48, // 85: f10.v1.RunService.ListSkillRuns:output_type -> f10.v1.ListSkillRunsResponse
-	50, // 86: f10.v1.RunService.CloseSkill:output_type -> f10.v1.CloseSkillResponse
-	72, // [72:87] is the sub-list for method output_type
-	57, // [57:72] is the sub-list for method input_type
-	57, // [57:57] is the sub-list for extension type_name
-	57, // [57:57] is the sub-list for extension extendee
-	0,  // [0:57] is the sub-list for field type_name
+	15, // 17: f10.v1.RunStatus.steps:type_name -> f10.v1.FlowStep
+	53, // 18: f10.v1.GetRunStatusRequest.caller:type_name -> f10.v1.CallerContext
+	14, // 19: f10.v1.GetRunStatusResponse.runs:type_name -> f10.v1.RunStatus
+	54, // 20: f10.v1.GetRunStatusResponse.printed:type_name -> f10.v1.Printed
+	18, // 21: f10.v1.GetRunStatusResponse.subtasks:type_name -> f10.v1.Subtask
+	53, // 22: f10.v1.DeclarePartRequest.caller:type_name -> f10.v1.CallerContext
+	1,  // 23: f10.v1.StartRequest.mode:type_name -> f10.v1.StartMode
+	53, // 24: f10.v1.StartRequest.caller:type_name -> f10.v1.CallerContext
+	54, // 25: f10.v1.StartResponse.printed:type_name -> f10.v1.Printed
+	23, // 26: f10.v1.DriveRequest.tasks:type_name -> f10.v1.DriveTask
+	55, // 27: f10.v1.DriveRequest.every:type_name -> google.protobuf.Duration
+	55, // 28: f10.v1.ResumeRequest.every:type_name -> google.protobuf.Duration
+	53, // 29: f10.v1.ResumeRequest.caller:type_name -> f10.v1.CallerContext
+	54, // 30: f10.v1.ResumeResponse.printed:type_name -> f10.v1.Printed
+	2,  // 31: f10.v1.FinishRequest.merge:type_name -> f10.v1.MergeMode
+	53, // 32: f10.v1.FinishRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 33: f10.v1.FinishRequest.parent:type_name -> f10.v1.ParentMode
+	11, // 34: f10.v1.FinishPreview.checks:type_name -> f10.v1.HeadChecks
+	54, // 35: f10.v1.FinishResponse.printed:type_name -> f10.v1.Printed
+	31, // 36: f10.v1.FinishResponse.preview:type_name -> f10.v1.FinishPreview
+	53, // 37: f10.v1.ForwardRequest.caller:type_name -> f10.v1.CallerContext
+	54, // 38: f10.v1.ForwardResponse.printed:type_name -> f10.v1.Printed
+	53, // 39: f10.v1.ListDrivesRequest.caller:type_name -> f10.v1.CallerContext
+	52, // 40: f10.v1.DriveRecord.started:type_name -> google.protobuf.Timestamp
+	36, // 41: f10.v1.ListDrivesResponse.drives:type_name -> f10.v1.DriveRecord
+	54, // 42: f10.v1.ListDrivesResponse.printed:type_name -> f10.v1.Printed
+	53, // 43: f10.v1.CancelDriveRequest.caller:type_name -> f10.v1.CallerContext
+	54, // 44: f10.v1.CancelDriveResponse.printed:type_name -> f10.v1.Printed
+	53, // 45: f10.v1.ListBatchesRequest.caller:type_name -> f10.v1.CallerContext
+	52, // 46: f10.v1.Batch.started:type_name -> google.protobuf.Timestamp
+	41, // 47: f10.v1.ListBatchesResponse.batches:type_name -> f10.v1.Batch
+	54, // 48: f10.v1.ListBatchesResponse.printed:type_name -> f10.v1.Printed
+	53, // 49: f10.v1.StopBatchRequest.caller:type_name -> f10.v1.CallerContext
+	54, // 50: f10.v1.StopBatchResponse.printed:type_name -> f10.v1.Printed
+	4,  // 51: f10.v1.SkillRun.state:type_name -> f10.v1.SkillRunState
+	52, // 52: f10.v1.SkillRun.started:type_name -> google.protobuf.Timestamp
+	53, // 53: f10.v1.StartSkillRequest.caller:type_name -> f10.v1.CallerContext
+	45, // 54: f10.v1.StartSkillResponse.run:type_name -> f10.v1.SkillRun
+	53, // 55: f10.v1.ListSkillRunsRequest.caller:type_name -> f10.v1.CallerContext
+	45, // 56: f10.v1.ListSkillRunsResponse.runs:type_name -> f10.v1.SkillRun
+	53, // 57: f10.v1.CloseSkillRequest.caller:type_name -> f10.v1.CallerContext
+	16, // 58: f10.v1.RunService.GetRunStatus:input_type -> f10.v1.GetRunStatusRequest
+	21, // 59: f10.v1.RunService.Start:input_type -> f10.v1.StartRequest
+	24, // 60: f10.v1.RunService.Drive:input_type -> f10.v1.DriveRequest
+	26, // 61: f10.v1.RunService.StartBatch:input_type -> f10.v1.StartBatchRequest
+	28, // 62: f10.v1.RunService.Resume:input_type -> f10.v1.ResumeRequest
+	30, // 63: f10.v1.RunService.Finish:input_type -> f10.v1.FinishRequest
+	33, // 64: f10.v1.RunService.Forward:input_type -> f10.v1.ForwardRequest
+	19, // 65: f10.v1.RunService.DeclarePart:input_type -> f10.v1.DeclarePartRequest
+	35, // 66: f10.v1.RunService.ListDrives:input_type -> f10.v1.ListDrivesRequest
+	38, // 67: f10.v1.RunService.CancelDrive:input_type -> f10.v1.CancelDriveRequest
+	40, // 68: f10.v1.RunService.ListBatches:input_type -> f10.v1.ListBatchesRequest
+	43, // 69: f10.v1.RunService.StopBatch:input_type -> f10.v1.StopBatchRequest
+	46, // 70: f10.v1.RunService.StartSkill:input_type -> f10.v1.StartSkillRequest
+	48, // 71: f10.v1.RunService.ListSkillRuns:input_type -> f10.v1.ListSkillRunsRequest
+	50, // 72: f10.v1.RunService.CloseSkill:input_type -> f10.v1.CloseSkillRequest
+	17, // 73: f10.v1.RunService.GetRunStatus:output_type -> f10.v1.GetRunStatusResponse
+	22, // 74: f10.v1.RunService.Start:output_type -> f10.v1.StartResponse
+	25, // 75: f10.v1.RunService.Drive:output_type -> f10.v1.DriveResponse
+	27, // 76: f10.v1.RunService.StartBatch:output_type -> f10.v1.StartBatchResponse
+	29, // 77: f10.v1.RunService.Resume:output_type -> f10.v1.ResumeResponse
+	32, // 78: f10.v1.RunService.Finish:output_type -> f10.v1.FinishResponse
+	34, // 79: f10.v1.RunService.Forward:output_type -> f10.v1.ForwardResponse
+	20, // 80: f10.v1.RunService.DeclarePart:output_type -> f10.v1.DeclarePartResponse
+	37, // 81: f10.v1.RunService.ListDrives:output_type -> f10.v1.ListDrivesResponse
+	39, // 82: f10.v1.RunService.CancelDrive:output_type -> f10.v1.CancelDriveResponse
+	42, // 83: f10.v1.RunService.ListBatches:output_type -> f10.v1.ListBatchesResponse
+	44, // 84: f10.v1.RunService.StopBatch:output_type -> f10.v1.StopBatchResponse
+	47, // 85: f10.v1.RunService.StartSkill:output_type -> f10.v1.StartSkillResponse
+	49, // 86: f10.v1.RunService.ListSkillRuns:output_type -> f10.v1.ListSkillRunsResponse
+	51, // 87: f10.v1.RunService.CloseSkill:output_type -> f10.v1.CloseSkillResponse
+	73, // [73:88] is the sub-list for method output_type
+	58, // [58:73] is the sub-list for method input_type
+	58, // [58:58] is the sub-list for extension type_name
+	58, // [58:58] is the sub-list for extension extendee
+	0,  // [0:58] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_runs_proto_init() }
@@ -4892,7 +5027,7 @@ func file_f10_v1_runs_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_runs_proto_rawDesc), len(file_f10_v1_runs_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   46,
+			NumMessages:   47,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

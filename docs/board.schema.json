@@ -608,6 +608,9 @@
             "done"
           ]
         },
+        "word": {
+          "type": "string"
+        },
         "guessed": {
           "type": "boolean"
         },

@@ -257,6 +257,9 @@ const (
 // alone: a task whose earlier requests merged is as far as its newest one.
 type Progress struct {
 	Step string `json:"step"`
+	// Word is what is true now of the step: Building while it goes on, Built
+	// once it is over
+	Word string `json:"word,omitempty"`
 	// Guessed marks a Reviewed step this clone could not compare with the
 	// request's head, so commits after the review may be unseen
 	Guessed bool `json:"guessed,omitempty"`

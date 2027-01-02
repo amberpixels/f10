@@ -55,6 +55,7 @@
       },
       "progress": {
         "step": "planned",
+        "word": "Started",
         "mover": "blocked",
         "move": "waiting on FT-1",
         "holds": [
@@ -81,12 +82,13 @@
       },
       "last_activity": "2026-10-23T11:00:00Z",
       "next": {
-        "text": "at implement"
+        "text": "building"
       },
       "progress": {
         "step": "built",
+        "word": "Building",
         "mover": "agent",
-        "move": "at implement"
+        "move": "building"
       }
     },
     {
@@ -106,6 +108,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "move": "start it"
       }
@@ -131,6 +134,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "blocked",
         "move": "waiting on FT-1",
         "holds": [

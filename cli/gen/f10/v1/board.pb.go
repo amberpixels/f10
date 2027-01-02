@@ -1336,9 +1336,12 @@ type Progress struct {
 	// since is when the step the move names began, set only for a step a
 	// running batch has on record. From slow_at on, it takes longer than such
 	// steps do, and look is what to look at then: a log's path or a url.
-	Since         *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=since,proto3" json:"since,omitempty"`
-	SlowAt        *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=slow_at,json=slowAt,proto3" json:"slow_at,omitempty"`
-	Look          string                 `protobuf:"bytes,15,opt,name=look,proto3" json:"look,omitempty"`
+	Since  *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=since,proto3" json:"since,omitempty"`
+	SlowAt *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=slow_at,json=slowAt,proto3" json:"slow_at,omitempty"`
+	Look   string                 `protobuf:"bytes,15,opt,name=look,proto3" json:"look,omitempty"`
+	// word is what is true now of the step: Planning, Building or In review
+	// while it goes on, and Planned, Built or Reviewed once it is over.
+	Word          string `protobuf:"bytes,16,opt,name=word,proto3" json:"word,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1474,6 +1477,13 @@ func (x *Progress) GetSlowAt() *timestamppb.Timestamp {
 func (x *Progress) GetLook() string {
 	if x != nil {
 		return x.Look
+	}
+	return ""
+}
+
+func (x *Progress) GetWord() string {
+	if x != nil {
+		return x.Word
 	}
 	return ""
 }
@@ -2268,7 +2278,7 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x04Part\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x127\n" +
-	"\tmerged_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmergedAt\"\x9b\x03\n" +
+	"\tmerged_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmergedAt\"\xaf\x03\n" +
 	"\bProgress\x12\x12\n" +
 	"\x04step\x18\x01 \x01(\tR\x04step\x12\x18\n" +
 	"\aguessed\x18\x02 \x01(\bR\aguessed\x12\x14\n" +
@@ -2285,7 +2295,8 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x05holds\x18\f \x03(\tR\x05holds\x120\n" +
 	"\x05since\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x123\n" +
 	"\aslow_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\x06slowAt\x12\x12\n" +
-	"\x04look\x18\x0f \x01(\tR\x04look\"\xa0\x04\n" +
+	"\x04look\x18\x0f \x01(\tR\x04look\x12\x12\n" +
+	"\x04word\x18\x10 \x01(\tR\x04word\"\xa0\x04\n" +
 	"\x03Row\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12%\n" +
 	"\x04task\x18\x02 \x01(\v2\x11.f10.v1.BoardTaskR\x04task\x12\x14\n" +

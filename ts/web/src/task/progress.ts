@@ -5,6 +5,13 @@ import type { Progress } from "../../../gen/f10/v1/board_pb";
 /** The steps of a task's road, in order, as the board names them. */
 export const STEPS = ["idea", "planned", "built", "reviewed", "ready", "done"];
 
+/** What a step is called before the task comes to it. */
+const AHEAD: Partial<Record<string, string>> = { planned: "Plan", built: "Build", reviewed: "Review" };
+
+/** aheadText is a step still to come, and overText one the task has passed. */
+export const aheadText = (step: string) => AHEAD[step] ?? cap(step);
+export const overText = (step: string) => cap(step);
+
 /** Whose move it is: the reader's, an agent's, anyone or anything else's, or none owed. */
 export type Side = "you" | "agent" | "wait" | "none";
 
@@ -57,17 +64,17 @@ export function ageOf(p: Progress, now = Date.now()): string {
 /** isSlow says that the step takes longer than such steps do. */
 export const isSlow = (p: Progress, now = Date.now()) => !!p.slowAt && now >= timestampDate(p.slowAt).getTime();
 
-/** stepText is the step with its round and part: "Reviewed, round 2, part 2". */
+/** stepText is what is true now of the step, with its round and part: "In review, round 2, part 2". */
 export function stepText(p: Progress): string {
-  const out = [cap(p.step) + (p.guessed ? "?" : "")];
+  const out = [(p.word || cap(p.step)) + (p.guessed ? "?" : "")];
   if (p.round > 1) out.push(`round ${p.round}`);
   if (p.part > 1) out.push(`part ${p.part}`);
   return out.join(", ");
 }
 
-/** stepLabel is the strip of steps as one sentence, with what its colour and its question mark say. */
+/** stepLabel is the strip of steps as one sentence, with what its colour and its question mark say. It counts stages, because a step is counted in the run's flow. */
 export function stepLabel(p: Progress, mine = false): string {
-  const out = [stepText(p).replace("?", ""), `step ${STEPS.indexOf(p.step) + 1} of ${STEPS.length}`];
+  const out = [stepText(p).replace("?", ""), `stage ${STEPS.indexOf(p.step) + 1} of ${STEPS.length}`];
   if (p.guessed) out.push("not compared with the request's latest commit");
   switch (sideOf(p, mine)) {
     case "you":

@@ -52,12 +52,13 @@
       },
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {
-        "text": "at implement"
+        "text": "building"
       },
       "progress": {
         "step": "built",
+        "word": "Building",
         "mover": "agent",
-        "move": "at implement"
+        "move": "building"
       }
     }
   ]
