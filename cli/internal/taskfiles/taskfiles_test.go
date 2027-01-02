@@ -135,6 +135,7 @@ func TestNotes(t *testing.T) {
 		{"verdict", "subject: task FT-9\nverdict: stop\n", "Stop"},
 		{"verdict", "subject: task FT-9\nverdict: maybe\n", ""},
 		{"findings", prior, "Clean"},
+		{"findings", "task: FT-9\nround: 1\nverdict: findings\n\n## Findings\n\n### 1.1 A\nverdict: fix\n\n### 1.2 B\n", "2 found, 1 fixed"},
 	} {
 		root := storage.Root(t.TempDir())
 		path := map[string]string{
@@ -164,7 +165,7 @@ func TestAFileIsReadOnce(t *testing.T) {
 
 	f := taskfiles.Registry{{
 		Word: "plan", Titled: true,
-		Find: func(root storage.Root, task string) []*taskfiles.File {
+		Find: func(root *taskfiles.Folders, task string) []*taskfiles.File {
 			return []*taskfiles.File{{Name: task, Path: root.Plan(task)}}
 		},
 		Read: func(text, _ string) taskfiles.Facts {

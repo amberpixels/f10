@@ -27,12 +27,12 @@ describe("an address", () => {
     ["/widgets/tasks/ABC-12/files/plan/ABC-12.md", { page: "file", task: "ABC-12", kind: "plan", name: "ABC-12.md" }, ""],
     ["/widgets/tasks/ABC-12/files/findings/ABC-12.1/2", { page: "file", task: "ABC-12", kind: "findings", name: "ABC-12.1/2" }, ""],
     ["/widgets/tasks/ABC-12/files/demo/shots/50%25%20off%3F.png", { page: "file", task: "ABC-12", kind: "demo", name: "shots/50% off?.png" }, ""],
-    ["/widgets/artifacts/explains", { page: "explains" }, "explains"],
-    ["/widgets/artifacts/audits", { page: "audits" }, "explains"],
-    ["/widgets/artifacts/explains/archive/ABC-1", { page: "explain", name: "archive/ABC-1" }, "explains"],
-    ["/widgets/artifacts/explains/run", { page: "explain", name: "run" }, "explains"],
-    ["/widgets/artifacts/explains/run/r1", { page: "run", run: "r1" }, "explains"],
-    ["/widgets/artifacts/audits/v1.2", { page: "audit", name: "v1.2" }, "explains"],
+    ["/widgets/artifacts", { page: "artifacts" }, "artifacts"],
+    ...(["demos", "plans", "reviews", "explains", "audits", "other"] as const).map((filter): [string, Place, string] => [`/widgets/artifacts/${filter}`, { page: "artifacts", filter }, "artifacts"]),
+    ["/widgets/artifacts/explains/archive/ABC-1", { page: "explain", name: "archive/ABC-1" }, "artifacts"],
+    ["/widgets/artifacts/explains/run", { page: "explain", name: "run" }, "artifacts"],
+    ["/widgets/artifacts/explains/run/r1", { page: "run", run: "r1" }, "artifacts"],
+    ["/widgets/artifacts/audits/v1.2", { page: "audit", name: "v1.2" }, "artifacts"],
   ];
 
   it.each(PLACES)("%s is one place, written the same", (to, place, row) => {
@@ -53,15 +53,16 @@ describe("an address", () => {
   });
 
   it("with no project's name is one for a section alone", () => {
-    for (const page of ["home", "tasks", "apps", "notifications"] as const) {
+    for (const page of ["home", "tasks", "artifacts", "apps", "notifications"] as const) {
       expect(writeAddress("", { page })).toBe(`/${page}`);
       expect(read(`/${page}`)).toMatchObject({ name: "", place: { page } });
     }
     expect(writeAddress("", { page: "task", task: "ABC-1" })).toBeUndefined();
-    expect(writeAddress("", { page: "explains" })).toBeUndefined();
+    expect(writeAddress("", { page: "explain", name: "a" })).toBeUndefined();
   });
 
   it("of no page is the landing page, and a stray % is no error", () => {
+    expect(read("/widgets/artifacts/nowhere").place).toEqual({ page: "artifacts" });
     for (const to of ["/", "/widgets", "/widgets/nowhere"]) expect(read(to).place, to).toEqual({ page: "landing" });
     expect(readAddress("/widgets/tasks/50%", new URLSearchParams()).place).toEqual({ page: "task", task: "50%" });
     expect(read("/WIDGETS/home").name).toBe("widgets");
@@ -103,7 +104,7 @@ const RENAMED: [string, string][] = [
   ["/widgets/inbox", "/widgets/notifications"],
   ["/widgets/candidates", "/widgets/tasks"],
   ["/widgets/servers", "/widgets/apps"],
-  ["/widgets/records", "/widgets/artifacts/explains"],
+  ["/widgets/records", "/widgets/artifacts"],
   ["/widgets/records/explains", "/widgets/artifacts/explains"],
   ["/widgets/records/explains/archive/ABC-1", "/widgets/artifacts/explains/archive/ABC-1"],
   ["/widgets/records/explains/run/r1", "/widgets/artifacts/explains/run/r1"],
@@ -136,7 +137,7 @@ describe("an old address", () => {
 
   it("of one word is a page, and with more it is the project of that name", () => {
     expect(read("/apps")).toMatchObject({ name: "", place: { page: "apps" } });
-    expect(read("/artifacts")).toMatchObject({ name: "", place: { page: "explains" } });
+    expect(read("/artifacts")).toMatchObject({ name: "", place: { page: "artifacts" } });
     expect(read("/apps/now")).toMatchObject({ name: "apps", place: { page: "home" } });
   });
 
@@ -157,14 +158,15 @@ describe("a word the app uses itself", () => {
 
 describe("another project", () => {
   it.each([
-    ["/widgets/changes", "changes"],
-    ["/widgets/notifications", "notifications"],
-    ["/widgets/apps", "apps"],
-    ["/widgets/artifacts/audits/a", "audits"],
-    ["/widgets/artifacts/explains/run/r1", "explains"],
-  ])("opens from %s on %s", (from, page) => {
+    ["/widgets/changes", { page: "changes" }],
+    ["/widgets/notifications", { page: "notifications" }],
+    ["/widgets/apps", { page: "apps" }],
+    ["/widgets/artifacts/plans", { page: "artifacts", filter: "plans" }],
+    ["/widgets/artifacts/audits/a", { page: "artifacts", filter: "audits" }],
+    ["/widgets/artifacts/explains/run/r1", { page: "artifacts", filter: "explains" }],
+  ])("opens from %s on %o", (from, place) => {
     navigate(from);
-    expect(switchPlace()).toEqual({ page });
+    expect(switchPlace()).toEqual(place);
   });
 
   it("opens on the landing page from a task, a file, a pick or what was finished", () => {

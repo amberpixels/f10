@@ -120,15 +120,13 @@ An address names the project first, then the page:
 | Agents, Apps, Settings, Notifications, Changes | `/widgets/agents` and so on |
 | A task, its demo | `/widgets/tasks/ABC-12`, `/widgets/tasks/ABC-12/demo` |
 | A task's file | `/widgets/tasks/ABC-12/files/<kind>/<name>` |
-| Explains and audits | `/widgets/artifacts/explains`, `/widgets/artifacts/audits` |
+| Every file, or one kind | `/widgets/artifacts`, and `/demos`, `/plans`, `/reviews`, `/explains`, `/audits` or `/other` after it |
 | One explain, one audit | `/widgets/artifacts/explains/<name>`, `/widgets/artifacts/audits/<name>` |
 | An explain that still runs | `/widgets/artifacts/explains/run/<id>` |
 | A standup's pick | `/pick/<id>`, with no project, because a pick covers several |
 
 The path says what is shown. The query has only how it is shown, such as a search, a filter or the chosen agent.
 No address holds a folder of this machine.
-
-`/widgets/artifacts` opens the explains.
 
 **The lit row is the address's section.** A record lights Artifacts, and what was finished lights Tasks. A task's page, its files, its demo and a pick light none, because they are reached from many pages. Notifications and Changes have no row. On Notifications the bell is lit.
 
@@ -198,16 +196,21 @@ The addresses below leave out the project's name.
 - **A request that merged** says "merged" once it reached the default branch, and its hint names the branch. One merged into another task's branch says "in ABC-12" until that one lands, on every page. For the moment between the merge and the next read of the board, the word is grey. [board.md](board.md#bundles) has the rule.
 - **What was finished** (`/tasks/finished`): what landed, by date (`GetFinished`). It lists two weeks at a time, the newest first. A task finished with no request says "Finished" and not "Merged". Home links to it.
   A date opens a page of its own (`/tasks/finished/2026-12-28`). It has what landed on it, then the Day that was saved for it before Now, as it stood. The list links the newest saved Day, and that page the ones before it. A saved link to a past Day leads there too. Dates are in the browser's time zone.
-- **Artifacts** (`/artifacts`): what was explained and audited, read again with no call to a model. The page opens the explains, and a switch goes to the audits. Both lists search by subject, an audit's being its window, and the address keeps the search.
-  - **Explains** (`/artifacts/explains`): one row per explain. It has the subject, the task, the words asked and when it was written. An explain written again keeps its row, with the newest version. Two explains are versions of one when they are about the same thing and ask the same question. A row says "Its code changed since" only when the explain names its files and a later commit touched them. Two that read the same also show their time. A task's page links the ones about it.
+- **Artifacts** (`/artifacts`): every file kept for the project, the newest first, by date. It has the plans, reviews, verdicts, debug briefs, spikes, handoffs and demos of every task, finished ones included, and the explains and audits. Opening one calls no model.
+  A row has the kind, the title, the task, a short note such as "3 found, 2 fixed", and the time the file was last written. The title is the task's. An explain has its subject, and an audit its window. A note comes a moment after its row.
+  **The filter** is All, Demos, Plans, Reviews, Explains, Audits or Other, which has every other kind. The search looks for each word in the title, the task and the kind. The address keeps both.
+  A file opens over the page, and a demo on its own page. Some files belong to no task, such as a debug brief saved under a name or the review of a branch. Such a file is listed by its own name and links no task.
+  A device sees only the kinds its token may open.
+  - **The latest demos** stand on top of the whole list as pictures. Each is the first image of its report, read the way the report's page reads it. A report with no image, or one that was only published, has a card with no picture. An image on another site is not loaded.
+  - **Explains**: an explain written again keeps its row, with the newest version. Two explains are versions of one when they are about the same thing and ask the same question, which stands under the title. The note "Its code changed since" stands only where the explain names its files and a later commit touched them. A task's page links the ones about it.
   - **An explain** (`/artifacts/explains/<name>`) reads **Whole** or **By beats**, and the browser keeps the choice. By beats, **Next**, `Enter` or the right arrow adds the next beat under the last, and **Back** or the left arrow takes it away. A question asked while it was first read stands under its beat, with its answer. An explain saved before beats were reads whole.
     Its earlier versions are folded under its facts, each with its date, its time and how much of it was read. The page of an earlier one links the newest.
     How far the code moved since is among its facts.
-  - **Explaining something** needs the `start` scope. "Explain this" stands on a task's page and on a task's file. On the task's page a field takes what you want to know, and left empty it explains the whole task. "Explain" stands on a request that has no task, on Changes, and beside a task's earlier requests. The Explains page is only a list. A concept, a path or a symbol is explained with `/f10:explain` in an agent.
+  - **Explaining something** needs the `start` scope. "Explain this" stands on a task's page and on a task's file. On the task's page a field takes what you want to know, and left empty it explains the whole task. "Explain" stands on a request that has no task, on Changes, and beside a task's earlier requests. Artifacts only lists them. A concept, a path or a symbol is explained with `/f10:explain` in an agent.
     A saved explain that still answers is offered first, with "Explain it again" beside it.
-    While it runs, its page says since when and has **Stop**. It then turns into the explain. Leaving the page stops nothing, and every device shows the run on the Explains page. One that failed says why, stays there for a day, and saves nothing.
+    While it runs, its page says since when and has **Stop**. It then turns into the explain. Leaving the page stops nothing, and every device shows the run on Artifacts, over the files. One that failed says why, stays there for a day, and saves nothing.
   - **Asking about an explain** needs the same scope. "Ask about this" stands under each beat, and a box at the end asks about the whole. The answer is saved with the explain. A question that fails stays under its beat for a day, with the reason and "Ask again". What a run may read is in [the CLI reference](cli.md#remote).
-  - **Audits** (`/artifacts/audits`): each audit's window, its date and how many findings it has. Where part of a report could not be read, the row gives only the count of bugs, or says that the findings are not counted.
+  - **Audits**: the note is how many findings an audit has. Where part of a report could not be read, it gives only the count of bugs, or says that the findings are not counted.
     **Run an audit** opens a panel, for a token with the `start` scope. You pick the window: since the last audit, a ref, a date or everything. The panel shows what it holds before anything starts: its commits, its tasks, where most changed and what was costly to change (`GetAuditWindow`). With no agent host running, it says so and what to do.
     The audit runs in an agent of its own ([Started skills](cli.md#started-skills)). Until it is closed, it has a row over the list, which says what it does now, or where it stopped and why. **Close** ends one that is over. The row is read every five seconds until its report is saved, and the list again then.
   - **An audit** (`/artifacts/audits/<name>`) opens with its verdict, then its bugs and its clusters' findings. A finding is one row that opens in place to all the report says of it, and links the task it became ([`f10 audit link`](cli.md#audit)). A cluster's finding that is one of the bugs is named there and shown once. The other parts are folded. What is in no known shape is shown as text where it stands, so nothing of a report is left out.

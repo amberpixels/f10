@@ -31,7 +31,7 @@ export function RunPage({ project, run }: { project: string; run: string }) {
   }, [record, shown]);
   return (
     <article class="f-doc-page f-record">
-      <DocHead title={r?.subject || "An explain"} back={{ page: "explains", label: "Explains" }} project={project} />
+      <DocHead title={r?.subject || "An explain"} back={{ filter: "explains", label: "Explains" }} project={project} />
       {!r && !error && <Skeleton of="text" rows={4} />}
       {!r && error && <EmptyState title="This explain was not found">{error}</EmptyState>}
       {r && (

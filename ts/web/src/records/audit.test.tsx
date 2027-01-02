@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v1/agents_pb";
 import { AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
-import { AuditFrom, GetAuditWindowResponseSchema, RecordKind } from "../../../gen/f10/v1/records_pb";
+import { AuditFrom, GetAuditWindowResponseSchema } from "../../../gen/f10/v1/records_pb";
 import { ListSkillRunsResponseSchema, SkillRunSchema, SkillRunState } from "../../../gen/f10/v1/runs_pb";
 import { AskCard } from "../agents/AskCard";
 import { agentRows } from "../agents/rows";
@@ -18,7 +18,7 @@ import { caller } from "../session";
 import { closePanel, panel } from "../shell/panels";
 import { fromWords, RunAudit } from "../shell/RunAudit";
 import { agents, api, setProject, skills } from "../store";
-import { RecordsView } from "../views/Records";
+import { ArtifactsView } from "../views/Artifacts";
 import { known, knowing } from "../testing";
 
 const P = "/code/widgets";
@@ -58,7 +58,7 @@ beforeEach(() => {
   blocked = "";
   caller.value = create(CallerSchema, { local: true });
   setProject(P);
-  list = vi.spyOn(api.records, "listRecords").mockResolvedValue({ records: [], total: 0 } as never) as never;
+  list = vi.spyOn(api.artifacts, "browseArtifacts").mockResolvedValue({ artifacts: [], total: 0 } as never) as never;
   look = vi.spyOn(api.records, "getAuditWindow").mockImplementation((async () => holds()) as never) as never;
   start = vi.spyOn(api.runs, "startSkill").mockResolvedValue({ notes: [] } as never) as never;
   vi.spyOn(api.runs, "listSkillRuns").mockImplementation((async () => create(ListSkillRunsResponseSchema, { runs, skills: ["audit"], blocked })) as never);
@@ -174,7 +174,7 @@ describe("the panel", () => {
 describe("the page", () => {
   const open = async (...now: ReturnType<typeof run>[]) => {
     runs = now;
-    mount(<RecordsView project={P} kind={RecordKind.AUDIT} query="" />);
+    mount(<ArtifactsView project={P} filter="audits" query="" />);
     await settled();
   };
   const row = () => q("[data-run]");
@@ -184,7 +184,7 @@ describe("the page", () => {
     button("Run an audit").click();
     expect(panel.value).toBe("audit");
     unmountAll();
-    caller.value = create(CallerSchema, { procedures: [procs.listRecords, procs.getRecord, procs.skillRuns] });
+    caller.value = create(CallerSchema, { procedures: [procs.browse, procs.getRecord, procs.skillRuns] });
     await open(run(SkillRunState.REPORTED, { report: "a" }));
     expect(button("Run an audit")).toBeUndefined();
     expect(row().textContent).toContain("Done");
@@ -221,7 +221,7 @@ describe("the page", () => {
     const read = vi.mocked(api.runs.listSkillRuns);
     // stopped on a permission, which is given in its terminal
     runs = [run(SkillRunState.STOPPED)];
-    mount(<RecordsView project={P} kind={RecordKind.AUDIT} query="" />);
+    mount(<ArtifactsView project={P} filter="audits" query="" />);
     await vi.advanceTimersByTimeAsync(100);
     const first = read.mock.calls.length;
     runs = [run(SkillRunState.REPORTED, { report: "a" })];

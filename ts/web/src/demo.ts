@@ -49,6 +49,17 @@ export function normalize(src: string): string {
   return out.join("/");
 }
 
+/**
+ * firstPicture is the first image of a demo report: a name inside the demo
+ * directory, or the image itself as a data URL. One on another site is none,
+ * so that a list never asks that site for it.
+ */
+export function firstPicture(html: string): { name?: string; url?: string } | null {
+  const src = new DOMParser().parseFromString(html, "text/html").querySelector("img[src]")?.getAttribute("src") ?? "";
+  if (/^data:image\//i.test(src)) return { url: src };
+  return isRelative(src) ? { name: normalize(src) } : null;
+}
+
 // what one report inlines, so a long report cannot exhaust a phone's tab
 const maxInlined = 24 << 20;
 

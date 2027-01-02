@@ -13,6 +13,9 @@ import {
   FixPlace,
   GetFindingFixResponseSchema,
   TaskCardSchema,
+  ArtifactNoteSchema,
+  ArtifactTone,
+  BrowsedArtifactSchema,
 } from "../../../gen/f10/v1/artifacts_pb";
 import { BoardSchema, BundleMemberSchema, FeedRowSchema, NextSchema, PrRefSchema, ProgressSchema, RowSchema, SignOffSchema } from "../../../gen/f10/v1/board_pb";
 import {
@@ -590,6 +593,30 @@ export const audit = create(GetRecordResponseSchema, {
     { title: "Probes" },
   ],
 });
+const kept = (kindName: string, keptAs: string, name: string, label: string, title: string, ago: number, task = keptAs) =>
+  create(BrowsedArtifactSchema, { key: { kindName, keptAs, name }, label, title, task: task ? ref(task, title) : undefined, written: min(ago) });
+/** The project's files as Artifacts lists them, newest first, some with a note. */
+export const artifacts = [
+  kept("plan", "HB-230", "HB-230", "Plan", "End-to-end checks for group bookings", 2),
+  kept("findings", "HB-221", "1", "Review round 1", T.delays, 40),
+  kept("verdict", "HB-198", "1", "Verdict", T.fares, 60),
+  create(BrowsedArtifactSchema, { ...kept("explain", "", "HB-221", "Explain", "How a delay reaches the timetable", 90, "HB-221"), asked: "is it just a cron job?" }),
+  kept("demo", "HB-221", "report.html", "Demo report", T.delays, 120),
+  kept("brief", "the-quay-list-hangs", "the-quay-list-hangs", "Debug brief", "the-quay-list-hangs", 150, ""),
+  kept("demo", "HB-198", "report.url", "Demo report, published", T.fares, 60 * 26),
+  kept("audit", "", "autumn", "Audit", "since HB-198, the fare editor", 60 * 24 * 3, ""),
+  kept("handoff", "HB-175", "archive/HB-175", "Handoff", T.rules, 60 * 24 * 4),
+  kept("explain", "", "fares", "Explain", "Fare rules", 60 * 24 * 40, ""),
+];
+export const artifactNotes = ([
+  [1, "3 found, 3 fixed", ArtifactTone.GOOD],
+  [2, "Proceed with changes", ArtifactTone.CAREFUL],
+  [3, "Its code changed since", ArtifactTone.CAREFUL],
+  [5, "Cause confirmed", ArtifactTone.GOOD],
+  [7, "2 findings", ArtifactTone.UNSPECIFIED],
+] as const).map(([i, text, tone]) => create(ArtifactNoteSchema, { key: artifacts[i].key, text, tone }));
+/** A demo report, whose first picture stands on its card. */
+export const demoReport = `<h1>Delays on the timetable</h1><p>Each sailing has its delay.</p><img src="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 140"><path fill="#dde3dc" d="M0 0h264v140H0z"/><path fill="#74827d" d="M14 14h214v10H14zM14 32h166v10H14zM14 68h130v10H14z"/><path fill="#2f4fb8" d="M14 50h236v10H14z"/></svg>')}" alt="">`;
 export const board = create(BoardSchema, {
   readerKnown: true,
   rows: items.flatMap((t, i) => (t.task ? [create(RowSchema, { key: t.task.id, task: { ref: ref(t.task.id, t.task.title) }, progress: t.progress, mine: i < 3, stage: t.progress?.step ?? "", where: t.pr ? { pr: t.pr } : undefined })] : [])),

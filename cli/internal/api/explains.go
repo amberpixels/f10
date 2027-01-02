@@ -222,7 +222,7 @@ func taskFile(f explainrun.File) *f10v1.TaskFile {
 // fileSubject reads one of a task's files, found in its listing as
 // GetArtifact finds it.
 func fileSubject(t *target.Target, f *f10v1.TaskFile) (explainrun.Subject, error) {
-	if !artifactTask.MatchString(f.GetTask()) {
+	if !taskfiles.IsKey(f.GetTask()) {
 		return explainrun.Subject{}, invalid("the file names no task")
 	}
 

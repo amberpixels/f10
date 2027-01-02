@@ -1,12 +1,12 @@
 import { P } from "../api";
 import type { IconName } from "../kit/Icon";
-import { type List, type Place, readLink, type Section, taskOf, writeAddress } from "../places";
+import { type Filter, type Place, readLink, type Section, taskOf, writeAddress } from "../places";
 import { onOrigin } from "../router";
 import { caller, can } from "../session";
 import { address, hasServers, hrefTo, project } from "../store";
 
-/** A Row is a page's place in the sidebar. Artifacts is one, by its first list. */
-export type Row = { page: Section | "explains"; label: string; icon: IconName };
+/** A Row is a page's place in the sidebar. */
+export type Row = { page: Section; label: string; icon: IconName };
 
 /** The sidebar's pages: the two the work is done on, those that serve it, and the foot. A page the token cannot use is left out. */
 export function rows(): { main: Row[]; more: Row[]; foot: Row[] } {
@@ -18,7 +18,7 @@ export function rows(): { main: Row[]; more: Row[]; foot: Row[] } {
       { page: "tasks", label: "Tasks", icon: "tasks", show: can(c, P.candidates) },
     ]),
     more: shown([
-      { page: "explains", label: "Artifacts", icon: "file", show: can(c, P.listRecords) && can(c, P.getRecord) },
+      { page: "artifacts", label: "Artifacts", icon: "file", show: can(c, P.browse) },
       { page: "agents", label: "Agents", icon: "agent", show: can(c, P.listAgents) && can(c, P.listWorkspaces) },
       // only for a project with services
       { page: "apps", label: "Apps", icon: "app", show: can(c, P.listServices) && hasServers() },
@@ -28,7 +28,7 @@ export function rows(): { main: Row[]; more: Row[]; foot: Row[] } {
 }
 
 /** landing is the page an address with no page shows: Home, or the first page the token can use, one with no row included. */
-export function landing(): { page: Section | List } {
+export function landing(): { page: Section } {
   const { main, more, foot } = rows();
   const first = [...main, ...more, ...foot][0]?.page;
   return { page: first ?? (!can(caller.value, P.listAsks) && can(caller.value, P.board) ? "changes" : "notifications") };
@@ -40,11 +40,8 @@ export function placeNow(): Exclude<Place, { page: "landing" | "panel" }> {
   return place.page === "landing" || place.page === "panel" ? landing() : place;
 }
 
-/** listOf is the list a record is in. */
-export const listOf = (p: Place): List | undefined => {
-  if (p.page === "explain" || p.page === "run" || p.page === "explains") return "explains";
-  return p.page === "audit" || p.page === "audits" ? "audits" : undefined;
-};
+/** listOf is the filter of Artifacts that a record's page belongs to. */
+const listOf = (p: Place): Filter | undefined => (p.page === "explain" || p.page === "run" ? "explains" : p.page === "audit" ? "audits" : undefined);
 
 /**
  * rowOf is the row a page lights: the section its address is in. A task's
@@ -53,13 +50,13 @@ export const listOf = (p: Place): List | undefined => {
  * Changes have no row.
  */
 export function rowOf(p: Place): Row["page"] | "" {
-  if (listOf(p)) return "explains";
+  if (listOf(p)) return "artifacts";
   if (p.page === "finished") return "tasks";
-  return p.page === "home" || p.page === "tasks" || p.page === "agents" || p.page === "apps" || p.page === "settings" ? p.page : "";
+  return p.page === "home" || p.page === "tasks" || p.page === "artifacts" || p.page === "agents" || p.page === "apps" || p.page === "settings" ? p.page : "";
 }
 
 /** pageHref is a page of the project that is open. */
-export function pageHref(page: Section | List): string {
+export function pageHref(page: Section): string {
   return hrefTo(project.value, { page }) ?? "/";
 }
 
@@ -69,8 +66,8 @@ export function switchPlace(): Place {
   // such an address stays up only while no project is known, and its panel opens once one is
   if (place.page === "panel") return place;
   const now = placeNow();
-  const list = listOf(now);
-  if (list) return { page: list };
+  const filter = listOf(now);
+  if (filter) return { page: "artifacts", filter };
   return now.page === "finished" || now.page === "pick" || taskOf(now) ? landing() : now;
 }
 
@@ -89,10 +86,10 @@ export function wayBack(from: string): { href: string; label: string } {
   const known = at && (at.place.page === "landing" || at.place.page === "panel" ? undefined : at.place);
   const place = known ?? landing();
   const to = known ? from : (hrefTo(project.value, place) ?? writeAddress("", place) ?? "/");
-  const label = taskOf(place) || (place.page === "pick" ? "the standup's pick" : place.page === "finished" ? "What was finished" : TITLES[listOf(place) ?? place.page]);
+  const label = taskOf(place) || (place.page === "pick" ? "the standup's pick" : place.page === "finished" ? "What was finished" : TITLES[listOf(place) ? "artifacts" : place.page]);
   return { href: to, label: `Back to ${label}` };
 }
 
 const TITLES: Record<string, string> = {
-  home: "Home", tasks: "Tasks", explains: "Artifacts", audits: "Artifacts", agents: "Agents", apps: "Apps", settings: "Settings", notifications: "Notifications", changes: "Changes",
+  home: "Home", tasks: "Tasks", artifacts: "Artifacts", agents: "Agents", apps: "Apps", settings: "Settings", notifications: "Notifications", changes: "Changes",
 };

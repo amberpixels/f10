@@ -4,7 +4,7 @@ import { EmptyState } from "../kit/EmptyState";
 import { Facts } from "../kit/Facts";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
-import type { List } from "../places";
+import type { Filter } from "../places";
 import { DocHead } from "../shell/DocHead";
 import "../task/document.css";
 import "../task/taskheader.css";
@@ -14,7 +14,7 @@ import type { RecordRead } from "./useRecord";
 /** RecordPage is what an explain and an audit share: a head with the way back to their list, then the facts and the text. */
 export function RecordPage(props: {
   read: RecordRead;
-  back: { page: List; label: string };
+  back: { filter: Filter; label: string };
   project: string;
   title: string;
   facts: [name: string, value: ComponentChildren][];
@@ -23,7 +23,7 @@ export function RecordPage(props: {
   const { read, back, project, title } = props;
   return (
     <article class="f-doc-page f-record">
-      <DocHead title={title} back={{ page: back.page, label: back.label }} project={project} />
+      <DocHead title={title} back={back} project={project} />
       {read.gone && <EmptyState title="No record has this name">It was removed, or the address belongs to another project.</EmptyState>}
       {read.error && !read.gone && <Notice tone="bad">The record was not read: {read.error}</Notice>}
       {!read.got && !read.error && <Skeleton of="text" rows={12} />}

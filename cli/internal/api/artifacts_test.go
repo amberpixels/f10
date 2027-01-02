@@ -102,7 +102,7 @@ func TestArtifactsRefuseAPathAsTask(t *testing.T) {
 	s := &artifactService{sup: &fakeSup{}}
 
 	for _, task := range []string{"../plans", "", "a/b", ".hidden"} {
-		if _, err := s.files(t.Context(), "/nowhere", task); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		if _, _, err := s.files(t.Context(), "/nowhere", task); connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Errorf("task %q = %v, want InvalidArgument", task, err)
 		}
 	}
@@ -431,7 +431,7 @@ func TestFindingsRoundCarriesTheWholeFinding(t *testing.T) {
 		kind := taskfiles.All()[slices.IndexFunc(taskfiles.All(), func(k taskfiles.Kind) bool {
 			return k.Word == taskfiles.Findings
 		})]
-		kind.Find = func(storage.Root, string) []*taskfiles.File {
+		kind.Find = func(*taskfiles.Folders, string) []*taskfiles.File {
 			return []*taskfiles.File{{Name: "2", Path: path}}
 		}
 
@@ -641,7 +641,7 @@ func TestTaskCardListsItsFiles(t *testing.T) {
 		"brief: Debug brief (Cause confirmed)",
 		"plan: Plan", "plan: Earlier plan earlier",
 		"verdict: Verdict (Proceed with changes)", "verdict: Verdict (Rethink) earlier",
-		"findings: Review round 2", "findings: Review round 1 (2 findings) earlier",
+		"findings: Review round 2", "findings: Review round 1 (2 found, 1 fixed) earlier",
 		"demo: Demo report", "demo: Published demo https://example.com/demo",
 	)
 
@@ -680,7 +680,7 @@ func TestANewKindNeedsOnlyTheRegistry(t *testing.T) {
 	root := f.target.Layout.StorageRoot
 	kinds := append(taskfiles.All(), taskfiles.Kind{
 		Word: "sketch", Dir: "sketches", Name: "Sketch",
-		Find: func(root storage.Root, task string) []*taskfiles.File {
+		Find: func(root *taskfiles.Folders, task string) []*taskfiles.File {
 			return []*taskfiles.File{{Name: task, Path: filepath.Join(root.Path(), "sketches", task+".md")}}
 		},
 		Read: func(string, string) taskfiles.Facts { return taskfiles.Facts{Note: "Rough"} },

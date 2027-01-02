@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { RecordKind } from "../../gen/f10/v1/records_pb";
 import { message, refusedForGood, unauthenticated } from "./api";
 import { Theme } from "./custom/theme";
 import { EmptyState } from "./kit/EmptyState";
@@ -28,6 +27,7 @@ import { TypedProject } from "./shell/TypedProject";
 import { address, api, bind, checking, hasServers, hrefTo, opening, project, projectAt, projects, projectsRead, serversOf, settle, start } from "./store";
 import { Agents } from "./views/Agents";
 import { ArtifactView } from "./views/Artifact";
+import { ArtifactsView } from "./views/Artifacts";
 import { AuditView } from "./views/Audit";
 import { Board } from "./views/Board";
 import { FinishedView } from "./views/Finished";
@@ -37,7 +37,6 @@ import { ExplainView } from "./views/Explain";
 import { CandidatesView } from "./views/Candidates";
 import { Inbox } from "./views/Inbox";
 import { PickView } from "./views/Pick";
-import { RecordsView } from "./views/Records";
 import { ServersView } from "./views/Servers";
 import { SettingsView } from "./views/Settings";
 import { TaskView } from "./views/Task";
@@ -69,10 +68,8 @@ function Page() {
       return <SettingsView project={proj} section={now.section} />;
     case "changes":
       return <Board project={proj} />;
-    case "explains":
-      return <RecordsView project={proj} kind={RecordKind.EXPLAIN} query={get("q")} />;
-    case "audits":
-      return <RecordsView project={proj} kind={RecordKind.AUDIT} query={get("q")} />;
+    case "artifacts":
+      return <ArtifactsView project={proj} filter={now.filter} query={get("q")} />;
     case "explain":
       return <ExplainView project={proj} name={now.name} />;
     case "run":

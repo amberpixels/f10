@@ -19,8 +19,8 @@ import { address, api, onEvent, setProject } from "../store";
 import { known, knowing } from "../testing";
 import { ArtifactView } from "./Artifact";
 import { Changes } from "./Board";
+import { ArtifactsView } from "./Artifacts";
 import { ExplainView, readingWay } from "./Explain";
-import { RecordsView } from "./Records";
 import { TaskView } from "./Task";
 
 const P = "/code/widgets";
@@ -69,7 +69,7 @@ beforeEach(() => {
     runs = runs.map((r) => ({ ...r, state: STOPPED }));
     return {};
   }) as never);
-  vi.spyOn(api.records, "listRecords").mockResolvedValue({ records: [], total: 0 } as never);
+  vi.spyOn(api.artifacts, "browseArtifacts").mockResolvedValue({ artifacts: [], total: 0 } as never);
   vi.spyOn(api.records, "getRecord").mockImplementation((async () =>
     create(GetRecordResponseSchema, { record: { kind: RecordKind.EXPLAIN, name: "n", subject: "grace period" }, beats })) as never);
 });
@@ -165,9 +165,9 @@ describe("starting an explain", () => {
   });
 
   it("shows no key to a token that may only read", async () => {
-    caller.value = create(CallerSchema, { procedures: [PROC.listRecords, PROC.getRecord, PROC.explainRuns] });
+    caller.value = create(CallerSchema, { procedures: [PROC.browse, PROC.getRecord, PROC.explainRuns] });
     runs = [run()];
-    mount(<RecordsView project={P} kind={RecordKind.EXPLAIN} query="" />);
+    mount(<ArtifactsView project={P} filter="explains" query="" />);
     await settled();
     expect(document.querySelector(".f-explain-form")).toBeNull();
     expect(q("[data-run]").textContent).toContain("Running since");
@@ -236,12 +236,12 @@ describe("the runs above the list", () => {
 
   it("reads the saved ones again when a run ends", async () => {
     runs = [run()];
-    mount(<RecordsView project={P} kind={RecordKind.EXPLAIN} query="" />);
+    mount(<ArtifactsView project={P} filter="explains" query="" />);
     await settled();
-    const before = vi.mocked(api.records.listRecords).mock.calls.length;
+    const before = vi.mocked(api.artifacts.browseArtifacts).mock.calls.length;
     runs = [run({ state: DONE, record: "n" })];
     await moved();
-    expect(vi.mocked(api.records.listRecords).mock.calls.length).toBe(before + 1);
+    expect(vi.mocked(api.artifacts.browseArtifacts).mock.calls.length).toBe(before + 1);
     expect(document.querySelector("[data-run]")).toBeNull();
   });
 });

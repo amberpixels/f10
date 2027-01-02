@@ -28,7 +28,7 @@ func (s *artifactService) GetFindingFix(
 	m := req.Msg
 
 	task := m.GetTask()
-	if !artifactTask.MatchString(task) {
+	if !taskfiles.IsKey(task) {
 		return nil, invalid(fmt.Sprintf("task %q is not a task id", task))
 	}
 

@@ -26,10 +26,13 @@ export function ReportFrame({ html, title }: { html: string; title: string }) {
   return <iframe class="f-report" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc={html} title={title} />;
 }
 
+/** What a task's id looks like, until the daemon says whether the file is kept under one. */
+const TASK_ID = /^[A-Za-z][A-Za-z0-9]*-T?\d+$/;
+
 /** useTaskTitle learns the name of a task whose page was not opened first, for the link back to it. */
 function useTaskTitle(root: string, task: string) {
   useEffect(() => {
-    if (taskTitle(root, task) || !can(caller.value, P.card)) return;
+    if (!TASK_ID.test(task) || taskTitle(root, task) || !can(caller.value, P.card)) return;
     api.artifacts
       .getTaskCard({ project: root, task })
       .then((res) => res.card?.task && rememberTitles(root, [res.card.task]))
@@ -47,6 +50,7 @@ function FilePage({ root, task, kind, name }: { root: string; task: string; kind
   const [shown, setShown] = useState<Shown | null>(null);
   const [title, setTitle] = useState(name);
   const [error, setError] = useState("");
+  const [noTask, setNoTask] = useState(!TASK_ID.test(task));
   useTaskTitle(root, task);
   const { over } = useSurface();
 
@@ -65,6 +69,7 @@ function FilePage({ root, task, kind, name }: { root: string; task: string; kind
         if (gone) return;
         const type = res.artifact?.contentType ?? "";
         setTitle(res.artifact?.title || name);
+        setNoTask(res.noTask);
         const text = () => new TextDecoder().decode(res.content);
         let out: Shown;
         if (type.startsWith("text/markdown")) {
@@ -96,7 +101,7 @@ function FilePage({ root, task, kind, name }: { root: string; task: string; kind
     <article class="f-doc-page">
       <DocHead title={title}>
         {/* on a page it is the way back, and in the panel one more thing to look at */}
-        <TaskLink task={{ id: task }} project={root} opens={over ? "over" : "page"} />
+        {!noTask && <TaskLink task={{ id: task }} project={root} opens={over ? "over" : "page"} />}
       </DocHead>
       {(shown?.kind === "markdown" || shown?.kind === "text") && (
         <div class="f-explain-key">

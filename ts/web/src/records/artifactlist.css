@@ -1,0 +1,71 @@
+.f-artifacts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.f-rows > .f-artifact {
+  display: grid;
+  grid-template-columns: 16px 132px minmax(0, 1fr) 190px 84px;
+  gap: 2px var(--space-3);
+}
+
+.f-artifact > .what {
+  overflow-wrap: anywhere;
+}
+
+.f-artifact > .what > a:first-child:not(:hover) {
+  text-decoration: none;
+}
+
+.f-artifact .asked {
+  display: block;
+  font: var(--text-small);
+}
+
+.f-artifact > :is(.kind, .note, .time) {
+  font: var(--text-small);
+}
+
+.f-artifact > :is(.kind, .time) {
+  color: var(--muted);
+}
+
+.f-artifact > .time {
+  text-align: right;
+}
+
+/* beside the icons of the sidebar: what does not fit beside the title stands under it */
+@media (max-width: 820px) {
+  .f-rows > .f-artifact {
+    grid-template-columns: 16px auto minmax(0, 1fr) auto;
+  }
+
+  .f-artifact > .what {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+
+  .f-artifact > :is(.kind, .note, .time) {
+    grid-row: 2;
+  }
+
+  .f-artifact > .kind {
+    grid-column: 2;
+  }
+
+  .f-artifact > .note {
+    grid-column: 3;
+  }
+
+  .f-artifact > .time {
+    grid-column: 4;
+  }
+}
+
+@media (max-width: 600px) {
+  .f-artifact > .what > a:first-child {
+    display: inline-block;
+    padding: 4px 0;
+  }
+}

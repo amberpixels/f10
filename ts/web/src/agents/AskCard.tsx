@@ -29,7 +29,7 @@ export function AskTask({ ask, children }: { ask: Ask; children?: preact.Compone
   const run = ask.labels.run;
   return (
     <span class="f-task">
-      <b class="alone">{run === AUDIT ? <a href={hrefTo(askProject(ask), { page: "audits" })}>Audit</a> : run ? cap(run) : ask.agent}</b>
+      <b class="alone">{run === AUDIT ? <a href={hrefTo(askProject(ask), { page: "artifacts", filter: "audits" })}>Audit</a> : run ? cap(run) : ask.agent}</b>
       {children && <span class="m">{children}</span>}
     </span>
   );

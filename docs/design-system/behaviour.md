@@ -46,6 +46,15 @@ A project can have working days. Only then does the page name a day.
 - Put off comes first, each with its reason and how long ago. Then already started, then not started.
 - The rest of the board is in a Fold at the foot of the page, as a TaskList.
 
+## Artifacts
+
+- From the top: a SearchField beside a Segmented with the kinds, DemoCards, what runs or failed, then ArtifactList.
+- DemoCards stand only over the whole list, with no search and no kind picked.
+- What runs or failed stays through a search. An explain that runs or failed has a row, and a started audit one with its state in a word, what it does now, then Close once it is over.
+- Rows come first and their notes a moment later, in a column that is already there.
+- "Run an audit" is the page's one action, at the end of its head.
+- Each kind has its own words for an empty list, and a search says what nothing matches.
+
 ## Settings
 
 - Sections are by what you want to change, never by file. This project first, then you in every project. Other projects are not listed.
@@ -130,7 +139,6 @@ While a panel is open, only Cmd+K and the keys of what it shows work.
 
 - **Sign-in on the same machine:** the sign-in panel with a command to run, and no field.
 - **A file or a demo:** a TaskLink back, then the document, 68 characters a line. A file, an explain and an audit look the same in the panel, where the title is the panel's and there is no link back to a list.
-- **Artifacts:** a Segmented between Explains and Audits, a SearchField, then striped rows. One row of Sidebar for both. On Explains, a row per explain that runs or failed comes first. An explain is one row at its newest version. Its date stands alone at the end, and the row says more only when the files it names changed since. An empty list points to a task's page. Over the audits, a started one has a row of its own: its state in a word, its window, what it does now, then Close once it is over.
 - **New task:** a panel. Where the project gives new tasks to someone, Facts above the keys has one row, Assignee. It holds the name, or "nobody" and why. It has no control, and the form never waits for it.
 - **Run an audit:** a panel. An OptionGroup for the window, then what the window holds, then the key. The key stays off while the window is empty or cannot be read, and while no agent can be opened.
 - **An explain:** a link back, its Facts, then a Segmented with "Whole" and "By beats". The choice is remembered. By beats, Next adds a beat under the last, and stays at the foot of a phone. A question and its answer stand under their beat. Earlier versions are in a Fold under the Facts, and an earlier one has a Notice that links the newest.

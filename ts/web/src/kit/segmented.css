@@ -1,8 +1,12 @@
 .f-seg {
   display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .f-seg button {
+  flex: none;
   min-height: var(--control);
   margin: 0 0 0 -1px;
   padding: 0 12px;
@@ -35,8 +39,9 @@
   box-shadow: inset 0 2px 0 var(--line-strong);
 }
 
-/* over its neighbours, which would cover the ring */
+/* over its neighbours, which would cover the ring, and inside the box, which would cut it */
 .f-seg button:focus-visible {
+  outline-offset: -2px;
   position: relative;
   z-index: 1;
 }

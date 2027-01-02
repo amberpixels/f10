@@ -99,10 +99,12 @@ func TestListenerServesMCPByTokenScope(t *testing.T) {
 	slices.Sort(names)
 
 	want := []string{
+		"browse_artifacts",
 		"find_tasks",
 		"follow",
 		"get_agent_status",
 		"get_artifact",
+		"get_artifact_notes",
 		"get_audit_window",
 		"get_board",
 		"get_candidates",

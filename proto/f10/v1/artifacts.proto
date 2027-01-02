@@ -31,6 +31,14 @@ service ArtifactService {
   // its diff, cut to the files the finding names. After a squash or a rebase
   // it gives the commit that holds the change now, or says there is none.
   rpc GetFindingFix(GetFindingFixRequest) returns (GetFindingFixResponse);
+  // BrowseArtifacts lists the files of every task of a project, finished ones
+  // included, with its explains and audits, the newest first. It reads no
+  // file's whole text. A kind the caller may not open is left out.
+  rpc BrowseArtifacts(BrowseArtifactsRequest) returns (BrowseArtifactsResponse);
+  // GetArtifactNotes is the short note on each of a few files BrowseArtifacts
+  // listed, such as "3 found, 2 fixed". It reads their text, and git for an
+  // explain.
+  rpc GetArtifactNotes(GetArtifactNotesRequest) returns (GetArtifactNotesResponse);
 }
 
 // ArtifactKind is what an artifact is to its task, for clients older than
@@ -96,6 +104,87 @@ message GetArtifactRequest {
 message GetArtifactResponse {
   Artifact artifact = 1;
   bytes content = 2;
+  // no_task says the file is kept under a name that is no task's id, such as
+  // the review of a branch.
+  bool no_task = 3;
+}
+
+message BrowseArtifactsRequest {
+  // project is a project id or the path of its checkout.
+  string project = 1;
+  // filter narrows the list to one kind: demo, plan, findings, explain or
+  // audit. other is every kind but those, and empty is all of them.
+  string filter = 2;
+  // query narrows the list to the files whose title, task and kind together
+  // have each of its words, in any case.
+  string query = 3;
+  // limit is the most files to return, 50 when 0.
+  int32 limit = 4;
+}
+
+message BrowseArtifactsResponse {
+  repeated BrowsedArtifact artifacts = 1;
+  // total is how many files match, the ones past limit included.
+  int32 total = 2;
+}
+
+// An ArtifactKey names one file of a project.
+message ArtifactKey {
+  // kind_name is the kind as Artifact.kind_name gives it, or explain or audit.
+  string kind_name = 1;
+  // kept_as is what the file is kept under: its task's id, or the name of a
+  // report or a branch that has no task. It is GetArtifactRequest.task, and
+  // empty for an explain and an audit.
+  string kept_as = 2;
+  // name opens the file, with GetArtifact or RecordService.GetRecord.
+  string name = 3;
+}
+
+// A BrowsedArtifact is one file in the list of a project's files.
+message BrowsedArtifact {
+  ArtifactKey key = 1;
+  // label is what a list calls it, such as "Earlier plan" or "Review round 2".
+  string label = 2;
+  // title is the title of the file's task, an explain's subject or an audit's
+  // window. It is empty for a task nothing on this machine knows the title of.
+  string title = 3;
+  // task is unset for a file that is no task's.
+  TaskRef task = 4;
+  // written is when the file was last written, or when an explain or an audit
+  // was made.
+  google.protobuf.Timestamp written = 5;
+  // asked is the words that framed an explain's question. Two explains of one
+  // thing differ by it alone.
+  string asked = 6;
+}
+
+message GetArtifactNotesRequest {
+  // project is a project id or the path of its checkout.
+  string project = 1;
+  // artifacts are at most 100 files.
+  repeated ArtifactKey artifacts = 2;
+}
+
+message GetArtifactNotesResponse {
+  // notes are those of the files that have one.
+  repeated ArtifactNote notes = 1;
+}
+
+// ArtifactTone is how a note reads.
+enum ArtifactTone {
+  ARTIFACT_TONE_UNSPECIFIED = 0;
+  // GOOD is a clean review, or a plan to go on with.
+  ARTIFACT_TONE_GOOD = 1;
+  // CAREFUL is something to look at first.
+  ARTIFACT_TONE_CAREFUL = 2;
+  ARTIFACT_TONE_BAD = 3;
+}
+
+// An ArtifactNote is a few words on what a file says.
+message ArtifactNote {
+  ArtifactKey key = 1;
+  string text = 2;
+  ArtifactTone tone = 3;
 }
 
 message GetTaskCardRequest {

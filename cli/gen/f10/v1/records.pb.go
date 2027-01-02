@@ -315,8 +315,11 @@ type Record struct {
 	// bugs and findings are how many an audit holds, its bugs among the
 	// findings. Each is unset when the report has a part that could not be read
 	// as one, so a count is never too low, and always unset for an explain.
-	Bugs          *int32 `protobuf:"varint,21,opt,name=bugs,proto3,oneof" json:"bugs,omitempty"`
-	Findings      *int32 `protobuf:"varint,22,opt,name=findings,proto3,oneof" json:"findings,omitempty"`
+	Bugs     *int32 `protobuf:"varint,21,opt,name=bugs,proto3,oneof" json:"bugs,omitempty"`
+	Findings *int32 `protobuf:"varint,22,opt,name=findings,proto3,oneof" json:"findings,omitempty"`
+	// note is a few words for a list: that an explain's code changed since, or
+	// how many findings an audit has. Empty when there is nothing to say.
+	Note          string `protobuf:"bytes,23,opt,name=note,proto3" json:"note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -503,6 +506,13 @@ func (x *Record) GetFindings() int32 {
 		return *x.Findings
 	}
 	return 0
+}
+
+func (x *Record) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
 }
 
 type ListRecordsRequest struct {
@@ -1439,7 +1449,7 @@ const file_f10_v1_records_proto_rawDesc = "" +
 	"\vbranch_gone\x18\x03 \x01(\bR\n" +
 	"branchGone\x12\x18\n" +
 	"\aagainst\x18\x04 \x01(\tR\aagainst\x12\x16\n" +
-	"\x06reason\x18\x05 \x01(\tR\x06reason\"\xe7\x04\n" +
+	"\x06reason\x18\x05 \x01(\tR\x06reason\"\xfb\x04\n" +
 	"\x06Record\x12&\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x12.f10.v1.RecordKindR\x04kind\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
@@ -1463,7 +1473,8 @@ const file_f10_v1_records_proto_rawDesc = "" +
 	"\x04base\x18\x13 \x01(\tR\x04base\x12\x1c\n" +
 	"\treviewers\x18\x14 \x01(\tR\treviewers\x12\x17\n" +
 	"\x04bugs\x18\x15 \x01(\x05H\x00R\x04bugs\x88\x01\x01\x12\x1f\n" +
-	"\bfindings\x18\x16 \x01(\x05H\x01R\bfindings\x88\x01\x01B\a\n" +
+	"\bfindings\x18\x16 \x01(\x05H\x01R\bfindings\x88\x01\x01\x12\x12\n" +
+	"\x04note\x18\x17 \x01(\tR\x04noteB\a\n" +
 	"\x05_bugsB\v\n" +
 	"\t_findings\"\xe1\x01\n" +
 	"\x12ListRecordsRequest\x12\x18\n" +

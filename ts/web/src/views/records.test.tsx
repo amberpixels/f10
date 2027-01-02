@@ -1,25 +1,21 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { render } from "preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { type AuditBlockSchema, GetRecordResponseSchema, MovedSchema, MovedState, RecordKind, RecordSchema } from "../../../gen/f10/v1/records_pb";
 import { P as PROC } from "../api";
-import { mount, press, q, settled, type, unmountAll } from "../kit/testing";
+import { mount, press, q, settled, unmountAll } from "../kit/testing";
 import { ExplainLinks } from "../records/ExplainLinks";
-import { countWords, movedWords, rangeWords } from "../records/words";
-import { navigate, route } from "../router";
+import { movedWords, rangeWords } from "../records/words";
 import { caller } from "../session";
 import { keysNow, useShortcuts } from "../shell/keys";
-import { rows } from "../shell/pages";
-import { api, rememberTitles, setProject } from "../store";
+import { api, setProject } from "../store";
 import { known, knowing } from "../testing";
 import { AuditView } from "./Audit";
 import { ExplainView, readingWay } from "./Explain";
-import { RecordsView } from "./Records";
 import { TaskView } from "./Task";
 
 const P = "/code/widgets";
@@ -46,17 +42,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe("where the records stand", () => {
-  it("have one row, by the first of their lists", () => {
-    expect(rows().more.map((r) => r.label)).toContain("Artifacts");
-  });
-
-  it("has no row for a token that may read no record", () => {
-    caller.value = create(CallerSchema, { procedures: [] });
-    expect(rows().more.map((r) => r.label)).not.toContain("Artifacts");
-  });
-});
-
 describe("the words", () => {
   const moved = (o: MessageInitShape<typeof MovedSchema>) => movedWords(create(MovedSchema, o));
   it("says how far the code moved", () => {
@@ -74,112 +59,6 @@ describe("the words", () => {
     expect(rangeWords({ base: `v1 ${sha}`, commit: sha })).toBe("v1 c8ed206 to c8ed206");
     expect(rangeWords({ base: "all", commit: sha })).toBe("Everything up to c8ed206");
     expect(rangeWords({ base: "", commit: sha })).toBe("");
-  });
-
-  it("gives no count that would leave findings out", () => {
-    expect(countWords({ bugs: 2, findings: 12 })).toBe("12 findings");
-    expect(countWords({ bugs: 0, findings: 0 })).toBe("No findings");
-    expect(countWords({ bugs: 19 })).toBe("19 bugs, the rest not counted");
-    expect(countWords({})).toBe("Findings not counted");
-  });
-});
-
-describe("a list", () => {
-  it("links each record, whatever its name, and says what it is about", async () => {
-    vi.spyOn(api.records, "listRecords").mockResolvedValue({
-      records: [record("archive/FT-1", { task: "FT-1", asked: "very short", moved: { state: MovedState.COUNTED, commits: 3 } })],
-      total: 1,
-    } as never);
-    mount(<RecordsView project={P} kind={EXPLAIN} query="" />);
-    await settled();
-    expect(q(".f-rows a").getAttribute("href")).toBe("/widgets/artifacts/explains/archive/FT-1");
-    expect(q(".f-rows").textContent).toMatch(/Asked: very short.*FT-1just now$/);
-  });
-
-  it("shows a task's id once, and more of the code only where its files changed", async () => {
-    rememberTitles(P, [{ id: "FT-1", title: "Retry" }]);
-    const moved = { state: MovedState.COUNTED, commits: 3 };
-    const list = vi.spyOn(api.records, "listRecords").mockResolvedValue({
-      records: [
-        record("a", { task: "FT-1", subject: "FT-1: Retry", moved: { state: MovedState.UNKNOWN, reason: "the record names no commit" } }),
-        record("b", { task: "FT-1", subject: "FT-12: Retry", paths: ["a.go"], moved }),
-        record("c", { subject: "a.go", paths: ["a.go"], moved }),
-      ],
-      total: 3,
-    } as never);
-    mount(<RecordsView project={P} kind={EXPLAIN} query="" />);
-    await settled();
-    expect(list.mock.lastCall![0]).toMatchObject({ latest: true });
-    expect(all(".f-rows > li")).toEqual(["RetryFT-1just now", "FT-12: RetryFT-1. Its code changed sincejust now", "a.goIts code changed sincejust now"]);
-  });
-
-  it("tells two explains with one title apart by the question, else by the time", async () => {
-    const at = (h: number) => timestampFromDate(new Date(2026, 0, 5, h, 30));
-    vi.spyOn(api.records, "listRecords").mockResolvedValue({
-      records: [record("a", { subject: "Plan", written: at(9) }), record("b", { subject: "Plan", written: at(14) }), record("c", { subject: "Plan", asked: "why?", written: at(15) })],
-      total: 3,
-    } as never);
-    mount(<RecordsView project={P} kind={EXPLAIN} query="" />);
-    await settled();
-    expect(all(".f-rows > li").map((r) => r!.replace(/ 20\d\d/, ""))).toEqual(["Plan5 Jan, 09:30", "Plan5 Jan, 14:30", "PlanAsked: why?5 Jan"]);
-  });
-
-  it("says how many findings an audit has", async () => {
-    vi.spyOn(api.records, "listRecords").mockResolvedValue({ records: [record("a", { kind: AUDIT, findings: 12, bugs: 3 })], total: 1 } as never);
-    mount(<RecordsView project={P} kind={AUDIT} query="" />);
-    await settled();
-    expect(q(".f-rows").textContent).toContain("12 findings");
-    expect(q(".f-rows a").getAttribute("href")).toBe("/widgets/artifacts/audits/a");
-  });
-
-  it("drops a late answer to an older search, and keeps the search in the address", async () => {
-    let late = (_: unknown) => {};
-    vi.spyOn(api.records, "listRecords").mockImplementation(((req: { subject: string }) =>
-      req.subject === "gr" ? new Promise((r) => (late = r)) : Promise.resolve({ records: [record(req.subject || "all")], total: 1 })) as never);
-    navigate(`/widgets/artifacts/explains`);
-    mount(<RecordsView project={P} kind={EXPLAIN} query="" />);
-    await settled();
-    const field = q<HTMLInputElement>("[role=searchbox]");
-    await type(field, "gr");
-    await settled(260);
-    await type(field, "grace");
-    await settled(260);
-    late({ records: [record("old")], total: 1 });
-    await settled();
-    expect(all(".f-rows b")).toEqual(["About grace"]);
-    expect(route.value.q.get("q")).toBe("grace");
-  });
-
-  it("follows an address that lost its search, as the tab's has", async () => {
-    vi.spyOn(api.records, "listRecords").mockImplementation((async (req: { subject: string }) => ({ records: [record(req.subject || "all")], total: 1 })) as never);
-    const root = mount(<RecordsView project={P} kind={EXPLAIN} query="grace" />);
-    await settled();
-    expect(all(".f-rows b")).toEqual(["About grace"]);
-    render(<RecordsView project={P} kind={EXPLAIN} query="" />, root);
-    await settled(260);
-    expect(q<HTMLInputElement>("[role=searchbox]").value).toBe("");
-    expect(all(".f-rows b")).toEqual(["About all"]);
-  });
-
-  it("shows more, and says when there is nothing", async () => {
-    const list = vi.spyOn(api.records, "listRecords").mockResolvedValue({ records: [record("a")], total: 61 } as never);
-    mount(<RecordsView project={P} kind={EXPLAIN} query="" />);
-    await settled();
-    button("Show 50 more").click();
-    await settled(260);
-    expect(list.mock.lastCall![0]).toMatchObject({ limit: 100 });
-    unmountAll();
-
-    list.mockResolvedValue({ records: [], total: 0 } as never);
-    mount(<RecordsView project={P} kind={AUDIT} query="" />);
-    await settled();
-    expect(q(".f-empty").textContent).toContain("No audit is saved yet");
-    unmountAll();
-
-    list.mockRejectedValue(new ConnectError("the disk is gone", Code.Internal));
-    mount(<RecordsView project={P} kind={AUDIT} query="" />);
-    await settled();
-    expect(q(".f-notice").textContent).toContain("The audits were not read: the disk is gone");
   });
 });
 
@@ -361,7 +240,7 @@ describe("an audit", () => {
 
 describe("a task's explains", () => {
   it("links them from its page, and draws no part for none where none can be started", async () => {
-    caller.value = create(CallerSchema, { procedures: [PROC.card, PROC.getRecord, PROC.listRecords] });
+    caller.value = create(CallerSchema, { procedures: [PROC.card, PROC.getRecord, PROC.browse] });
     vi.spyOn(api.runs, "getRunStatus").mockResolvedValue({ runs: [], subtasks: [] } as never);
     const card = vi.spyOn(api.artifacts, "getTaskCard");
     for (const explains of [[record("grace")], []]) {
@@ -371,7 +250,8 @@ describe("a task's explains", () => {
       expect(all(".part > h2", root).includes("Explains")).toBe(explains.length > 0);
       unmountAll();
     }
-    const root = mount(<ExplainLinks records={[record("grace")]} project={P} />);
+    const root = mount(<ExplainLinks records={[record("grace", { note: "Its code changed since" })]} project={P} />);
+    expect(root.textContent).toContain("Its code changed since");
     expect(q("a", root).getAttribute("href")).toBe("/widgets/artifacts/explains/grace");
   });
 });

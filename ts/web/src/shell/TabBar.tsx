@@ -11,7 +11,7 @@ import { afterClosed } from "./surface";
 import "./tabbar.css";
 
 /** The pages a phone's bar has room for beside More. */
-const BAR: Row["page"][] = ["home", "tasks", "explains"];
+const BAR: Row["page"][] = ["home", "tasks", "artifacts"];
 
 /** TabBar is the pages on a phone: three, and More with the rest and the session. */
 export function TabBar() {

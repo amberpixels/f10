@@ -45,6 +45,12 @@ const (
 	// ArtifactServiceGetFindingFixProcedure is the fully-qualified name of the ArtifactService's
 	// GetFindingFix RPC.
 	ArtifactServiceGetFindingFixProcedure = "/f10.v1.ArtifactService/GetFindingFix"
+	// ArtifactServiceBrowseArtifactsProcedure is the fully-qualified name of the ArtifactService's
+	// BrowseArtifacts RPC.
+	ArtifactServiceBrowseArtifactsProcedure = "/f10.v1.ArtifactService/BrowseArtifacts"
+	// ArtifactServiceGetArtifactNotesProcedure is the fully-qualified name of the ArtifactService's
+	// GetArtifactNotes RPC.
+	ArtifactServiceGetArtifactNotesProcedure = "/f10.v1.ArtifactService/GetArtifactNotes"
 )
 
 // ArtifactServiceClient is a client for the f10.v1.ArtifactService service.
@@ -66,6 +72,14 @@ type ArtifactServiceClient interface {
 	// its diff, cut to the files the finding names. After a squash or a rebase
 	// it gives the commit that holds the change now, or says there is none.
 	GetFindingFix(context.Context, *connect.Request[v1.GetFindingFixRequest]) (*connect.Response[v1.GetFindingFixResponse], error)
+	// BrowseArtifacts lists the files of every task of a project, finished ones
+	// included, with its explains and audits, the newest first. It reads no
+	// file's whole text. A kind the caller may not open is left out.
+	BrowseArtifacts(context.Context, *connect.Request[v1.BrowseArtifactsRequest]) (*connect.Response[v1.BrowseArtifactsResponse], error)
+	// GetArtifactNotes is the short note on each of a few files BrowseArtifacts
+	// listed, such as "3 found, 2 fixed". It reads their text, and git for an
+	// explain.
+	GetArtifactNotes(context.Context, *connect.Request[v1.GetArtifactNotesRequest]) (*connect.Response[v1.GetArtifactNotesResponse], error)
 }
 
 // NewArtifactServiceClient constructs a client for the f10.v1.ArtifactService service. By default,
@@ -103,15 +117,29 @@ func NewArtifactServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(artifactServiceMethods.ByName("GetFindingFix")),
 			connect.WithClientOptions(opts...),
 		),
+		browseArtifacts: connect.NewClient[v1.BrowseArtifactsRequest, v1.BrowseArtifactsResponse](
+			httpClient,
+			baseURL+ArtifactServiceBrowseArtifactsProcedure,
+			connect.WithSchema(artifactServiceMethods.ByName("BrowseArtifacts")),
+			connect.WithClientOptions(opts...),
+		),
+		getArtifactNotes: connect.NewClient[v1.GetArtifactNotesRequest, v1.GetArtifactNotesResponse](
+			httpClient,
+			baseURL+ArtifactServiceGetArtifactNotesProcedure,
+			connect.WithSchema(artifactServiceMethods.ByName("GetArtifactNotes")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // artifactServiceClient implements ArtifactServiceClient.
 type artifactServiceClient struct {
-	listArtifacts *connect.Client[v1.ListArtifactsRequest, v1.ListArtifactsResponse]
-	getArtifact   *connect.Client[v1.GetArtifactRequest, v1.GetArtifactResponse]
-	getTaskCard   *connect.Client[v1.GetTaskCardRequest, v1.GetTaskCardResponse]
-	getFindingFix *connect.Client[v1.GetFindingFixRequest, v1.GetFindingFixResponse]
+	listArtifacts    *connect.Client[v1.ListArtifactsRequest, v1.ListArtifactsResponse]
+	getArtifact      *connect.Client[v1.GetArtifactRequest, v1.GetArtifactResponse]
+	getTaskCard      *connect.Client[v1.GetTaskCardRequest, v1.GetTaskCardResponse]
+	getFindingFix    *connect.Client[v1.GetFindingFixRequest, v1.GetFindingFixResponse]
+	browseArtifacts  *connect.Client[v1.BrowseArtifactsRequest, v1.BrowseArtifactsResponse]
+	getArtifactNotes *connect.Client[v1.GetArtifactNotesRequest, v1.GetArtifactNotesResponse]
 }
 
 // ListArtifacts calls f10.v1.ArtifactService.ListArtifacts.
@@ -134,6 +162,16 @@ func (c *artifactServiceClient) GetFindingFix(ctx context.Context, req *connect.
 	return c.getFindingFix.CallUnary(ctx, req)
 }
 
+// BrowseArtifacts calls f10.v1.ArtifactService.BrowseArtifacts.
+func (c *artifactServiceClient) BrowseArtifacts(ctx context.Context, req *connect.Request[v1.BrowseArtifactsRequest]) (*connect.Response[v1.BrowseArtifactsResponse], error) {
+	return c.browseArtifacts.CallUnary(ctx, req)
+}
+
+// GetArtifactNotes calls f10.v1.ArtifactService.GetArtifactNotes.
+func (c *artifactServiceClient) GetArtifactNotes(ctx context.Context, req *connect.Request[v1.GetArtifactNotesRequest]) (*connect.Response[v1.GetArtifactNotesResponse], error) {
+	return c.getArtifactNotes.CallUnary(ctx, req)
+}
+
 // ArtifactServiceHandler is an implementation of the f10.v1.ArtifactService service.
 type ArtifactServiceHandler interface {
 	// ListArtifacts lists a task's files, such as its debug brief, plan,
@@ -153,6 +191,14 @@ type ArtifactServiceHandler interface {
 	// its diff, cut to the files the finding names. After a squash or a rebase
 	// it gives the commit that holds the change now, or says there is none.
 	GetFindingFix(context.Context, *connect.Request[v1.GetFindingFixRequest]) (*connect.Response[v1.GetFindingFixResponse], error)
+	// BrowseArtifacts lists the files of every task of a project, finished ones
+	// included, with its explains and audits, the newest first. It reads no
+	// file's whole text. A kind the caller may not open is left out.
+	BrowseArtifacts(context.Context, *connect.Request[v1.BrowseArtifactsRequest]) (*connect.Response[v1.BrowseArtifactsResponse], error)
+	// GetArtifactNotes is the short note on each of a few files BrowseArtifacts
+	// listed, such as "3 found, 2 fixed". It reads their text, and git for an
+	// explain.
+	GetArtifactNotes(context.Context, *connect.Request[v1.GetArtifactNotesRequest]) (*connect.Response[v1.GetArtifactNotesResponse], error)
 }
 
 // NewArtifactServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -186,6 +232,18 @@ func NewArtifactServiceHandler(svc ArtifactServiceHandler, opts ...connect.Handl
 		connect.WithSchema(artifactServiceMethods.ByName("GetFindingFix")),
 		connect.WithHandlerOptions(opts...),
 	)
+	artifactServiceBrowseArtifactsHandler := connect.NewUnaryHandler(
+		ArtifactServiceBrowseArtifactsProcedure,
+		svc.BrowseArtifacts,
+		connect.WithSchema(artifactServiceMethods.ByName("BrowseArtifacts")),
+		connect.WithHandlerOptions(opts...),
+	)
+	artifactServiceGetArtifactNotesHandler := connect.NewUnaryHandler(
+		ArtifactServiceGetArtifactNotesProcedure,
+		svc.GetArtifactNotes,
+		connect.WithSchema(artifactServiceMethods.ByName("GetArtifactNotes")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/f10.v1.ArtifactService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ArtifactServiceListArtifactsProcedure:
@@ -196,6 +254,10 @@ func NewArtifactServiceHandler(svc ArtifactServiceHandler, opts ...connect.Handl
 			artifactServiceGetTaskCardHandler.ServeHTTP(w, r)
 		case ArtifactServiceGetFindingFixProcedure:
 			artifactServiceGetFindingFixHandler.ServeHTTP(w, r)
+		case ArtifactServiceBrowseArtifactsProcedure:
+			artifactServiceBrowseArtifactsHandler.ServeHTTP(w, r)
+		case ArtifactServiceGetArtifactNotesProcedure:
+			artifactServiceGetArtifactNotesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -219,4 +281,12 @@ func (UnimplementedArtifactServiceHandler) GetTaskCard(context.Context, *connect
 
 func (UnimplementedArtifactServiceHandler) GetFindingFix(context.Context, *connect.Request[v1.GetFindingFixRequest]) (*connect.Response[v1.GetFindingFixResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ArtifactService.GetFindingFix is not implemented"))
+}
+
+func (UnimplementedArtifactServiceHandler) BrowseArtifacts(context.Context, *connect.Request[v1.BrowseArtifactsRequest]) (*connect.Response[v1.BrowseArtifactsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ArtifactService.BrowseArtifacts is not implemented"))
+}
+
+func (UnimplementedArtifactServiceHandler) GetArtifactNotes(context.Context, *connect.Request[v1.GetArtifactNotesRequest]) (*connect.Response[v1.GetArtifactNotesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("f10.v1.ArtifactService.GetArtifactNotes is not implemented"))
 }

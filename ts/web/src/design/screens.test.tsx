@@ -40,7 +40,7 @@ afterEach(() => {
 const text = () => document.querySelector(".f-main")!.textContent!;
 const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent!.trim() === name || b.getAttribute("aria-label") === name)!;
 
-const PAGES = ["home", "finished", "tasks", "agents", "notifications", "apps", "explains", "audits", "standup"];
+const PAGES = ["home", "finished", "tasks", "agents", "notifications", "apps", "artifacts", "standup"];
 
 describe("a screen", () => {
   it("asks which project a shared name means, and says that nobody has one", async () => {
@@ -107,7 +107,7 @@ describe("a screen", () => {
     ["standup", ".f-offer a[data-ref=task]", "over"],
     ["task", ".f-main .part > .f-rows a[data-ref=task]", "over"],
     ["file", ".f-doc-head a", "page"],
-    ["explains", ".f-main a[data-ref=task]", "over"],
+    ["artifacts", ".f-main a[data-ref=task]", "over"],
     ["explain", ".f-facts a[data-ref=task]", "over"],
     ["audit", ".f-main .became a", "over"],
   ])("%s: %s opens its task %s", async (slug, of, where) => {
