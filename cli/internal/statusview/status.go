@@ -119,7 +119,12 @@ func ReadBare(ctx context.Context, warn io.Writer, dir string, scoped bool, sid 
 		shown[i] = runwait.SettledAt(ctx, r)
 	}
 
-	return runsReport(shown, make([][]gate, len(runs)), nil, showRoot, ""), nil
+	rep := runsReport(shown, make([][]gate, len(runs)), nil, showRoot, "")
+	if showRoot {
+		titleRuns(ctx, rep.Runs)
+	}
+
+	return rep, nil
 }
 
 // liveRuns is the reader's runs, else a fresh read of the state dir.

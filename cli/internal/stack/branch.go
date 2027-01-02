@@ -205,7 +205,7 @@ func (x *BranchIndex) Under(ctx context.Context, root, id, suffix string) ([]str
 	}
 
 	if len(refs) == 0 && root == "refs/heads/" {
-		if refs, err = x.carrying(ctx, id); err != nil {
+		if refs, err = x.carrying(ctx, root, id); err != nil {
 			return nil, err
 		}
 	}
@@ -333,16 +333,34 @@ func (x *BranchIndex) Any(ctx context.Context, id string) (string, error) {
 	return names[0], nil
 }
 
-// carrying are the local branches carrying id past a prefix, minus any
+// OnOrigin is the first branch of origin that holds the task's work
+// (`origin/<name>`), or "" for none. Unlike Under it looks past the names
+// start makes: a bundle the task rides in, and the id anywhere in a name.
+func (x *BranchIndex) OnOrigin(ctx context.Context, id string) (string, error) {
+	const root = "refs/remotes/origin/"
+
+	refs, err := gitx.Refs(ctx, x.dir, append(TaskRefs(root, id), RiderRefs(root, id)...)...)
+	if err == nil && len(refs) == 0 {
+		refs, err = x.carrying(ctx, root, id)
+	}
+
+	if err != nil || len(refs) == 0 {
+		return "", err
+	}
+
+	return refs[0], nil
+}
+
+// carrying are the branches under root carrying id past a prefix, minus any
 // linked to another task, since a picked-up PR's branch may mention an id it
 // does not ship. The prefix is the id's own, so GH-10 never reads as GH-1.
-func (x *BranchIndex) carrying(ctx context.Context, id string) ([]string, error) {
+func (x *BranchIndex) carrying(ctx context.Context, root, id string) ([]string, error) {
 	cut := strings.LastIndexByte(id, '-')
 	if cut <= 0 {
 		return nil, nil
 	}
 
-	all, err := gitx.Refs(ctx, x.dir, "refs/heads/")
+	all, err := gitx.Refs(ctx, x.dir, root)
 	if err != nil {
 		return nil, err
 	}
@@ -350,6 +368,7 @@ func (x *BranchIndex) carrying(ctx context.Context, id string) ([]string, error)
 	match := ref.Matcher(id[:cut])
 
 	return slices.DeleteFunc(all, func(b string) bool {
+		b = strings.TrimPrefix(b, "origin/")
 		if task := x.Record(b).Task; task != "" && !strings.EqualFold(task, id) {
 			return true
 		}

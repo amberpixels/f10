@@ -261,6 +261,12 @@ func TestPreviewDoes(t *testing.T) {
 			fx.noPull()
 			fx.in.Method = "squash"
 		}, DoesLandLocal, "t1"},
+		{"a won't-do of a task never started", func(fx *finishFixture) {
+			fx.f.Script(testkit.RefsLocal, "")
+			fx.f.Script("git fetch origin", "")
+			fx.f.Script(testkit.GhOpenAll, "[]")
+			fx.in.Flags.WontDo = WontDoPlain
+		}, DoesClose, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			fx := newFinishFixture(t)
