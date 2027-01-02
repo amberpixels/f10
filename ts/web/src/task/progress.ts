@@ -8,9 +8,8 @@ export const STEPS = ["idea", "planned", "built", "reviewed", "ready", "done"];
 /** What a step is called before the task comes to it. */
 const AHEAD: Partial<Record<string, string>> = { planned: "Plan", built: "Build", reviewed: "Review" };
 
-/** aheadText is a step still to come, and overText one the task has passed. */
+/** aheadText is a step still to come. */
 export const aheadText = (step: string) => AHEAD[step] ?? cap(step);
-export const overText = (step: string) => cap(step);
 
 /** Whose move it is: the reader's, an agent's, anyone or anything else's, or none owed. */
 export type Side = "you" | "agent" | "wait" | "none";

@@ -592,9 +592,9 @@ func (r *Run) StoppedPhase() (string, bool) {
 	return "", false
 }
 
-// PhaseText is the status with its step where one belongs to it: `running:
-// building (3 of 9)`, `blocked at Judge the plan (2 of 9)`. The leaf is a
-// pipeline step, so only ship and the plan phase's own judge carry one.
+// PhaseText is the status with its step, such as `running: building (3 of 9)`
+// or `blocked at Judge the plan (2 of 9)`. The leaf is a pipeline step, so only
+// ship and the plan phase's own judge carry one.
 func (r *Run) PhaseText(phase string) string {
 	status := r.Status(phase)
 

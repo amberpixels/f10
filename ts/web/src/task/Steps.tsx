@@ -1,7 +1,7 @@
 import type { Progress } from "../../../gen/f10/v1/board_pb";
 import { Icon } from "../kit/Icon";
 import "../kit/tone.css";
-import { aheadText, overText, sideOf, stepLabel, STEPS, stepText } from "./progress";
+import { aheadText, cap, sideOf, stepLabel, STEPS, stepText } from "./progress";
 import "./steps.css";
 
 const place = (i: number, at: number) => (i < at ? "past" : i === at ? "at" : "ahead");
@@ -28,7 +28,7 @@ export function Steps(props: { progress?: Progress; mine?: boolean; wide?: boole
             <i class={i === at ? side : undefined} />
             <b>
               {i === at && check}
-              {i === at ? stepText(p) : i < at ? overText(s) : aheadText(s)}
+              {i === at ? stepText(p) : i < at ? cap(s) : aheadText(s)}
             </b>
             {dates?.[s] && <small>{dates[s]}</small>}
           </li>

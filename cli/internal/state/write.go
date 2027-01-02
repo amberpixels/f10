@@ -166,8 +166,8 @@ func (r *Run) Save(ctx context.Context, dir string, now time.Time) error {
 		signal = append(signal, [2]string{"edition", r.Edition})
 	}
 
-	// and ship's flow, pace and unit, which only `flow next` writes, and the
-	// road, which a run with no flow has none of
+	// and ship's flow, pace and unit, which only `flow next` writes. A run
+	// with no flow has no road either
 	for _, kv := range [][2]string{{"road", strings.Join(r.Road, PipelineSep)}, {"flow", r.Flow}, {"pace", r.Pace}, {"unit", r.Unit}} {
 		if kv[1] != "" {
 			signal = append(signal, kv)

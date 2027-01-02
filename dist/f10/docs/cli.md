@@ -1465,9 +1465,10 @@ An open PR whose head is red reads `checks red` beside its number, from the roll
 That rollup counts every check, while finish counts only the required ones where the target branch declares any, so finish may still merge a PR the column marks.
 `F10_STATUS_GLYPHS` replaces all four, in that order (open PR, merged PR, review, judge), for a terminal without the font: `F10_STATUS_GLYPHS='PR MR rv jd'`.
 `--json` holds them in a `gates` array, on a run and on a row.
-Beside it, `steps` is the whole flow, its plan and finish included: one element per entry with its `step`, `name` and `state`, and `doing` on a running one.
-A run also carries `now`, what it does and where, and its place as `step_at` of `step_of`.
-Both are left out for a run that recorded no flow.
+Beside it, `steps` is the whole flow with its plan and finish, one element per entry.
+Each has its `step`, `name` and `state`, and a running one has `doing`.
+A run also carries `now`, which is what it does, and its place as `step_at` of `step_of`.
+The place is left out for a run that recorded no flow.
 `--json` prints the rows as an array.
 Each row has `id`, `title`, `url`, `depth`, `after`, `stage`, `step`, `pr` and `pr_state`, and `checks`, `note`, `next` and `ask` where set.
 `checks` is an open PR's head rollup: `green`, `red` or `pending`.
