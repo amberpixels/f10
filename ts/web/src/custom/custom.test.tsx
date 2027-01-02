@@ -960,7 +960,7 @@ describe("the Now page with a template", () => {
   it("gives a template the host's state as it is now, not as the listing was read", async () => {
     signIn([procs.now, procs.dashboard, procs.dashboardFile]);
     dashboard.value = { project: P, value: dash({ template: "now.html" }) };
-    vi.spyOn(api.now, "getNow").mockResolvedValue({ now: { ...nowOf(day()), checkError: "gh did not answer in time" } } as never);
+    vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(day(), { checkError: "gh did not answer in time" }) } as never);
     const read = example();
     vi.spyOn(api.projects, "getDashboardFile").mockImplementation((async (req: { name: string }) => {
       const f = await read(req.name);

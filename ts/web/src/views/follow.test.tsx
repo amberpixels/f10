@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BoardFreshness, BoardSchema, BoardTaskSchema, PrRefSchema, RowSchema, WhereSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
-import { DaySchema, DayTaskSchema, DayTaskState } from "../../../gen/f10/v1/day_pb";
+import { DayTaskSchema, DayTaskState } from "../../../gen/f10/v1/day_pb";
 import { EventSchema, FollowedSourceSchema } from "../../../gen/f10/v1/events_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { clockTime } from "../format";
@@ -217,7 +217,7 @@ describe("a source that failed", () => {
 
   it("is said once on Now, and no longer once the source recovered", async () => {
     caller.value = create(CallerSchema, { local: true });
-    const now = { ...nowOf(create(DaySchema, {})), checkError: "gh did not answer in time" };
+    const now = nowOf({}, { checkedAt: anHourAgo(), checkError: "gh did not answer in time" });
     vi.spyOn(api.now, "getNow").mockResolvedValue({ now } as never);
 
     // with no followed source, the listing's own error is all there is
@@ -225,7 +225,17 @@ describe("a source that failed", () => {
     await tick();
     await tick();
     const notices = () => [...root.querySelectorAll(".f-notice")].map((n) => n.textContent);
-    expect(notices()).toEqual(["The host was not read: gh did not answer in time. Reload the page to read it again."]);
+    expect(notices()).toEqual(["The host was not read: gh did not answer in time. Reload the page later to read it again."]);
+
+    // a source asked while the first read still runs knows nothing yet
+    sources.value = [create(FollowedSourceSchema, { name: "host" })];
+    await tick();
+    expect(notices()).toEqual(["The host was not read: gh did not answer in time. It is read again by itself."]);
+
+    // nor does one whose last answer is the one the listing already counts
+    sources.value = [create(FollowedSourceSchema, { name: "host", answeredAt: now.checkedAt })];
+    await tick();
+    expect(notices()).toEqual(["The host was not read: gh did not answer in time. It is read again by itself."]);
 
     sources.value = [create(FollowedSourceSchema, { name: "host", error: "gh did not answer in time" })];
     await tick();

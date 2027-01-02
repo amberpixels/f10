@@ -98,7 +98,7 @@ nothing happened for a week or more: FT-3, since 20 Dec
 	buf.Reset()
 	Render(&buf, &f10v1.Now{CheckError: "HTTP 502"}, now)
 
-	if got := buf.String(); got != "Now · 0 open tasks\nhost  failed  HTTP 502; the next `f10 now` reads it again\n" {
+	if got := buf.String(); got != "Now · 0 open tasks\nhost  failed  HTTP 502; a later `f10 now` reads it again\n" {
 		t.Errorf("an empty list = %q", got)
 	}
 }

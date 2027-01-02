@@ -71,7 +71,7 @@ func Render(w io.Writer, n *f10v1.Now, now time.Time) {
 	fmt.Fprintf(w, "%s · %s\n", head, lookaround.Plural(len(n.GetTasks()), "open task"))
 
 	if n.GetCheckError() != "" {
-		fmt.Fprintf(w, "host  failed  %s; the next `%s now` reads it again\n", n.GetCheckError(), edition.CLI())
+		fmt.Fprintf(w, "host  failed  %s; a later `%s now` reads it again\n", n.GetCheckError(), edition.CLI())
 	}
 
 	if n.GetFinishedCount() > 0 {
