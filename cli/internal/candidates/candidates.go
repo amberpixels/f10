@@ -93,6 +93,9 @@ type Input struct {
 	// tasks the pool leaves out: every task in Now and every one that ended
 	Planned []string
 	Out     []string
+	// Riders are the members of open bundles: unfinished, and no candidates,
+	// because their lead stands for them
+	Riders []string
 	// PutOff are the tasks the person put off, newest first. They lead the
 	// pool in that order
 	PutOff []PutOff
@@ -124,6 +127,8 @@ type Candidate struct {
 	BackOn   string
 	DayNamed bool
 	Reason   string
+	// Waits says the task is to land after one that is not finished
+	Waits bool
 }
 
 // A Pool is the candidates for Now.
@@ -344,6 +349,56 @@ func hidden(m Mark, c Candidate) bool {
 	return same(m.Priority, c.Priority) && same(m.Status, c.Status) && strength(c.Rule) >= strength(m.Rule)
 }
 
+// waiting is the pool's tasks that are to land after an unfinished one. out
+// holds what is finished or on the table. An id nobody knows counts as
+// finished, since a task that landed long ago is in neither list.
+func (b *build) waiting(out map[string]bool) map[string]bool {
+	known := map[string]bool{}
+
+	for _, id := range slices.Concat(b.in.Planned, b.in.Riders) {
+		known[upper(id)] = true
+	}
+
+	for _, r := range b.in.Rows {
+		if k := upper(r.ID); !out[k] {
+			known[k] = true
+		}
+	}
+
+	for _, t := range b.in.Pool {
+		if k := upper(t.ID); !out[k] && !trackerClosed(t.Status) {
+			known[k] = true
+		}
+	}
+
+	waits := map[string]bool{}
+
+	for _, t := range b.in.Pool {
+		if k := upper(t.After); k != "" && k != upper(t.ID) && known[k] {
+			waits[upper(t.ID)] = true
+		}
+	}
+
+	return waits
+}
+
+// Startable is the first n candidates a person can start now.
+func (p Pool) Startable(n int) []Candidate {
+	var out []Candidate
+
+	for _, c := range p.All {
+		if len(out) == n {
+			break
+		}
+
+		if (c.Rule == RuleBacklog || c.Rule == RuleRelated) && !c.Removed && !c.Waits {
+			out = append(out, c)
+		}
+	}
+
+	return out
+}
+
 // Build is the pool the input's rules give.
 func Build(in Input) Pool {
 	b := &build{in: in, open: map[string]bool{}, theirs: map[string]bool{}}
@@ -365,6 +420,8 @@ func Build(in Input) Pool {
 	for _, id := range in.Planned {
 		b.open[upper(id)] = true
 	}
+
+	waits := b.waiting(out)
 
 	marks := map[string]Mark{}
 	for _, m := range in.Marks {
@@ -391,6 +448,7 @@ func Build(in Input) Pool {
 			}
 
 			c.Hidden = hidden(marks[k], c)
+			c.Waits = waits[k]
 			all = append(all, c)
 		}
 	}

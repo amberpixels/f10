@@ -102,7 +102,7 @@ describe("the inbox", () => {
   it("answers several questions of both kinds at once, each option sent whole", async () => {
     open = [ask("FT-7", 1, REUSE, SAW, ["Merge?", "yes", "no"])];
     await inbox();
-    expect(q(".f-tabbed > .tab").textContent).toBe("Your answer is needed");
+    expect(q(".f-tabbed > .tab").textContent).toBe("An agent asks you");
     expect(q(".f-head p").textContent).toBe("1 agent stopped and waits for your answer.");
     const first = q(".f-opt");
     expect(first.querySelector("b")!.textContent).toBe("reuse");
@@ -160,7 +160,7 @@ describe("the inbox", () => {
     await inbox();
     await type(area(), "ship it");
     open = [ask("FT-7", 9, SAW)];
-    button("Send answer").click();
+    button("Answer").click();
     await settled();
     expect(answer).not.toHaveBeenCalled();
     expect(area().value).toBe("");
@@ -195,7 +195,7 @@ describe("the inbox", () => {
     await type(area(), "ship it");
     let fail!: (e: Error) => void;
     answer.mockImplementation((() => new Promise((_, no) => (fail = no))) as never);
-    button("Send answer").click();
+    button("Answer").click();
     await settled();
     // the event of the closed ask is read before the delivery fails
     close(open[0], AnswerSource.API);
@@ -215,7 +215,7 @@ describe("the inbox", () => {
     await type(area(), "ship it");
     let fail!: (e: Error) => void;
     answer.mockImplementation((() => new Promise((_, no) => (fail = no))) as never);
-    button("Send answer").click();
+    button("Answer").click();
     await settled();
     open = [];
     await refreshAsks();
@@ -234,7 +234,7 @@ describe("the inbox", () => {
     open = [ask("FT-7", 1, REUSE)];
     await inbox();
     vi.mocked(api.asks.listAsks).mockRejectedValue(new Error("no daemon"));
-    button("Send answer").click();
+    button("Answer").click();
     await settled();
     expect(answer).not.toHaveBeenCalled();
     expect(q("form.f-ask .f-notice").textContent).toContain("nothing was sent");
@@ -243,8 +243,8 @@ describe("the inbox", () => {
   it("moves the focus to the next card once one is answered", async () => {
     open = [ask("FT-7", 1, REUSE), ask("FT-8", 2, REUSE)];
     await inbox();
-    button("Send answer").focus();
-    button("Send answer").click();
+    button("Answer").focus();
+    button("Answer").click();
     await settled();
     expect(document.querySelectorAll("form.f-ask").length).toBe(1);
     expect(q("form.f-ask").contains(document.activeElement)).toBe(true);
@@ -477,8 +477,8 @@ describe("the agents", () => {
     expect(leaving.value).toBe("/start");
     await pick("seven");
     expect(radio("re-plan").checked).toBe(true);
-    button("Send answer").focus();
-    button("Send answer").click();
+    button("Answer").focus();
+    button("Answer").click();
     await settled();
     expect(answer).toHaveBeenCalledTimes(1);
     expect(box()).not.toBeNull();

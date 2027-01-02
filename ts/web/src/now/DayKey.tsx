@@ -49,10 +49,10 @@ function openFinished() {
   if (fold instanceof HTMLDetailsElement) fold.open = true;
 }
 
-/** FinishedMark stands for the tasks that landed, and opens their list. word is what they have in common. */
-export function FinishedMark({ count, word }: { count: number; word: string }) {
+/** FinishedMark stands for the tasks that landed, and opens their list. word is what they have in common. href is for a page that has no list of them. */
+export function FinishedMark({ count, word, href = "#now-finished" }: { count: number; word: string; href?: string }) {
   return (
-    <a class="f-merged-mark" href="#now-finished" onClick={openFinished} aria-label={`${count} ${word}`}>
+    <a class="f-merged-mark" href={href} onClick={openFinished} aria-label={`${count} ${word}`}>
       <Icon name="check" size={18} class="f-ok" />
       <b>{count}</b>
     </a>

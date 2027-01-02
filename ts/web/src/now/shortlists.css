@@ -1,0 +1,51 @@
+/* as many columns as there are lists, so the ones that are there take the room */
+.f-shorts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-5) var(--space-6);
+}
+
+.f-short {
+  min-width: 0;
+}
+
+.f-short .f-row {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* what was refused stands under the whole row */
+.f-short .f-row:has(> .under) {
+  flex-wrap: wrap;
+}
+
+.f-short .f-row > .f-task,
+.f-short .f-row > .name {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.f-short .f-row > .f-icon {
+  flex: none;
+}
+
+.f-short .f-row > .name {
+  overflow-wrap: anywhere;
+}
+
+.f-short .name > small {
+  display: block;
+  font: var(--text-small);
+}
+
+.f-short .f-row > .end {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: right;
+}
+
+.f-short .all {
+  margin: var(--space-2) var(--space-3) 0;
+}

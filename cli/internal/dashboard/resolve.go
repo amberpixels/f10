@@ -55,6 +55,7 @@ type Page struct {
 	Blocks   []string // the blocks shown, in order
 	Catalog  []string // every block the page can show
 	Template string   // the HTML file that replaces the page, "" for the built-in one
+	Declared bool     // the project named the blocks, which are else the built-in ones
 }
 
 // Resolved is a project's declared look with every wrong value dropped for the
@@ -130,7 +131,8 @@ func Resolve(d Decl, dirs []string) *Resolved {
 			}
 
 			// a list that named only gone blocks would draw an empty page
-			if len(page.Blocks) == 0 {
+			page.Declared = len(page.Blocks) > 0
+			if !page.Declared {
 				page.Blocks = spec.Default
 			}
 		}

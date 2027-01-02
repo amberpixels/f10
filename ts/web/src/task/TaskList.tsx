@@ -8,7 +8,7 @@ import { type Line, type TaskItem, TaskRow } from "./TaskRow";
 const GROUPS: [Side, string][] = [
   ["you", "Your move"],
   ["agent", "With agents"],
-  ["wait", "Waiting on others"],
+  ["wait", "Waiting"],
   ["none", "No move known"],
 ];
 

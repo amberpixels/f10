@@ -22,8 +22,8 @@ import { formed, onDevice, SampleFiles } from "../settings/sample";
 import { api, openProject, projects } from "../store";
 import * as s from "./samples";
 
-/** How the sample daemon answers. "loading" never does, and "failed" refuses. "workday" is a project with working days. */
-export type Mood = "full" | "empty" | "loading" | "failed" | "read-only" | "workday";
+/** How the sample daemon answers. "loading" never does, and "failed" refuses. "workday" is a project with working days. "question" and "quiet" are days on which only a question, or nothing, needs the person. */
+export type Mood = "full" | "empty" | "loading" | "failed" | "read-only" | "workday" | "question" | "quiet";
 
 const READS = [
   PROC.status, PROC.readTask, PROC.listAsks, PROC.artifacts, PROC.card, PROC.findTasks, PROC.board, PROC.now, PROC.finished, PROC.day, PROC.candidates, PROC.pick,
@@ -46,9 +46,9 @@ function resolveProject({ project: want }: { project: string }) {
 /** transport is a daemon in the page's memory. Nothing it is asked leaves the page. */
 function transport(mood: Mood) {
   const has = mood !== "empty";
-  let day: Day = has ? s.day : s.emptyDay;
+  let day: Day = mood === "question" || mood === "quiet" ? s.quietDay : has ? s.day : s.emptyDay;
   const drawn = () => (mood === "workday" ? s.onWorkday(s.nowFrom(day)) : s.nowFrom(day));
-  let asks = has ? [s.ask, s.oneQuestion] : [];
+  let asks = mood === "question" ? [s.oneQuestion] : has && mood !== "quiet" ? [s.ask, s.oneQuestion] : [];
   /** read answers a read by the mood. */
   const read = <T>(answer: T): Promise<T> => {
     if (mood === "loading") return new Promise<T>(() => {});

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 
 import type { Ask } from "../../../gen/agents/v1/asks_pb";
@@ -19,7 +20,7 @@ import { draftOf, sendAnswer, setAnswer } from "./drafts";
 import { choice } from "./words";
 
 /** AskTask names the task an ask is about, or the skill a run with no task was started for, else the agent that raised it. */
-export function AskTask({ ask, children }: { ask: Ask; children?: preact.ComponentChildren }) {
+export function AskTask({ ask, children }: { ask: Ask; children?: ComponentChildren }) {
   if (ask.labels.task)
     return (
       <TaskLink task={{ id: ask.labels.task }} project={askProject(ask)} opens="over">
@@ -44,8 +45,8 @@ export function optionsOf(all: string[]) {
   });
 }
 
-/** AskCard is a question an agent stopped on, its defaults picked. Give it a key of askKey, never of the ask's id. */
-export function AskCard({ ask }: { ask: Ask }) {
+/** AskCard is a question an agent stopped on, its defaults picked. end is a key of the page's at the end of its head. Give it a key of askKey, never of the ask's id. */
+export function AskCard({ ask, end }: { ask: Ask; end?: ComponentChildren }) {
   const canAnswer = can(caller.value, P.answerAsk);
   const { values, busy, error } = draftOf(ask);
   const [tried, setTried] = useState(false);
@@ -65,12 +66,13 @@ export function AskCard({ ask }: { ask: Ask }) {
 
   return (
     <form class="f-ask" onSubmit={submit}>
-      <Panel tab="Your answer is needed">
+      <Panel tab="An agent asks you">
         <div class="head">
           <AskTask ask={ask} />
           <span class="f-muted">
             {["Asked " + ago(ask.askedAt), batch && `batch ${batch}`].filter(Boolean).join(", ")}
           </span>
+          {end}
         </div>
         {ask.questions.length === 0 && (
           <p>
@@ -106,7 +108,7 @@ export function AskCard({ ask }: { ask: Ask }) {
         {canAnswer && (
           <div class="foot">
             <Button kind="primary" size="large" type="submit" busy={busy} busyLabel="Sending">
-              {many ? "Send answers" : "Send answer"}
+              {many ? "Send answers" : "Answer"}
             </Button>
             <span class="f-muted">The agent goes on right after.</span>
           </div>

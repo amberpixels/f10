@@ -64,6 +64,10 @@ message Now {
   // calendar is the working day the list is read on, unset for a project
   // with none. With it, finished_since is when that day started.
   NowCalendar calendar = 16;
+  // next_up are the first few candidates a person can start now, in the
+  // pool's order: none that is started, put off, sent back or waits for an
+  // unfinished task.
+  repeated DayCandidate next_up = 17;
 }
 
 // A NowCalendar is the day the reader's work belongs to. Work past midnight

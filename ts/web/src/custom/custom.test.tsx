@@ -141,7 +141,7 @@ const dash = (
     theme: create(DashboardThemeSchema, o.theme ?? {}),
     pages: [
       create(DashboardPageSchema, { name: "home", blocks: o.home ?? ["mine", "others"] }),
-      create(DashboardPageSchema, { name: "now", blocks: o.day ?? ["timeline", "cards", "moved", "candidates"], template: o.template ?? "" }),
+      create(DashboardPageSchema, { name: "now", declared: !!o.day, blocks: o.day ?? ["timeline", "cards", "moved", "candidates", "apps", "finished"], template: o.template ?? "" }),
     ],
     problems: o.problems ?? [],
   });
@@ -1006,7 +1006,7 @@ describe("the Now page with a template", () => {
     const root = mount(<NowView project={P} builtin />);
     await settle();
     expect(root.querySelector("iframe")).toBeNull();
-    expect(root.querySelector(".f-line")).not.toBeNull();
+    expect(root.querySelector('[data-block="cards"]')).not.toBeNull();
     expect(file).not.toHaveBeenCalled();
     expect([...root.querySelectorAll(".f-now-head nav a")].map((a) => a.textContent)).toContain("Project's page");
   });
@@ -1016,13 +1016,16 @@ describe("a project's layout", () => {
   it("draws the Day's blocks in the declared order and leaves out the rest", () => {
     const d = day({ candidates: [create(DayCandidateSchema, { task: ref("FT-8", "Rename the flag") })] });
     const all = mount(<ListingBody listing={listingOfDay(d)} project={P} now={seven.getTime()} />);
-    expect(all.querySelector(".f-line")).not.toBeNull();
+    expect(all.querySelector(".f-line")).toBeNull();
+    const line = mount(<ListingBody listing={listingOfDay(d)} project={P} now={seven.getTime()} named />);
+    expect(line.querySelector(".f-line")).not.toBeNull();
     expect([...all.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["cards", "moved"]);
-    const now = mount(<ListingBody listing={L(d)} project={P} now={seven.getTime()} />);
-    expect([...now.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["cards", "candidates"]);
+    const l = { ...L(d), nextUp: d.candidates };
+    const now = mount(<ListingBody listing={l} project={P} now={seven.getTime()} />);
+    expect([...now.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["cards", "candidates", "finished"]);
 
     // left_out is the candidates' old name: a layout that still uses it draws them, once
-    const some = mount(<ListingBody listing={L(d)} project={P} now={seven.getTime()} blocks={["left_out", "cards", "candidates"]} />);
+    const some = mount(<ListingBody listing={l} project={P} now={seven.getTime()} blocks={["left_out", "cards", "candidates"]} />);
     expect(some.querySelector(".f-line")).toBeNull();
     expect([...some.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block"))).toEqual(["candidates", "cards"]);
     expect(some.textContent).not.toContain("Split the store");

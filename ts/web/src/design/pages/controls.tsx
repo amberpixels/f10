@@ -279,7 +279,7 @@ export function NoticeUse() {
 }
 
 export function PanelUse() {
-  return <Panel tab="Your answer is needed">The one that needs you has the yellow tab.</Panel>;
+  return <Panel tab="An agent asks you">The one that needs you has the yellow tab.</Panel>;
 }
 
 export function SidePanelUse() {

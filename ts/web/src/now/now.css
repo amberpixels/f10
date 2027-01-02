@@ -19,15 +19,83 @@
 
 .f-now .tools {
   display: flex;
-  flex: 0 1 420px;
+  flex: none;
   align-items: center;
-  justify-content: flex-end;
+  margin-left: auto;
   gap: 10px;
 }
 
 .f-now-head h1 {
   font: var(--text-title-page);
   font-family: var(--font-heading, var(--font-body));
+}
+
+.f-now-head h1:focus {
+  outline: none;
+}
+
+/* the question and the next task, side by side where the page is wide. One alone takes the row */
+.f-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+@media (min-width: 1084px) {
+  .f-panels:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.f-askpanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* one panel takes the whole row */
+.f-askpanel > .f-ask {
+  max-width: none;
+}
+
+/* half a page wide, the key that edits the task stays on the head's line */
+.f-askpanel .f-ask .head > .f-task {
+  flex-basis: 160px;
+}
+
+.f-askpanel .f-ask .head > .f-btn {
+  margin-left: auto;
+}
+
+.f-askpanel .lines {
+  display: grid;
+  overflow-wrap: anywhere;
+  font: var(--text-small);
+}
+
+/* what the task says and what is open on it, as a part of its panel */
+.f-askpanel > .more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-top: calc(-1 * var(--space-3) - 1px);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--text);
+  border-radius: 0 0 var(--radius-l) var(--radius-l);
+  background: var(--surface);
+}
+
+@media (max-width: 600px) {
+  .f-askpanel > .more {
+    padding: var(--space-4);
+  }
+}
+
+.f-askpanel:has(> .more) > .f-ask .f-panel {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
 .f-now-head p {
@@ -84,12 +152,6 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-l);
   background: var(--surface);
-}
-
-@media (max-width: 600px) {
-  .f-now .tools {
-    flex-basis: 100%;
-  }
 }
 
 .f-finished-nav {

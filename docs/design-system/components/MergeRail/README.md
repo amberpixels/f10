@@ -1,6 +1,6 @@
 # MergeRail
 
-The open tasks as a line, in merge order. The default view.
+The open tasks as a line, in merge order. Off until somebody turns it on under View, or the project's layout names it.
 
 - Four key sizes. Unknown is medium.
 - Small neighbours share a stop.

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 
 import type { Ask } from "../../../gen/agents/v1/asks_pb";
@@ -26,13 +27,22 @@ export function LostDrafts({ of }: { of: (a: Ask) => boolean }) {
   );
 }
 
-const FIELD = "input:not(:disabled), textarea:not(:disabled), button";
+// not the page's own key at the end of a card's head
+const FIELD = "input:not(:disabled), textarea:not(:disabled), button:not([data-key])";
+const CARD = "form.f-ask";
+const TITLE = ".f-head h1, .f-now-head h1";
 
-/** AskCards is the open asks of() picks, for a page that draws asks and nothing else that holds text. */
-export function AskCards({ of }: { of: (a: Ask) => boolean }) {
+/**
+ * AskCards is the open asks of() picks, for a page that draws asks and nothing
+ * else that holds text. A page that draws them its own way gives shown, the
+ * ones it draws, and children, where they stand. It keeps AskCards up with
+ * none shown, because an answer that was not sent is said here, and the focus
+ * of a card that goes is handed on.
+ */
+export function AskCards({ of, shown, children }: { of: (a: Ask) => boolean; shown?: Ask[]; children?: ComponentChildren }) {
   useDrafts();
   const box = useRef<HTMLDivElement>(null);
-  const asks = (openAsks.value ?? []).filter(of);
+  const asks = shown ?? (openAsks.value ?? []).filter(of);
   const keys = asks.map(askKey);
 
   // when the card that held the focus goes, the next one takes it, or the page's title
@@ -44,9 +54,9 @@ export function AskCards({ of }: { of: (a: Ask) => boolean }) {
     if (!held.current || keys.includes(held.current)) return;
     held.current = "";
     if (document.activeElement && document.activeElement !== document.body) return;
-    const cards = box.current?.querySelectorAll("form") ?? [];
+    const cards = box.current?.querySelectorAll(CARD) ?? [];
     const next = cards[Math.min(at, cards.length - 1)]?.querySelector<HTMLElement>(FIELD);
-    (next ?? document.querySelector<HTMLElement>(".f-head h1"))?.focus();
+    (next ?? document.querySelector<HTMLElement>(TITLE))?.focus();
   }, [keys.join("\n")]);
 
   return (
@@ -54,8 +64,8 @@ export function AskCards({ of }: { of: (a: Ask) => boolean }) {
       ref={box}
       class="f-asks"
       onFocusCapture={(e) => {
-        const form = (e.target as Element).closest("form");
-        held.current = keys[[...(box.current?.querySelectorAll("form") ?? [])].indexOf(form as HTMLFormElement)] ?? "";
+        const form = (e.target as Element).closest(CARD);
+        held.current = keys[[...(box.current?.querySelectorAll(CARD) ?? [])].indexOf(form as HTMLFormElement)] ?? "";
       }}
       onBlurCapture={(e) => {
         // a person moved the focus elsewhere. A field that was removed names no place it went to
@@ -63,9 +73,7 @@ export function AskCards({ of }: { of: (a: Ask) => boolean }) {
       }}
     >
       <LostDrafts of={of} />
-      {asks.map((a) => (
-        <AskCard key={askKey(a)} ask={a} />
-      ))}
+      {children ?? asks.map((a) => <AskCard key={askKey(a)} ask={a} />)}
     </div>
   );
 }

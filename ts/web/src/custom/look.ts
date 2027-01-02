@@ -47,6 +47,12 @@ export function blocksOf(project: string, page: string, builtin: readonly string
   return declared.filter((b) => known.includes(b));
 }
 
+/** layoutOf is the blocks a project's own layout names for a page, undefined where it has none. */
+export function layoutOf(project: string, page: string): string[] | undefined {
+  const p = dashboardOf(project)?.pages.find((p) => p.name === page);
+  return p?.declared ? p.blocks : undefined;
+}
+
 /** templateOf is the HTML file that replaces a page, "" for the built-in page. */
 export function templateOf(project: string, page: string): string {
   return dashboardOf(project)?.pages.find((p) => p.name === page)?.template ?? "";

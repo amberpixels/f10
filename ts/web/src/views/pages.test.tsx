@@ -500,7 +500,7 @@ describe("the task card", () => {
     const root = await page(card, run);
     expect(root.querySelectorAll("form.f-ask").length).toBe(2);
     expect(root.textContent).not.toContain("Not this");
-    expect(root.querySelector(".tab")!.textContent).toBe("Your answer is needed");
+    expect(root.querySelector(".tab")!.textContent).toBe("An agent asks you");
     expect(root.textContent).not.toContain("Let agent fix it");
     // a note half typed when the question came stays, and cannot be sent as its answer
     const forward = vi.spyOn(api.runs, "forward");

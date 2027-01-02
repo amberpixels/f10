@@ -214,8 +214,13 @@ export const day = create(DaySchema, {
   ],
   candidatesMore: 11,
 });
+export const nextUp = [
+  create(DayCandidateSchema, { task: ref("HB-205", "Fare editor on phones") }),
+  create(DayCandidateSchema, { task: ref("HB-250", "Rename the port field") }),
+  create(DayCandidateSchema, { task: ref("HB-202", "Reminders on a schedule") }),
+];
 /** A Now that has every kind of task. */
-export const nowFrom = (d: Partial<Day>) => nowOf(d, { finishedSince: d.tasks?.length ? min(180) : undefined, many: !!d.tasks?.length });
+export const nowFrom = (d: Partial<Day>) => nowOf(d, { nextUp: d.tasks?.length ? nextUp : [], finishedSince: d.tasks?.length ? min(180) : undefined, many: (d.tasks?.length ?? 0) > 5 });
 export const listing = listingOf(nowFrom(day));
 /** onWorkday is a Now read on a working day: a task left over, one that is back, one due today, and one put off since the morning. */
 export function onWorkday(n: Now): Now {
@@ -237,6 +242,8 @@ export const landed = [
 ];
 
 export const emptyDay = create(DaySchema, { date: today, zone: ZONE, editable: true });
+/** A day on which nothing is the person's move. */
+export const quietDay = create(DaySchema, { ...day, tasks: day.tasks.filter((t) => ["HB-219", "HB-207", "HB-201"].includes(t.task?.id ?? "")), handOrder: false });
 export const pastDay = create(DaySchema, { ...day, date: yesterday, earlier: "", later: today, editable: false, handOrder: false, candidates: [], candidatesMore: 0 });
 
 const NAMES: [string, string][] = [

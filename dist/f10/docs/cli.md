@@ -2805,21 +2805,21 @@ It holds the tasks in order, each in a group, with what must land before it, and
   A check asks about these requests alone, so `f10 now` with no page open never reads the rest of the board.
   A task proposed before it had a request takes the one the board found since.
   A host that fails leaves Now as it was and names the failure.
-- **The page** (`/now`) is titled Now, with no date. One line under the title counts what needs you, what is with agents and what waits on others.
-  - **The timeline** is the planned tasks in merge order, numbered. Colour says whose move a task is. Yours is yellow and an agent's is blue. One that waits on others is dashed, and one with no known move is plain. The next task has a ring.
-    A click opens the task's page. Hover or focus shows the whole title, the size and the move. The merged tasks are one mark with their count, and a click on it opens them.
+- **The page** is f10 web's Home (`/home`). [f10 web](web.md#the-pages) has what else is on it: the oldest question, Next up, Running apps and Just finished. One line under the title counts what needs you, what is with agents and what waits.
+  - **The timeline** is off until you turn it on under View, or the project's [layout](web.md#layout) names it. It is the planned tasks in merge order, numbered. Colour says whose move a task is. Yours is yellow and an agent's is blue. One that waits on others is dashed, and one with no known move is plain. The next task has a ring.
+    A click opens the task's page. Hover or focus shows the whole title, the size and the move. The merged tasks are one mark with their count, and a click on it goes to Just finished.
     It wraps onto more rows, so it never scrolls sideways and leaves no task out. A task whose request closed without a merge is in the list alone. A phone draws no timeline.
   - **Line** is a key per task, as big as the task. Up to three small neighbours share a stop. Small tasks show their short name, and so does every task past nine stops.
   - **Blocks** is the same order in steps. Tasks in one step can merge in any order, and a new step starts where a task has to wait.
     A step's name says for what: "After 6", or "Then" behind a task that ships alone. "Waits for 3" is a task that a hand order puts before the one it must follow.
     A column holds three small blocks, two medium or one large, and a very large one takes two columns. Past eight columns a medium block is drawn as a small one.
   - **A size** is how big a task is, not how long it takes. [Task size](#task-size) says who sets it. A bundle is very large. A task with no size is drawn as medium, and says "Size not known".
-  - **View** (`V`) chooses Line or Blocks, and lists the tasks by whose move they are or in merge order. The browser remembers both choices, for every project. A project's own page has no View.
+  - **View** (`V`) chooses the timeline, Off, Line or Blocks, and lists the tasks by whose move they are or in merge order. The browser remembers both choices, for every project. A project's own page has no View.
   - **The task on your move** is a panel: the first one in order whose move is yours, with its reason, its note and one key. Its tab says "Next: your move" when it is also the task marked next.
-  - **The rest** is listed by whose move it is or in merge order. By move, yours come first, then agents', then others'. The merged tasks are folded under their count, with since when, such as "3 merged since 14:05". It says "finished" when one of them had no request. Then comes a line that links to the candidates.
+  - **The rest** is listed under Now by whose move it is or in merge order. By move, yours come first, then agents', then the ones that wait.
   - **A task's key** is the one thing to do next. It merges and finishes, starts the task, sends its agent the next command, or has the agent fix what holds it. While its agent asks something the key is "Answer" and nothing is sent, because a command sent then would be taken as the answer.
   - **Finishing** shows what the finish would do, the request, its head and its checks first, and merges only on "Confirm and merge", as on the task's page. `M` opens it for the panel's task. Where only a person merges, the key opens the request.
-  - **Editing** needs the `day` scope. It moves a task up or down in the merge order, changes its group or note, puts it off with a reason, or sends it back to the candidates. The field beside the title adds a task by id or title.
+  - **Editing** needs the `day` scope. It moves a task up or down in the merge order, changes its group or note, puts it off with a reason, or sends it back to the candidates. "Add to Now" at the top, or `/`, adds a task by id or title.
   - **What stands still** has a line of its own on the task ("Nothing happened since 18 Dec"), and the page says when many tasks are open.
 
   What was finished has a page by date ([f10 web](web.md#the-pages)), where a saved Day opens as it stood and takes no change.

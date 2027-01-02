@@ -433,7 +433,10 @@ type DashboardPage struct {
 	Catalog []string `protobuf:"bytes,3,rep,name=catalog,proto3" json:"catalog,omitempty"`
 	// template is the HTML file that replaces the page, empty for the
 	// built-in page.
-	Template      string `protobuf:"bytes,4,opt,name=template,proto3" json:"template,omitempty"`
+	Template string `protobuf:"bytes,4,opt,name=template,proto3" json:"template,omitempty"`
+	// declared says the project named the blocks. Without it they are the
+	// built-in ones.
+	Declared      bool `protobuf:"varint,5,opt,name=declared,proto3" json:"declared,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -494,6 +497,13 @@ func (x *DashboardPage) GetTemplate() string {
 		return x.Template
 	}
 	return ""
+}
+
+func (x *DashboardPage) GetDeclared() bool {
+	if x != nil {
+		return x.Declared
+	}
+	return false
 }
 
 type GetDashboardRequest struct {
@@ -2757,12 +2767,13 @@ const file_f10_v1_projects_proto_rawDesc = "" +
 	"\n" +
 	"FontsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"q\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x8d\x01\n" +
 	"\rDashboardPage\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06blocks\x18\x02 \x03(\tR\x06blocks\x12\x18\n" +
 	"\acatalog\x18\x03 \x03(\tR\acatalog\x12\x1a\n" +
-	"\btemplate\x18\x04 \x01(\tR\btemplate\"/\n" +
+	"\btemplate\x18\x04 \x01(\tR\btemplate\x12\x1a\n" +
+	"\bdeclared\x18\x05 \x01(\bR\bdeclared\"/\n" +
 	"\x13GetDashboardRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\"G\n" +
 	"\x14GetDashboardResponse\x12/\n" +

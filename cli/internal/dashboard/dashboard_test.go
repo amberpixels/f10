@@ -37,7 +37,8 @@ func TestResolveDefaults(t *testing.T) {
 	}
 
 	for i, p := range r.Pages {
-		if !slices.Equal(p.Blocks, Pages[i].Default) || !slices.Equal(p.Catalog, Pages[i].Blocks) || p.Template != "" {
+		if !slices.Equal(p.Blocks, Pages[i].Default) || !slices.Equal(p.Catalog, Pages[i].Blocks) || p.Template != "" ||
+			p.Declared {
 			t.Errorf("page %s = %+v", p.Name, p)
 		}
 	}
@@ -242,7 +243,12 @@ func TestAGoneBlockIsKnownAndNotDrawn(t *testing.T) {
 		t.Errorf("home = %+v", home)
 	}
 
-	if day := r.Pages[1]; !slices.Equal(day.Blocks, []string{"timeline", "cards", "moved", "candidates"}) {
+	if day := r.Pages[1]; !slices.Equal(
+		day.Blocks,
+		[]string{"timeline", "cards", "moved", "candidates", "apps", "finished"},
+	) ||
+		day.Declared ||
+		!r.Pages[0].Declared {
 		t.Errorf("a day naming only the gone block = %+v, want its default blocks", day)
 	}
 

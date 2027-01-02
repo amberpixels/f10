@@ -158,6 +158,16 @@ A token without the `read` scope gets no names. Its addresses name no project, a
 The addresses below leave out the project's name.
 
 
+- **Home** (`/home`): what the work needs now, from the top:
+  - **A line** on whose move the tasks are, such as "4 need you, 3 are with agents, 1 waits." A question about a task that is not in Now counts as one that needs you.
+  - **Two panels:** the oldest open question, answered in place, and the next task on your move with its one action. One alone takes the row, and with none there is no row. Below the question, "2 more questions wait" leads to Notifications. The task of a panel is not in the list too. One that asks is edited from its panel.
+    A question that is answered here, in Notifications or in a terminal leaves every place at once. Text typed for one that was answered elsewhere is kept in a notice.
+  - **Now**, the tasks on the table ([cli.md](cli.md#now)). The merge-order timeline is off until you turn it on under **View**, or the project's [layout](#layout) names it.
+  - **Next up**: up to three tasks you can start now. Left out are those already started, put off or sent back, and those that wait for an unfinished task. **Start** starts the task and adds it to Now.
+  - **Running apps**: every app that is up, with its address. An app is a service of `project.md`, or a server somebody started in the project by hand.
+  - **Just finished**: the newest three since the last proposal, or of today in a project with working days.
+
+  The last three each link to their page, and one with nothing in it is not drawn. All of it is read from what f10 web holds already, so the page asks the host no more than the list alone did.
 - **Tasks** (`/tasks`): the candidates, which are the tasks that could join Now, read from saved data (`GetCandidates`). The ones you put off come first, each with its reason and when. Those already started are next, and their rows say how far each is and whose move it is. A row says why it is there only where that adds something, such as "Follow-up of" another task.
   **Add** puts a task into Now, and its row stays in place as "In Now". The row's menu marks it as not a candidate. With several rows ticked, a bar at the foot adds or marks all of them, one call after another. It counts only the ticked rows on the screen, and names each task that was refused.
   A search filters the pool as you type, by words in any order. **Search the tracker too** asks the tracker for a task this machine has never seen (`FindTasks` with `tracker`), and reads a full id by itself. The filters are All, Has a PR, High priority and Follow-ups. Has a PR means an open one, and High priority includes urgent. Follow-ups leaves out a follow-up that its backlog status already brings in, because the pool gives each task one reason. A filter also shows the tasks past the pool's limit. The tasks marked as not candidates sit in a fold, each with "Bring back".
@@ -426,21 +436,23 @@ It changes when the project switcher picks another project.
 | page | blocks | shown when nothing is declared |
 |---|---|---|
 | `home` | `mine`, `others` | `mine`, `others` |
-| `now` | `timeline`, `cards`, `moved`, `candidates` | `timeline`, `cards`, `moved`, `candidates` |
+| `now` | `timeline`, `cards`, `moved`, `candidates`, `apps`, `finished` | all but `timeline`, which View turns on |
 
 - The home's place in the app was taken by the page that is now Tasks, which lists the tasks that could join Now ([cli.md](cli.md#now)).
   The home's blocks are drawn under "Everything on the board" at that page's end.
   `mine` and `others` are the board's open rows, yours and everyone else's, each grouped by whose move it is.
   Tasks that share a request are one row, which names the others under "Ships with".
   Finished rows follow the blocks in one fold, yours first, whatever the layout declares.
-- `timeline` is the open tasks in merge order, as a line of keys or as blocks in steps. The reader chooses under View ([cli.md](cli.md#now)). The merged ones are one mark with their count.
+- `timeline` is the open tasks in merge order, as a line of keys or as blocks in steps. A project that names it gets it as a line. In one with no layout of its own it is off. The reader chooses under View ([cli.md](cli.md#now)), and that choice wins. A layout that leaves it out offers no such choice. The merged ones are one mark with their count.
   A task shows its title, or its short name where a title does not fit. The short name is the label the proposal gave the task, else its title cut short.
   A phone draws no timeline.
-  `cards` is the first task on your move in a panel of its own, then the other open tasks by whose move they are, with the field at the top that adds a task.
-  The other tasks can also be listed in merge order, under View. Each task's editing opens under it, one at a time. The merged tasks are folded under their count.
+  `cards` is the two panels, the oldest question and the next task on your move, and the other open tasks by whose move they are. "Add to Now" at the top belongs to it. The panels stand first, wherever the layout has `cards`.
+  The other tasks can also be listed in merge order, under View. Each task's editing opens under it, one at a time.
+- `candidates` is Next up, `apps` is Running apps and `finished` is Just finished. Those that follow each other in the list stand side by side.
+  A layout written before `apps` and `finished` existed has to name them to get them. Without `finished`, a link at the top leads to what was finished.
 - `day` is the older name of `now`. A project that uses it keeps working, and one layer cannot declare both.
-- `moved` is what a saved Day put off to a later one. It draws nothing on Now, where a task put off leads the candidates. `candidates` is one line that counts the tasks that could join and links to them.
-  `left_out` is the candidates' older name: a layout that names it still loads and draws the candidates.
+- `moved` is what a saved Day put off to a later one. On Home it is what you put off today, in a project with working days, and nothing in any other.
+  `left_out` is the older name of `candidates`, and still works.
 - `runs` is gone with the Runs page: each row now draws the task's bar, which says what an agent is doing on it.
   A layout that still names `runs` loads, draws its other blocks, and is told so in one line on the Tasks page.
   A page whose list named only `runs` shows its default blocks.

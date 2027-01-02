@@ -225,11 +225,14 @@ describe("the words of the Day", () => {
     const t = (progress?: ReturnType<typeof mine>, state = DayTaskState.PLANNED) => task("FT-1", "x", { progress, state });
     const waits = create(ProgressSchema, { step: "built", mover: "blocked" });
     expect(countLine([t(mine()), t(mine()), t(agents()), t(waits), t(waits), t(mine(), DayTaskState.FINISHED)])).toBe(
-      "2 tasks need you, 1 is with an agent, 2 wait on others.",
+      "2 need you, 1 is with an agent, 2 wait.",
     );
-    expect(countLine([t(mine())])).toBe("1 task needs you.");
+    expect(countLine([t(mine())])).toBe("1 needs you.");
     expect(countLine([t(agents()), t()])).toBe("Nothing needs you, 1 is with an agent, 1 has no known move.");
     expect(countLine([t(mine(), DayTaskState.FINISHED)])).toBe("");
+    // a question of a task that is not in Now is the person's move too
+    expect(countLine([t(agents())], 1)).toBe("1 needs you, 1 is with an agent.");
+    expect(countLine([], 2)).toBe("2 need you.");
   });
 });
 
@@ -256,7 +259,7 @@ describe("the task on your move", () => {
     expect(panel.textContent).toContain("+300 -100 lines");
     expect(button("Put off", panel)).toBeDefined();
 
-    expect(root.querySelector("#now-cards h2")!.textContent).toBe("The rest");
+    expect(root.querySelector("#now-cards h2")!.textContent).toBe("Now");
     expect([...root.querySelectorAll(".f-group")].map((g) => [g.getAttribute("data-side"), ...[...g.querySelectorAll(".f-row")].map((r) => r.getAttribute("data-task"))])).toEqual([
       ["you", "FT-4"],
       ["agent", "FT-2"],
@@ -271,7 +274,7 @@ describe("the task on your move", () => {
   it("is not drawn when no move is yours, nor on a past day", () => {
     const root = mount(<ListingBody listing={L(two({ tasks: [two().tasks[0]] }))} project={P} now={mid} actions={noop} />);
     expect(root.querySelector(".f-next")).toBeNull();
-    expect(root.querySelector("#now-cards h2")!.textContent).toBe("On the table");
+    expect(root.querySelector("#now-cards h2")!.textContent).toBe("Now");
     expect(mount(<ListingBody listing={L(two({ editable: false }))} project={P} now={mid} />).querySelector(".f-next")).toBeNull();
   });
 
@@ -348,7 +351,7 @@ describe("a task's row", () => {
 });
 
 describe("the rest of the page", () => {
-  it("folds what merged, and lists what was put off and the way to the candidates", () => {
+  it("folds what merged, and lists what was put off", () => {
     const root = mount(<ListingBody listing={L(day({ editable: false }))} project={P} now={mid} />);
     const fold = root.querySelector("#now-finished") as HTMLDetailsElement;
     expect(fold.open).toBe(false);
@@ -366,9 +369,9 @@ describe("the rest of the page", () => {
     expect(root.querySelector('[data-block="candidates"]')).toBeNull();
     const now = mount(<ListingBody listing={L(day())} project={P} now={mid} />);
     expect(now.querySelector('[data-block="moved"]')).toBeNull();
-    const pool = now.querySelector('[data-block="candidates"]')!;
-    expect(pool.textContent).toBe("6 candidates could join Now.");
-    expect(pool.querySelector('a[href="/widgets/tasks"]')).not.toBeNull();
+    // Home has a short list in place of the fold
+    expect(now.querySelector("details#now-finished")).toBeNull();
+    expect(now.querySelector("#now-finished .f-row")!.getAttribute("data-task")).toBe("FT-1");
     expect(root.textContent).not.toContain("Left out");
   });
 
@@ -380,7 +383,7 @@ describe("the rest of the page", () => {
     const fresh = mount(<ListingBody listing={L(day({ editable: false, saved: false, tasks: [day().tasks[1]], moved: [], leftOut: [] }))} project={P} now={0} />);
     expect(fresh.textContent).toContain("No plan was saved for this day. These tasks were moved to it.");
     const none = mount(<ListingBody listing={L(day({ saved: false, tasks: [] }))} project={P} now={0} />);
-    expect(none.querySelector(".f-empty")!.textContent).toContain("Nothing is on the tableRun /f10:now");
+    expect(none.querySelector(".f-empty")!.textContent).toBe("Nothing is on the table");
     expect(mount(<ListingBody listing={L(day({ editable: false, tasks: [] }))} project={P} now={mid} />).querySelector(".f-empty")!.textContent).toContain("Nothing was planned for this day");
     expect(mount(<ListingBody listing={L(day({ tasks: [day().tasks[0]] }))} project={P} now={mid} />).querySelector(".f-empty")!.textContent).toContain(
       "Everything on the table is merged",
@@ -577,7 +580,7 @@ describe("a task's key in the page", () => {
     refuse(new ConnectError("merged, but its remote branch is still there\nfix: delete it"));
     await settled();
     expect(document.querySelector(".f-finish")).toBeNull();
-    expect(document.querySelector("#now-finished #day-task-FT-2")).not.toBeNull();
+    expect(document.querySelector('#now-finished [data-task="FT-2"]')).not.toBeNull();
     expect(document.querySelector('.f-now > [role="alert"]')!.textContent).toContain("its remote branch is still there");
   });
 
@@ -918,6 +921,8 @@ describe("changing the Day", () => {
     const editNow = vi.spyOn(api.now, "editNow").mockResolvedValue({ now: nowOf(day()) } as never);
     const field = root.querySelector<HTMLInputElement>(".f-now-add input")!;
     for (const text of ["rename", "FT-99"]) {
+      button("Add to Now").click();
+      await settled();
       await typeIn(field, text);
       await press("Enter");
     }
@@ -929,7 +934,7 @@ describe("changing the Day", () => {
 
   it("hides every control from a device that may only read", async () => {
     const { root } = await open(editable(), [procs.now]);
-    expect(root.querySelectorAll('[id^="day-task-"]').length).toBe(4);
+    expect(root.querySelectorAll('[id^="day-task-"]').length).toBe(3);
     expect([...root.querySelectorAll(".f-btn")].map((b) => b.textContent)).toEqual(["View"]);
     expect(root.querySelector(".f-now-add")).toBeNull();
   });
@@ -1094,7 +1099,7 @@ describe("a bundle in the Day", () => {
     for (const m of d.tasks[1].members) m.progress = create(ProgressSchema, { step: "done" });
 
     const bundle = (): BundleActions => ({ give: async () => undefined, needs: async () => undefined });
-    const root = mount(<ListingBody listing={L(d)} project={P} now={0} actions={noop} work={{ bundle }} />);
+    const root = mount(<ListingBody listing={{ ...listingOfDay(d), tasks: d.tasks }} project={P} now={0} actions={noop} work={{ bundle }} />);
     const rows = [...root.querySelectorAll("#day-task-FT-2 .f-bundle .f-row")];
 
     expect(rows.length).toBe(3);
@@ -1144,7 +1149,7 @@ describe("Now as the page draws it", () => {
   const done = (id: string, o: MessageInitShape<typeof DayTaskSchema> = {}) => task(id, id, { state: DayTaskState.FINISHED, landedAt: timestampFromDate(seven), ...o });
   const at = (h: number, d = 29) => timestampFromDate(new Date(2026, 11, d, h, 5));
   const clock = new Date(2026, 11, 29, 20, 0).getTime();
-  const summary = (now: Parameters<typeof listingOf>[0]) => mount(<ListingBody listing={listingOf(now)} project={P} now={clock} />).querySelector("#now-finished summary")!.textContent;
+  const summary = (now: Parameters<typeof listingOf>[0]) => mount(<ListingBody listing={listingOf(now)} project={P} now={clock} />).querySelector(".f-merged-mark")!.getAttribute("aria-label");
 
   it("puts what finished ahead of the open tasks, and names no date", () => {
     const l = listingOf(nowOf(day()));
@@ -1153,22 +1158,21 @@ describe("Now as the page draws it", () => {
     expect(listingOfDay(day()).saved?.date).toBe("2026-12-29");
   });
 
-  it("counts what merged with since when, and says finished where a task had no request or is not listed", () => {
+  it("counts what merged, and says finished where a task had no request or is not listed", () => {
     const now = (o = {}, ...tasks: Day["tasks"]) => nowOf({ tasks }, { finishedSince: at(14), ...o });
-    expect(summary(now({}, done("FT-1"), done("FT-2")))).toBe("2 merged since 14:05");
-    expect(summary(now({ finishedSince: at(14, 28) }, done("FT-1")))).toBe("1 merged since 28 Dec");
-    expect(summary(now({}, done("FT-1"), done("FT-2", { pr: undefined })))).toBe("2 finished since 14:05");
-    expect(summary(now({ finishedCount: 23 }, done("FT-1")))).toBe("23 finished since 14:05");
+    expect(summary(now({}, done("FT-1"), done("FT-2")))).toBe("2 merged");
+    expect(summary(now({ finishedSince: at(14, 28) }, done("FT-1")))).toBe("1 merged");
+    expect(summary(now({}, done("FT-1"), done("FT-2", { pr: undefined })))).toBe("2 finished");
+    expect(summary(now({ finishedCount: 23 }, done("FT-1")))).toBe("23 finished");
     const mark = mount(<ListingBody listing={listingOf(now({}, done("FT-2", { pr: undefined })))} project={P} now={clock} />);
     expect(mark.querySelector(".f-merged-mark")!.getAttribute("aria-label")).toBe("1 finished");
-    expect(mark.querySelector("#day-task-FT-2")!.textContent).toContain("Finished ");
+    expect(mark.querySelector(".f-merged-mark")!.getAttribute("href")).toBe("#now-finished");
   });
 
-  it("says when many are open, and that the candidates start with what was put off", () => {
+  it("says when many are open, and why a put-off task is offered", () => {
     const candidates = [create(DayCandidateSchema, { task: ref("FT-9", "Later"), putOff: true, putOffAt: timestampFromDate(seven), reason: "users are on" })];
     const root = mount(<ListingBody listing={listingOf(nowOf(day({ candidates }), { many: true }))} project={P} now={mid} />);
     expect(root.querySelector("[data-many]")!.textContent).toBe("3 tasks are open, and Now is meant for a few. Put off what is not next.");
-    expect(root.querySelector('[data-block="candidates"]')!.textContent).toBe("6 candidates could join Now, what you put off first.");
     expect(offered({ candidates }, [], "")[0].why).toMatch(/^You put it off .+: users are on$/);
   });
 });

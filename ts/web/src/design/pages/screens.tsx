@@ -3,6 +3,7 @@ import { useEffect } from "preact/hooks";
 import { Shell } from "../../app";
 import { caller } from "../../session";
 import { panel, type Panel } from "../../shell/panels";
+import { timelineView } from "../../now/view";
 import { SignIn } from "../../shell/SignIn";
 import * as s from "../samples";
 import type { Mood } from "../daemon";
@@ -35,10 +36,17 @@ const opened = (which: Panel) => () => {
   return <Screen />;
 };
 
+const withTimeline = () => {
+  useEffect(() => {
+    timelineView.picked.value = "line";
+  }, []);
+  return <Screen />;
+};
+
 const signIn = (name: string, props: Parameters<typeof SignIn>[0]): Sample => ({ name, at: "/", height: 560, draw: () => <SignIn {...props} /> });
 
 export const screens: Page[] = [
-  { slug: "home", title: "Home", frames: "one", samples: [...moods(at({ page: "home" })), { name: "With working days", mood: "workday", at: at({ page: "home" }), height: HEIGHT, draw: Screen }] },
+  { slug: "home", title: "Home", frames: "one", samples: [...moods(at({ page: "home" })), { name: "With working days", mood: "workday", at: at({ page: "home" }), height: HEIGHT, draw: Screen }, { name: "A question alone", mood: "question", at: at({ page: "home" }), height: HEIGHT, draw: Screen }, { name: "Nothing needs you", mood: "quiet", at: at({ page: "home" }), height: HEIGHT, draw: Screen }, { name: "With the timeline", at: at({ page: "home" }), height: HEIGHT, draw: withTimeline }] },
   { slug: "finished", title: "What was finished", frames: "one", samples: [...moods(at({ page: "finished" })), { name: "One date, with its saved Day", at: at({ page: "finished", date: s.pastDay.date }), height: HEIGHT, draw: Screen }] },
   { slug: "tasks", title: "Tasks", frames: "one", samples: moods(at({ page: "tasks" })) },
   { slug: "changes", title: "Changes", frames: "one", samples: moods(at({ page: "changes" }), ["Full", "Loading", "Empty", "Failed"]) },

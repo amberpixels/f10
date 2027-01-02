@@ -521,7 +521,7 @@ func (s *dayService) now(src daySources) (*f10v1.Now, error) {
 		out.Finished = append(out.Finished, dayTask(src, t, rows[strings.ToUpper(t.ID)], check.States, ref))
 	}
 
-	out.Candidates, out.CandidatesMore = src.candidates(n, rows, facts, ref)
+	src.candidates(n, rows, facts, ref, out)
 
 	for _, r := range n.left {
 		out.Teammates = append(out.Teammates, &f10v1.DayTeammate{Task: ref(r.Key), Who: r.Who.Person})
