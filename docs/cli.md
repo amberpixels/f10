@@ -913,7 +913,8 @@ Additions are counted too when the change has any.
 That checkout is a worktree start created, or the main checkout itself for a task shipped from main with no worktree.
 A finish that stopped halfway is finished by a rerun: a task with no branch whose plan is in the archive reports `already finished` and exits 0, and a branch whose worktree is gone but whose PR merged is cleaned up without one (dependents released, default branch pulled, plan archived, only the branch deleted, no workspace closed).
 A branch with no worktree and no merged PR is still refused.
-A task nobody started has nothing to finish, so a plain finish refuses it, and `--wont-do` closes it (**Won't do**, below).
+A plain finish refuses a task nobody started, because there is nothing to finish.
+`--wont-do` closes such a task (**Won't do**, below).
 A parent task delivered through its subtasks has no branch or plan of its own, so finish checks its subtasks instead.
 Once every one is closed with no branch left, here or on origin, it closes the parent on the host's issues.
 It names the subtasks in the report.
@@ -1095,7 +1096,8 @@ There finish merges as usual, brings the default branch up to the merge, switche
    - someone else's open PR, naming `--local`;
    - a branch other open PRs are based on, because retargeting them would carry the abandoned commits to the default branch;
    - a branch other local branches were started on (`--after`), for the same reason;
-   - a task with no branch here whose work is elsewhere: a branch on origin, a bundle's included, or an open request that delivers it, whoever opened it, each named;
+   - a task with no branch here that has one on origin, a bundle's included, naming the branch;
+   - a task with no branch here that an open request delivers, whoever opened it, naming the request;
    - a task with no branch here whose subtasks are not all done;
    - a task with no branch and no plan here that the tracker already has closed;
    - `--merge`, `--local`, `--keep`, `--discard` and `--close`.
