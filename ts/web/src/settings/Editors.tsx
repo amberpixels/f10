@@ -344,7 +344,7 @@ function Servers({ s, e, forms }: P) {
     for (const m of d?.mistakes ?? []) if (m.setting === setting && m.field) wrong.set(m.field, [...(wrong.get(m.field) ?? []), m.text]);
     const shown = (m: SettingMistake) => m.setting === setting && parts.some((p) => p.name === m.field && !p.noControl && (!p.needs || value[p.needs] === p.needsValue));
     const isNew = !x && !d?.name;
-    const subject = x || !d?.name ? subjectOf(e, x, name, x ? `The server ${name}` : "The new server") : d;
+    const subject = x || !d?.name ? subjectOf(e, x, name, x ? `The app ${name}` : "The new app") : d;
     const off = x ? fixed(x) : false;
     const edit = (change: { value?: Service; called?: string }) => forms.edit(subject, from, change);
     return (
@@ -353,7 +353,7 @@ function Servers({ s, e, forms }: P) {
         forms={forms}
         subject={subject}
         now={x}
-        title={isNew ? "A new server" : name}
+        title={isNew ? "A new app" : name}
         about={x?.origin?.set && x.origin.file !== x.writes ? `From ${originWords(x.origin)}.` : undefined}
         draft={d}
         here={shown}
@@ -368,16 +368,16 @@ function Servers({ s, e, forms }: P) {
   };
   return (
     <div ref={root} class="f-setforms">
-      <p class="f-muted">A server that runs takes a change when it is started again. One keeps its name, because its runs are kept under it.</p>
+      <p class="f-muted">An app that runs takes a change when it is started again. One keeps its name, because its runs are kept under it.</p>
       {e.entries.map((x) => card(lastName(x, e), x))}
       {gone<Service>(forms, e).map((d) => card(d.name.slice(e.name.length + 1), undefined))}
       {forms.draft(idIn(e, NEW)) && card(NEW, undefined)}
       <Adding
         e={e}
         forms={forms}
-        words="Add a server"
+        words="Add an app"
         onAdd={() => {
-          forms.edit<Service>(subjectOf(e, undefined, NEW, "The new server"), undefined, { value: {}, called: "" });
+          forms.edit<Service>(subjectOf(e, undefined, NEW, "The new app"), undefined, { value: {}, called: "" });
           onward(root.current, `[data-form="${idIn(e, NEW)}"] [data-name] input`);
         }}
       />

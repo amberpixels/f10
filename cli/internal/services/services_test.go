@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 )
 
@@ -163,6 +164,19 @@ func TestACommandThatExitsFirstIsNotReady(t *testing.T) {
 	}
 }
 
+// f10 web shows the log too, and calls a service an app there.
+func TestTheWrappersOwnLinesInTheLogOpenWithTheProgramsName(t *testing.T) {
+	sup, checkout := harness(t)
+	t.Setenv("SHELL", "false")
+
+	svc := facts.Service{Name: "web", Command: "echo up; sleep 60", ReadyKind: facts.ReadyLog, ReadyArg: "^up"}
+	run := ready(t, sup, start(t, sup, StartRequest{Service: svc, Task: "FT-1", Checkout: checkout}))
+
+	if log := logOf(sup, run); !strings.HasPrefix(log, edition.CLI()+": the shell's environment was not read") {
+		t.Errorf("log = %q", log)
+	}
+}
+
 func TestStopEndsACommandThatIgnoresSIGTERM(t *testing.T) {
 	sup, checkout := harness(t)
 
@@ -257,7 +271,7 @@ func TestAPortGivenToARunThatDoesNotListenYetIsTaken(t *testing.T) {
 
 	_, _, err = sup.Start(t.Context(), StartRequest{Service: next, Task: "FT-1", Checkout: checkout})
 
-	want := fmt.Sprintf("api: port %d is taken by the service web of FT-1, which has not opened it yet", port)
+	want := fmt.Sprintf("api: port %d is taken by web of FT-1, which has not opened it yet", port)
 	if err == nil || err.Error() != want {
 		t.Errorf("err = %v; want %q", err, want)
 	}

@@ -92,6 +92,10 @@ export function logHref(project: string, p: Picked | null): string {
   return hrefTo(project, { page: "apps" }, { s: p?.service, t: p?.task }) ?? "/";
 }
 
+/** said is the daemon's reason as the page shows it. A name that opens it keeps its case, because a service's is lowercase. */
+export const said = (reason: string, service: string) =>
+  reason.startsWith(`${service} `) || reason.startsWith(`${service}:`) ? reason : cap(reason);
+
 const at = (r: ServiceRun) => (r.stateAt ? timestampMs(r.stateAt) : 0);
 
 /**

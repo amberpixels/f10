@@ -18,7 +18,7 @@ import { known, knowing } from "../testing";
 import { atStake, leave } from "../unsent";
 import { SettingsView } from "./Settings";
 
-const SLUGS = ["about", "tasks", "flow", "speed", "review", "agents", "away", "days", "servers", "advanced", "notifications", "defaults", "devices"];
+const SLUGS = ["about", "tasks", "flow", "speed", "review", "agents", "away", "days", "apps", "advanced", "notifications", "defaults", "devices"];
 let files: SampleFiles;
 
 function Page() {

@@ -650,7 +650,7 @@ func serviceKind() Kind {
 					About: "One line of shell. It reads its port as $PORT.",
 				},
 				{
-					Name: "port", Label: "Port", About: "With none, the server listens on no port.",
+					Name: "port", Label: "Port", About: "With none, the app listens on no port.",
 					Shape: Shape{Name: shapeText, Choices: []string{PortTask, PortFree}, Example: "3000"},
 					Words: map[string]Word{PortTask: {Label: "One per task"}, PortFree: {Label: "Any free one"}},
 				},
@@ -658,7 +658,7 @@ func serviceKind() Kind {
 					Name:  "port_base",
 					Label: "Counted from",
 					Shape: Shape{Name: shapeNumber, Example: strconv.Itoa(DefaultPortBase)},
-					About: "A task's port is this plus its number. Two servers need numbers a thousand apart.",
+					About: "A task's port is this plus its number. Two apps need numbers a thousand apart.",
 					Needs: &Need{Name: "port", Is: PortTask},
 				},
 				{

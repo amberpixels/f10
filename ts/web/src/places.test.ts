@@ -103,6 +103,7 @@ const RENAMED: [string, string][] = [
   ["/widgets/inbox", "/widgets/notifications"],
   ["/widgets/candidates", "/widgets/tasks"],
   ["/widgets/servers", "/widgets/apps"],
+  ["/widgets/settings/servers", "/widgets/settings/apps"],
   ["/widgets/records", "/widgets/artifacts/explains"],
   ["/widgets/records/explains", "/widgets/artifacts/explains"],
   ["/widgets/records/explains/archive/ABC-1", "/widgets/artifacts/explains/archive/ABC-1"],

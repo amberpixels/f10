@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flock"
 )
@@ -65,8 +66,8 @@ func Exec(ctx context.Context, path string, o ExecOpts) (int, error) {
 	if err != nil {
 		fmt.Fprintf(
 			log,
-			"service: the shell's environment was not read (%v): the command runs under a plain one\n",
-			err,
+			"%s: the shell's environment was not read (%v): the command runs under a plain one\n",
+			edition.CLI(), err,
 		)
 	}
 
@@ -85,8 +86,11 @@ func Exec(ctx context.Context, path string, o ExecOpts) (int, error) {
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer signal.Stop(signals)
 
+	// before the command starts, whose first line may be the one that says ready
+	seen := watchReadyLine(log, spec.Ready)
+
 	if err := cmd.Start(); err != nil {
-		fmt.Fprintf(log, "service: %v\n", err)
+		fmt.Fprintf(log, "%s: %v\n", edition.CLI(), err)
 		w.set(State{State: StateExited, Code: 127, Note: err.Error()})
 
 		return 127, nil
@@ -98,7 +102,7 @@ func Exec(ctx context.Context, path string, o ExecOpts) (int, error) {
 	done := make(chan struct{})
 	defer close(done)
 
-	go w.awaitReady(context.WithoutCancel(ctx), done)
+	go w.awaitReady(context.WithoutCancel(ctx), seen, done)
 	go w.awaitStop(signals, done)
 
 	code := exitCode(cmd.Wait())
@@ -194,7 +198,7 @@ func (w *wrapper) set(st State) {
 	st.At, st.PID, st.PGID = time.Now(), w.pid, w.pgid
 
 	if err := writeState(w.dir, st); err != nil {
-		fmt.Fprintf(w.log, "service: the state was not written: %v\n", err)
+		fmt.Fprintf(w.log, "%s: the state was not written: %v\n", edition.CLI(), err)
 	}
 
 	if w.notify != nil {
@@ -224,20 +228,38 @@ func (w *wrapper) awaitStop(signals <-chan os.Signal, done <-chan struct{}) {
 	}
 }
 
-// awaitReady marks the run ready once its check passes.
-func (w *wrapper) awaitReady(ctx context.Context, done <-chan struct{}) {
+// watchReadyLine is closed once the log holds the line a log check waits
+// for. It is nil for any other check, and for a pattern that is none.
+func watchReadyLine(log *logFile, check Ready) <-chan struct{} {
+	if check.Kind != facts.ReadyLog {
+		return nil
+	}
+
+	re, err := regexp.Compile(check.Arg)
+	if err != nil {
+		return nil
+	}
+
+	seen := make(chan struct{})
+	log.watch(re, func() { close(seen) })
+
+	return seen
+}
+
+// awaitReady marks the run ready once its check passes. seen is what
+// watchReadyLine gave.
+func (w *wrapper) awaitReady(ctx context.Context, seen, done <-chan struct{}) {
 	ready := func() { w.set(State{State: StateReady}) }
 
 	switch w.spec.Ready.Kind {
 	case facts.ReadyRunning:
 		ready()
 	case facts.ReadyLog:
-		re, err := regexp.Compile(w.spec.Ready.Arg)
-		if err != nil {
-			return
+		select {
+		case <-seen:
+			ready()
+		case <-done:
 		}
-
-		w.log.watch(re, ready)
 	case facts.ReadyPort, facts.ReadyHTTP:
 		tick := time.NewTicker(probeEvery)
 		defer tick.Stop()

@@ -5,11 +5,10 @@ import { P, refusal, type Refusal } from "../api";
 import { Button, KeyLink } from "../kit/Button";
 import { Notice } from "../kit/Notice";
 import { Tag } from "../kit/Tag";
-import { addressOf, hostOf, isPicked, newest, pickedOf, stateTag, up, whoWhen } from "../servers";
+import { addressOf, hostOf, isPicked, newest, pickedOf, said, stateTag, up, whoWhen } from "../servers";
 import { caller, can } from "../session";
 import { api } from "../store";
 import { ExternalLink, TaskLink } from "../task/links";
-import { cap } from "../task/progress";
 import "./serverrow.css";
 
 /** Where a row's log opens: beside the list, or on the Apps page. */
@@ -115,12 +114,12 @@ export function ServerRow(props: { run: ServiceRun; project: string; changed: ()
           )
         )}
       </span>
-      {run.note && <p>{cap(run.note)}</p>}
-      {!run.declared && <p>The project no longer declares this server.</p>}
+      {run.note && <p>{said(run.note, name.service)}</p>}
+      {!run.declared && <p>The project no longer declares this app.</p>}
       {error && (
         <div class="said">
           <Notice tone="bad" fix={error.fix}>
-            {cap(error.reason)}
+            {said(error.reason, name.service)}
           </Notice>
         </div>
       )}

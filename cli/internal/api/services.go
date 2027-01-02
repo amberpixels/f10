@@ -18,6 +18,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -311,7 +312,8 @@ func (src *serviceSources) list(ctx context.Context, task string) (*f10v1.ListSe
 	if listeners, err := services.Listeners(ctx); err != nil {
 		out.Notes = append(
 			out.Notes,
-			"the listening ports could not be read, so no server started outside is listed: "+err.Error(),
+			"the listening ports could not be read, so nothing started outside "+
+				edition.From(ctx).CLI()+" is listed: "+err.Error(),
 		)
 	} else {
 		outside = services.Outsiders(listeners, runs, src.checkouts(), agentctl.IsAgent)
@@ -458,7 +460,7 @@ func (src *serviceSources) resolve(ctx context.Context, task string, names []str
 		dir, ok := src.checkoutOfTask(task)
 		if !ok {
 			return nil, failedPrecondition(fmt.Sprintf(
-				"task %s has no worktree in this project, so its services have nowhere to run", task))
+				"task %s has no worktree in this project, so nothing of it can run here", task))
 		}
 
 		checkout = dir
@@ -486,7 +488,7 @@ func (src *serviceSources) resolve(ctx context.Context, task string, names []str
 				"service %s runs once per task, and the request names no task: pass --task <id>", name))
 		}
 
-		return wanted{}, invalid(fmt.Sprintf("the project declares no service %q (it declares %s)",
+		return wanted{}, invalid(fmt.Sprintf("project.md declares no %q under services (it declares %s)",
 			name, cmp.Or(serviceNames(append(slices.Clone(own), shared...)), "none")))
 	}
 
@@ -781,7 +783,7 @@ func (src *serviceSources) standing(task string, names []string) ([]services.Run
 		}
 
 		if i < 0 {
-			return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("service %s was never started here", name))
+			return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("%s was never started here", name))
 		}
 
 		out = append(out, all[i])
@@ -923,7 +925,7 @@ func (s *serviceService) WatchServiceLogs(
 	if !ok {
 		return connect.NewError(
 			connect.CodeNotFound,
-			fmt.Errorf("service %s was never started here, so it has no log", name),
+			fmt.Errorf("%s was never started here, so it has no log", name),
 		)
 	}
 

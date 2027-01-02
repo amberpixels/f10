@@ -126,7 +126,7 @@ describe("a screen", () => {
     button("Log of web, HB-221").click();
     await settled(100);
     expect(document.querySelector(".f-serverlog h2")).not.toBeNull();
-    button("All servers").click();
+    button("All apps").click();
     await settled(100);
     expect(document.querySelector(".f-serverlog")).toBeNull();
     expect(route.value.q.toString()).toBe(at);

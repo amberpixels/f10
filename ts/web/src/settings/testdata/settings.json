@@ -2950,9 +2950,9 @@
     },
     {
       "name": "services",
-      "label": "Servers",
+      "label": "Apps",
       "about": "A command the project runs while a task is worked on",
-      "group": "Servers",
+      "group": "Apps",
       "kind": {
         "name": "map",
         "each": {
@@ -2978,7 +2978,7 @@
                 "example": "3000"
               },
               "label": "Port",
-              "about": "With none, the server listens on no port.",
+              "about": "With none, the app listens on no port.",
               "words": [
                 {
                   "value": "task",
@@ -2997,7 +2997,7 @@
                 "example": "3000"
               },
               "label": "Counted from",
-              "about": "A task's port is this plus its number. Two servers need numbers a thousand apart.",
+              "about": "A task's port is this plus its number. Two apps need numbers a thousand apart.",
               "needs": "port",
               "needsValue": "task"
             },

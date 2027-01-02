@@ -5,7 +5,7 @@ Screens: https://claude.ai/artifact/BQv4RY4iLApn4jeaXrjF8c
 ## Project
 
 - Every page shows one project. A browser tab keeps its own, so two tabs can hold two.
-- Switching keeps the page. From a task, a file or what was finished it goes to Now, and from Servers too when the new project has none.
+- Switching keeps the page. From a task, a file or what was finished it goes to Home, and from Apps too when the new project has none.
 - The old project's rows go at once. An unsent answer asks before it is lost.
 - Of other projects, only the number of waiting agents shows.
 
@@ -49,8 +49,8 @@ A project can have working days. Only then does the page name a day.
 ## Settings
 
 - Sections are by what you want to change, never by file. This project first, then you in every project. Other projects are not listed.
-- A single control saves at once and offers Undo. A flow, the models and a server have several parts, so each has Save, and nothing uses it before that. What is wrong shows at its step, row or field while it is changed.
-- Taking out a flow or a server asks first. It has no Undo, because its comments and its place would not come back.
+- A single control saves at once and offers Undo. A flow, the models and an app have several parts, so each has Save, and nothing uses it before that. What is wrong shows at its step, row or field while it is changed.
+- Taking out a flow or an app asks first. It has no Undo, because its comments and its place would not come back.
 - A setting at its default says nothing. A changed one has Reset, and one taken from you says "Your default".
 - A setting that depends on another stays in sight, disabled, and says on what.
 - It asks first before anything that acts with nobody watching, lets a device in, or names f10 in public. The control moves only after the yes.
@@ -140,4 +140,4 @@ While a panel is open, only Cmd+K and the keys of what it shows work.
 - **An explain that is still current:** a Notice under the key that was pressed, with "Open it", then "Explain it again".
 - **An audit:** a link back, its Facts, the verdict, then the findings as rows that open in place. Every other part is in a Fold. What the page cannot read is shown as text, where it stands.
 - **Standup:** StandupPick, then the text beside its preview.
-- **Task page, further down:** its servers, what it depends on, and a box to message its agent.
+- **Task page, further down:** its apps, what it depends on, and a box to message its agent.

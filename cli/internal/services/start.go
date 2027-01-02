@@ -76,7 +76,7 @@ func (e *TakenError) Error() string {
 	msg := fmt.Sprintf("%s: port %d is taken", e.Service, e.Port)
 
 	if e.Given != "" {
-		msg += " by the service " + e.Given
+		msg += " by " + e.Given
 		if e.Task != "" {
 			msg += " of " + e.Task
 		}
