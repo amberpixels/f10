@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/render"
+	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
 )
 
@@ -44,26 +45,13 @@ func finishBranchless(ctx context.Context, w io.Writer, in FinishInput, gone gon
 // or a plan of its own, so every subtask closed and branchless is the proof.
 // A task with no subtasks keeps the refusal.
 func finishParent(ctx context.Context, w io.Writer, in FinishInput, gone goneError) error {
-	if in.Subtasks == nil {
-		return gone.err
-	}
-
-	kids, err := in.Subtasks(ctx, in.Task)
-	if errors.Is(err, tasksource.ErrNoParentLink) || (err == nil && len(kids) == 0) {
-		return gone.err
-	}
-
-	if err != nil {
-		return fmt.Errorf("%s: reading its subtasks: %w", in.Task.ID, err)
-	}
-
-	left, err := unfinishedSubtasks(ctx, in, kids, nil)
+	kids, err := doneSubtasks(ctx, in)
 	if err != nil {
 		return err
 	}
 
-	if unfinished := left.all(); len(unfinished) > 0 {
-		return fmt.Errorf("%s has subtasks not finished: %s; it stays open", in.Task.ID, strings.Join(unfinished, ", "))
+	if len(kids) == 0 {
+		return gone.err
 	}
 
 	note, _, err := closeDelivered(ctx, in, in.Task, childIDs(kids))
@@ -84,4 +72,33 @@ func finishParent(ctx context.Context, w io.Writer, in FinishInput, gone goneErr
 	finishRecords(w, in, in.Branch)
 
 	return nil
+}
+
+// doneSubtasks is the task's subtasks, none for a task that is no parent. A
+// subtask not done is a refusal naming it.
+func doneSubtasks(ctx context.Context, in FinishInput) ([]stack.ChildRow, error) {
+	if in.Subtasks == nil {
+		return nil, nil
+	}
+
+	kids, err := in.Subtasks(ctx, in.Task)
+	if errors.Is(err, tasksource.ErrNoParentLink) {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("%s: reading its subtasks: %w", in.Task.ID, err)
+	}
+
+	left, err := unfinishedSubtasks(ctx, in, kids, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if unfinished := left.all(); len(unfinished) > 0 {
+		return nil, fmt.Errorf("%s has subtasks not finished: %s; it stays open",
+			in.Task.ID, strings.Join(unfinished, ", "))
+	}
+
+	return kids, nil
 }

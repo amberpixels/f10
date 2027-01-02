@@ -174,6 +174,9 @@ type FinishInput struct {
 	Move func(context.Context, ref.Ref, taskstatus.Moment) (bool, error)
 	// Closed reports the tracker stating the task closed. A nil func reads as open.
 	Closed func(context.Context, ref.Ref) (bool, error)
+	// Open reports the tracker stating the task open, which is not the reverse
+	// of Closed: a driver states neither. A nil func states nothing
+	Open func(context.Context, ref.Ref) (bool, error)
 	// Body reads a task's text, for the boxes a parent still has to tick. A
 	// nil func has none to read
 	Body func(context.Context, ref.Ref) (string, error)
@@ -300,6 +303,7 @@ func InputFor(t *target.Target, main string, h hostops.Host, task ref.Ref) Finis
 		Parent:     tr.Parent,
 		Subtasks:   tr.AllChildren,
 		Closed:     closedFor(t),
+		Open:       openFor(t),
 		Body: func(ctx context.Context, task ref.Ref) (string, error) {
 			info, err := tr.Info(ctx, task)
 
@@ -327,6 +331,16 @@ func closedFor(t *target.Target) func(context.Context, ref.Ref) (bool, error) {
 		info, err := stack.TrackerFor(t).Info(ctx, task)
 
 		return info.Stated && info.Closed, err
+	}
+}
+
+// openFor is closedFor's counterpart: only a tracker that states a task's
+// state can say that it is open.
+func openFor(t *target.Target) func(context.Context, ref.Ref) (bool, error) {
+	return func(ctx context.Context, task ref.Ref) (bool, error) {
+		info, err := stack.TrackerFor(t).Info(ctx, task)
+
+		return info.Stated && !info.Closed, err
 	}
 }
 
