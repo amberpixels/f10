@@ -156,9 +156,9 @@ func projectOfRoot(ctx context.Context, root string) string {
 	return p
 }
 
-// titleRuns gives each listed run a shipment of its task's title and url
-// from the ledger alone: a listing is read on every live event, too often to
-// ask the tracker. A task the ledger lacks gets none.
+// titleRuns gives each listed run a shipment of its task's title and url. They
+// come from the ledger alone, because a listing is read on every live event,
+// too often to ask the tracker. A task the ledger lacks gets none.
 func titleRuns(ctx context.Context, runs []RunJSON) {
 	byProject := map[string][]int{}
 
