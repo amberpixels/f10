@@ -253,10 +253,10 @@ func ThroughDaemon(
 	return followDrive(ctx, w, dir, ver, t.Layout.StorageRoot.Path(), req, nil)
 }
 
-// TuneAttach writes what a line says of a batch it picks up into the record,
-// because a running batch the daemon attaches to never reads the line: a
-// given --parallel, and that somebody typed the start again. It returns the
-// record to attach by, none when answers need a process of their own.
+// TuneAttach writes a given --parallel, and that the start was typed again,
+// into the record. A running batch the daemon attaches to reads only that,
+// never the line. It returns the record to attach by, none when answers need
+// a process of their own.
 func TuneAttach(w io.Writer, root string, argv []string, a drivectl.DriveArgs) int {
 	if a.Parallel > 0 {
 		setDriveParallel(w, root, argv, a)
@@ -274,10 +274,9 @@ func TuneAttach(w io.Writer, root string, argv []string, a drivectl.DriveArgs) i
 }
 
 // setDriveLaunched notes in the record this command line picks up that it was
-// typed again; with none, the new drive's own start says it. Over a batch that
-// runs, the same line also follows it or changes its cap. Only the bare line
-// of a single task then asks for that task again: with several, nobody said
-// which of them they want back in Now.
+// typed again. Over a running batch the same line can be there to follow it or
+// to change its cap, so only the bare line of a single task counts. With
+// several, nobody said which of them they want back in Now.
 func setDriveLaunched(w io.Writer, root string, argv []string, a drivectl.DriveArgs) {
 	rec, err := drivestore.Find(root, recordArgs(argv))
 	if err != nil || rec == nil {

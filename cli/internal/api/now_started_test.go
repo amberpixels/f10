@@ -62,8 +62,8 @@ func TestNowShowsAStartedTaskBeforeTheBoardIsRead(t *testing.T) {
 	}
 }
 
-// Now can hold a bundle by several entries, such as a member proposed before
-// the lead did. Taking the bundle off takes every one.
+// Now can hold a bundle by several entries, such as a member proposed beside
+// its lead. Taking the bundle off takes every one.
 func TestTakingABundleOffTakesAllOfIt(t *testing.T) {
 	for name, off := range map[string]func(daySources) error{
 		"put off": func(src daySources) error { return putOff(src, "FT-1", "") },

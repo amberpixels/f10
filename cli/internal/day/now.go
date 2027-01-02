@@ -518,7 +518,7 @@ func (f *folding) edit(place int, at time.Time, e *ledger.NowEditedPayload) {
 	}
 }
 
-// join puts a task on the table by a person's word, as it says it is.
+// join puts a task on the table by a person's word, an addition or a start.
 func (f *folding) join(s *standing, place int, at time.Time, it *f10v1.DayItem) {
 	// a task put back keeps what was last said of it
 	if s.at == 0 || s.settled != nil {
@@ -540,9 +540,9 @@ func (f *folding) join(s *standing, place int, at time.Time, it *f10v1.DayItem) 
 	s.task.Yours = mark(slices.Clone(s.task.Yours), YoursAdded)
 }
 
-// started puts a task on the table because somebody started it. A run taken
-// up again writes its row again, so one typed before the task left the table
-// says nothing.
+// started puts a task on the table because somebody started it. A start typed
+// before the task left the table is ignored, because its run can go on and
+// write the row after the person took the task off.
 func (f *folding) started(place int, at time.Time, p *ledger.NowStartedPayload) {
 	typed := at
 	if p.GetStartedAt() != nil {
@@ -560,8 +560,8 @@ func (f *folding) started(place int, at time.Time, p *ledger.NowStartedPayload) 
 			continue
 		}
 
-		// Now can hold a bundle by a member alone: taking that one off took
-		// the bundle off, and what was set on it stays the bundle's
+		// Now can hold a bundle by a member alone, so taking that one off took
+		// the bundle off. Its entry stands on, with what a person set on it
 		if !typed.After(s.takenOff()) {
 			return
 		}
