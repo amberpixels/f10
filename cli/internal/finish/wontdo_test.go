@@ -452,11 +452,40 @@ func TestFinishWontDoNeverStartedWhenThePlanStays(t *testing.T) {
 	}
 }
 
+// The tracker's close is all a task never started needs, so a failed one
+// keeps the plan and writes no finish, and the rerun does the whole close.
+func TestFinishWontDoNeverStartedStopsOnAFailedClose(t *testing.T) {
+	fx, rec := neverStarted(t, WontDoPlain)
+	fx.in.Open = nil // a driver states nothing
+	live := fx.plan(t, "# GH-1: the thing\n")
+	move := fx.in.Move
+	fx.in.Move = func(context.Context, ref.Ref, taskstatus.Moment) (bool, error) {
+		return false, errors.New("tracker down")
+	}
+
+	_, err := fx.run(t)
+	if err == nil || !strings.Contains(err.Error(), "closing GH-1 failed: tracker down") {
+		t.Fatalf("err = %v", err)
+	}
+
+	if _, err := os.Stat(live); err != nil || len(fx.finished) > 0 {
+		t.Errorf("the plan moved (%v) or a finish was recorded: %v", err, fx.finished)
+	}
+
+	fx.in.Move = move
+
+	out, err := fx.run(t)
+	if err != nil || !slices.Equal(rec.moves, []string{"GH-1 dropped"}) || len(fx.finished) != 1 {
+		t.Errorf("rerun: %v, moves %v, rows %v\n%s", err, rec.moves, fx.finished, out)
+	}
+}
+
 // Work that exists somewhere else is refused by name, before anything changes.
 func TestFinishWontDoRefusesWorkWithNoBranchHere(t *testing.T) {
 	origin := strings.ReplaceAll(testkit.RefsLocal, "refs/heads/", "refs/remotes/origin/")
 	riders := "git for-each-ref --format=%(refname) " +
-		strings.Join(stack.RiderRefs("refs/remotes/origin/", "GH-1"), " ")
+		strings.Join(append(stack.TaskRefs("refs/remotes/origin/", "GH-1"),
+			stack.RiderRefs("refs/remotes/origin/", "GH-1")...), " ")
 
 	for _, c := range []struct {
 		name  string
@@ -469,6 +498,13 @@ func TestFinishWontDoRefusesWorkWithNoBranchHere(t *testing.T) {
 		{"a bundle on origin it rides in", func(_ *testing.T, fx *finishFixture) {
 			fx.f.Script(riders, "refs/remotes/origin/GH-7+GH-1")
 		}, "origin/GH-7+GH-1"},
+		{"a branch on origin with the id past a prefix", func(_ *testing.T, fx *finishFixture) {
+			fx.f.Script("git for-each-ref --format=%(refname) refs/remotes/origin/",
+				"refs/remotes/origin/feat/GH-12-other\nrefs/remotes/origin/feat/GH-1-slug")
+		}, "origin/feat/GH-1-slug"},
+		{"a task closed already", func(_ *testing.T, fx *finishFixture) {
+			fx.in.Closed = func(context.Context, ref.Ref) (bool, error) { return true, nil }
+		}, "is closed on the tracker already"},
 		{"origin that cannot be fetched", func(_ *testing.T, fx *finishFixture) {
 			fx.f.Answers["git fetch origin"] = []shell.Result{{Code: 1, Stderr: "no network"}}
 			fx.f.Script("git config --get remote.origin.url", "git@gh:a/b.git")

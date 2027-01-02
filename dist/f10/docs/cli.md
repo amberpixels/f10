@@ -1087,6 +1087,7 @@ There finish merges as usual, brings the default branch up to the merge, switche
    - A task never started, with no branch here or on origin, closes the same way, and the report says that there was no branch to remove.
      Finish fetches origin and reads the open requests first, and refuses when it cannot, because work it did not see would be abandoned.
      When the task's plan is already archived, finish reports `already finished`, unless the tracker states the task open.
+     A tracker that fails to close the task stops the finish before the plan is archived or the finish recorded, because the close is all there is to do.
 
    It refuses, with nothing changed:
    - a merged PR or a task that landed before, because nothing was abandoned;
@@ -1096,6 +1097,7 @@ There finish merges as usual, brings the default branch up to the merge, switche
    - a branch other local branches were started on (`--after`), for the same reason;
    - a task with no branch here whose work is elsewhere: a branch on origin, a bundle's included, or an open request that delivers it, whoever opened it, each named;
    - a task with no branch here whose subtasks are not all done;
+   - a task with no branch and no plan here that the tracker already has closed;
    - `--merge`, `--local`, `--keep`, `--discard` and `--close`.
 
    The other task must be on the tracker, so a transient one is refused.
