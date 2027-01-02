@@ -233,6 +233,10 @@
             "very large"
           ],
           "description": "How big the row's work is, never how long it takes; very large for a bundle, absent when not known."
+        },
+        "agent_here": {
+          "type": "boolean",
+          "description": "An agent is open in the row's worktree. Absent where the agent host was not read."
         }
       },
       "additionalProperties": false,
@@ -663,6 +667,9 @@
           "items": {
             "type": "string"
           }
+        },
+        "agent_wait": {
+          "$ref": "#/$defs/AgentWait"
         }
       },
       "additionalProperties": false,
@@ -756,6 +763,25 @@
       "required": [
         "who"
       ]
+    },
+    "AgentWait": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "permission",
+            "question"
+          ]
+        },
+        "tool": {
+          "type": "string"
+        },
+        "workspace": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

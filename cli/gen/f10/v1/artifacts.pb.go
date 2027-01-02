@@ -736,7 +736,14 @@ type TaskCard struct {
 	Files []*CardFile `protobuf:"bytes,27,rep,name=files,proto3" json:"files,omitempty"`
 	// size is small, medium, large or very large, empty when not known. A
 	// bundle's lead is very large.
-	Size          string `protobuf:"bytes,28,opt,name=size,proto3" json:"size,omitempty"`
+	Size string `protobuf:"bytes,28,opt,name=size,proto3" json:"size,omitempty"`
+	// priority is urgent, high, medium or low, and status the tracker's own
+	// word, as last saved here. Both are empty for a task not saved, whose
+	// TaskService.GetTask gives them.
+	Priority string `protobuf:"bytes,29,opt,name=priority,proto3" json:"priority,omitempty"`
+	Status   string `protobuf:"bytes,30,opt,name=status,proto3" json:"status,omitempty"`
+	// agent_here is as DayTask.agent_here.
+	AgentHere     *bool `protobuf:"varint,31,opt,name=agent_here,json=agentHere,proto3,oneof" json:"agent_here,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -967,6 +974,27 @@ func (x *TaskCard) GetSize() string {
 		return x.Size
 	}
 	return ""
+}
+
+func (x *TaskCard) GetPriority() string {
+	if x != nil {
+		return x.Priority
+	}
+	return ""
+}
+
+func (x *TaskCard) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *TaskCard) GetAgentHere() bool {
+	if x != nil && x.AgentHere != nil {
+		return *x.AgentHere
+	}
+	return false
 }
 
 // A CardFile is one file in the list of a task's files.
@@ -1945,7 +1973,8 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\";\n" +
 	"\x13GetTaskCardResponse\x12$\n" +
-	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\x9e\t\n" +
+	"\x04card\x18\x01 \x01(\v2\x10.f10.v1.TaskCardR\x04card\"\x85\n" +
+	"\n" +
 	"\bTaskCard\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x14\n" +
 	"\x05stage\x18\x02 \x01(\tR\x05stage\x12\x1d\n" +
@@ -1977,7 +2006,12 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\bexplains\x18\x19 \x03(\v2\x0e.f10.v1.RecordR\bexplains\x12,\n" +
 	"\tquestions\x18\x1a \x03(\v2\x0e.agents.v1.AskR\tquestions\x12&\n" +
 	"\x05files\x18\x1b \x03(\v2\x10.f10.v1.CardFileR\x05files\x12\x12\n" +
-	"\x04size\x18\x1c \x01(\tR\x04size\"\x84\x01\n" +
+	"\x04size\x18\x1c \x01(\tR\x04size\x12\x1a\n" +
+	"\bpriority\x18\x1d \x01(\tR\bpriority\x12\x16\n" +
+	"\x06status\x18\x1e \x01(\tR\x06status\x12\"\n" +
+	"\n" +
+	"agent_here\x18\x1f \x01(\bH\x00R\tagentHere\x88\x01\x01B\r\n" +
+	"\v_agent_here\"\x84\x01\n" +
 	"\bCardFile\x12$\n" +
 	"\x04file\x18\x01 \x01(\v2\x10.f10.v1.ArtifactR\x04file\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -2200,6 +2234,7 @@ func file_f10_v1_artifacts_proto_init() {
 	file_f10_v1_records_proto_init()
 	file_f10_v1_services_proto_init()
 	file_f10_v1_tasks_proto_init()
+	file_f10_v1_artifacts_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

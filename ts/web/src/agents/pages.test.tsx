@@ -92,6 +92,35 @@ afterEach(() => {
   setProject("");
 });
 
+describe("an agent that waits in its terminal", () => {
+  it("is among those that need you, and its message box is held", async () => {
+    list = [agent("p7", "w7", AgentStatus.WAITING)];
+    await refreshAgents();
+    mount(<Agents />);
+    await settled();
+    expect(q(".f-group h3").textContent).toContain("Needs you");
+    expect(q(".f-head p").textContent).toBe("1 waits in its terminal.");
+    expect(q(".f-agentpanel .state").textContent).toBe("Needs you: Waits for you in its terminal, in workspace FT-7");
+    await type(q<HTMLInputElement>(".f-send input"), "go on");
+    expect(button("Send").disabled).toBe(true);
+    expect(q(".f-send .note").textContent).toContain("would take a message as your answer");
+    expect(document.querySelector(".f-ask")).toBeNull();
+  });
+});
+
+describe("the background of a question", () => {
+  it("stands above the first question, a line for each sentence, with its links", async () => {
+    open = [create(AskSchema, { ...ask("FT-7", 1, REUSE), context: ["The checks are green.", "Log: https://example.com/run/4"] })];
+    await refreshAsks();
+    mount(<Inbox />);
+    await settled();
+    const lines = [...document.querySelectorAll(".f-background p")];
+    expect(lines.map((p) => p.textContent)[0]).toBe("The checks are green.");
+    expect(lines[1].querySelector("a")!.getAttribute("href")).toBe("https://example.com/run/4");
+    expect(q(".f-background").compareDocumentPosition(q(".f-opts")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
 describe("the inbox", () => {
   async function inbox() {
     await refreshAsks();

@@ -18,6 +18,11 @@ type Header struct {
 	URL     string
 	Labels  []string
 	Created time.Time
+	// Status is the tracker's own status where State is only open or closed
+	Status string
+	// Priority is the tracker's own word, "" for none stated. A driver's is
+	// among Properties too
+	Priority string
 	// Size is one of trackerdriver.Sizes, "" for none stated
 	Size string
 	// Properties are the tracker's other fields, in its order. A driver's
@@ -25,6 +30,21 @@ type Header struct {
 	Properties []Property
 	// Text is the doc without its title and its header.
 	Text string
+}
+
+// The names of the header's items that say a status and a priority.
+const (
+	statusKey   = "status"
+	priorityKey = "priority"
+)
+
+// PriorityShown is the header item naming a priority, "" for none.
+func PriorityShown(priority string) string {
+	if priority == "" {
+		return ""
+	}
+
+	return priorityKey + ": " + priority
 }
 
 // maxPropertyName is the longest name of a property, in characters. A longer
@@ -79,6 +99,12 @@ func ReadHeader(doc string, driver bool) Header {
 		at += h.block(lines[at:])
 	}
 
+	for _, p := range h.Properties {
+		if h.Priority == "" && strings.EqualFold(p.Name, priorityKey) {
+			h.Priority = p.Value
+		}
+	}
+
 	h.Text = strings.Trim(strings.Join(lines[at:], "\n"), "\n")
 
 	return h
@@ -115,6 +141,10 @@ func (h *Header) status(line string, driver bool) bool {
 			got.URL, known = item, true
 		case name == sizeKey && trackerdriver.SizeWord(value) != "":
 			got.Size, known = trackerdriver.SizeWord(value), true
+		case name == statusKey && value != "":
+			got.Status, known = value, true
+		case !driver && name == priorityKey && value != "":
+			got.Priority, known = value, true
 		case name == "kind" || name == "milestone":
 			got.Properties = append(got.Properties, Property{strings.ToUpper(name[:1]) + name[1:], value})
 			known = true
@@ -147,6 +177,7 @@ func (h *Header) status(line string, driver bool) bool {
 	}
 
 	h.Created, h.Properties, h.Size = got.Created, got.Properties, got.Size
+	h.Status, h.Priority = got.Status, got.Priority
 
 	return true
 }

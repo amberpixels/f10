@@ -9,6 +9,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/agentwait"
 )
 
 // ErrDraftPending matches, under errors.Is, a prompt held back because the
@@ -77,7 +78,7 @@ func InputDraft(screen string) (string, bool) {
 	var rules []int
 
 	for i, l := range lines {
-		if isRule(stripANSI(l)) {
+		if agentwait.IsRule(stripANSI(l)) {
 			rules = append(rules, i)
 		}
 	}

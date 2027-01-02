@@ -15,7 +15,7 @@ import { AskCard } from "./AskCard";
 import { askKey } from "./drafts";
 import { Flow } from "./Flow";
 import { type AgentRow, STATES } from "./rows";
-import { agentName, flowOf, nowOf, titleOf } from "./words";
+import { agentName, flowOf, HELD, nowOf, titleOf } from "./words";
 
 /**
  * AgentPanel is one agent, with the steps of its flow and a box to message it.
@@ -26,7 +26,7 @@ export function AgentPanel(props: { row: AgentRow; text: string; onText: (text: 
   const { row, text, onText, onSent } = props;
   const c = caller.value;
   const read = useRun(row.root, row.task);
-  const steps = read?.status ? flowOf(read.status, !!row.ask) : [];
+  const steps = read?.status ? flowOf(read.status, !!row.ask || row.status === "waiting") : [];
   const { title, side } = STATES[row.status];
   // the card goes once its answer was taken, and the focus with it
   const box = useRef<HTMLDivElement>(null);
@@ -62,6 +62,7 @@ export function AgentPanel(props: { row: AgentRow; text: string; onText: (text: 
             placeholder={`Tell ${agentName(row)} something`}
             value={text}
             project={row.root}
+            held={row.status === "waiting" ? HELD : undefined}
             onInput={onText}
             send={async (said) => {
               await api.agents.sendText({ name: row.name, text: said, submit: true });

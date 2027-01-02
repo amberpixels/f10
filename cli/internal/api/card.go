@@ -54,6 +54,14 @@ func (s *artifactService) GetTaskCard(
 		saved:   func() (lookaround.Board, bool) { return savedBoard(ctx, t) },
 		refs:    func(ids []string) map[string]ledger.TaskRef { return ledger.LookupRefs(ctx, project, ids) },
 		size:    func(id string) string { return tasksize.Read(ctx, project, id)[tasksize.Key(id)].Size },
+		pool: func() (board.SavedPool, bool) {
+			cfg, _, err := scope.ReadBoardConfig()
+			if err != nil {
+				return board.SavedPool{}, false
+			}
+
+			return board.SavedPoolOf(ctx, project, main, board.People(cfg.People))
+		},
 		tracker: func(id string) *f10v1.Task {
 			r, err := t.Reference(ctx, id)
 			if err != nil {
@@ -138,6 +146,9 @@ type cardSources struct {
 	// size is the size recorded here, for a task the saved board does not
 	// hold. Nil knows none
 	size func(id string) string
+	// pool is the saved backlog, for a task the saved board has no row of.
+	// Nil knows none
+	pool func() (board.SavedPool, bool)
 	// questions is the task's answered asks, nil for none read
 	questions func(id string) []asks.Ask
 }
@@ -171,8 +182,10 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 
 		card.Stage, blocked, row = r.Stage, r.BlockedBy, &r
 		card.Size = cmp.Or(r.Size, card.GetSize())
+		card.AgentHere = r.AgentHere
 		if r.Task != nil {
 			after = r.Task.After
+			card.Priority, card.Status = r.Task.Priority, r.Task.Status
 		}
 
 		if !saved.GeneratedAt.IsZero() {
@@ -193,6 +206,10 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 		if r.Progress == nil || r.Progress.Mover != lookaround.MoverDrive {
 			card.Actions = cardActions(r, src)
 		}
+	}
+
+	if (row == nil || row.Task == nil) && src.pool != nil {
+		card.Priority, card.Status = pooled(src.pool, task)
 	}
 
 	// the ids whose title the board did not give, asked of the ledger at once
@@ -287,6 +304,22 @@ func taskCard(root storage.Root, task string, src cardSources) *f10v1.TaskCard {
 	}
 
 	return card
+}
+
+// pooled is the priority and the status the saved backlog has of a task.
+func pooled(pool func() (board.SavedPool, bool), task string) (string, string) {
+	saved, ok := pool()
+	if !ok {
+		return "", ""
+	}
+
+	for _, t := range saved.Tasks {
+		if strings.EqualFold(t.ID, task) {
+			return t.Priority, t.Status
+		}
+	}
+
+	return "", ""
 }
 
 // cardActions is what the row's stage offers, read from its next move so the

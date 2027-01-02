@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { DayCandidateSchema } from "../../../gen/f10/v1/day_pb";
+import { SettingsSchema } from "../../../gen/f10/v1/projects_pb";
 import { StartMode } from "../../../gen/f10/v1/runs_pb";
 import { P } from "../api";
 import { Shell } from "../app";
@@ -574,6 +575,58 @@ describe("Start tasks", () => {
     });
     expect(start).toHaveBeenCalledWith({
       project: A, token: "FT-1,FT-2", tasks: ["FT-3@FT-1"], range: false, mode: StartMode.SHIP, flow: "prose", pace: "fast", parallel: 2,
+    });
+  });
+
+  describe("with the project's settings", () => {
+    const box = (label: string) => [...drawer().querySelectorAll(".f-field")].find((f) => f.querySelector("label")?.textContent === label)!.querySelector<HTMLButtonElement>("button.box")!;
+    const options = (label: string) => [...box(label).closest(".f-field")!.querySelectorAll<HTMLElement>("[role=option]")];
+    const choose = async (label: string, value: string) => {
+      box(label).click();
+      await settled();
+      options(label).find((o) => o.dataset.value === value)!.click();
+      await settled();
+    };
+    beforeEach(() => {
+      vi.spyOn(api.projects, "getSettings").mockResolvedValue({
+        settings: create(SettingsSchema, {
+          flows: [
+            { name: "default", steps: ["plan", "implement", "pr"], taken: ["A task that names no flow takes this one."] },
+            { name: "prose", steps: ["implement", "pr"], taken: ["A task about docs takes it."] },
+          ],
+          paces: [{ name: "medium", default: true }, { name: "fast", changes: [{ key: "judge", value: "off" }] }],
+        }),
+      } as never);
+    });
+
+    it("offers its flows and paces with what each does, and leaves the default to the project", async () => {
+      await begin("FT-1");
+      expect(start.mock.calls[0][0]).toMatchObject({ flow: "", pace: "" });
+      expect([box("Flow").textContent, box("Pace").textContent]).toEqual(["Project default", "Default, medium"]);
+      box("Flow").click();
+      await settled();
+      expect(options("Flow").map((o) => o.querySelector("small")!.textContent)).toEqual([
+        "The project's rules pick the flow", "Runs plan, implement, pr. A task that names no flow takes this one.", "Runs implement, pr. A task about docs takes it.",
+      ]);
+      await press("Escape");
+      await choose("Flow", "prose");
+      await choose("Pace", "fast");
+      await click("Start", drawer());
+      expect(start.mock.calls[1][0]).toMatchObject({ flow: "prose", pace: "fast" });
+    });
+
+    it("takes them from an address, a name the project has not included", async () => {
+      await open("/start?flow=prose&pace=warp");
+      expect(at()).toBe(to("/now"));
+      expect([box("Flow").textContent, box("Pace").textContent]).toEqual(["prose", "warp"]);
+      expect(drawer().querySelector<HTMLDetailsElement>(".f-fold")!.open).toBe(true);
+      await type(field("Tasks"), "FT-1");
+      await click("Start", drawer());
+      expect(start.mock.calls[0][0]).toMatchObject({ flow: "prose", pace: "warp" });
+      await press("Escape");
+      // the next one opens without them
+      await key("s");
+      expect(box("Flow").textContent).toBe("Project default");
     });
   });
 

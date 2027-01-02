@@ -29,6 +29,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/finish"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/mcp"
 	"github.com/amberpixels/f10/cli/internal/prpart"
@@ -101,7 +102,7 @@ func (s *runService) GetRunStatus(
 		// where a merged request stands is an extra, so a board that cannot be read leaves it out
 		if t, terr := callerTarget(ctx, s.sup, m.GetProject(), c, "status"); terr == nil {
 			saved, _ := savedBoard(ctx, t)
-			standSubtasks(subtasks, saved)
+			standSubtasks(subtasks, saved, ledger.Where(ctx, cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot)).Project)
 		}
 	}
 
@@ -145,26 +146,41 @@ func subtasksOf(m *f10v1.GetRunStatusRequest, rep statusview.Report) []*f10v1.Su
 	for _, r := range rep.Rows {
 		out = append(out, &f10v1.Subtask{
 			Id: r.ID, Title: r.Title, Url: r.URL, Stage: r.Stage, Step: r.Step, Pr: r.PR, PrState: r.PRState,
+			Checks: r.Checks,
 		})
 	}
 
 	return out
 }
 
-// standSubtasks adds where each subtask's merged request stands, as the
-// saved board has it.
-func standSubtasks(subtasks []*f10v1.Subtask, saved lookaround.Board) {
-	known := map[string]*lookaround.PRRef{}
+// standSubtasks adds what the saved board has of each subtask: where its
+// merged request stands, and its bar. The status is the newer read of the
+// two, so a subtask it calls done is done whatever the board says.
+func standSubtasks(subtasks []*f10v1.Subtask, saved lookaround.Board, project string) {
+	requests, rows := map[string]*lookaround.PRRef{}, map[string]lookaround.Row{}
 
 	for _, r := range saved.Rows {
+		rows[strings.ToUpper(r.Key)] = r
+
 		if pr := r.Where.PR; pr != nil && pr.URL != "" {
-			known[pr.URL] = pr
+			requests[pr.URL] = pr
 		}
 	}
 
 	for _, s := range subtasks {
-		if pr := known[s.GetPr()]; pr != nil && s.GetPrState() == pr.State {
+		if pr := requests[s.GetPr()]; pr != nil && s.GetPrState() == pr.State {
 			s.PrHeldBy, s.PrLandedOn = pr.HeldBy, pr.LandedOn
+		}
+
+		if row, ok := rows[strings.ToUpper(s.GetId())]; ok {
+			s.Progress = progressOf(row, project)
+		}
+
+		switch {
+		case s.GetStage() == statusview.StageDone:
+			s.Progress = landedProgress(s.GetProgress(), false)
+		case s.GetProgress() == nil && s.GetStage() == statusview.StageNotStarted:
+			s.Progress = &f10v1.Progress{Step: lookaround.StepIdea}
 		}
 	}
 }

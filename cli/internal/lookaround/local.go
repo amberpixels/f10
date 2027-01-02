@@ -1,6 +1,7 @@
 package lookaround
 
 import (
+	"cmp"
 	"context"
 	"io/fs"
 	"maps"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/agentwait"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/bundle"
@@ -45,6 +47,8 @@ type LocalInputs struct {
 // collectLocal reads this machine's facts. Git failing fails the source; a
 // file or the ledger that cannot be read is a note. prefix spells a branch's
 // task from its name where nothing links one.
+//
+//nolint:lostfield // readHost reads the agents into the same Local
 func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.Time) (*Local, []string, error) {
 	l := &Local{
 		Branches:   map[string]Branch{},
@@ -114,24 +118,87 @@ func collectLocal(ctx context.Context, in LocalInputs, prefix string, now time.T
 		notes = append(notes, readLedger(ctx, in.LedgerPath, in.ProjectID, in.Resolve, l)...)
 	}
 
-	if in.Agents != nil {
-		list, err := in.Agents.Workspaces(ctx)
-		if err != nil {
-			notes = append(notes, "workspaces not read: "+err.Error())
-		}
-
-		// keyed by the worktree's own spelling, since that is what the
-		// rows carry; Herdr may report the path through a symlink
-		for _, ws := range list {
-			for _, wt := range l.Worktrees {
-				if ws.Path != "" && gitx.Resolved(ws.Path) == gitx.Resolved(wt.Path) {
-					l.Workspaces[wt.Path] = Workspace{ID: ws.ID, Label: ws.Label, AgentStatus: string(ws.Status)}
-				}
-			}
-		}
+	if err := readHost(ctx, in, l); err != nil {
+		notes = append(notes, "workspaces not read: "+err.Error())
 	}
 
 	return l, notes, nil
+}
+
+// readHost reads who works in each worktree from the agent host. A host
+// that gives no agents leaves the workspaces known with no status, which is
+// old by now, and the hooks' dialogs then say alone who waits.
+func readHost(ctx context.Context, in LocalInputs, l *Local) error {
+	known := l.Workspaces
+	l.Workspaces, l.HostRead, l.Dialogs = map[string]Workspace{}, false, nil
+
+	var (
+		list *agentwait.Listing
+		err  error
+	)
+
+	if in.Agents != nil {
+		list, err = agentwait.List(ctx, in.Agents)
+	}
+
+	if list == nil {
+		for path, ws := range known {
+			l.Workspaces[path] = Workspace{ID: ws.ID, Label: ws.Label}
+		}
+
+		l.Dialogs = dialogsOf(in.StateDir, l.Runs)
+
+		return err
+	}
+
+	waits := list.Waits(ctx, in.StateDir)
+
+	// keyed by the worktree's own spelling, since that is what the
+	// rows carry; Herdr may report the path through a symlink
+	for _, ws := range list.Workspaces {
+		for _, wt := range l.Worktrees {
+			if ws.Path == "" || gitx.Resolved(ws.Path) != gitx.Resolved(wt.Path) {
+				continue
+			}
+
+			// two workspaces can show one checkout, and both have its agents
+			at := l.Workspaces[wt.Path]
+			at.ID, at.Label, at.AgentStatus = ws.ID, ws.Label, string(ws.Status)
+
+			for _, a := range list.Agents {
+				if a.Workspace != ws.ID {
+					continue
+				}
+
+				agent := PaneAgent{Name: a.Name, Status: string(a.Status), Workspace: cmp.Or(ws.Label, ws.ID)}
+				if w, ok := waits[a.Slot]; ok {
+					agent.Wait = &w
+				}
+
+				at.Agents = append(at.Agents, agent)
+			}
+
+			l.Workspaces[wt.Path] = at
+		}
+	}
+
+	if l.HostRead = list.AgentsErr == nil; !l.HostRead {
+		l.Dialogs = dialogsOf(in.StateDir, l.Runs)
+	}
+
+	return nil
+}
+
+func dialogsOf(stateDir string, runs []state.Run) map[string]agentwait.Wait {
+	out := map[string]agentwait.Wait{}
+
+	for _, r := range runs {
+		if w, ok := agentwait.Recorded(stateDir, r.Session); ok {
+			out[r.Session] = w
+		}
+	}
+
+	return out
 }
 
 // worktreeOf is one checkout with the commits its branch holds past def.
@@ -275,6 +342,9 @@ func RefreshLocal(ctx context.Context, in LocalInputs, prefix string, old Local,
 		newWorktrees(ctx, in.Main, runs, &l)
 		l.Runs = runsIn(ctx, in, runs, &l)
 	}
+
+	// a host that fails is no reason to fail a saved board
+	_ = readHost(ctx, in, &l)
 
 	if len(dirEntries(l.Root)) == 0 {
 		return &l

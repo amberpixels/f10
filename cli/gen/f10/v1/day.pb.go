@@ -981,7 +981,10 @@ type DayTask struct {
 	WindowMissed  bool   `protobuf:"varint,28,opt,name=window_missed,json=windowMissed,proto3" json:"window_missed,omitempty"`
 	// size is small, medium, large or very large, empty when not known. A
 	// bundle is very large.
-	Size          string `protobuf:"bytes,29,opt,name=size,proto3" json:"size,omitempty"`
+	Size string `protobuf:"bytes,29,opt,name=size,proto3" json:"size,omitempty"`
+	// agent_here says an agent is open on the task, so RunService.Forward has
+	// somebody to send to. It is unset where the agent host was not read.
+	AgentHere     *bool `protobuf:"varint,30,opt,name=agent_here,json=agentHere,proto3,oneof" json:"agent_here,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1217,6 +1220,13 @@ func (x *DayTask) GetSize() string {
 		return x.Size
 	}
 	return ""
+}
+
+func (x *DayTask) GetAgentHere() bool {
+	if x != nil && x.AgentHere != nil {
+		return *x.AgentHere
+	}
+	return false
 }
 
 // DayCarried is where a carried task came from and how ready it was then.
@@ -3280,7 +3290,7 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x16\n" +
 	"\x06hidden\x18\x03 \x01(\bR\x06hidden\x12-\n" +
 	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\x17\n" +
-	"\x15MarkCandidateResponse\"\xee\a\n" +
+	"\x15MarkCandidateResponse\"\xa1\b\n" +
 	"\aDayTask\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x1d\n" +
 	"\x02pr\x18\x02 \x01(\v2\r.f10.v1.PrRefR\x02pr\x12\x14\n" +
@@ -3313,7 +3323,10 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\n" +
 	"must_since\x18\x1b \x01(\tR\tmustSince\x12#\n" +
 	"\rwindow_missed\x18\x1c \x01(\bR\fwindowMissed\x12\x12\n" +
-	"\x04size\x18\x1d \x01(\tR\x04size\"b\n" +
+	"\x04size\x18\x1d \x01(\tR\x04size\x12\"\n" +
+	"\n" +
+	"agent_here\x18\x1e \x01(\bH\x00R\tagentHere\x88\x01\x01B\r\n" +
+	"\v_agent_here\"b\n" +
 	"\n" +
 	"DayCarried\x12\x12\n" +
 	"\x04from\x18\x01 \x01(\tR\x04from\x12\x16\n" +
@@ -3671,6 +3684,7 @@ func file_f10_v1_day_proto_init() {
 	file_f10_v1_caller_proto_init()
 	file_f10_v1_events_proto_init()
 	file_f10_v1_tasks_proto_init()
+	file_f10_v1_day_proto_msgTypes[8].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

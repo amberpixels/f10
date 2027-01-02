@@ -61,10 +61,42 @@ func (b Backend) Agents(ctx context.Context) ([]agentctl.AgentInfo, error) {
 			Slot:      r.Pane,
 			Kind:      r.Kind,
 			Status:    agentctl.Status(r.Status),
+			Session:   r.Session,
 		})
 	}
 
 	return out, nil
+}
+
+var _ agentctl.Sessioned = Backend{}
+
+// SessionKey is the HERDR_ variables the CLI finds its session by, as ctx's
+// calls run with them.
+func (b Backend) SessionKey(ctx context.Context) string {
+	env := shell.EnvOf(b.scope(ctx))
+	if env == nil {
+		env = os.Environ()
+	}
+
+	var own []string
+
+	for _, kv := range env {
+		name, _, _ := strings.Cut(kv, "=")
+
+		switch name {
+		// where in the session the caller runs, not which session it is
+		case "HERDR_PANE_ID", "HERDR_TAB_ID", "HERDR_WORKSPACE_ID":
+			continue
+		}
+
+		if strings.HasPrefix(name, "HERDR_") {
+			own = append(own, kv)
+		}
+	}
+
+	slices.Sort(own)
+
+	return strings.Join(own, "\n")
 }
 
 // Open adopts a workspace Herdr already shows on the checkout (one with an

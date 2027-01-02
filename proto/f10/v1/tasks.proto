@@ -49,6 +49,12 @@ message Task {
   string text = 8;
   // size is small, medium, large or very large, empty when not known.
   string size = 9;
+  // priority is urgent, high, medium or low, or the tracker's own word where
+  // that is none of them; empty for none.
+  string priority = 10;
+  // status is the tracker's own status, such as In progress. It is state
+  // where the tracker keeps no other.
+  string status = 11;
 }
 
 // A TaskProperty is one named value a tracker keeps on a task.

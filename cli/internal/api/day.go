@@ -298,7 +298,8 @@ func (s *dayService) sources(
 
 // sourcesOf is the sources of the project at place, whose main checkout is
 // main. With no target nothing in them runs git or reaches the host, which
-// is how a read of many projects stays on saved data.
+// is how a read of many projects stays on saved data. The saved board asks the
+// agent host who waits, by a listing every project shares for a few seconds.
 func (s *dayService) sourcesOf(ctx context.Context, place ledger.Place, main string, t *target.Target) daySources {
 	key := boardsnap.Key(ctx, place.Project, main)
 
@@ -790,7 +791,7 @@ func dayTask(
 		LeftOverSince: t.LeftOver, MustSince: t.MustSince, WindowMissed: t.WindowMissed,
 		Additions: int32(t.Additions), Deletions: int32(t.Deletions), //nolint:gosec // line counts
 		State: f10v1.DayTaskState_DAY_TASK_STATE_PLANNED, Stage: row.Stage,
-		Size: src.sizeOf(t.ID, row.Size),
+		Size: src.sizeOf(t.ID, row.Size), AgentHere: row.AgentHere,
 	}
 
 	for _, a := range t.After {
@@ -1005,9 +1006,11 @@ func (src daySources) factsOf(
 }
 
 // settleOf is the command that has the task's agent settle the first thing
-// it can, empty with nothing to settle or no worktree to send it to.
+// it can, empty with nothing to settle, no agent to send it to, or one that
+// waits in its pane and would take the command as its answer.
 func settleOf(ed edition.Edition, row lookaround.Row, p *f10v1.Progress) string {
-	if row.Where.Worktree == "" || !taskKey(row.Key) || p.GetMover() == lookaround.MoverAgent {
+	if row.Where.Worktree == "" || !taskKey(row.Key) || p.GetMover() == lookaround.MoverAgent ||
+		p.GetAgentWait() != nil || row.AgentHere != nil && !*row.AgentHere {
 		return ""
 	}
 

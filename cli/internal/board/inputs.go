@@ -366,7 +366,8 @@ func changesLaid(ctx context.Context, project string, snap boardsnap.Snapshot) (
 	return f, snap.At
 }
 
-// liveLocal lays what this machine holds now over the snapshot's local facts.
+// liveLocal lays what this machine holds now over the snapshot's local facts,
+// the agent host's listing included, which is shared for a few seconds.
 // A question answered or a run ended since the full read would otherwise stay
 // a row's move until the next one. A question no answer can reach any more is
 // closed first, so the inbox drops it with the board.
@@ -394,6 +395,7 @@ func liveLocal(ctx context.Context, snap boardsnap.Snapshot, f *lookaround.Facts
 		InboxDir:   asks.Dir(ctx),
 		TTL:        state.TTL(),
 		SharedRoot: storage.Root(root),
+		Agents:     agents.ReachableAgents(main),
 	}, f.Prefix, *f.Local, snap.ReadAt[lookaround.SourceLocal], time.Now())
 }
 

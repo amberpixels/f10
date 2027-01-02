@@ -15,6 +15,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/follow"
 	"github.com/amberpixels/f10/cli/internal/projectname"
 	"github.com/amberpixels/f10/cli/internal/shell"
+	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/taskfiles"
 )
 
@@ -77,7 +78,8 @@ func Handler(sup Supervisor) http.Handler {
 		Session: func(ctx context.Context, env []string) context.Context {
 			return inSession(shell.WithEnv(ctx, env), sup, &f10v1.CallerContext{Env: env}, nil)
 		},
-		Links: askLinks,
+		Links:    askLinks,
+		StateDir: state.Dir,
 	}, opts...)
 
 	return edition.Middleware(mux)

@@ -2,7 +2,7 @@ import { computed, signal } from "@preact/signals";
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
-import type { Agent, Workspace } from "../../gen/agents/v1/agents_pb";
+import { type Agent, AgentStatus, type Workspace } from "../../gen/agents/v1/agents_pb";
 import type { Ask } from "../../gen/agents/v1/asks_pb";
 import { type KnownProject, KnownProjectSchema } from "../../gen/f10/v1/projects_pb";
 import type { ListSkillRunsResponse, RunStatus } from "../../gen/f10/v1/runs_pb";
@@ -596,10 +596,20 @@ export async function refreshAsks(): Promise<boolean> {
   }
 }
 
+/** waitingKey is the agents that wait in their own pane, each of which is its task's move. */
+const waitingKey = (list: Agent[]) =>
+  list
+    .filter((a) => a.status === AgentStatus.WAITING)
+    .map((a) => a.paneId)
+    .sort()
+    .join("\n");
+
+/** refreshAgents reads the agents. One that began or stopped waiting in its pane moves its task on the saved board, and no event tells of every one. */
 export async function refreshAgents() {
   if (!can(caller.value, P.listAgents) || !can(caller.value, P.listWorkspaces)) return;
   try {
     const [a, w] = await Promise.all([api.agents.listAgents({}), api.agents.listWorkspaces({})]);
+    if (agents.value !== null && waitingKey(agents.value) !== waitingKey(a.agents)) later("board");
     agents.value = a.agents;
     workspaces.value = w.workspaces;
     agentsError.value = "";
@@ -724,6 +734,10 @@ async function tell(ask: Ask) {
   if (!bound.value || ours(where)) void notifyAsk(ask, inboxOf(where), taskTitle(where, ask.labels.task ?? ""));
 }
 
+/** movesDialog says an agent stopped on a dialog in its pane, or went on from one. Every turn's end is a wait too, and is none. */
+const movesDialog = ({ payload: p }: Event) =>
+  (p.case === "waitStarted" || p.case === "waitEnded") && ["permission", "question"].includes(p.value.reason);
+
 /** onEvent refetches what an event changed, rather than folding it in. */
 export function onEvent(e: Event) {
   if (e.kind.startsWith("ask_")) {
@@ -734,7 +748,7 @@ export function onEvent(e: Event) {
   // the pool beside it. A status the tracker changed counts for the board,
   // which the same pages follow
   if (e.kind.startsWith("now_") || e.kind === "task_finished" || e.kind === "candidate_marked") later("day");
-  if (BOARD_KINDS.has(e.kind)) later("board");
+  if (BOARD_KINDS.has(e.kind) || movesDialog(e)) later("board");
   if (e.kind === "service_changed") later("servers");
   if (e.kind === "explain_changed") later("explains");
   if (e.kind === "settings_changed") later("settings");
@@ -798,10 +812,11 @@ export function start(): () => void {
   const unserve = project.subscribe(() => void refreshServers());
   const beat = setInterval(() => {
     void follow();
-    // a run that timed out or an ask that was dropped may write no event
+    // a run that timed out, an ask that was dropped or an agent that waits may write no event
     if (document.visibilityState !== "visible") return;
     void refreshAsks();
     void refreshRuns(true);
+    void refreshAgents();
   }, FOLLOW_MS);
   return () => {
     ctl.abort();

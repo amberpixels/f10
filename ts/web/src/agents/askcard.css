@@ -29,6 +29,17 @@
   overflow-wrap: anywhere;
 }
 
+.f-background {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 68ch;
+}
+
+.f-background p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .f-ask .f-opt > span {
   min-width: 0;
   overflow-wrap: anywhere;

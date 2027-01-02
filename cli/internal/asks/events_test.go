@@ -36,3 +36,20 @@ func TestAnsweredRowCarriesTheLabels(t *testing.T) {
 		t.Errorf("labels = %v, %v; want the ask's", p.GetLabels(), err)
 	}
 }
+
+// The background goes beside the questions, a sentence each.
+func TestMessageCarriesTheBackground(t *testing.T) {
+	t.Parallel()
+
+	a := Ask{Task: "FT-1", Text: "1. Merge now?", Context: "The checks are green. Log: https://x.io/a.b"}
+	if got := Message(
+		a,
+	).GetContext(); len(got) != 2 || got[0] != "The checks are green." ||
+		got[1] != "Log: https://x.io/a.b" {
+		t.Errorf("context = %q", got)
+	}
+
+	if got := Message(Ask{Task: "FT-1", Text: "1. Merge now?"}).GetContext(); len(got) != 0 {
+		t.Errorf("no context = %q", got)
+	}
+}

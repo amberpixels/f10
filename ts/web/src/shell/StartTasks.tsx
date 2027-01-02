@@ -1,14 +1,18 @@
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 
+import type { Settings } from "../../../gen/f10/v1/projects_pb";
 import { StartMode } from "../../../gen/f10/v1/runs_pb";
-import { refusal, type Refusal } from "../api";
+import { P, refusal, type Refusal } from "../api";
 import { Button } from "../kit/Button";
 import { Field } from "../kit/Field";
 import { Fold } from "../kit/Fold";
 import { OptionGroup } from "../kit/OptionGroup";
+import { Select } from "../kit/Select";
+import { caller, can } from "../session";
+import { pickFlow, pickPace } from "../settings/model";
 import { api, refreshRuns } from "../store";
 import { Answer, Refused, type StartAnswer, StartSaid } from "./Answer";
-import { selected, usePanelHeld } from "./panels";
+import { selected, startWith, usePanelHeld } from "./panels";
 import { taskList } from "./start";
 
 const MODES = [
@@ -24,9 +28,14 @@ const MODES = [
 export function StartTasks({ project }: { project: string }) {
   const [tasks, setTasks] = useState(() => selected.peek().join(" "));
   const [how, setHow] = useState("ship");
-  const [flow, setFlow] = useState("");
-  const [pace, setPace] = useState("");
+  const [flow, setFlow] = useState(() => startWith.peek().flow);
+  const [pace, setPace] = useState(() => startWith.peek().pace);
+  // null until they are read, and where they cannot be: a name is then typed
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const reads = can(caller.value, P.settings);
   const [atOnce, setAtOnce] = useState("");
+  // what an address chose is shown
+  const [unfolded] = useState(!!(flow || pace));
   const typed = [tasks, flow, pace, atOnce].map((t) => t.trim()).join("\n");
   // what was filled in or sent last, which is not unsent
   const [settled, setSettled] = useState(typed);
@@ -41,6 +50,18 @@ export function StartTasks({ project }: { project: string }) {
   // the daemon refuses a flow with a mode that stops before it, and a cap on one agent
   const noFlow = how !== "ship";
   const noCap = how === "discuss";
+
+  useEffect(() => {
+    if (!reads) return;
+    let gone = false;
+    api.projects
+      .getSettings({ project })
+      .then((res) => !gone && setSettings(res.settings ?? null))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [project, reads]);
 
   const start = async () => {
     if (working.current) return;
@@ -99,10 +120,19 @@ export function StartTasks({ project }: { project: string }) {
         }}
       />
       <OptionGroup legend="How far should the agents go?" options={MODES} value={how} onChange={setHow} />
-      <Fold summary="Flow, pace and how many at once">
+      <Fold summary="Flow, pace and how many at once" open={unfolded}>
         <div class="cols">
-          <Field label="Flow" value={flow} onInput={setFlow} placeholder="Project default" disabled={noFlow} hint={noFlow ? "Only Ship runs a flow." : undefined} />
-          <Field label="Pace" value={pace} onInput={setPace} placeholder="Default" />
+          {settings ? (
+            <>
+              <Select label="Flow" value={flow} options={pickFlow(settings, flow)} onChange={setFlow} disabled={noFlow} hint={noFlow ? "Only Ship runs a flow." : undefined} />
+              <Select label="Pace" value={pace} options={pickPace(settings, pace)} onChange={setPace} />
+            </>
+          ) : (
+            <>
+              <Field label="Flow" value={flow} onInput={setFlow} placeholder="Project default" disabled={noFlow} hint={noFlow ? "Only Ship runs a flow." : undefined} />
+              <Field label="Pace" value={pace} onInput={setPace} placeholder="Default" />
+            </>
+          )}
           <Field label="At once" type="number" min="1" value={atOnce} onInput={setAtOnce} disabled={noCap} hint={noCap ? "Discuss opens one agent." : undefined} />
         </div>
       </Fold>

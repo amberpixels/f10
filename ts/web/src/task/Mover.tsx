@@ -33,15 +33,18 @@ export function MoveLine(props: { progress: Progress; mine?: boolean; project: s
   const side = sideOf(p, mine);
   const who = moverWord(p, mine);
   if (!who && !p.move) return null;
+  // the move then names a workspace, whose label can hold the task's own id
+  const plain = p.agentWait ? () => false : undefined;
+  const whole = `${who && `${who}: `}${p.move}`;
   const said = side === "you" && under === "you" && !!p.move;
   return (
     <span
       class={`f-moveline ${side === "none" ? "f-muted" : `f-${side}`}`}
       // a row may cut the line, so the whole of it is here
-      title={p.move ? fullText(`${who && `${who}: `}${p.move}`, project) : undefined}
+      title={p.move ? (plain ? whole : fullText(whole, project)) : undefined}
     >
       {who && <span class={said ? "f-sr" : undefined}>{p.move ? `${who}: ` : who}</span>}
-      {p.move && <MoveText text={said || !who ? cap(p.move) : p.move} project={project} />}
+      {p.move && <MoveText text={said || !who ? cap(p.move) : p.move} project={project} only={plain} />}
       {p.move && <Age progress={p} />}
     </span>
   );

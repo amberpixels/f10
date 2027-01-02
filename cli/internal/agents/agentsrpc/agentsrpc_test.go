@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/agents"
 	"github.com/amberpixels/f10/cli/internal/agents/agentsrpc"
 	"github.com/amberpixels/f10/cli/internal/asks"
+	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/testkit"
 )
 
@@ -79,6 +81,54 @@ func TestAgentServiceReadsAndPromptsTheBackend(t *testing.T) {
 	_, err = c.agents.ListAgents(t.Context(), connect.NewRequest(&agentsv1.ListAgentsRequest{}))
 	if connect.CodeOf(err) != connect.CodeUnimplemented {
 		t.Errorf("ListAgents on a backend with no listing = %v, want Unimplemented", err)
+	}
+}
+
+// An agent at a dialog waits, whether the host says so or the hooks do, and
+// so does its workspace.
+func TestAnAgentAtADialogWaits(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(
+		state.WaitPath(dir, "s2"),
+		[]byte(`{"reason":"permission","tool":"Bash"}`),
+		0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	m := testkit.UseHost(t)
+	m.Spaces = []agentctl.Workspace{
+		{ID: "w1", Status: "blocked"},
+		{ID: "w2", Status: "idle"},
+		{ID: "w3", Status: "odd"},
+	}
+	m.Slots = map[string]string{"p1": "a", "p2": "b", "p3": "c"}
+	m.Homes = map[string]string{"p1": "w1", "p2": "w2", "p3": "w3"}
+	m.States = map[string]agentctl.Status{"p1": "blocked", "p2": "idle", "p3": "odd"}
+	m.Sessions = map[string]string{"p2": "s2"}
+
+	c := serveAgents(t, agentsrpc.Options{StateDir: func(context.Context) string { return dir }})
+
+	list, err := c.agents.ListAgents(t.Context(), connect.NewRequest(&agentsv1.ListAgentsRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	spaces, err := c.agents.ListWorkspaces(t.Context(), connect.NewRequest(&agentsv1.ListWorkspacesRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const waiting, unknown = agentsv1.AgentStatus_AGENT_STATUS_WAITING, agentsv1.AgentStatus_AGENT_STATUS_UNKNOWN
+
+	for i, want := range []agentsv1.AgentStatus{waiting, waiting, unknown} {
+		if got := list.Msg.GetAgents()[i].GetStatus(); got != want {
+			t.Errorf("agent %d = %v, want %v", i, got, want)
+		}
+
+		if got := spaces.Msg.GetWorkspaces()[i].GetAgentStatus(); got != want {
+			t.Errorf("workspace %d = %v, want %v", i, got, want)
+		}
 	}
 }
 

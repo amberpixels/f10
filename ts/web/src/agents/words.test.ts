@@ -107,7 +107,9 @@ describe("agentRows", () => {
         agent("mute", "w2", AgentStatus.UNKNOWN),
         agent("done", "w2", AgentStatus.DONE),
         agent("work", "w2", AgentStatus.WORKING),
-        agent("asks", "w2", AgentStatus.IDLE),
+        agent("waits", "w2", AgentStatus.WAITING),
+        agent("asks", "w2", AgentStatus.WAITING),
+        agent("newer", "w2", 99 as AgentStatus),
         agent("other", "w3", AgentStatus.WORKING),
       ],
       spaces,
@@ -115,11 +117,12 @@ describe("agentRows", () => {
       [ask({ agent: "asks" })],
     );
     expect(groupsOf(all, "/c/f10").map((g) => [g.title, g.rows.map((r) => r.name)])).toEqual([
-      ["Needs you", ["asks"]],
+      // an open question comes before the host's word, which f10 sets for it too
+      ["Needs you", ["asks", "waits"]],
       ["Working", ["work"]],
       ["Done", ["done"]],
       ["Idle", ["idle", "main"]],
-      ["No answer", ["mute"]],
+      ["No answer", ["mute", "newer"]],
       ["r3", ["other"]],
     ]);
   });
@@ -145,7 +148,9 @@ describe("what an agent does now", () => {
     ["a finished run", { status: "done", run: run({ ship: DONE }) }, "Its run is done"],
     ["a plan alone", { status: "idle", run: run({ ship: UPCOMING }) }, "Planned"],
     ["no run", { task: "", run: undefined }, "No task"],
-    ["an unknown state", { status: "unknown", run: run({}) }, "Does not say what it is doing. It may wait for you in its terminal."],
+    ["an unknown state", { status: "unknown", run: run({}) }, "Does not say what it is doing"],
+    ["a wait in its terminal", { status: "waiting", run: run({ leaf: "implement" }) }, "Waits for you in its terminal, in workspace FT-7"],
+    ["the same with no workspace known", { status: "waiting", label: "claude-ft-7" }, "Waits for you in its terminal"],
   ])("tells %s", (_, r, words) => {
     expect(nowOf(row(r))).toBe(words);
   });
@@ -166,6 +171,7 @@ describe("what an agent does now", () => {
 
   it("counts a page's agents in a sentence", () => {
     expect(countLine([])).toBe("");
+    expect(countLine([row({ status: "waiting" }), row({ ask: create(AskSchema, {}), status: "blocked" })])).toBe("1 asks you something, 1 waits in its terminal.");
     const rows = (["blocked", "working", "working", "idle", "unknown"] as const).map((status) => row({ status }));
     expect(countLine(rows)).toBe("1 asks you something, 2 are working, 1 is idle, 1 gives no answer.");
   });

@@ -54,16 +54,28 @@ type statusedIssue struct {
 	Assignees struct {
 		Nodes []user `json:"nodes"`
 	} `json:"assignees"`
-	Status *struct {
-		Name     string `json:"name"`
-		Category struct {
-			Key   string `json:"key"`
-			State string `json:"state"`
-		} `json:"category"`
-	} `json:"status"`
+	Status *issueStatus `json:"status"`
 	Parent *struct {
 		Number int `json:"number"`
 	} `json:"parent"`
+}
+
+// issueStatus is a GitHub issue's status field.
+type issueStatus struct {
+	Name     string `json:"name"`
+	Category struct {
+		Key   string `json:"key"`
+		State string `json:"state"`
+	} `json:"category"`
+}
+
+// on puts the status on iss, and nothing for an issue with none.
+func (s *issueStatus) on(iss *Issue) {
+	if s == nil {
+		return
+	}
+
+	iss.Status, iss.StatusKey, iss.StatusOpen = s.Name, s.Category.Key, s.Category.State == "OPEN"
 }
 
 func (s statusedIssue) issue() Issue {
@@ -82,10 +94,7 @@ func (s statusedIssue) issue() Issue {
 		}
 	}
 
-	if s.Status != nil {
-		out.Status, out.StatusKey = s.Status.Name, s.Status.Category.Key
-		out.StatusOpen = s.Status.Category.State == "OPEN"
-	}
+	s.Status.on(&out)
 
 	if s.Parent != nil && s.Parent.Number > 0 {
 		out.Parent = strconv.Itoa(s.Parent.Number)

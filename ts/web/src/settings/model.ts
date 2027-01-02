@@ -1,5 +1,6 @@
 import type { Setting, SettingEntry, SettingFallback, SettingOrigin, Settings, SettingsPace, SettingsProblem } from "../../../gen/f10/v1/projects_pb";
 import { matches, type Option } from "../kit/options";
+import { cap } from "../task/progress";
 
 /** baseName is a path's last part. */
 export const baseName = (path: string) => path.split("/").pop() ?? path;
@@ -69,16 +70,33 @@ const builtIn = (p: SettingsPace) => [p.origin, ...p.changes.map((c) => c.origin
 export function pacesFor(s: Settings, e: SettingEntry): Option[] {
   const own = s.machine.flatMap((f) => f.settings.map((x) => x.key.split("."))).filter(([top]) => top === "paces").map(([, name]) => name);
   const offered = s.paces.filter((p) => !e.person || builtIn(p) || own.includes(p.name));
-  const out: Option[] = offered.map((p) => ({ value: p.name, label: p.name[0].toUpperCase() + p.name.slice(1), hint: doesOf(p) }));
+  const out: Option[] = offered.map((p) => ({ value: p.name, label: cap(p.name), hint: doesOf(p) }));
   return e.value && !out.some((o) => o.value === e.value) ? [...out, { value: e.value, hint: "No speed has this name here" }] : out;
 }
+
+/** pickFlow is the flows a start may name, each with when a task takes it and its steps. The first leaves it to the project, whose rules can pick another than the default one. */
+export function pickFlow(s: Settings, named: string): Option[] {
+  const out: Option[] = s.flows.map((f) => ({ value: f.name, label: f.name, hint: [f.steps.length > 0 && `Runs ${f.steps.join(", ")}.`, ...f.taken].filter(Boolean).join(" ") }));
+  return withNamed([{ value: "", label: "Project default", hint: "The project's rules pick the flow" }, ...out], named, "flow");
+}
+
+/** pickPace is the speeds a start may name. The first leaves it to the project, and says which it takes. */
+export function pickPace(s: Settings, named: string): Option[] {
+  const usual = s.paces.find((p) => p.default);
+  const first = { value: "", label: usual ? `Default, ${usual.name}` : "Default", hint: usual ? doesOf(usual) : undefined };
+  return withNamed([first, ...s.paces.filter((p) => p !== usual || p.name === named).map((p) => ({ value: p.name, label: cap(p.name), hint: doesOf(p) }))], named, "pace");
+}
+
+/** withNamed keeps a name the settings do not have, such as one an address gave: the daemon decides on it. */
+const withNamed = (all: Option[], named: string, what: string): Option[] =>
+  all.some((o) => o.value === named) ? all : [...all, { value: named, label: named, hint: `No ${what} has this name here` }];
 
 /** doesOf is what a speed changes, in a line. */
 function doesOf(p: SettingsPace): string {
   const skips = p.changes.filter((c) => c.value === "off").map((c) => c.key);
   const tunes = p.changes.filter((c) => c.value !== "off").map((c) => (c.withheld ? c.key : `${c.key}: ${c.value}`));
   const all = [skips.length ? `skips ${skips.join(", ")}` : "", ...tunes].filter(Boolean).join("; ");
-  return all ? all[0].toUpperCase() + all.slice(1) : "Every step as the flow says";
+  return all ? cap(all) : "Every step as the flow says";
 }
 
 /** The settings Advanced draws in a way of their own. */

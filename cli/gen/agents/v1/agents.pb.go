@@ -34,6 +34,10 @@ const (
 	AgentStatus_AGENT_STATUS_WORKING     AgentStatus = 2
 	AgentStatus_AGENT_STATUS_DONE        AgentStatus = 3
 	AgentStatus_AGENT_STATUS_UNKNOWN     AgentStatus = 4
+	// waits for a person in its own pane, such as at a permission prompt. An
+	// agent whose question is in the inbox reads so too: InboxService has the
+	// question, and nothing in this API answers the other kind.
+	AgentStatus_AGENT_STATUS_WAITING AgentStatus = 5
 )
 
 // Enum value maps for AgentStatus.
@@ -44,6 +48,7 @@ var (
 		2: "AGENT_STATUS_WORKING",
 		3: "AGENT_STATUS_DONE",
 		4: "AGENT_STATUS_UNKNOWN",
+		5: "AGENT_STATUS_WAITING",
 	}
 	AgentStatus_value = map[string]int32{
 		"AGENT_STATUS_UNSPECIFIED": 0,
@@ -51,6 +56,7 @@ var (
 		"AGENT_STATUS_WORKING":     2,
 		"AGENT_STATUS_DONE":        3,
 		"AGENT_STATUS_UNKNOWN":     4,
+		"AGENT_STATUS_WAITING":     5,
 	}
 )
 
@@ -732,13 +738,14 @@ const file_agents_v1_agents_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\bfocus_id\x18\x02 \x01(\tR\afocusId\x120\n" +
 	"\x06caller\x18\x03 \x01(\v2\x18.agents.v1.CallerContextR\x06caller\"\x18\n" +
-	"\x16CloseWorkspaceResponse*\x8d\x01\n" +
+	"\x16CloseWorkspaceResponse*\xa7\x01\n" +
 	"\vAgentStatus\x12\x1c\n" +
 	"\x18AGENT_STATUS_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11AGENT_STATUS_IDLE\x10\x01\x12\x18\n" +
 	"\x14AGENT_STATUS_WORKING\x10\x02\x12\x15\n" +
 	"\x11AGENT_STATUS_DONE\x10\x03\x12\x18\n" +
-	"\x14AGENT_STATUS_UNKNOWN\x10\x042\xa3\x03\n" +
+	"\x14AGENT_STATUS_UNKNOWN\x10\x04\x12\x18\n" +
+	"\x14AGENT_STATUS_WAITING\x10\x052\xa3\x03\n" +
 	"\fAgentService\x12U\n" +
 	"\x0eListWorkspaces\x12 .agents.v1.ListWorkspacesRequest\x1a!.agents.v1.ListWorkspacesResponse\x12I\n" +
 	"\n" +

@@ -7,7 +7,7 @@ import { agents, inWorktree, keyOf, nameOf, openAsks, ours, project, runs, skill
 import type { Side } from "../task/progress";
 import { runState, taskOf } from "../views/runs";
 
-export type AgentState = "blocked" | "working" | "done" | "idle" | "unknown";
+export type AgentState = "blocked" | "waiting" | "working" | "done" | "idle" | "unknown";
 
 export type AgentRow = {
   /** The pane the agent runs in. It names the agent on the page, because the host can drop the agent's name for a while. */
@@ -17,7 +17,7 @@ export type AgentRow = {
   label: string;
   /** the checkout the agent's workspace shows, empty for none */
   root: string;
-  /** blocked when an open ask waits on it, else the multiplexer's word */
+  /** blocked when an open ask waits on it, else the multiplexer's word. waiting is for a person in its own pane, where no page can answer. */
   status: AgentState;
   /** the task a worktree's live run holds, empty for none */
   task: string;
@@ -34,8 +34,8 @@ export type AgentRow = {
 /** The agents of one main checkout. name heads those of no listed project. */
 export type AgentGroup = { project: string; name: string; rows: AgentRow[] };
 
-const rank: Record<AgentState, number> = { blocked: 1, working: 2, idle: 3, done: 4, unknown: 5 };
-const busy = (r: AgentRow) => r.status === "blocked" || r.status === "working";
+const rank: Record<AgentState, number> = { blocked: 1, waiting: 2, working: 3, idle: 4, done: 5, unknown: 6 };
+const busy = (r: AgentRow) => r.status === "blocked" || r.status === "waiting" || r.status === "working";
 
 const paneOf = (a: Agent) => a.paneId || a.name;
 
@@ -81,6 +81,8 @@ function stateOf(s: AgentStatus): AgentState {
       return "working";
     case AgentStatus.DONE:
       return "done";
+    case AgentStatus.WAITING:
+      return "waiting";
     default:
       return "unknown";
   }
@@ -134,6 +136,7 @@ export function ourAgents(): AgentGroup[] | null {
 /** What each state is called, and the mark that goes with it. */
 export const STATES: Record<AgentState, { title: string; side: Side }> = {
   blocked: { title: "Needs you", side: "you" },
+  waiting: { title: "Needs you", side: "you" },
   working: { title: "Working", side: "agent" },
   done: { title: "Done", side: "wait" },
   idle: { title: "Idle", side: "wait" },
@@ -146,11 +149,15 @@ export type StateGroup = { title: string; side?: Side; rows: AgentRow[] };
 export function groupsOf(all: AgentGroup[], proj: string): StateGroup[] {
   const own = keyOf(proj);
   const mine = all.filter((g) => g.project === own).flatMap((g) => g.rows);
-  const states = (Object.keys(STATES) as AgentState[]).map((s) => ({
-    ...STATES[s],
+  const states: StateGroup[] = [];
+  for (const s of Object.keys(STATES) as AgentState[]) {
     // the main session last: a task's agent says more about what is going on
-    rows: mine.filter((r) => r.status === s).sort((a, b) => Number(a.main) - Number(b.main)),
-  }));
+    const rows = mine.filter((r) => r.status === s).sort((a, b) => Number(a.main) - Number(b.main));
+    // an agent that waits in its terminal needs you as one that asks does, after those you can answer here
+    const same = states.find((g) => g.title === STATES[s].title);
+    if (same) same.rows.push(...rows);
+    else states.push({ ...STATES[s], rows });
+  }
   const rest = all.filter((g) => g.project !== own).map((g) => ({ title: g.name, rows: g.rows }));
   return [...states, ...rest].filter((g) => g.rows.length > 0);
 }

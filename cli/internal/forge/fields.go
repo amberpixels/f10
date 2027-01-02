@@ -3,6 +3,7 @@ package forge
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -109,17 +110,49 @@ const IssueFieldValuesQuery = `query($owner: String!, $name: String!, $number: I
   }
 }`
 
+// IssueFactsQuery is IssueFieldValuesQuery with the issue's status, for a
+// repository known to have issue statuses: one unknown field fails a query.
+const IssueFactsQuery = `query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) { status { name category { key state } } issueFieldValues(first: 100) { nodes {
+      ... on IssueFieldTextValue { value field { ... on IssueFieldText { name } } }
+      ... on IssueFieldNumberValue { number: value field { ... on IssueFieldNumber { name } } }
+      ... on IssueFieldDateValue { value field { ... on IssueFieldDate { name } } }
+      ... on IssueFieldSingleSelectValue { name field { ... on IssueFieldSingleSelect { name } } }
+      ... on IssueFieldMultiSelectValue { options { name } field { ... on IssueFieldMultiSelect { name } } }
+    } } }
+  }
+}`
+
 // IssueFieldValues reads the fields the issue carries, ErrUnsupported where
 // IssueFields is.
 func (h Host) IssueFieldValues(ctx context.Context, number string) ([]IssueFieldValue, error) {
+	values, _, err := h.issueFacts(ctx, number, IssueFieldValuesQuery)
+
+	return values, err
+}
+
+// IssueFacts is IssueFieldValues with the issue's status in an Issue that
+// holds nothing else. A host that takes the fields alone gives no status.
+func (h Host) IssueFacts(ctx context.Context, number string) ([]IssueFieldValue, Issue, error) {
+	values, iss, err := h.issueFacts(ctx, number, IssueFactsQuery)
+	if errors.Is(err, ErrUnsupported) {
+		values, err = h.IssueFieldValues(ctx, number)
+	}
+
+	return values, iss, err
+}
+
+func (h Host) issueFacts(ctx context.Context, number, query string) ([]IssueFieldValue, Issue, error) {
 	if h.glab() {
-		return nil, ErrUnsupported
+		return nil, Issue{}, ErrUnsupported
 	}
 
 	var payload struct {
 		Data struct {
 			Repository struct {
 				Issue struct {
+					Status           *issueStatus `json:"status"`
 					IssueFieldValues struct {
 						Nodes []struct {
 							Value   string             `json:"value"`
@@ -136,14 +169,14 @@ func (h Host) IssueFieldValues(ctx context.Context, number string) ([]IssueField
 		} `json:"data"`
 	}
 
-	err := h.decode(ctx, &payload, "api", "graphql", "-f", "query="+IssueFieldValuesQuery,
+	err := h.decode(ctx, &payload, "api", "graphql", "-f", "query="+query,
 		"-F", "owner={owner}", "-F", "name={repo}", "-F", "number="+number)
 	if err != nil {
 		if strings.Contains(err.Error(), "doesn't exist on type") {
-			return nil, ErrUnsupported
+			return nil, Issue{}, ErrUnsupported
 		}
 
-		return nil, err
+		return nil, Issue{}, err
 	}
 
 	nodes := payload.Data.Repository.Issue.IssueFieldValues.Nodes
@@ -171,7 +204,11 @@ func (h Host) IssueFieldValues(ctx context.Context, number string) ([]IssueField
 		}
 	}
 
-	return out, nil
+	var iss Issue
+
+	payload.Data.Repository.Issue.Status.on(&iss)
+
+	return out, iss, nil
 }
 
 // An IssueFieldWrite is one field's new value, in the mutation's own shape:

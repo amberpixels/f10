@@ -41,6 +41,7 @@ func Message(a Ask) *agentsv1.Ask {
 		Answer:     a.Answer,
 		AnsweredBy: Source(a.By),
 		Labels:     Labels(a),
+		Context:    Sentences(a.Context),
 	}
 
 	given := Given(a)

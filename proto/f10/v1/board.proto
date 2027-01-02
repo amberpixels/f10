@@ -228,6 +228,20 @@ message Progress {
   google.protobuf.Timestamp since = 13;
   google.protobuf.Timestamp slow_at = 14;
   string look = 15;
+  // agent_wait is set while the task's agent waits for a person in its own
+  // pane. f10 cannot answer there, and a text sent to the agent could be
+  // taken as the answer, so a client sends none.
+  AgentWait agent_wait = 16;
+}
+
+// An AgentWait is what an agent waits for in its pane, and where that is.
+message AgentWait {
+  // kind is permission or question, empty where only the agent host knows.
+  string kind = 1;
+  // tool is the tool the permission is for.
+  string tool = 2;
+  // workspace is the agent host's workspace the pane is in.
+  string workspace = 3;
 }
 
 // A Row is one task on a state board.
@@ -258,6 +272,10 @@ message Row {
   // size is how big the row's work is, in BoardTask.size's words. A bundle
   // is very large.
   string size = 16;
+  // agent_here says an agent is open in the row's worktree, so
+  // RunService.Forward has somebody to send to. It is unset where the agent
+  // host was not read.
+  optional bool agent_here = 17;
 }
 
 // A SignOff is one person's acceptance of a task's work.

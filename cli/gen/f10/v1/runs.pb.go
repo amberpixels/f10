@@ -1457,8 +1457,13 @@ type Subtask struct {
 	PrState string `protobuf:"bytes,7,opt,name=pr_state,json=prState,proto3" json:"pr_state,omitempty"`
 	// pr_held_by and pr_landed_on are PrRef's held_by and landed_on, as the
 	// saved board has them.
-	PrHeldBy      string `protobuf:"bytes,8,opt,name=pr_held_by,json=prHeldBy,proto3" json:"pr_held_by,omitempty"`
-	PrLandedOn    string `protobuf:"bytes,9,opt,name=pr_landed_on,json=prLandedOn,proto3" json:"pr_landed_on,omitempty"`
+	PrHeldBy   string `protobuf:"bytes,8,opt,name=pr_held_by,json=prHeldBy,proto3" json:"pr_held_by,omitempty"`
+	PrLandedOn string `protobuf:"bytes,9,opt,name=pr_landed_on,json=prLandedOn,proto3" json:"pr_landed_on,omitempty"`
+	// progress is the subtask's bar, as the saved board has it. It is unset
+	// for one that board does not hold and that is neither done nor to start.
+	Progress *Progress `protobuf:"bytes,10,opt,name=progress,proto3" json:"progress,omitempty"`
+	// checks is green, red or pending for an open request, empty otherwise.
+	Checks        string `protobuf:"bytes,11,opt,name=checks,proto3" json:"checks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1552,6 +1557,20 @@ func (x *Subtask) GetPrHeldBy() string {
 func (x *Subtask) GetPrLandedOn() string {
 	if x != nil {
 		return x.PrLandedOn
+	}
+	return ""
+}
+
+func (x *Subtask) GetProgress() *Progress {
+	if x != nil {
+		return x.Progress
+	}
+	return nil
+}
+
+func (x *Subtask) GetChecks() string {
+	if x != nil {
+		return x.Checks
 	}
 	return ""
 }
@@ -4331,7 +4350,7 @@ var File_f10_v1_runs_proto protoreflect.FileDescriptor
 
 const file_f10_v1_runs_proto_rawDesc = "" +
 	"\n" +
-	"\x11f10/v1/runs.proto\x12\x06f10.v1\x1a\x13f10/v1/caller.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbf\x04\n" +
+	"\x11f10/v1/runs.proto\x12\x06f10.v1\x1a\x12f10/v1/board.proto\x1a\x13f10/v1/caller.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbf\x04\n" +
 	"\x03Run\x12\x18\n" +
 	"\asession\x18\x01 \x01(\tR\asession\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x10\n" +
@@ -4427,7 +4446,7 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x04runs\x18\x01 \x03(\v2\x11.f10.v1.RunStatusR\x04runs\x12\x12\n" +
 	"\x04view\x18\x02 \x01(\fR\x04view\x12)\n" +
 	"\aprinted\x18\x03 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\x12+\n" +
-	"\bsubtasks\x18\x04 \x03(\v2\x0f.f10.v1.SubtaskR\bsubtasks\"\xd6\x01\n" +
+	"\bsubtasks\x18\x04 \x03(\v2\x0f.f10.v1.SubtaskR\bsubtasks\"\x9c\x02\n" +
 	"\aSubtask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x10\n" +
@@ -4439,7 +4458,10 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\n" +
 	"pr_held_by\x18\b \x01(\tR\bprHeldBy\x12 \n" +
 	"\fpr_landed_on\x18\t \x01(\tR\n" +
-	"prLandedOn\"\x99\x01\n" +
+	"prLandedOn\x12,\n" +
+	"\bprogress\x18\n" +
+	" \x01(\v2\x10.f10.v1.ProgressR\bprogress\x12\x16\n" +
+	"\x06checks\x18\v \x01(\tR\x06checks\"\x99\x01\n" +
 	"\x12DeclarePartRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x12\n" +
@@ -4783,7 +4805,8 @@ var file_f10_v1_runs_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil), // 51: google.protobuf.Timestamp
 	(*CallerContext)(nil),         // 52: f10.v1.CallerContext
 	(*Printed)(nil),               // 53: f10.v1.Printed
-	(*durationpb.Duration)(nil),   // 54: google.protobuf.Duration
+	(*Progress)(nil),              // 54: f10.v1.Progress
+	(*durationpb.Duration)(nil),   // 55: google.protobuf.Duration
 }
 var file_f10_v1_runs_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.Run.capture:type_name -> f10.v1.PhaseStatus
@@ -4807,77 +4830,78 @@ var file_f10_v1_runs_proto_depIdxs = []int32{
 	14, // 18: f10.v1.GetRunStatusResponse.runs:type_name -> f10.v1.RunStatus
 	53, // 19: f10.v1.GetRunStatusResponse.printed:type_name -> f10.v1.Printed
 	17, // 20: f10.v1.GetRunStatusResponse.subtasks:type_name -> f10.v1.Subtask
-	52, // 21: f10.v1.DeclarePartRequest.caller:type_name -> f10.v1.CallerContext
-	1,  // 22: f10.v1.StartRequest.mode:type_name -> f10.v1.StartMode
-	52, // 23: f10.v1.StartRequest.caller:type_name -> f10.v1.CallerContext
-	53, // 24: f10.v1.StartResponse.printed:type_name -> f10.v1.Printed
-	22, // 25: f10.v1.DriveRequest.tasks:type_name -> f10.v1.DriveTask
-	54, // 26: f10.v1.DriveRequest.every:type_name -> google.protobuf.Duration
-	54, // 27: f10.v1.ResumeRequest.every:type_name -> google.protobuf.Duration
-	52, // 28: f10.v1.ResumeRequest.caller:type_name -> f10.v1.CallerContext
-	53, // 29: f10.v1.ResumeResponse.printed:type_name -> f10.v1.Printed
-	2,  // 30: f10.v1.FinishRequest.merge:type_name -> f10.v1.MergeMode
-	52, // 31: f10.v1.FinishRequest.caller:type_name -> f10.v1.CallerContext
-	3,  // 32: f10.v1.FinishRequest.parent:type_name -> f10.v1.ParentMode
-	11, // 33: f10.v1.FinishPreview.checks:type_name -> f10.v1.HeadChecks
-	53, // 34: f10.v1.FinishResponse.printed:type_name -> f10.v1.Printed
-	30, // 35: f10.v1.FinishResponse.preview:type_name -> f10.v1.FinishPreview
-	52, // 36: f10.v1.ForwardRequest.caller:type_name -> f10.v1.CallerContext
-	53, // 37: f10.v1.ForwardResponse.printed:type_name -> f10.v1.Printed
-	52, // 38: f10.v1.ListDrivesRequest.caller:type_name -> f10.v1.CallerContext
-	51, // 39: f10.v1.DriveRecord.started:type_name -> google.protobuf.Timestamp
-	35, // 40: f10.v1.ListDrivesResponse.drives:type_name -> f10.v1.DriveRecord
-	53, // 41: f10.v1.ListDrivesResponse.printed:type_name -> f10.v1.Printed
-	52, // 42: f10.v1.CancelDriveRequest.caller:type_name -> f10.v1.CallerContext
-	53, // 43: f10.v1.CancelDriveResponse.printed:type_name -> f10.v1.Printed
-	52, // 44: f10.v1.ListBatchesRequest.caller:type_name -> f10.v1.CallerContext
-	51, // 45: f10.v1.Batch.started:type_name -> google.protobuf.Timestamp
-	40, // 46: f10.v1.ListBatchesResponse.batches:type_name -> f10.v1.Batch
-	53, // 47: f10.v1.ListBatchesResponse.printed:type_name -> f10.v1.Printed
-	52, // 48: f10.v1.StopBatchRequest.caller:type_name -> f10.v1.CallerContext
-	53, // 49: f10.v1.StopBatchResponse.printed:type_name -> f10.v1.Printed
-	4,  // 50: f10.v1.SkillRun.state:type_name -> f10.v1.SkillRunState
-	51, // 51: f10.v1.SkillRun.started:type_name -> google.protobuf.Timestamp
-	52, // 52: f10.v1.StartSkillRequest.caller:type_name -> f10.v1.CallerContext
-	44, // 53: f10.v1.StartSkillResponse.run:type_name -> f10.v1.SkillRun
-	52, // 54: f10.v1.ListSkillRunsRequest.caller:type_name -> f10.v1.CallerContext
-	44, // 55: f10.v1.ListSkillRunsResponse.runs:type_name -> f10.v1.SkillRun
-	52, // 56: f10.v1.CloseSkillRequest.caller:type_name -> f10.v1.CallerContext
-	15, // 57: f10.v1.RunService.GetRunStatus:input_type -> f10.v1.GetRunStatusRequest
-	20, // 58: f10.v1.RunService.Start:input_type -> f10.v1.StartRequest
-	23, // 59: f10.v1.RunService.Drive:input_type -> f10.v1.DriveRequest
-	25, // 60: f10.v1.RunService.StartBatch:input_type -> f10.v1.StartBatchRequest
-	27, // 61: f10.v1.RunService.Resume:input_type -> f10.v1.ResumeRequest
-	29, // 62: f10.v1.RunService.Finish:input_type -> f10.v1.FinishRequest
-	32, // 63: f10.v1.RunService.Forward:input_type -> f10.v1.ForwardRequest
-	18, // 64: f10.v1.RunService.DeclarePart:input_type -> f10.v1.DeclarePartRequest
-	34, // 65: f10.v1.RunService.ListDrives:input_type -> f10.v1.ListDrivesRequest
-	37, // 66: f10.v1.RunService.CancelDrive:input_type -> f10.v1.CancelDriveRequest
-	39, // 67: f10.v1.RunService.ListBatches:input_type -> f10.v1.ListBatchesRequest
-	42, // 68: f10.v1.RunService.StopBatch:input_type -> f10.v1.StopBatchRequest
-	45, // 69: f10.v1.RunService.StartSkill:input_type -> f10.v1.StartSkillRequest
-	47, // 70: f10.v1.RunService.ListSkillRuns:input_type -> f10.v1.ListSkillRunsRequest
-	49, // 71: f10.v1.RunService.CloseSkill:input_type -> f10.v1.CloseSkillRequest
-	16, // 72: f10.v1.RunService.GetRunStatus:output_type -> f10.v1.GetRunStatusResponse
-	21, // 73: f10.v1.RunService.Start:output_type -> f10.v1.StartResponse
-	24, // 74: f10.v1.RunService.Drive:output_type -> f10.v1.DriveResponse
-	26, // 75: f10.v1.RunService.StartBatch:output_type -> f10.v1.StartBatchResponse
-	28, // 76: f10.v1.RunService.Resume:output_type -> f10.v1.ResumeResponse
-	31, // 77: f10.v1.RunService.Finish:output_type -> f10.v1.FinishResponse
-	33, // 78: f10.v1.RunService.Forward:output_type -> f10.v1.ForwardResponse
-	19, // 79: f10.v1.RunService.DeclarePart:output_type -> f10.v1.DeclarePartResponse
-	36, // 80: f10.v1.RunService.ListDrives:output_type -> f10.v1.ListDrivesResponse
-	38, // 81: f10.v1.RunService.CancelDrive:output_type -> f10.v1.CancelDriveResponse
-	41, // 82: f10.v1.RunService.ListBatches:output_type -> f10.v1.ListBatchesResponse
-	43, // 83: f10.v1.RunService.StopBatch:output_type -> f10.v1.StopBatchResponse
-	46, // 84: f10.v1.RunService.StartSkill:output_type -> f10.v1.StartSkillResponse
-	48, // 85: f10.v1.RunService.ListSkillRuns:output_type -> f10.v1.ListSkillRunsResponse
-	50, // 86: f10.v1.RunService.CloseSkill:output_type -> f10.v1.CloseSkillResponse
-	72, // [72:87] is the sub-list for method output_type
-	57, // [57:72] is the sub-list for method input_type
-	57, // [57:57] is the sub-list for extension type_name
-	57, // [57:57] is the sub-list for extension extendee
-	0,  // [0:57] is the sub-list for field type_name
+	54, // 21: f10.v1.Subtask.progress:type_name -> f10.v1.Progress
+	52, // 22: f10.v1.DeclarePartRequest.caller:type_name -> f10.v1.CallerContext
+	1,  // 23: f10.v1.StartRequest.mode:type_name -> f10.v1.StartMode
+	52, // 24: f10.v1.StartRequest.caller:type_name -> f10.v1.CallerContext
+	53, // 25: f10.v1.StartResponse.printed:type_name -> f10.v1.Printed
+	22, // 26: f10.v1.DriveRequest.tasks:type_name -> f10.v1.DriveTask
+	55, // 27: f10.v1.DriveRequest.every:type_name -> google.protobuf.Duration
+	55, // 28: f10.v1.ResumeRequest.every:type_name -> google.protobuf.Duration
+	52, // 29: f10.v1.ResumeRequest.caller:type_name -> f10.v1.CallerContext
+	53, // 30: f10.v1.ResumeResponse.printed:type_name -> f10.v1.Printed
+	2,  // 31: f10.v1.FinishRequest.merge:type_name -> f10.v1.MergeMode
+	52, // 32: f10.v1.FinishRequest.caller:type_name -> f10.v1.CallerContext
+	3,  // 33: f10.v1.FinishRequest.parent:type_name -> f10.v1.ParentMode
+	11, // 34: f10.v1.FinishPreview.checks:type_name -> f10.v1.HeadChecks
+	53, // 35: f10.v1.FinishResponse.printed:type_name -> f10.v1.Printed
+	30, // 36: f10.v1.FinishResponse.preview:type_name -> f10.v1.FinishPreview
+	52, // 37: f10.v1.ForwardRequest.caller:type_name -> f10.v1.CallerContext
+	53, // 38: f10.v1.ForwardResponse.printed:type_name -> f10.v1.Printed
+	52, // 39: f10.v1.ListDrivesRequest.caller:type_name -> f10.v1.CallerContext
+	51, // 40: f10.v1.DriveRecord.started:type_name -> google.protobuf.Timestamp
+	35, // 41: f10.v1.ListDrivesResponse.drives:type_name -> f10.v1.DriveRecord
+	53, // 42: f10.v1.ListDrivesResponse.printed:type_name -> f10.v1.Printed
+	52, // 43: f10.v1.CancelDriveRequest.caller:type_name -> f10.v1.CallerContext
+	53, // 44: f10.v1.CancelDriveResponse.printed:type_name -> f10.v1.Printed
+	52, // 45: f10.v1.ListBatchesRequest.caller:type_name -> f10.v1.CallerContext
+	51, // 46: f10.v1.Batch.started:type_name -> google.protobuf.Timestamp
+	40, // 47: f10.v1.ListBatchesResponse.batches:type_name -> f10.v1.Batch
+	53, // 48: f10.v1.ListBatchesResponse.printed:type_name -> f10.v1.Printed
+	52, // 49: f10.v1.StopBatchRequest.caller:type_name -> f10.v1.CallerContext
+	53, // 50: f10.v1.StopBatchResponse.printed:type_name -> f10.v1.Printed
+	4,  // 51: f10.v1.SkillRun.state:type_name -> f10.v1.SkillRunState
+	51, // 52: f10.v1.SkillRun.started:type_name -> google.protobuf.Timestamp
+	52, // 53: f10.v1.StartSkillRequest.caller:type_name -> f10.v1.CallerContext
+	44, // 54: f10.v1.StartSkillResponse.run:type_name -> f10.v1.SkillRun
+	52, // 55: f10.v1.ListSkillRunsRequest.caller:type_name -> f10.v1.CallerContext
+	44, // 56: f10.v1.ListSkillRunsResponse.runs:type_name -> f10.v1.SkillRun
+	52, // 57: f10.v1.CloseSkillRequest.caller:type_name -> f10.v1.CallerContext
+	15, // 58: f10.v1.RunService.GetRunStatus:input_type -> f10.v1.GetRunStatusRequest
+	20, // 59: f10.v1.RunService.Start:input_type -> f10.v1.StartRequest
+	23, // 60: f10.v1.RunService.Drive:input_type -> f10.v1.DriveRequest
+	25, // 61: f10.v1.RunService.StartBatch:input_type -> f10.v1.StartBatchRequest
+	27, // 62: f10.v1.RunService.Resume:input_type -> f10.v1.ResumeRequest
+	29, // 63: f10.v1.RunService.Finish:input_type -> f10.v1.FinishRequest
+	32, // 64: f10.v1.RunService.Forward:input_type -> f10.v1.ForwardRequest
+	18, // 65: f10.v1.RunService.DeclarePart:input_type -> f10.v1.DeclarePartRequest
+	34, // 66: f10.v1.RunService.ListDrives:input_type -> f10.v1.ListDrivesRequest
+	37, // 67: f10.v1.RunService.CancelDrive:input_type -> f10.v1.CancelDriveRequest
+	39, // 68: f10.v1.RunService.ListBatches:input_type -> f10.v1.ListBatchesRequest
+	42, // 69: f10.v1.RunService.StopBatch:input_type -> f10.v1.StopBatchRequest
+	45, // 70: f10.v1.RunService.StartSkill:input_type -> f10.v1.StartSkillRequest
+	47, // 71: f10.v1.RunService.ListSkillRuns:input_type -> f10.v1.ListSkillRunsRequest
+	49, // 72: f10.v1.RunService.CloseSkill:input_type -> f10.v1.CloseSkillRequest
+	16, // 73: f10.v1.RunService.GetRunStatus:output_type -> f10.v1.GetRunStatusResponse
+	21, // 74: f10.v1.RunService.Start:output_type -> f10.v1.StartResponse
+	24, // 75: f10.v1.RunService.Drive:output_type -> f10.v1.DriveResponse
+	26, // 76: f10.v1.RunService.StartBatch:output_type -> f10.v1.StartBatchResponse
+	28, // 77: f10.v1.RunService.Resume:output_type -> f10.v1.ResumeResponse
+	31, // 78: f10.v1.RunService.Finish:output_type -> f10.v1.FinishResponse
+	33, // 79: f10.v1.RunService.Forward:output_type -> f10.v1.ForwardResponse
+	19, // 80: f10.v1.RunService.DeclarePart:output_type -> f10.v1.DeclarePartResponse
+	36, // 81: f10.v1.RunService.ListDrives:output_type -> f10.v1.ListDrivesResponse
+	38, // 82: f10.v1.RunService.CancelDrive:output_type -> f10.v1.CancelDriveResponse
+	41, // 83: f10.v1.RunService.ListBatches:output_type -> f10.v1.ListBatchesResponse
+	43, // 84: f10.v1.RunService.StopBatch:output_type -> f10.v1.StopBatchResponse
+	46, // 85: f10.v1.RunService.StartSkill:output_type -> f10.v1.StartSkillResponse
+	48, // 86: f10.v1.RunService.ListSkillRuns:output_type -> f10.v1.ListSkillRunsResponse
+	50, // 87: f10.v1.RunService.CloseSkill:output_type -> f10.v1.CloseSkillResponse
+	73, // [73:88] is the sub-list for method output_type
+	58, // [58:73] is the sub-list for method input_type
+	58, // [58:58] is the sub-list for extension type_name
+	58, // [58:58] is the sub-list for extension extendee
+	0,  // [0:58] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_runs_proto_init() }
@@ -4885,6 +4909,7 @@ func file_f10_v1_runs_proto_init() {
 	if File_f10_v1_runs_proto != nil {
 		return
 	}
+	file_f10_v1_board_proto_init()
 	file_f10_v1_caller_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{

@@ -23,6 +23,11 @@ const IssueFields = `{"data":{"repository":{"issueFields":{"nodes":[
 const GhFieldValues = "gh api graphql -f query=" + forge.IssueFieldValuesQuery +
 	" -F owner={owner} -F name={repo} -F number="
 
+// GhFacts is GhFieldValues for a repository with issue statuses, which asks
+// for the issue's status too.
+const GhFacts = "gh api graphql -f query=" + forge.IssueFactsQuery +
+	" -F owner={owner} -F name={repo} -F number="
+
 // NoFieldValues answers GhFieldValues for an issue that carries no field.
 const NoFieldValues = `{"data":{"repository":{"issue":{"issueFieldValues":{"nodes":[]}}}}}`
 

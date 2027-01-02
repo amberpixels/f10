@@ -2,6 +2,8 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AgentSchema, AgentStatus } from "../../../gen/agents/v1/agents_pb";
+import { EventSchema } from "../../../gen/f10/v1/events_pb";
 import { AnswerSource, AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
@@ -11,7 +13,7 @@ import { mount, q, settled, unmountAll } from "../kit/testing";
 import { rename } from "../router";
 import { caller } from "../session";
 import { PanelHost } from "../shell/PanelHost";
-import { answeredAsks, api, boardChanged, openAsks, projectsRead, refreshAsks, refreshRuns, runs, setProject } from "../store";
+import { answeredAsks, api, agents, boardChanged, onEvent, openAsks, projectsRead, refreshAgents, refreshAsks, refreshRuns, runs, setProject, workspaces } from "../store";
 import { known, knowing } from "../testing";
 import { Inbox } from "../views/Inbox";
 import { TaskView } from "../views/Task";
@@ -55,6 +57,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   openAsks.value = null;
   answeredAsks.value = [];
+  agents.value = null;
+  workspaces.value = [];
   runs.value = null;
   caller.value = null;
   projectsRead.value = "loading";
@@ -177,5 +181,29 @@ describe("a question the run still holds", () => {
     await vi.advanceTimersByTimeAsync(3000);
     expect(boardChanged.value).toBe(before + 1);
     expect(runs.value).toEqual([]);
+  });
+
+  it("moves the board when an agent began to wait in its terminal, by an event or with none", async () => {
+    vi.useFakeTimers();
+    const at = (status: AgentStatus) => ({ agents: [create(AgentSchema, { name: "a", paneId: "p1", status })] }) as never;
+    const list = vi.spyOn(api.agents, "listAgents").mockResolvedValue(at(AgentStatus.WORKING));
+    vi.spyOn(api.agents, "listWorkspaces").mockResolvedValue({ workspaces: [] } as never);
+    await refreshAgents();
+    list.mockResolvedValue(at(AgentStatus.IDLE));
+    await refreshAgents();
+    await vi.advanceTimersByTimeAsync(3000);
+    const before = boardChanged.value;
+    list.mockResolvedValue(at(AgentStatus.WAITING));
+    await refreshAgents();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(boardChanged.value).toBe(before + 1);
+
+    const wait = (reason: string) => create(EventSchema, { kind: "wait_started", payload: { case: "waitStarted", value: { reason } } });
+    onEvent(wait("turn"));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(boardChanged.value).toBe(before + 1);
+    onEvent(wait("permission"));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(boardChanged.value).toBe(before + 2);
   });
 });

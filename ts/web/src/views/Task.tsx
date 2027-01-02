@@ -12,7 +12,7 @@ import { AnsweredRows } from "../agents/AnsweredRows";
 import { AskCards } from "../agents/AskCards";
 import { askKey } from "../agents/drafts";
 import { Flow } from "../agents/Flow";
-import { flowOf } from "../agents/words";
+import { flowOf, HELD } from "../agents/words";
 import { message, P } from "../api";
 import { sizeText, taskId } from "../day";
 import { sizeOf, sizeWords } from "../now/order";
@@ -44,7 +44,7 @@ import { plainAddress, requestNumber, trackerOf, webAddress } from "../task/addr
 import { PrLink, type PrLike, prNumber, TaskLink } from "../task/links";
 import { MessageBox } from "../task/MessageBox";
 import { NoteText } from "../task/NoteText";
-import { asksYou } from "../task/move";
+import { asksYou, waitsInPane } from "../task/move";
 import { type MoveCalls, MovePanel } from "../task/MovePanel";
 import { cap } from "../task/progress";
 import { SignOff } from "../task/SignOff";
@@ -126,16 +126,17 @@ export function PartTick(props: { card: TaskCard; project: string; task: string;
   );
 }
 
-/** Subtasks are a parent's own tasks, a row each. The reply gives where each stands in words alone. */
+/** Subtasks are a parent's own tasks, a row each. One with no move to tell says where it stands in words. */
 function Subtasks({ subtasks, project }: { subtasks: Subtask[]; project: string }) {
   return (
     <ul class="f-tasks">
       {subtasks.map((s) => {
-        const at = [s.stage, s.step].filter(Boolean).join(", ");
+        const told = !!s.progress?.mover || s.progress?.step === "done";
+        const at = told ? "" : [s.stage, s.step].filter(Boolean).join(", ");
         return (
           <TaskRow
             key={s.id}
-            item={{ task: s, pr: s.pr ? { url: s.pr, state: s.prState, heldBy: s.prHeldBy, landedOn: s.prLandedOn } : undefined }}
+            item={{ task: s, progress: s.progress, pr: s.pr ? { url: s.pr, state: s.prState, checks: s.checks, heldBy: s.prHeldBy, landedOn: s.prLandedOn } : undefined }}
             project={project}
             lines={at ? [{ text: cap(at) }] : []}
           />
@@ -284,15 +285,18 @@ const stateWord = (state: string) => (state === state.toUpperCase() ? cap(state.
 /**
  * TrackerFacts is what the tracker holds on the task beside its text. It
  * stands under the tracker's name, because its status can differ from f10's
- * step and a field can be named as one of f10's facts. shown is the addresses
- * in the page's header.
+ * step and a field can be named as one of f10's facts. Until the tracker
+ * has answered, the card says what was last saved of it. shown is the
+ * addresses in the page's header.
  */
-export function TrackerFacts({ task, url, shown }: { task: TrackerTask; url: string; shown: string[] }) {
+export function TrackerFacts({ task, card, url, shown }: { task?: TrackerTask | null; card?: TaskCard | null; url: string; shown: string[] }) {
   const said = new Set(shown.filter(Boolean).map(sameAs));
+  const priority = task?.priority || card?.priority || "";
   const rows: [string, ComponentChildren][] = [
-    ["Status", stateWord(task.state)],
-    ["Labels", task.labels.join(", ")],
-    ...task.properties.filter((p) => !said.has(sameAs(p.value.trim()))).map((p): [string, ComponentChildren] => [p.name, p.value && <LinkedText text={p.value} />]),
+    ["Status", stateWord(task?.status || task?.state || card?.status || "")],
+    ["Priority", cap(priority)],
+    ["Labels", task?.labels.join(", ")],
+    ...(task?.properties ?? []).filter((p) => !said.has(sameAs(p.value.trim())) && !(priority && p.name.toLowerCase() === "priority")).map((p): [string, ComponentChildren] => [p.name, p.value && <LinkedText text={p.value} />]),
   ];
   if (!rows.some(([, v]) => v)) return null;
   return (
@@ -444,6 +448,13 @@ function TaskPage({ root, task }: { root: string; task: string }) {
 
   const asking = listAsks && !!openAsks.value?.some(asksOf(task));
   const question = asking || asksYou(card?.progress);
+  const held = question
+    ? "Its agent waits for your answer, and would take a message as one."
+    : waitsInPane(card?.progress)
+      ? HELD
+      : card?.agentHere === false
+        ? "No agent is open on this task."
+        : undefined;
   const file = (a: Artifact) => fileHref(root, task, a);
   const send = async (text: string) => {
     const r = await api.runs.forward({ project: root, task, text });
@@ -561,7 +572,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
             {card?.partOpen && can(c, P.declarePart) && <PartTick card={card} project={root} task={task} done={changed} />}
             {can(c, P.status) && !read && <p class="f-small f-muted">Reading its run</p>}
           </Part>
-          {tracked && <TrackerFacts task={tracked} url={ref.url ?? ""} shown={[ref.url ?? "", tracked.ref?.url ?? "", tracked.ref?.apiUrl ?? "", request?.url ?? ""]} />}
+          {(tracked || card) && <TrackerFacts task={tracked} card={card} url={ref.url ?? ""} shown={[ref.url ?? "", tracked?.ref?.url ?? "", tracked?.ref?.apiUrl ?? "", request?.url ?? ""]} />}
           {hasFiles(card) && (
             <Part title="Files">
               <FileList card={card!} href={file} />
@@ -576,14 +587,14 @@ function TaskPage({ root, task }: { root: string; task: string }) {
         </div>
       </div>
       {card && <CardServices runs={card.services} outside={card.outside} project={root} changed={changed} />}
-      {status && <RunFlow status={status} asking={question} />}
+      {status && <RunFlow status={status} asking={question || waitsInPane(card?.progress)} />}
       {run && can(c, P.forward) && (
         <Part title="Message its agent">
           <MessageBox
             label={`Message to the agent of ${task}`}
             placeholder={`/f10:ship ${task}, or a note`}
             multiline
-            held={question ? "Its agent waits for your answer, and would take a message as one." : undefined}
+            held={held}
             value={note}
             project={root}
             onInput={setNote}

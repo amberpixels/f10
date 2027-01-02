@@ -57,9 +57,9 @@ export function nowOf(r: AgentRow): string {
     const n = r.ask.questions.length;
     return `Asks you ${n > 1 ? `${n} questions` : "one question"}, ${ago(r.ask.askedAt)}`;
   }
+  if (r.status === "waiting") return `Waits for you in its terminal${r.label && r.label !== r.name ? `, in workspace ${r.label}` : ""}`;
   if (r.skill) return skillLine(r.skill) || "Starting";
-  // the host's "blocked", such as a permission prompt, comes as unknown too
-  if (r.status === "unknown") return "Does not say what it is doing. It may wait for you in its terminal.";
+  if (r.status === "unknown") return "Does not say what it is doing";
   const run = r.run?.run;
   if (!r.run || !run) return "No task";
   if (r.status === "working") return doing(r.run) || "Between the steps of its flow";
@@ -72,11 +72,15 @@ export function nowOf(r: AgentRow): string {
 
 const COUNTED: [AgentState, (n: number) => string][] = [
   ["blocked", (n) => (n === 1 ? "asks you something" : "ask you something")],
+  ["waiting", (n) => (n === 1 ? "waits in its terminal" : "wait in their terminals")],
   ["working", (n) => (n === 1 ? "is working" : "are working")],
   ["done", (n) => (n === 1 ? "is done" : "are done")],
   ["idle", (n) => (n === 1 ? "is idle" : "are idle")],
   ["unknown", (n) => (n === 1 ? "gives no answer" : "give no answer")],
 ];
+
+/** HELD is why a message to an agent that waits in its terminal is not sent: Enter would answer what it waits on. */
+export const HELD = "It waits for you in its terminal, and would take a message as your answer there.";
 
 /** countLine is what a page's agents do, in one sentence. */
 export function countLine(rows: AgentRow[]): string {
