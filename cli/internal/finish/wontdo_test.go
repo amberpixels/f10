@@ -12,6 +12,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/taskstatus"
 	"github.com/amberpixels/f10/cli/internal/testkit"
@@ -333,4 +334,250 @@ func TestFinishWontDoRefusesLocalDependents(t *testing.T) {
 	if fx.f.Called("gh pr close") || fx.f.Called("git worktree remove") || len(rec.moves) > 0 {
 		t.Errorf("something changed before the refusal: %v", fx.f.Calls)
 	}
+}
+
+// neverStarted is GH-1 with no branch anywhere and no request, on a tracker
+// that is the host's issues and states the task open.
+func neverStarted(t *testing.T, reason WontDo) (*finishFixture, *trackerRec) {
+	t.Helper()
+
+	fx := newFinishFixture(t)
+	fx.f.Script(testkit.RefsLocal, "")
+	fx.f.Script("git fetch origin", "")
+	fx.f.Script(testkit.GhOpenAll, "[]")
+	fx.in.HostCloses = true
+	fx.in.Flags.WontDo = reason
+	fx.in.Open = func(context.Context, ref.Ref) (bool, error) { return true, nil }
+
+	if reason.NeedsOther() {
+		fx.in.Other = ref.Ref{ID: "GH-12", Number: "12"}
+	}
+
+	rec := &trackerRec{}
+	rec.wire(&fx.in)
+
+	return fx, rec
+}
+
+// assertUntouched fails when a refused won't-do wrote anything.
+func assertUntouched(t *testing.T, fx *finishFixture, rec *trackerRec) {
+	t.Helper()
+
+	if len(rec.moves)+len(rec.comments)+len(fx.finished) > 0 {
+		t.Errorf("something changed before the refusal: %v %v", rec, fx.finished)
+	}
+}
+
+// A task nobody began has no branch to remove, so a won't-do only closes it.
+func TestFinishWontDoClosesATaskNeverStarted(t *testing.T) {
+	for _, c := range []struct {
+		reason        WontDo
+		move, comment string
+	}{
+		{WontDoPlain, "GH-1 dropped", "GH-1: Closed as won't do."},
+		{WontDoDuplicate, "GH-1 duplicate", "GH-1: Closed as duplicate of #12."},
+		{WontDoSuperseded, "GH-1 superseded", "GH-1: Closed as superseded by #12."},
+	} {
+		t.Run(string(c.reason), func(t *testing.T) {
+			fx, rec := neverStarted(t, c.reason)
+
+			var outcome Finished
+			fx.in.Outcome = &outcome
+
+			out, err := fx.run(t)
+			if err != nil {
+				t.Fatalf("%v\n%s", err, out)
+			}
+
+			if !slices.Equal(rec.moves, []string{c.move}) || !slices.Equal(rec.comments, []string{c.comment}) {
+				t.Errorf("tracker moves %v, comments %v", rec.moves, rec.comments)
+			}
+
+			if !strings.Contains(out, "GH-1 has no branch here or on origin, so there was none to remove") {
+				t.Errorf("report:\n%s", out)
+			}
+
+			if len(fx.finished) != 1 {
+				t.Fatalf("task_finished rows %v", fx.finished)
+			}
+
+			if p, _ := ledger.Decode[*ledger.TaskFinishedPayload](fx.finished[0]); p.GetWontDo() != string(c.reason) {
+				t.Errorf("task_finished carries reason %q", p.GetWontDo())
+			}
+
+			if outcome.RemovedBranch || outcome.RemovedWorktree {
+				t.Errorf("the outcome claims a removal: %+v", outcome)
+			}
+
+			for _, call := range []string{"gh pr close", "gh api -X DELETE", "git branch -D", "git worktree remove"} {
+				if fx.f.Called(call) {
+					t.Errorf("called %s", call)
+				}
+			}
+		})
+	}
+}
+
+func TestFinishWontDoNeverStartedArchivesThePlan(t *testing.T) {
+	fx, _ := neverStarted(t, WontDoDuplicate)
+	live := fx.plan(t, "# GH-1: the thing\n\nbody\n")
+
+	if out, err := fx.run(t); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+
+	data, err := os.ReadFile(filepath.Join(fx.in.Storage.Archive(), "GH-1.md"))
+	if err != nil || !strings.HasPrefix(string(data), "# GH-1: the thing\n\nClosed: duplicate of GH-12, not built (") {
+		t.Errorf("archived plan: %v\n%s", err, data)
+	}
+
+	if _, err := os.Stat(live); err == nil {
+		t.Error("the plan is still live")
+	}
+}
+
+// A plan that cannot be archived names the rerun, and promises no branch.
+func TestFinishWontDoNeverStartedWhenThePlanStays(t *testing.T) {
+	fx, _ := neverStarted(t, WontDoPlain)
+	fx.plan(t, "# GH-1: the thing\n")
+
+	// a file where the archive directory goes
+	if err := os.WriteFile(fx.in.Storage.Archive(), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := fx.run(t)
+	if err == nil || !strings.Contains(err.Error(), "rerun") || strings.Contains(err.Error(), "branch") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+// Work that exists somewhere else is refused by name, before anything changes.
+func TestFinishWontDoRefusesWorkWithNoBranchHere(t *testing.T) {
+	origin := strings.ReplaceAll(testkit.RefsLocal, "refs/heads/", "refs/remotes/origin/")
+	riders := "git for-each-ref --format=%(refname) " +
+		strings.Join(stack.RiderRefs("refs/remotes/origin/", "GH-1"), " ")
+
+	for _, c := range []struct {
+		name  string
+		setup func(*testing.T, *finishFixture)
+		want  string
+	}{
+		{"a branch on origin alone", func(_ *testing.T, fx *finishFixture) {
+			fx.f.Script(origin, "refs/remotes/origin/GH-1/the-thing")
+		}, "origin/GH-1/the-thing"},
+		{"a bundle on origin it rides in", func(_ *testing.T, fx *finishFixture) {
+			fx.f.Script(riders, "refs/remotes/origin/GH-7+GH-1")
+		}, "origin/GH-7+GH-1"},
+		{"origin that cannot be fetched", func(_ *testing.T, fx *finishFixture) {
+			fx.f.Answers["git fetch origin"] = []shell.Result{{Code: 1, Stderr: "no network"}}
+			fx.f.Script("git config --get remote.origin.url", "git@gh:a/b.git")
+		}, "no network"},
+		{"an open request by its head", func(_ *testing.T, fx *finishFixture) {
+			fx.f.Script(testkit.GhOpenAll, `[{"number":8,"state":"OPEN","url":"https://gh/pr/8","headRefName":"GH-1"}]`)
+		}, "https://gh/pr/8"},
+		{"an open request by its closing line", func(_ *testing.T, fx *finishFixture) {
+			fx.f.Script(testkit.GhOpenAll, `[{"number":8,"state":"OPEN","title":"Fix the crash","url":"https://gh/pr/8",`+
+				`"headRefName":"fix-crash","body":"Closes #1"}]`)
+		}, "https://gh/pr/8"},
+		{"open requests that cannot be read", func(_ *testing.T, fx *finishFixture) {
+			fx.f.Answers[testkit.GhOpenAll] = []shell.Result{{Code: 1, Stderr: "boom"}}
+		}, "boom"},
+		{"a spike", func(t *testing.T, fx *finishFixture) {
+			fx.spike(t)
+		}, "is a spike"},
+		{"an earlier landing", func(_ *testing.T, fx *finishFixture) {
+			fx.landedBefore()
+		}, "landed before"},
+		{"a subtask still open", func(_ *testing.T, fx *finishFixture) {
+			fx.in.Subtasks = func(context.Context, ref.Ref) ([]stack.ChildRow, error) {
+				return []stack.ChildRow{{ID: "GH-2", State: "open"}}, nil
+			}
+		}, "GH-2 is open"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			fx, rec := neverStarted(t, WontDoPlain)
+			c.setup(t, fx)
+
+			_, err := fx.run(t)
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("err = %v, want %q", err, c.want)
+			}
+
+			// with no branch a plain finish has nothing to finish
+			if strings.Contains(err.Error(), "f10 finish GH-1") {
+				t.Errorf("the refusal names a finish that fails too: %v", err)
+			}
+
+			assertUntouched(t, fx, rec)
+		})
+	}
+}
+
+// A parent dropped with its subtasks done closes for the reason, and is not
+// marked finished.
+func TestFinishWontDoClosesAParentForItsReason(t *testing.T) {
+	fx, rec := neverStarted(t, WontDoPlain)
+	fx.f.Script(strings.ReplaceAll(testkit.RefsLocal, "GH-1", "GH-2"), "")
+	fx.in.Subtasks = func(context.Context, ref.Ref) ([]stack.ChildRow, error) {
+		return []stack.ChildRow{{ID: "GH-2", State: "closed"}}, nil
+	}
+
+	out, err := fx.run(t)
+	if err != nil || !slices.Equal(rec.moves, []string{"GH-1 dropped"}) {
+		t.Errorf("err = %v, moves %v\n%s", err, rec.moves, out)
+	}
+}
+
+// An archived plan is a finished task unless the tracker states it open: a
+// driver states nothing, and there a rerun must not comment or record again.
+func TestFinishWontDoWithAnArchivedPlan(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		open   func(context.Context, ref.Ref) (bool, error)
+		closes bool
+	}{
+		{"stated open", func(context.Context, ref.Ref) (bool, error) { return true, nil }, true},
+		{"not stated", func(context.Context, ref.Ref) (bool, error) { return false, nil }, false},
+		{"unread", func(context.Context, ref.Ref) (bool, error) { return true, errors.New("boom") }, false},
+		{"no reader", nil, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			fx, rec := neverStarted(t, WontDoPlain)
+			fx.in.Open = c.open
+
+			if err := os.Rename(fx.plan(t, "# GH-1"), archivedPlan(t, fx)); err != nil {
+				t.Fatal(err)
+			}
+
+			out, err := fx.run(t)
+			if err != nil {
+				t.Fatalf("%v\n%s", err, out)
+			}
+
+			if c.closes {
+				if len(rec.moves) != 1 || len(fx.finished) != 1 {
+					t.Errorf("moves %v, rows %v", rec.moves, fx.finished)
+				}
+
+				return
+			}
+
+			if !strings.Contains(out, "already finished") {
+				t.Errorf("report:\n%s", out)
+			}
+
+			assertUntouched(t, fx, rec)
+		})
+	}
+}
+
+func archivedPlan(t *testing.T, fx *finishFixture) string {
+	t.Helper()
+
+	if err := os.MkdirAll(fx.in.Storage.Archive(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	return filepath.Join(fx.in.Storage.Archive(), "GH-1.md")
 }
