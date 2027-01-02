@@ -144,11 +144,12 @@ func (r Registry) Of(root storage.Root, keys ...string) []*File {
 	}
 
 	in := foldersOf(root)
+	kept := keysIn(r, in)
 
 	var out []*File
 
 	for _, key := range keys {
-		key = asKept(r, in, key)
+		key = asKept(kept, key)
 
 		for _, k := range r {
 			if key != "" {
@@ -201,8 +202,7 @@ func IsKey(s string) bool { return keyRE.MatchString(s) }
 
 // asKept is key in the case its files have, since a person may type an id in
 // any. A key nothing is kept under stays as it is.
-func asKept(r Registry, in *Folders, key string) string {
-	kept := keysIn(r, in)
+func asKept(kept []string, key string) string {
 	if slices.Contains(kept, key) {
 		return key
 	}
