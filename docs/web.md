@@ -256,7 +256,13 @@ With no page open the daemon makes none of these reads, and a hidden tab stops c
 ## A text is only shown
 
 A page shows the texts the API gives it and learns nothing from their words, because a sentence can be worded better at any time.
-What a page has to know is a field: what a move is about (`Progress.about`), an option's hint (`Question.choices`), a start's warnings (`StartResponse.notes`), a refusal's fix (the `Refusal` detail of an error).
+What a page has to know is a field, such as these:
+
+- what a move is about: `Progress.about`
+- an option's hint: `Question.choices`
+- a start's warnings: `StartResponse.notes`
+- a refusal's fix: the `Refusal` detail of an error
+
 When a page needs one more fact, the message gets a field for it.
 A word from a fixed list, such as a step or a hold, is a value and may be compared. So may an id, an address and a command.
 

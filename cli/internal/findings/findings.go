@@ -346,9 +346,9 @@ func (f *File) Remote(fd Finding) bool {
 	return remote && !local
 }
 
-// Settled is how the finding stands in a word: open, fix, skip or ask, and
-// "" for a verdict outside these. A person may write more than the word, or
-// its past form. A finding with no verdict goes by what a later round said.
+// Settled is how the finding stands: open, fix, skip or ask. It is "" for a
+// verdict outside these. A person may write more than the word, or its past
+// form. A finding with no verdict goes by what a later round said.
 func (fd Finding) Settled() string {
 	word := strings.ToLower(strings.TrimSpace(fd.Verdict))
 	if end := strings.IndexFunc(word, func(r rune) bool { return !unicode.IsLetter(r) }); end >= 0 {
