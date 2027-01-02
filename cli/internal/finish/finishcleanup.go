@@ -146,6 +146,8 @@ func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision,
 		} else {
 			notes = append(notes, d.name+" had no worktree left: only the branch is deleted, no workspace closed")
 		}
+	case noBranch:
+		notes = append(notes, in.Task.ID+" has no branch here or on origin, so there was none to remove")
 	default:
 		if d.ws != nil {
 			rows = append(rows, render.Fact{Label: "workspace", Value: d.ws.ID})
@@ -215,6 +217,12 @@ func cleanup(ctx context.Context, w io.Writer, in FinishInput, d finishDecision,
 		_ = errs.check("deleting branch "+d.name, err)
 		errs.deleted = err == nil
 
+		closeAsks(ctx, in, d)
+		finishRecords(w, in, d.name)
+		in.sweepNow(ctx)
+
+		return errs.done(in.Task.ID, l.ended)
+	case noBranch:
 		closeAsks(ctx, in, d)
 		finishRecords(w, in, d.name)
 		in.sweepNow(ctx)

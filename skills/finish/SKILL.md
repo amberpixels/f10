@@ -1,6 +1,6 @@
 ---
 name: finish
-description: "f10 finish skill - close a task without leaving this session: merge its PR or MR (a branch never pushed merges into the local default branch), archive the plan, close the task's workspace in the agent host, remove the worktree and its branch, pull main; a spike with no PR closes without a merge, its report archived and its experiment discarded or, with --keep, kept on a branch. Use when the user says \"/f10:finish [<task-id>] [--yes] [--merge | --local | --keep | --wont-do] [--ignore-checks]\" or asks to finish, close out or clean up a merged task, to close a task as won't do, a duplicate or superseded, or to clean up after reviewing someone else's PR."
+description: "f10 finish skill - close a task without leaving this session: merge its PR or MR (a branch never pushed merges into the local default branch), archive the plan, close the task's workspace in the agent host, remove the worktree and its branch, pull main; a spike with no PR closes without a merge, its report archived and its experiment discarded or, with --keep, kept on a branch. Use when the user says \"/f10:finish [<task-id>] [--yes] [--merge | --local | --keep | --wont-do] [--ignore-checks]\" or asks to finish, close out or clean up a merged task, to close a task, started or not, as won't do, a duplicate or superseded, or to clean up after reviewing someone else's PR."
 allowed-tools: Bash, Monitor, AskUserQuestion
 argument-hint: "[<task-id>] [--yes] [--merge | --local | --keep | --discard | --wont-do [duplicate|superseded <id>]] [--close <ids|all|none>] [--ignore-checks] [--ignore-text]"
 ---
@@ -20,6 +20,7 @@ This skill only runs the command and relays its output (`modes/binary.md`); it r
 - `--wont-do [duplicate|superseded <other-id>]`: close the task without landing it.
   Its open PR closes with a comment naming the reason.
   The task closes on the tracker, as Not planned on GitHub, and the worktree, branch and workspace go.
+  It also closes a task nobody started, which has no branch to remove.
   A duplicate or superseded close takes the other task's id last: `--wont-do duplicate <other-id>`.
   Pass it only when the user asks to abandon the task, never to get past a refusal on their behalf.
   `--drop` is now a plain `--wont-do`.

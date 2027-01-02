@@ -15,7 +15,7 @@ export function AgentList(props: { groups: StateGroup[]; chosen: string; onChoos
       {groups.map((g) => (
         <section key={g.title} class="f-group" aria-label={g.title}>
           <h3>
-            {g.side && <Mark side={g.side} />}
+            <Mark side={g.side} />
             {g.title} <span class="n">{g.rows.length}</span>
           </h3>
           {g.rows.map((r) => (
@@ -31,7 +31,7 @@ export function AgentList(props: { groups: StateGroup[]; chosen: string; onChoos
               <span class="what">
                 {/* the id is beside it already */}
                 {titleOf(r) && <b>{titleOf(r)}</b>}
-                <small>{[twin(r) && r.name, nowOf(r)].filter(Boolean).join(": ")}</small>
+                <small>{[twin(r) && r.name, r.place, nowOf(r)].filter(Boolean).join(": ")}</small>
               </span>
             </button>
           ))}

@@ -2,6 +2,7 @@ package finish
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -9,12 +10,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
+	"github.com/amberpixels/f10/cli/internal/stack"
 	"github.com/amberpixels/f10/cli/internal/taskstatus"
 )
 
@@ -131,12 +134,178 @@ func classifyWontDo(f finishFacts, in FinishInput, d *finishDecision, id string)
 	return nil
 }
 
+// decideNeverStarted settles a won't-do of a task with no branch here. Work
+// that exists elsewhere is refused by name, so nothing is abandoned unseen.
+// An archived plan reads as finished unless the tracker states the task open.
+func decideNeverStarted(ctx context.Context, in FinishInput, gone goneError) (finishDecision, error) {
+	if in.Storage.PlanArchived(in.Task.ID) && !in.openOnTracker(ctx, in.Task) {
+		return finishDecision{}, gone
+	}
+
+	if err := refuseWorkElsewhere(ctx, in); err != nil {
+		return finishDecision{}, err
+	}
+
+	if in.nothingToClose(ctx) {
+		return finishDecision{}, fmt.Errorf("%s is closed on the tracker already, and has no branch or plan here: "+
+			"nothing to close", in.Task.ID)
+	}
+
+	d := finishDecision{kind: landingWontDo, place: noBranch, empty: true}
+
+	var choices []error
+	if c := settleParent(ctx, in, &d); c != nil {
+		choices = append(choices, c)
+	}
+
+	if in.peek != nil {
+		return d, in.peek.take(ctx, in, d, choices)
+	}
+
+	return d, choicesError(edition.From(ctx), in.Task.ID, choices)
+}
+
+// nothingToClose: every member is closed and none has a live plan. Going on
+// would only record a done task as one nobody will do.
+func (in FinishInput) nothingToClose(ctx context.Context) bool {
+	return !slices.ContainsFunc(in.Task.MemberRefs(), func(m ref.Ref) bool {
+		return in.Storage.PlanLive(m.ID) || !in.closedOnTracker(ctx, m)
+	})
+}
+
+// openOnTracker reports the tracker stating the task open. No answer is no.
+func (in FinishInput) openOnTracker(ctx context.Context, task ref.Ref) bool {
+	if in.Open == nil {
+		return false
+	}
+
+	open, err := in.Open(ctx, task)
+
+	return err == nil && open
+}
+
+// refuseWorkElsewhere is classifyWontDo's refusals for a task with no branch
+// here. A plain finish has nothing to finish there, so none of them names it.
+func refuseWorkElsewhere(ctx context.Context, in FinishInput) error {
+	id := in.Task.ID
+
+	if spike := TaskSpike(in.Main, in.Storage, id); spike != "" {
+		return fmt.Errorf("--wont-do abandons a task's work, and %s is a spike with a report (%s): "+
+			"close it on the tracker by hand", id, spike)
+	}
+
+	// a branch pushed from another machine is known only after a fetch
+	if err := (&stack.FetchOnce{}).Fetch(ctx, in.Main); err != nil {
+		return fmt.Errorf("telling whether origin has a branch of %s: %w", id, err)
+	}
+
+	if err := refuseBranchElsewhere(ctx, in); err != nil {
+		return err
+	}
+
+	if err := refuseOpenRequest(ctx, in); err != nil {
+		return err
+	}
+
+	def, err := stack.LocalDefault(ctx, in.Main)
+	if err != nil {
+		return err
+	}
+
+	// both copies, since either may be behind the other
+	for _, base := range []string{"refs/heads/" + def, "refs/remotes/origin/" + def} {
+		if sha := landedBefore(ctx, in, base, id); sha != "" {
+			return fmt.Errorf("%s landed before (%s), so it was not abandoned: close it on the tracker by hand",
+				id, gitx.ShortSHA(sha))
+		}
+	}
+
+	_, err = doneSubtasks(ctx, in)
+
+	return err
+}
+
+// refuseBranchElsewhere names a branch that holds a member's work: one only
+// origin has, a bundle the member rides in, or another attempt than the one
+// the suffix named.
+func refuseBranchElsewhere(ctx context.Context, in FinishInput) error {
+	x, err := stack.LoadBranchIndex(ctx, in.Main)
+	if err != nil {
+		return err
+	}
+
+	for _, m := range in.Task.Members() {
+		branch, err := x.Any(ctx, m)
+		if err != nil {
+			return err
+		}
+
+		if branch == "" {
+			if branch, err = x.OnOrigin(ctx, m); err != nil {
+				return err
+			}
+		}
+
+		switch {
+		case branch == "":
+		case strings.HasPrefix(branch, "origin/"):
+			return fmt.Errorf("%s has work on %s, which has no branch here: bring it here with %s and finish again, "+
+				"or delete it on origin (git remote prune origin drops a copy origin no longer has)",
+				m, branch, nextaction.Start.For(edition.From(ctx), m))
+		default:
+			return fmt.Errorf("%s has no branch for this attempt, and %s is one of another: name that attempt",
+				ref.JoinSuffix(m, in.Suffix), branch)
+		}
+	}
+
+	return nil
+}
+
+// refuseOpenRequest names an open request that delivers a member, whoever
+// opened it. Another person's may carry the task only in its closing line.
+func refuseOpenRequest(ctx context.Context, in FinishInput) error {
+	if in.Host.Local || in.Host.Name == "" {
+		return nil
+	}
+
+	prs, err := in.Host.OpenRequests(ctx)
+	if err != nil {
+		return fmt.Errorf("telling whether an open request delivers %s: %w", in.Task.ID, err)
+	}
+
+	for _, p := range prs {
+		delivers := bundle.Delivers(prefixOf(in), p)
+
+		for _, m := range in.Task.MemberRefs() {
+			named := slices.ContainsFunc(delivers, func(id string) bool { return strings.EqualFold(id, m.ID) })
+			if named || (in.HostCloses && m.Number != "" && forge.Closes(p.Body, m.Number)) {
+				return fmt.Errorf("%s is open and delivers %s: close it first, then finish again", p.URL, m.ID)
+			}
+		}
+	}
+
+	return nil
+}
+
 // landWontDo closes the open PR with the reason and deletes the branch on
 // origin. Nothing depends on the branch, since classifyWontDo refused that.
-// The tracker closes after (settleWontDo), as every outcome's does.
+// The tracker closes after (settleWontDo), as every outcome's does. With no
+// branch that close is all there is, so it runs here, where a failure stops
+// the finish before the plan is archived and the finish recorded.
 func landWontDo(ctx context.Context, w io.Writer, in FinishInput, d finishDecision) (landing, error) {
 	l := landing{ended: in.Task.ID + " closed as " + in.Flags.WontDo.phrase(in.Other.ID)}
 	l.rows = []render.Fact{render.TaskFact(ctx, w, in.Main, in.Task.Label())}
+
+	if d.place == noBranch {
+		notes, err := settleWontDo(ctx, in)
+		if err != nil {
+			return l, fmt.Errorf("%w: nothing is archived or recorded, so rerun the same command to complete", err)
+		}
+
+		l.notes = notes
+
+		return l, nil
+	}
 
 	if d.pull.Status == forge.Open {
 		in.step("closing " + d.pull.URL)
@@ -173,18 +342,25 @@ func landWontDo(ctx context.Context, w io.Writer, in FinishInput, d finishDecisi
 // settleWontDo closes every member still open, riders included, because the
 // whole change is abandoned. Each gets a comment with the reason, then the
 // reason's status. A tracker with no word for it keeps the comment and a note.
-func settleWontDo(ctx context.Context, in FinishInput) []string {
+// A close that failed is in the notes and in the error.
+func settleWontDo(ctx context.Context, in FinishInput) ([]string, error) {
 	var (
-		notes []string
-		open  []ref.Ref
+		notes  []string
+		open   []ref.Ref
+		failed []error
 	)
+
+	fail := func(id string, err error) {
+		err = fmt.Errorf("closing %s failed: %w", id, err)
+		notes, failed = append(notes, err.Error()), append(failed, err)
+	}
 
 	for _, m := range in.Task.MemberRefs() {
 		switch {
 		case m.Transient():
 			if in.CloseTransient != nil {
 				if err := in.CloseTransient(ctx, m); err != nil {
-					notes = append(notes, "closing "+m.ID+" failed: "+err.Error())
+					fail(m.ID, err)
 				}
 			}
 		case !in.closedOnTracker(ctx, m):
@@ -203,18 +379,18 @@ func settleWontDo(ctx context.Context, in FinishInput) []string {
 	}
 
 	if len(open) == 0 {
-		return notes
+		return notes, errors.Join(failed...)
 	}
 
 	if in.Move == nil {
 		return append(notes, "the tracker takes no status from "+edition.From(ctx).CLI()+
-			" here: close "+strings.Join(refIDs(open), ", ")+" there")
+			" here: close "+strings.Join(refIDs(open), ", ")+" there"), errors.Join(failed...)
 	}
 
 	moved, left, errs := taskstatus.MoveAll(ctx, open, in.Flags.WontDo.moment(), in.Move)
 	for _, m := range left {
 		if err := errs[m.ID]; err != nil {
-			notes = append(notes, "closing "+m.ID+" failed: "+err.Error())
+			fail(m.ID, err)
 		}
 	}
 
@@ -228,7 +404,7 @@ func settleWontDo(ctx context.Context, in FinishInput) []string {
 			": close "+strings.Join(refIDs(left), ", ")+" there")
 	}
 
-	return notes
+	return notes, errors.Join(failed...)
 }
 
 // markArchivedPlan puts why the task was never built under the archived

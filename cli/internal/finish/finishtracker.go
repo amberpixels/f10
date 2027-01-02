@@ -15,7 +15,15 @@ import (
 // member still open. A failed close is a note, since the work has landed.
 func settleTracker(ctx context.Context, in FinishInput, d finishDecision) []string {
 	if d.kind == landingWontDo {
-		return settleWontDo(ctx, in)
+		// landWontDo closed it already, as all there was to do
+		if d.place == noBranch {
+			return nil
+		}
+
+		// the work is gone either way, so a close that failed stays a note
+		notes, _ := settleWontDo(ctx, in)
+
+		return notes
 	}
 
 	// the work is in another task's branch, so nothing of it is closed yet
