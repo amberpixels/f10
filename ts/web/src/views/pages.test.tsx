@@ -792,6 +792,19 @@ describe("a task's page", () => {
     expect(facts()).toEqual(["Status: In progress", "Priority: High", "Team: Web"]);
   });
 
+  it("shows no priority once the tracker says there is none", async () => {
+    local();
+    vi.spyOn(api.tasks, "getTask").mockResolvedValue({ task: create(TaskSchema, { ref: { id: "FT-7" }, state: "OPEN" }) } as never);
+    vi.spyOn(api.runs, "getRunStatus").mockResolvedValue({ runs: [], subtasks: [] } as never);
+    vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({ card: create(TaskCardSchema, { task: { id: "FT-7", title: "Sort" }, priority: "low", status: "Backlog" }) } as never);
+    const root = mount(<TaskView root={P} task="FT-7" />);
+    await tick();
+    await tick();
+    const part = [...root.querySelectorAll(".part")].find((p) => p.querySelector("h2")!.textContent!.startsWith("In "))!;
+    expect(part.textContent).toContain("Open");
+    expect(part.textContent).not.toContain("Priority");
+  });
+
   it("keeps a slow run status through a live event, and reads once more after it", async () => {
     local();
     let answer!: (v: unknown) => void;

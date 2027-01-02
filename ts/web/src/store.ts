@@ -596,20 +596,19 @@ export async function refreshAsks(): Promise<boolean> {
   }
 }
 
-/** waitingKey is the agents that wait in their own pane, each of which is its task's move. */
-const waitingKey = (list: Agent[]) =>
+/** openKey is which agents are open and which of them wait in their own pane: what a task's move and its keys are read from. */
+const openKey = (list: Agent[]) =>
   list
-    .filter((a) => a.status === AgentStatus.WAITING)
-    .map((a) => a.paneId)
+    .map((a) => `${a.workspaceId} ${a.paneId} ${a.status === AgentStatus.WAITING}`)
     .sort()
     .join("\n");
 
-/** refreshAgents reads the agents. One that began or stopped waiting in its pane moves its task on the saved board, and no event tells of every one. */
+/** refreshAgents reads the agents. One that opened, closed, or began or stopped waiting in its pane moves its task on the saved board, and no event tells of every one. */
 export async function refreshAgents() {
   if (!can(caller.value, P.listAgents) || !can(caller.value, P.listWorkspaces)) return;
   try {
     const [a, w] = await Promise.all([api.agents.listAgents({}), api.agents.listWorkspaces({})]);
-    if (agents.value !== null && waitingKey(agents.value) !== waitingKey(a.agents)) later("board");
+    if (agents.value !== null && openKey(agents.value) !== openKey(a.agents)) later("board");
     agents.value = a.agents;
     workspaces.value = w.workspaces;
     agentsError.value = "";

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/agentwait"
 	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/flow"
@@ -391,9 +392,9 @@ func local(f Facts, find func(string) *row, all func() []*row) {
 			if !requestKey(r.Key) {
 				r.Who.Agent = AgentFor(cmp.Or(r.Lead, r.Key), r.Where.Branch, r.Worktree.Path)
 			}
-
-			r.readAgent(l)
 		}
+
+		r.readAgent(l)
 
 		if r.Branch != nil {
 			r.Who.Model = r.Branch.Model
@@ -652,37 +653,64 @@ func (r *row) under() bool {
 	return r.Doing.Step != drivestore.StepSignOff || !r.ownSignOffs()
 }
 
-// readAgent reads what the row's agent waits for: the one named for the
-// task, else any in the worktree, since the host can drop a name for a
-// while. With no agents listed, the run's own recorded dialog says it.
+// readAgent reads what the row's agent waits for. With no agents listed, the
+// run's own recorded dialog says it.
 func (r *row) readAgent(l *Local) {
-	ws := l.Workspaces[r.Worktree.Path]
+	// with no worktree, only a run under way ties the row to a session
+	if r.Worktree == nil && !r.running() {
+		return
+	}
+
 	if !l.HostRead {
 		if r.Run == nil {
 			return
 		}
 
 		if w, ok := l.Dialogs[r.Run.Session]; ok {
-			r.wait = &AgentWait{Kind: w.Kind, Tool: w.Tool, Workspace: r.Where.Workspace}
-			r.Who.AgentStatus = string(agentctl.StatusBlocked)
+			r.waitFor(w, r.Where.Workspace)
 		}
 
 		return
 	}
 
-	agents := ws.Agents
-	if i := slices.IndexFunc(agents, func(a PaneAgent) bool { return a.Name == r.Who.Agent }); i >= 0 {
-		agents = agents[i : i+1]
-	}
-
-	for _, a := range agents {
+	for _, a := range r.agentsOf(l) {
 		if a.Wait != nil {
-			r.wait = &AgentWait{Kind: a.Wait.Kind, Tool: a.Wait.Tool, Workspace: a.Workspace}
-			r.Who.AgentStatus = string(agentctl.StatusBlocked)
+			r.waitFor(*a.Wait, a.Workspace)
 
 			return
 		}
 	}
+}
+
+// agentsOf is the agents that can be the row's: the one named for the task,
+// else any in its worktree, since the host can drop a name for a while. A
+// task worked on in another checkout, such as one planned in the main one,
+// has the agent of its run's session, or the only one there.
+func (r *row) agentsOf(l *Local) []PaneAgent {
+	if r.Worktree != nil {
+		agents := l.Workspaces[r.Worktree.Path].Agents
+		if i := slices.IndexFunc(agents, func(a PaneAgent) bool { return a.Name == r.Who.Agent }); i >= 0 {
+			return agents[i : i+1]
+		}
+
+		return agents
+	}
+
+	agents := l.Workspaces[r.Run.Root].Agents
+	if i := slices.IndexFunc(agents, func(a PaneAgent) bool { return a.Session == r.Run.Session }); i >= 0 {
+		return agents[i : i+1]
+	}
+
+	if len(agents) == 1 && agents[0].Session == "" {
+		return agents
+	}
+
+	return nil
+}
+
+func (r *row) waitFor(w agentwait.Wait, workspace string) {
+	r.wait = &AgentWait{Kind: w.Kind, Tool: w.Tool, Workspace: workspace}
+	r.Who.AgentStatus = string(agentctl.StatusBlocked)
 }
 
 // agentHere reports an agent open in the row's worktree, which is who

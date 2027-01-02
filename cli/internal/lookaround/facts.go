@@ -271,6 +271,7 @@ type Workspace struct {
 type PaneAgent struct {
 	Name      string
 	Status    string
+	Session   string          `json:",omitempty"` // the agent program's own, as Run.Session names it
 	Workspace string          // the one its pane is in, by its label
 	Wait      *agentwait.Wait `json:",omitempty"`
 }

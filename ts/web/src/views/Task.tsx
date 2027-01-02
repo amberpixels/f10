@@ -34,7 +34,7 @@ import { caller, can } from "../session";
 import { wayBack } from "../shell/pages";
 import { useSurface } from "../shell/surface";
 import { startReply } from "../shell/start";
-import { api, askProject, dayChanged, hrefTo, openAsks, ours, refreshAsks, rememberRequests, rememberTitles, runs } from "../store";
+import { api, askProject, boardChanged, dayChanged, hrefTo, openAsks, ours, refreshAsks, rememberRequests, rememberTitles, runs } from "../store";
 import { Bundle } from "../task/Bundle";
 import { Document, LinkedText } from "../task/Document";
 import { FileList } from "../task/FileList";
@@ -291,9 +291,9 @@ const stateWord = (state: string) => (state === state.toUpperCase() ? cap(state.
  */
 export function TrackerFacts({ task, card, url, shown }: { task?: TrackerTask | null; card?: TaskCard | null; url: string; shown: string[] }) {
   const said = new Set(shown.filter(Boolean).map(sameAs));
-  const priority = task?.priority || card?.priority || "";
+  const priority = (task ? task.priority : card?.priority) ?? "";
   const rows: [string, ComponentChildren][] = [
-    ["Status", stateWord(task?.status || task?.state || card?.status || "")],
+    ["Status", stateWord(task ? task.status || task.state : (card?.status ?? ""))],
     ["Priority", cap(priority)],
     ["Labels", task?.labels.join(", ")],
     ...(task?.properties ?? []).filter((p) => !said.has(sameAs(p.value.trim())) && !(priority && p.name.toLowerCase() === "priority")).map((p): [string, ComponentChildren] => [p.name, p.value && <LinkedText text={p.value} />]),
@@ -327,6 +327,8 @@ export function useTaskRead(root: string, task: string, acted = 0) {
 
   // the run list moves with live events; the task's own read follows it
   const tick = runs.value;
+  // so does what moved with no run, such as an agent that waits in its terminal
+  const moves = boardChanged.value;
   // a question that closed with no run moving is no longer the task's move
   const asked = (openAsks.value ?? []).filter(asksOf(task)).map(askKey).join("\n");
 
@@ -359,7 +361,7 @@ export function useTaskRead(root: string, task: string, acted = 0) {
     return () => {
       gone = true;
     };
-  }, [tick, acted, asked]);
+  }, [tick, acted, asked, moves]);
 
   // The tracker is asked once a visit, and again once the task has moved: a
   // live event must not cost a call that leaves the machine.
