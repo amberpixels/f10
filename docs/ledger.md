@@ -161,7 +161,7 @@ A row is written once per change, never once per read, so a request that stands 
 - `task_signoff` is one change to who has to accept a task's work, or to whether they did.
   `needs` names the person, and an empty one says nobody has to. `given` records the acceptance, and false withdraws it.
   The last row of each sort wins, and naming another person leaves the sign-off owed again.
-  `f10 bundle signoff`, the Now page and the task's page write it.
+  `f10 bundle signoff`, Home and the task's page write it.
   `status` is the status now and `was` the one before, empty for a task first seen.
   Where the tracker cannot say what changed, a task that left its list of open tasks is recorded as `closed` only when the tracker states that it is closed. Leaving the list is no proof, because the list is its first page.
 - `candidate_marked` is a person's word that a task is not a candidate for Now, or is one again, with the source `observed`.
@@ -193,7 +193,7 @@ A row is written once per change, never once per read, so a request that stands 
 - `f10 standup` reads the project's sessions active in the period ([cli.md](cli.md#standup)).
   It reads the `state_*` claims, which are asks, stops and the step a run is on.
   It also reads `task_halted`, `plan_saved`, `plan_superseded`, `spike_saved`, `review_round_opened`, `finding_verdict`, `judge_verdict`, `regression_found` and the step windows.
-- `f10 now`, the API's `NowService` and f10 web's Now page read the `now_*` and `day_*` kinds, `task_finished` and `task_status_changed`, whatever their age.
+- `f10 now`, the API's `NowService` and f10 web's Home read the `now_*` and `day_*` kinds, `task_finished` and `task_status_changed`, whatever their age.
   `f10 standup` reads the same rows for the tasks put off in its period.
 - `f10 now` reads the newest row of any kind that names a task, `watch_reported` apart, for how long nothing happened to it.
 - The pool of candidates reads `candidate_marked`, the newest row for each task, whatever its age.

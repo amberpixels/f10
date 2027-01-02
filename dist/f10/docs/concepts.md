@@ -428,7 +428,7 @@ A **server started outside** is one f10 did not start, found by its listening po
 **Now** is the few tasks on a project's table, in order.
 It is one standing list with no date. A task stays until it is finished, put off or sent back, and no clock takes it off.
 Each task is in a group such as "merge now" or "read closely", and names what must land before it.
-`/f10:now` proposes tasks for Now, and f10 web's Now page shows them as a timeline and a list.
+`/f10:now` proposes tasks for Now, and f10 web's Home shows them as a timeline and a list.
 A proposal adds and refreshes, and takes nothing off.
 A project with working days reads the same list by the day (`docs/project-setup.md`, **Working days**).
 It then has a date, says what is left over, and brings back what was put off.

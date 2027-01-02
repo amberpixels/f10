@@ -59,7 +59,7 @@ export function whoWhen(r: ServiceRun, now = Date.now()): string {
   return cap([start, ended && `ended ${ended}`].filter(Boolean).join(", "));
 }
 
-/** countLine is the page's line: what is up, what failed, and what f10 did not start. Its first number is the tab's. */
+/** countLine is the page's line: what is up, what failed, and what f10 did not start. Its first number is the row's in the sidebar. */
 export function countLine(res: ListServicesResponse): string {
   const runs = [...res.runs, ...res.shared];
   const n = runs.filter(up).length;
