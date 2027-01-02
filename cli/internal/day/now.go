@@ -136,7 +136,7 @@ func (s *standing) reopen() {
 	s.group, s.note, s.after, s.must, s.window = nil, nil, nil, nil, nil
 	s.task.Yours, s.task.State, s.task.LandedAt = nil, Planned, time.Time{}
 	s.task.Must, s.task.MustAt, s.task.MustOn, s.task.Window = false, time.Time{}, "", nil
-	s.settled, s.unread = nil, 0
+	s.settled, s.unread, s.task.Was = nil, 0, nil
 }
 
 // resume takes a person's change to a settled task as proof that it was on
@@ -446,6 +446,7 @@ func (f *folding) place(s *standing, it *f10v1.DayItem, at time.Time) {
 
 	s.task = itemTask(it)
 	s.task.ID, s.task.Yours, s.task.JoinedAt, s.task.JoinedOn = was.ID, was.Yours, was.JoinedAt, was.JoinedOn
+	s.task.Was = was.Was
 
 	// the same request keeps how it was last read
 	if s.task.PR == 0 || s.task.PR == was.PR {
@@ -529,7 +530,10 @@ func (f *folding) join(s *standing, place int, at time.Time, it *f10v1.DayItem) 
 	}
 
 	if !s.in {
-		s.task.JoinedAt, s.task.JoinedOn = at, ""
+		s.task.JoinedAt, s.task.JoinedOn, s.task.Was = at, "", nil
+		if s.putOff != nil && s.putOff.BackOn != "" {
+			s.task.Was = s.putOff
+		}
 	}
 
 	s.in, s.at, s.since, s.putOff, s.back = true, place, at, nil, nil
@@ -562,7 +566,11 @@ func (f *folding) started(place int, at time.Time, p *ledger.NowStartedPayload) 
 			return
 		}
 
-		if s.in && stand == lead && (f.tasks[lead] == nil || !f.tasks[lead].in) {
+		if f.stands(lead) {
+			continue
+		}
+
+		if s.in && !f.tasks[stand].onTable() || s.putOff != nil && stand == lead {
 			stand = key(id)
 		}
 	}
@@ -588,6 +596,17 @@ func (f *folding) started(place int, at time.Time, p *ledger.NowStartedPayload) 
 	}
 
 	f.join(s, place, at, &f10v1.DayItem{Task: s.task.ID})
+}
+
+// onTable reports a task that is there now.
+func (s *standing) onTable() bool { return s != nil && s.in }
+
+// stands reports whether Now holds task k by an entry of its own, which is
+// on the table or put off.
+func (f *folding) stands(k string) bool {
+	s := f.tasks[k]
+
+	return s != nil && (s.in || s.putOff != nil)
 }
 
 // takenOff is when a person took the task off the table, zero for one they

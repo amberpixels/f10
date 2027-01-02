@@ -68,7 +68,7 @@ func TestNowTakesAStartedTask(t *testing.T) {
 		{
 			"a bundle's member put off, started again",
 			[]ledger.Event{proposedNow(pr("A-2", 12)), putOff("A-2", ""), startedNow(2, "A-1", "A-2")},
-			"A-1",
+			"A-2",
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -140,6 +140,25 @@ func TestAStartedTaskIsReadByTheDay(t *testing.T) {
 		if got := readAt(rows, dec(22, 12), nil); !strings.HasPrefix(got, "A-1 from:21") {
 			t.Errorf("%s: put off = %q, want it back on its date", name, got)
 		}
+	}
+
+	// one that is back on its date keeps why it was put off, started or not
+	back := []ledger.Event{
+		on(dec(21, 10), addedNow("A-1")), on(dec(21, 12), offUntil("A-1", "2026-12-22", nil)),
+		on(dec(22, 11), ledger.MustEvent(ledger.NowStarted, &ledger.NowStartedPayload{
+			Task: "A-1", StartedAt: timestamppb.New(dec(22, 11)),
+		})),
+	}
+	if got := readAt(back, dec(22, 12), nil); got != "A-1 from:21" {
+		t.Errorf("started on the day it is back = %q, want it still back", got)
+	}
+
+	// one started before its date is a new entry
+	back[2] = on(dec(21, 14), ledger.MustEvent(ledger.NowStarted, &ledger.NowStartedPayload{
+		Task: "A-1", StartedAt: timestamppb.New(dec(21, 14)),
+	}))
+	if got := readAt(back, dec(21, 15), nil); got != "A-1" {
+		t.Errorf("started before its date = %q, want no mark", got)
 	}
 
 	night := ledger.MustEvent(ledger.NowStarted, &ledger.NowStartedPayload{

@@ -892,7 +892,7 @@ func edit(src daySources, in *f10v1.NowEdited) error {
 	}
 
 	if _, ok := e.GetChange().(*f10v1.NowEdited_Removed); ok {
-		for _, id := range together(n.entries, rows, e.GetTask()) {
+		for _, id := range n.together(rows, e.GetTask()) {
 			one, _ := proto.Clone(e).(*f10v1.NowEdited)
 			one.Task = id
 
@@ -1012,14 +1012,24 @@ func (src daySources) backOn(n onTable, m *f10v1.PutOffRequest) (string, bool, *
 
 // together is the entries of Now that are one task on the page: the one given
 // and every other member of its bundle. Taking one off takes them all, or the
-// ones left would keep the bundle on the table.
-func together(entries []day.Task, rows map[string]lookaround.Row, entry string) []string {
+// ones left would keep the bundle on the table. One put off already is among
+// them, because its own date would bring the bundle back.
+func (n onTable) together(rows map[string]lookaround.Row, entry string) []string {
 	var ids []string
 
-	for _, t := range entries {
-		if strings.EqualFold(leadOf(rows, t.ID), leadOf(rows, entry)) {
-			ids = append(ids, t.ID)
+	add := func(id string) {
+		if strings.EqualFold(leadOf(rows, id), leadOf(rows, entry)) &&
+			!slices.ContainsFunc(ids, func(o string) bool { return strings.EqualFold(o, id) }) {
+			ids = append(ids, id)
 		}
+	}
+
+	for _, t := range n.entries {
+		add(t.ID)
+	}
+
+	for _, p := range n.fold.PutOff {
+		add(p.Task)
 	}
 
 	return ids
@@ -1058,7 +1068,7 @@ func takeOff(src daySources, m *f10v1.PutOffRequest) (string, bool, error) {
 		stage, next = stepText(p), cmp.Or(p.GetMove(), next)
 	}
 
-	for _, id := range together(n.entries, rows, id) {
+	for _, id := range n.together(rows, id) {
 		if err := src.write(ledger.NowPutOff, ledger.Observed, id, &f10v1.NowPutOff{
 			Task: id, Reason: strings.TrimSpace(m.GetReason()), Stage: stage, Next: next,
 			BackOn: backOn, DayNamed: named, Window: w,

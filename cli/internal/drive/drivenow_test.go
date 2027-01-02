@@ -112,6 +112,53 @@ func TestABatchTakenUpJoinsNowOnlyWhenItsStartWasTyped(t *testing.T) {
 	}
 }
 
+// Over a batch that runs, a line that follows it, tunes it or names several
+// tasks is no new start. Once the batch stopped, each is.
+func TestALineOverARunningBatchIsAStartOnlyForOneTask(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		tasks   []string
+		args    drivectl.DriveArgs
+		running bool
+		want    bool
+	}{
+		{name: "one task", tasks: []string{"GH-1"}, running: true, want: true},
+		{name: "following", tasks: []string{"GH-1"}, args: drivectl.DriveArgs{Follow: true}, running: true},
+		{name: "a new cap", tasks: []string{"GH-1"}, args: drivectl.DriveArgs{Parallel: 2}, running: true},
+		{name: "several tasks", tasks: []string{"GH-1", "GH-2"}, running: true},
+		{name: "several tasks, stopped", tasks: []string{"GH-1", "GH-2"}, want: true},
+		{name: "a new cap, stopped", tasks: []string{"GH-1"}, args: drivectl.DriveArgs{Parallel: 2}, want: true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := t.TempDir()
+			rec := &drivestore.Record{Created: time.Now().Add(-time.Hour), Args: c.tasks}
+
+			for _, id := range c.tasks {
+				rec.Tasks = append(rec.Tasks, drivestore.Task{ID: id})
+			}
+
+			if err := drivestore.Create(root, rec); err != nil {
+				t.Fatal(err)
+			}
+
+			if c.running {
+				l, err := drivestore.Acquire(root, drivestore.DriveKey(rec.Number), rec.Number)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer l.Release()
+			}
+
+			TuneAttach(io.Discard, root, c.tasks, c.args)
+
+			got, err := drivestore.Read(root, rec.Number)
+			if err != nil || got.Launched.IsZero() == c.want {
+				t.Errorf("launched = %s, %v; want it set: %t", got.Launched, err, c.want)
+			}
+		})
+	}
+}
+
 // A record from before batches said this joins Now as of its own start, so a
 // task put off since stays off.
 func TestAnOlderBatchJoinsNowAsOfItsStart(t *testing.T) {

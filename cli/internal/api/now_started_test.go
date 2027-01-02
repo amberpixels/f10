@@ -91,6 +91,34 @@ func TestTakingABundleOffTakesAllOfIt(t *testing.T) {
 	}
 }
 
+// A bundle put off again is back on the new date, though a member of it was
+// still off until an earlier one.
+func TestABundlePutOffTwiceIsBackOnTheSecondDate(t *testing.T) {
+	src, _ := daySrc(t, dayAt(t, 21, 10), bundleRows("")...)
+	src = withWeek(src, "mon", "tue", "wed", "thu", "fri")
+	planned(t, src, "FT-1", "FT-2")
+
+	until := func(src daySources, date string) {
+		_, _, err := takeOff(src, &f10v1.PutOffRequest{Task: "FT-1", To: date})
+		changed(t, err)
+	}
+
+	until(at(src, dayAt(t, 21, 11)), "2026-12-22")
+	changed(t, edit(at(src, dayAt(t, 21, 12)), &f10v1.NowEdited{
+		Task: "FT-1", Change: &f10v1.NowEdited_Added{Added: &f10v1.DayItem{}},
+	}))
+	until(at(src, dayAt(t, 21, 13)), "2026-12-24")
+
+	s := &dayService{}
+	if n := mustNow(t, s, at(src, dayAt(t, 22, 12))); nowIDs(n) != "" || heldIDs(n) != "FT-1" {
+		t.Errorf("on the first date: Now = %s, held %s", nowIDs(n), heldIDs(n))
+	}
+
+	if n := mustNow(t, s, at(src, dayAt(t, 24, 12))); nowIDs(n) != "FT-1" {
+		t.Errorf("on the second date: Now = %s", nowIDs(n))
+	}
+}
+
 // Two starts at once each append a row, so neither is lost.
 func TestTwoStartsAtOnceAreBothInNow(t *testing.T) {
 	src, _ := daySrc(t, monday)

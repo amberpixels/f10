@@ -267,17 +267,25 @@ func TuneAttach(w io.Writer, root string, argv []string, a drivectl.DriveArgs) i
 	}
 
 	if a.Resume == 0 {
-		setDriveLaunched(w, root, argv)
+		setDriveLaunched(w, root, argv, a)
 	}
 
 	return a.Resume
 }
 
 // setDriveLaunched notes in the record this command line picks up that it was
-// typed again; with none, the new drive's own start says it.
-func setDriveLaunched(w io.Writer, root string, argv []string) {
+// typed again; with none, the new drive's own start says it. Over a batch that
+// runs, the same line also follows it or changes its cap. Only the bare line
+// of a single task then asks for that task again: with several, nobody said
+// which of them they want back in Now.
+func setDriveLaunched(w io.Writer, root string, argv []string, a drivectl.DriveArgs) {
 	rec, err := drivestore.Find(root, recordArgs(argv))
 	if err != nil || rec == nil {
+		return
+	}
+
+	if _, running := drivestore.Probe(root, drivestore.DriveKey(rec.Number)); running &&
+		(a.Follow || a.Parallel > 0 || len(rec.Tasks) > 1) {
 		return
 	}
 

@@ -2689,7 +2689,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
   - Each subtask of a parent joins as its own agent opens, and the parent does not. A task still waiting for its base or for a free place is not in Now yet.
   - A bundle joins as one task.
   - A PR you pick up joins. `--plan` on a task and `--discuss` do not, because nothing would take the task off again.
-  - A task you take off stays off while its run goes on. Typing its start again brings it back, even while the batch still runs. `f10 resume` and a restart of the daemon go on with the same run, so they do not. `/f10:resume` brings it back only when it starts a new batch.
+  - A task you take off stays off while its run goes on. Starting it again brings it back. While its batch still runs, that works for a batch of one task. With several, the same line only follows the batch, and so does one with `--follow` or `--parallel`. `f10 now add` then brings the task back. `f10 resume` and a restart of the daemon go on with the same run, so they do not. `/f10:resume` brings it back only when it starts a new batch.
 - **A proposal takes nothing off.** It adds tasks and refreshes the note, the group and the rest of the ones it names. A task it leaves out stays as it was.
   It cannot bring back a task the person put off or sent back: naming one is refused, and only the person's own add does.
 - **What stands still.** Now says when nothing has happened to a task for a week, and when more than ten tasks are open. Something happened when the board saw activity on the task or f10 recorded something about it. It only says so, and takes nothing off.
