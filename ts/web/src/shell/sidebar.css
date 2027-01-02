@@ -8,11 +8,11 @@
   flex-direction: column;
   align-self: flex-start;
   gap: 2px;
-  width: calc(208px + env(safe-area-inset-left));
+  width: calc(204px + env(safe-area-inset-left));
   height: calc(100vh - var(--bar-top));
   height: calc(100dvh - var(--bar-top));
   overflow-y: auto;
-  padding: var(--space-3) 0 max(var(--space-4), env(safe-area-inset-bottom)) calc(var(--space-3) + env(safe-area-inset-left));
+  padding: var(--space-3) 0 max(var(--space-4), env(safe-area-inset-bottom)) calc(var(--space-2) + env(safe-area-inset-left));
 }
 
 .f-side a {
@@ -69,8 +69,8 @@
 
 @media (max-width: 1231px) {
   .f-side {
-    width: calc(60px + env(safe-area-inset-left));
-    padding-left: calc(var(--space-2) + env(safe-area-inset-left));
+    width: calc(56px + env(safe-area-inset-left));
+    padding-left: calc(var(--space-1) + env(safe-area-inset-left));
   }
 
   .f-side a {

@@ -14,9 +14,9 @@ html:has(.f-shell) {
 }
 
 /*
- * The sidebar takes 208px from the page, 60px under 1232px, and nothing on a
- * phone. The widths the pages change at count it in: what needs 1024px of its
- * own says 1084px.
+ * The sidebar takes 204px from the page, 56px under 1232px, and nothing on a
+ * phone. The widths the pages change at leave room for it: what needs 1024px
+ * of its own says 1084px.
  */
 .f-cols {
   display: flex;

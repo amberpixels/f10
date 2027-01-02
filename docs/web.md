@@ -54,12 +54,23 @@ The link opens at Tasks, and `/` opens Home.
 - the project's name, which opens the switcher
 - **Find a task** and **New task**
 - the bell, with the number of open questions, which leads to Notifications
-- the person's menu, which says whether the page is live and when the host and the tracker were last read, and has notifications, all shortcuts and Sign out
+- the person's menu, which says whether the page is live and when the host and the tracker were last read. It also has notifications, all shortcuts and Sign out
 
-The bar says "Not live" while the page does not change by itself. Both stay in place as the page scrolls.
+The bar says "Not live" while the page does not change by itself. The bar and the sidebar stay in place as the page scrolls.
 On a phone the sidebar is a bar at the foot with Home, Tasks, Artifacts and More. More has the other pages, Start tasks and what the person's menu has.
 
-**The shortcuts** are `N` new task, `S` start tasks, `P` project, `Cmd+K` (`Ctrl+K`) find a task, `/` search the page and `?` every key. `?` lists them with the page's own, each a button too. They work while you are not typing. `Cmd+K` works while you type too. A page or a key the token cannot use is not shown.
+**The shortcuts** work while you are not typing, and `Cmd+K` while you type too:
+
+| Key | What it does |
+|---|---|
+| `N` | New task |
+| `S` | Start tasks |
+| `P` | switch the project |
+| `Cmd+K` (`Ctrl+K`) | Find a task |
+| `/` | search the page |
+| `?` | list every key, the page's own included, each a button too |
+
+A page or a key the token cannot use is not shown.
 
 `Cmd+K` and Find a task open **the finder** over any page.
 It finds a task of the tab's project by its id or by words of its title, in any order. The arrows choose, Enter opens the task's page, and Escape closes the finder.
@@ -135,7 +146,11 @@ The daemon keeps the main checkouts it named in `projects.json` beside its socke
 
 **What is open over a page** is in its address as `over`: `/widgets/tasks?over=tasks/ABC-12` is Tasks with ABC-12 over it. The value is the address of the thing itself without the project's name, or whole, with its slash in front, where it is of another project. A reload brings both back.
 
-**Old addresses** lead to the new ones in place, with what their query says: `/task?p=<path>&t=ABC-12`, `/board` and `/day`, and the names from before the sidebar, `/widgets/now`, `/widgets/candidates`, `/widgets/inbox`, `/widgets/servers` and `/widgets/records`. So Back does not return to them. Their `p` may be a project's id or a path, a worktree's too.
+**Old addresses** lead to the new ones in place, so Back does not return to them. What their query says is kept. There are two kinds:
+
+- The ones with no project's name in the path, such as `/task?p=<path>&t=ABC-12`, `/board` and `/day`. Their `p` says which project, by its id or by a path, a worktree's too.
+- The names the pages had before the sidebar. They are `/widgets/now`, `/widgets/candidates`, `/widgets/inbox`, `/widgets/servers` and `/widgets/records`.
+
 A token without the `read` scope gets no names. Its addresses name no project, as `/notifications`, and the tab remembers which one was typed.
 
 ## The pages
