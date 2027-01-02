@@ -24,8 +24,9 @@ func TestBackgroundWork(t *testing.T) {
 			ended := make(chan struct{})
 
 			go func() {
-				defer close(ended)
+				// last, because the daemon may go as soon as the work has ended
 				defer end()
+				defer close(ended)
 
 				if now {
 					<-ctx.Done()
