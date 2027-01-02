@@ -61,6 +61,9 @@ type StartInput struct {
 	// Started moves a task to its started status. It is nil when the tracker
 	// takes no status, or for a PR picked up, whose task someone else started
 	Started func(ctx context.Context, task ref.Ref) error
+	// Join puts the task in Now. It is set for a PR picked up alone, because
+	// a discussion builds nothing and a batch says it of its own tasks
+	Join func(ctx context.Context, task ref.Ref)
 	// Landed reads the landed request a branch name was the head of. Nil
 	// skips the check.
 	Landed LandedLookup
@@ -121,6 +124,10 @@ func Launch(ctx context.Context, in StartInput) (Launched, error) {
 	o, err := OpenTask(ctx, in)
 	if err != nil {
 		return Launched{}, err
+	}
+
+	if in.Join != nil {
+		in.Join(ctx, o.Task)
 	}
 
 	l := Launched{OpenedTask: o, Agent: agentctl.AgentName(in.Task.ID, in.Suffix, o.Path)}

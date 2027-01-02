@@ -81,6 +81,9 @@ type Task struct {
 	NoteOutdated bool
 	// JoinedAt is when the task joined Now, zero in a Day
 	JoinedAt time.Time
+	// Was is how the task was put off to a date before a person put it back
+	// on the table, in Now. ReadOn reads it for one that was back already
+	Was *PutOff
 	// MustAt is when Must was said, in Now
 	MustAt time.Time
 	// JoinedOn and MustOn are the date of the Day that said each, "" for one

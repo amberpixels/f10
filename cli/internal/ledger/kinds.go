@@ -52,6 +52,7 @@ type (
 	NowEditedPayload         = f10v1.NowEdited
 	NowPutOffPayload         = f10v1.NowPutOff
 	NowLandedPayload         = f10v1.NowLanded
+	NowStartedPayload        = f10v1.NowStarted
 	ExplainChangedPayload    = f10v1.ExplainChanged
 	SettingsChangedPayload   = f10v1.SettingsChanged
 	TaskSizeSetPayload       = f10v1.TaskSizeSet
@@ -120,6 +121,7 @@ func init() {
 	register[*NowEditedPayload](kinds, NowEdited)
 	register[*NowPutOffPayload](kinds, NowPutOff)
 	register[*NowLandedPayload](kinds, NowLanded)
+	register[*NowStartedPayload](kinds, NowStarted)
 	register[*ExplainChangedPayload](kinds, ExplainChanged)
 	register[*SettingsChangedPayload](kinds, SettingsChanged)
 	register[*TaskSizeSetPayload](kinds, TaskSizeSet)

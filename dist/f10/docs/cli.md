@@ -533,6 +533,7 @@ It sends `/f10:plan <id>` when the flow leads with `plan` and no plan is saved, 
 Several ids, a bundle, a range or a parent start the same way, each task once its base has code, or under `--plan` once its base's plan is saved.
 The command follows the batch until it ends, an agent asks, or a task halts.
 Ctrl+C stops only the following, and the batch goes on in the daemon.
+Each task joins [Now](#now) as its agent opens.
 
 What the start does, case by case:
 
@@ -2692,7 +2693,7 @@ It holds the tasks in order, each in a group, with what must land before it, and
   - Work past midnight belongs to the day before, until the project's day starts.
 
   Without working days there is no date anywhere in Now, and a command that needs one is refused.
-- **How a task joins and leaves.** A task joins when a proposal or a person puts it in. It leaves in one of these ways:
+- **How a task joins and leaves.** A task joins when a proposal or a person puts it in, or when somebody starts it. It leaves in one of these ways:
   - It is finished: its request merged, or `f10 finish` closed it with no request.
   - It is closed on the tracker, or closed as won't do. That is not counted as finished.
   - It is put off. It then heads the candidates, with the reason and since when.
@@ -2701,6 +2702,11 @@ It holds the tasks in order, each in a group, with what must land before it, and
   A request closed unmerged keeps its task in Now, shown as closed, because it can be reopened.
   A task with a later part still to do stays, even before that part has a request.
   A task that is opened again after it ended is a candidate once the board was read since, and a proposal can place it.
+- **A started task joins by itself.** It joins as its agent opens, whether the start came from a terminal, from f10 web or in a batch. It counts as your own choice, as `f10 now add` does.
+  - Each subtask of a parent joins as its own agent opens, and the parent does not. A task still waiting for its base or for a free place is not in Now yet.
+  - A bundle joins as one task.
+  - A PR you pick up joins. `--plan` on a task and `--discuss` do not, because nothing would take the task off again.
+  - A task you take off stays off while its run goes on. Starting it again brings it back. While its batch still runs, that works for a batch of one task. With several, the same line only follows the batch, and so does one with `--follow` or `--parallel`. `f10 now add` then brings the task back. `f10 resume` and a restart of the daemon go on with the same run, so they do not. `/f10:resume` brings it back only when it starts a new batch.
 - **A proposal takes nothing off.** It adds tasks and refreshes the note, the group and the rest of the ones it names. A task it leaves out stays as it was.
   It cannot bring back a task the person put off or sent back: naming one is refused, and only the person's own add does.
 - **What stands still.** Now says when nothing has happened to a task for a week, and when more than ten tasks are open. Something happened when the board saw activity on the task or f10 recorded something about it. It only says so, and takes nothing off.

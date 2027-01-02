@@ -62,8 +62,7 @@ func Back(off []PutOff, on calendar.Workday, now time.Time) ([]Task, []PutOff) {
 		}
 
 		t := p.Held
-		t.JoinedAt, t.JoinedOn = BackAt(p.BackOn, p.Window, on), ""
-		t.Carried = &Carried{From: on.DateOf(p.At), Reason: p.Reason, Stage: p.Stage, Next: p.Next}
+		t.carry(p, on)
 		// putting it off to a day was the person's act, as adding it is
 		t.Yours = mark(slices.Clone(t.Yours), YoursAdded)
 		slices.Sort(t.Yours)
@@ -76,6 +75,12 @@ func Back(off []PutOff, on calendar.Workday, now time.Time) ([]Task, []PutOff) {
 	return back, still
 }
 
+// carry marks a task that is back on the date p put it off to.
+func (t *Task) carry(p PutOff, on calendar.Workday) {
+	t.JoinedAt, t.JoinedOn = BackAt(p.BackOn, p.Window, on), ""
+	t.Carried = &Carried{From: on.DateOf(p.At), Reason: p.Reason, Stage: p.Stage, Next: p.Next}
+}
+
 // ReadOn says of each open task what an earlier day left: since when it is
 // there, since when it had to be done, and whether its window closed. worked
 // is when somebody was at work, as Now.Worked gives it.
@@ -84,6 +89,11 @@ func ReadOn(tasks []Task, worked []time.Time, on calendar.Workday) []Task {
 
 	for i := range out {
 		t := &out[i]
+
+		// one started or added when it was back already stays one that is back
+		if p := t.Was; p != nil && t.Carried == nil && !BackAt(p.BackOn, p.Window, on).After(t.JoinedAt) {
+			t.carry(*p, on)
+		}
 
 		joined := t.JoinedAt
 		// one that is back is left over from the first day somebody worked

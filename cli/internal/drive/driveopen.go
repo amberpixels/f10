@@ -214,11 +214,42 @@ func (in *DriveInput) open(ctx context.Context, r *DriveRun) error {
 	r.O, r.Pos, r.Flow, r.Finishes = o, pos, fl, finishes
 	in.view().JustOpened(r)
 	in.enter(r, atRunning)
+	in.joinNow(ctx, r)
+
 	if o.Fresh {
 		r.freshAt = in.Now().Truncate(time.Second) // the state file keeps whole seconds
 	}
 
 	return nil
+}
+
+// joinNow puts an open task in Now, once per start somebody typed. Planning
+// alone does not: nothing would take the task off again.
+func (in *DriveInput) joinNow(ctx context.Context, r *DriveRun) {
+	if in.Record == nil || in.Rec == nil || in.Args.PlanOnly {
+		return
+	}
+
+	started := in.Rec.StartedAt()
+	// a record that cannot be written must not bring a row a tick
+	if !started.After(r.inNow) {
+		return
+	}
+
+	r.inNow = started
+
+	for _, id := range rowNames(r.Task) {
+		if t := in.Rec.Task(id); t != nil {
+			if !started.After(t.InNow) {
+				return
+			}
+
+			break
+		}
+	}
+
+	in.Record(ctx, in.Main, start.NowStarted(r.O.Task, started, in.Now(), in.Rec.Number))
+	in.saveTask(r, func(t *drivestore.Task) { t.InNow = started })
 }
 
 // keepPace: a run's --pace wins and is recorded on the branch, since a

@@ -385,7 +385,11 @@ func TestDriveStopsWhenCancelled(t *testing.T) {
 	fx.opens("GH-1", "ws:GH-1", "pane:1")
 	fx.expects("GH-1", "judge")
 	fx.f.Script(testkit.WsList, unopened, listing("GH-1", "idle"), listing("GH-1", "working"))
-	fx.in.Record = func(_ context.Context, _ string, e ledger.Event) { t.Errorf("recorded %+v", e) }
+	fx.in.Record = func(_ context.Context, _ string, e ledger.Event) {
+		if e.Kind != ledger.NowStarted {
+			t.Errorf("recorded %+v", e)
+		}
+	}
 	fx.onTick[1] = func() {
 		var out strings.Builder
 		if err := DriveCancel(&out, fx.in.Root, 1, fx.clock); err != nil {

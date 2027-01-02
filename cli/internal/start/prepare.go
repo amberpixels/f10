@@ -115,6 +115,8 @@ func Prepare(ctx context.Context, t *target.Target, req Request) (StartInput, er
 
 	if pick == nil {
 		in.Started = StartedMove(t)
+	} else if req.Mode != launch.ModeDiscuss {
+		in.Join = joinNow(in.Main)
 	}
 
 	if err := startDependency(ctx, t, &in, r, pick, req.After, req.Base); err != nil {

@@ -170,6 +170,13 @@ func Drive(ctx context.Context, w io.Writer, in *DriveInput) (err error) {
 		in.takeBack(runs)
 		in.retryPull(ctx)
 
+		// the same start can be typed again while this batch runs
+		for _, r := range runs {
+			if r.opened() && r.End == nil {
+				in.joinNow(ctx, r)
+			}
+		}
+
 		view, err := in.lookAll(ctx)
 		if err != nil {
 			return err

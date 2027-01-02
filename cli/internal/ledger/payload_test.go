@@ -288,7 +288,7 @@ var bornProto = map[string]bool{
 	StateStep:     true,
 	WatchReported: true, ParentDelivered: true, StateUnit: true, BatchEnded: true, ProcessChanged: true,
 	DayProposed: true, DayEdited: true, DayTaskMoved: true, DayTaskLanded: true,
-	NowProposed: true, NowEdited: true, NowPutOff: true, NowLanded: true,
+	NowProposed: true, NowEdited: true, NowPutOff: true, NowLanded: true, NowStarted: true,
 	RequestChanged: true, TaskStatusChanged: true, CandidateMarked: true, TaskSignoff: true, ServiceChanged: true,
 	ExplainChanged: true, SettingsChanged: true, BatchStep: true, TaskSizeSet: true,
 }

@@ -32,7 +32,7 @@ func Command() *cli.Command {
 	return &cli.Command{
 		Name:  "now",
 		Usage: "the tasks on the project's table, in order, with what was put off and what could join",
-		Description: "Now is one standing list with no date, which a project with working days reads by the day. A task joins when it is proposed or added, and stays " +
+		Description: "Now is one standing list with no date, which a project with working days reads by the day. A task joins when it is proposed, added or started, and stays " +
 			"until it is merged or finished, put off or sent back. A request that merged on the host finishes its " +
 			"task with no command here.",
 		ArgsUsage: " ",

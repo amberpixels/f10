@@ -123,7 +123,8 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 		return err
 	}
 
-	if in.Rec == nil {
+	fresh := in.Rec == nil
+	if fresh {
 		in.Rec = &drivestore.Record{
 			Created:   in.Now(),
 			Args:      recordArgs(in.Argv),
@@ -159,6 +160,11 @@ func (in *DriveInput) openRecord(tasks []DriveTask) error {
 	}
 
 	in.own = own
+
+	// the daemon's batch has this from TuneAttach, when the line was typed
+	if in.launched && !fresh && !in.DaemonRun {
+		in.save(func(rec *drivestore.Record) { rec.Launched = in.Now() })
+	}
 
 	// a launch that reports to a pane makes it the batch's reporting pane.
 	// A resume keeps the recorded one, because it starts from no pane

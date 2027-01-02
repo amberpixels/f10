@@ -16,7 +16,7 @@ import (
 // NowKinds are the ledger kinds Now is folded from: its own, the Day's it
 // starts from, and the two that end a task with no merged request.
 var NowKinds = slices.Concat(Kinds, []string{
-	ledger.NowProposed, ledger.NowEdited, ledger.NowPutOff, ledger.NowLanded,
+	ledger.NowProposed, ledger.NowEdited, ledger.NowPutOff, ledger.NowLanded, ledger.NowStarted,
 	ledger.TaskFinished, ledger.TaskStatusChanged,
 })
 
@@ -136,7 +136,7 @@ func (s *standing) reopen() {
 	s.group, s.note, s.after, s.must, s.window = nil, nil, nil, nil, nil
 	s.task.Yours, s.task.State, s.task.LandedAt = nil, Planned, time.Time{}
 	s.task.Must, s.task.MustAt, s.task.MustOn, s.task.Window = false, time.Time{}, "", nil
-	s.settled, s.unread = nil, 0
+	s.settled, s.unread, s.task.Was = nil, 0, nil
 }
 
 // resume takes a person's change to a settled task as proof that it was on
@@ -239,7 +239,7 @@ func FoldNow(events []ledger.Event) Now {
 
 	first := slices.IndexFunc(events, func(e ledger.Event) bool {
 		switch e.Kind {
-		case ledger.NowProposed, ledger.NowEdited, ledger.NowPutOff, ledger.NowLanded:
+		case ledger.NowProposed, ledger.NowEdited, ledger.NowPutOff, ledger.NowLanded, ledger.NowStarted:
 			return true
 		}
 
@@ -259,6 +259,9 @@ func FoldNow(events []ledger.Event) Now {
 
 		f.read(i+1, e)
 	}
+
+	// a start counts from when it was typed, which is before its row
+	slices.SortStableFunc(f.now.Worked, time.Time.Compare)
 
 	if slices.ContainsFunc(events, proposedOldStart) {
 		f.renameStart()
@@ -358,6 +361,10 @@ func (f *folding) read(place int, e ledger.Event) {
 		// what had to be done that day does not any more
 		s.must, s.task.Must, s.task.MustAt, s.task.MustOn = nil, false, time.Time{}, ""
 		s.window, s.task.Window = window(p.GetWindow()), nil
+	case ledger.NowStarted:
+		if p, err := ledger.Decode[*ledger.NowStartedPayload](e); err == nil && key(p.GetTask()) != "" {
+			f.started(place, e.At, p)
+		}
 	case ledger.NowLanded:
 		if p, err := ledger.Decode[*ledger.NowLandedPayload](e); err == nil && key(p.GetTask()) != "" {
 			f.landed(p, e.At)
@@ -439,6 +446,7 @@ func (f *folding) place(s *standing, it *f10v1.DayItem, at time.Time) {
 
 	s.task = itemTask(it)
 	s.task.ID, s.task.Yours, s.task.JoinedAt, s.task.JoinedOn = was.ID, was.Yours, was.JoinedAt, was.JoinedOn
+	s.task.Was = was.Was
 
 	// the same request keeps how it was last read
 	if s.task.PR == 0 || s.task.PR == was.PR {
@@ -493,18 +501,7 @@ func (f *folding) edit(place int, at time.Time, e *ledger.NowEditedPayload) {
 			s.window = &f10v1.DayWindow{}
 		}
 	case *f10v1.NowEdited_Added:
-		// a task put back keeps what was last said of it
-		if s.at == 0 || s.settled != nil {
-			s.reopen()
-			f.place(s, c.Added, at)
-		} else if pr := int(c.Added.GetPr()); pr > 0 && pr != s.task.PR {
-			s.task.PR, s.task.State = pr, Planned
-			s.task.Additions, s.task.Deletions = int(c.Added.GetAdditions()), int(c.Added.GetDeletions())
-		}
-
-		if !s.in {
-			s.task.JoinedAt, s.task.JoinedOn = at, ""
-		}
+		f.join(s, place, at, c.Added)
 
 		if c.Added.GetMust() {
 			must := true
@@ -514,14 +511,141 @@ func (f *folding) edit(place int, at time.Time, e *ledger.NowEditedPayload) {
 		if w := window(c.Added.GetWindow()); w != nil {
 			s.window = w
 		}
-
-		s.in, s.at, s.since, s.putOff, s.back = true, place, at, nil, nil
-		s.task.Yours = mark(slices.Clone(s.task.Yours), YoursAdded)
 	case *f10v1.NowEdited_Removed:
 		s.in, s.putOff = false, nil
 		s.back = &SentBack{Task: s.task.ID, Reason: c.Removed, At: at}
 		s.task.Yours = slices.DeleteFunc(slices.Clone(s.task.Yours), func(y string) bool { return y == YoursAdded })
 	}
+}
+
+// join puts a task on the table by a person's word, an addition or a start.
+func (f *folding) join(s *standing, place int, at time.Time, it *f10v1.DayItem) {
+	// a task put back keeps what was last said of it
+	if s.at == 0 || s.settled != nil {
+		s.reopen()
+		f.place(s, it, at)
+	} else if pr := int(it.GetPr()); pr > 0 && pr != s.task.PR {
+		s.task.PR, s.task.State = pr, Planned
+		s.task.Additions, s.task.Deletions = int(it.GetAdditions()), int(it.GetDeletions())
+	}
+
+	if !s.in {
+		s.task.JoinedAt, s.task.JoinedOn, s.task.Was = at, "", nil
+		if s.putOff != nil && s.putOff.BackOn != "" {
+			s.task.Was = s.putOff
+		}
+	}
+
+	s.in, s.at, s.since, s.putOff, s.back = true, place, at, nil, nil
+	s.task.Yours = mark(slices.Clone(s.task.Yours), YoursAdded)
+}
+
+// started puts a task on the table because somebody started it. A start typed
+// before the task left the table is ignored, because its run can go on and
+// write the row after the person took the task off.
+func (f *folding) started(place int, at time.Time, p *ledger.NowStartedPayload) {
+	typed := at
+	if p.GetStartedAt() != nil {
+		typed = p.GetStartedAt().AsTime()
+	}
+
+	f.now.Worked = append(f.now.Worked, typed)
+
+	lead := key(p.GetTask())
+	stand := lead
+
+	for _, id := range p.GetMembers() {
+		s := f.tasks[key(id)]
+		if s == nil || key(id) == lead {
+			continue
+		}
+
+		// Now can hold a bundle by a member alone, so taking that one off took
+		// the bundle off. Its entry stands on, with what a person set on it
+		if !typed.After(s.takenOff()) {
+			return
+		}
+
+		if f.stands(lead) {
+			continue
+		}
+
+		if s.in && !f.tasks[stand].onTable() || s.putOff != nil && stand == lead {
+			stand = key(id)
+		}
+	}
+
+	if !typed.After(f.leftAt(lead)) {
+		return
+	}
+
+	for _, id := range append([]string{lead}, p.GetMembers()...) {
+		if s := f.tasks[key(id)]; s != nil && key(id) != stand {
+			s.putOff, s.back = nil, nil
+		}
+	}
+
+	if stand == lead {
+		stand = p.GetTask()
+	}
+
+	s := f.of(stand)
+	if s.settled != nil {
+		// its merged request is the earlier part's
+		s.task.PR = 0
+	}
+
+	f.join(s, place, at, &f10v1.DayItem{Task: s.task.ID})
+}
+
+// onTable reports a task that is there now.
+func (s *standing) onTable() bool { return s != nil && s.in }
+
+// stands reports whether Now holds task k by an entry of its own, which is
+// on the table or put off.
+func (f *folding) stands(k string) bool {
+	s := f.tasks[k]
+
+	return s != nil && (s.in || s.putOff != nil)
+}
+
+// takenOff is when a person took the task off the table, zero for one they
+// did not.
+func (s *standing) takenOff() time.Time {
+	switch {
+	case s.putOff != nil:
+		return s.putOff.At
+	case s.back != nil:
+		return s.back.At
+	}
+
+	return time.Time{}
+}
+
+// leftAt is when task k last left the table or ended, zero for one on it.
+func (f *folding) leftAt(k string) time.Time {
+	var (
+		last time.Time
+		at   int
+	)
+
+	s := f.tasks[k]
+	if s != nil {
+		last, at = s.takenOff(), s.at
+		if s.settled != nil {
+			last = s.settled.At
+		}
+	}
+
+	if st := f.closed[k]; st.closed && st.place > at && st.at.After(last) {
+		last = st.at
+	}
+
+	if fin := f.now.Finishes[k]; (s == nil || !s.in) && fin.At.After(last) {
+		last = fin.At
+	}
+
+	return last
 }
 
 // landed takes the host's word on a task's request.

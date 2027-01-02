@@ -76,7 +76,7 @@ The hook records these from the agent's tool calls, so it does not depend on how
 
 ## Now
 
-Four kinds are a project's **Now**, the tasks on its table ([cli.md](cli.md#now)).
+Five kinds are a project's **Now**, the tasks on its table ([cli.md](cli.md#now)).
 No row holds the list whole: `f10 now` and the API fold these rows on every read.
 None names a date, and the fold reads no clock and no time zone, so the same rows give the same list at any time and place.
 - `now_proposed` has the source `claimed`.
@@ -97,6 +97,11 @@ None names a date, and the fold reads no clock and no time zone, so the same row
   A merge is written once per request.
   `bundle` is the lead of the bundle the task ended with, empty for a task shipped alone.
   A bundle that ends with no request to merge leaves a row per member with `pr` 0, and `finished` or `dropped` (closed as won't do) as its `state`, because the finish row names the lead alone.
+- `now_started` has the source `observed`.
+  It is a task somebody started, which joins Now as one added by hand does. `batch` is the batch that runs it, 0 for a PR picked up.
+  A bundle's row names its lead in `task` and every member in `members`.
+  `started_at` is when a person typed the start. The row changes nothing for a task, or a bundle, that was put off, was sent back or ended at that time or later. So a batch taken up again brings no task back.
+  A batch writes one row per task for each time its start was typed.
 
 The fold reads two more kinds, because a task can end with no merged request.
 `task_finished` ends the task it names, and one with `wont_do` is not counted as finished.

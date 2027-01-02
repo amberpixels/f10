@@ -256,7 +256,9 @@ type DriveRun struct {
 	catchupState
 
 	Task DriveTask
-	Base *DriveRun // the listed base, or nil for none or one outside the list
+	// inNow is the start this process last put the task in Now for
+	inNow time.Time
+	Base  *DriveRun // the listed base, or nil for none or one outside the list
 	// Join is a join's listed bases. A base outside the list is finished.
 	Join []*DriveRun
 	// joinWaits names the join's bases not yet through, as last printed
