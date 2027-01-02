@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/flock"
 )
@@ -65,8 +66,8 @@ func Exec(ctx context.Context, path string, o ExecOpts) (int, error) {
 	if err != nil {
 		fmt.Fprintf(
 			log,
-			"service: the shell's environment was not read (%v): the command runs under a plain one\n",
-			err,
+			"%s: the shell's environment was not read (%v): the command runs under a plain one\n",
+			edition.CLI(), err,
 		)
 	}
 
@@ -86,7 +87,7 @@ func Exec(ctx context.Context, path string, o ExecOpts) (int, error) {
 	defer signal.Stop(signals)
 
 	if err := cmd.Start(); err != nil {
-		fmt.Fprintf(log, "service: %v\n", err)
+		fmt.Fprintf(log, "%s: %v\n", edition.CLI(), err)
 		w.set(State{State: StateExited, Code: 127, Note: err.Error()})
 
 		return 127, nil
@@ -194,7 +195,7 @@ func (w *wrapper) set(st State) {
 	st.At, st.PID, st.PGID = time.Now(), w.pid, w.pgid
 
 	if err := writeState(w.dir, st); err != nil {
-		fmt.Fprintf(w.log, "service: the state was not written: %v\n", err)
+		fmt.Fprintf(w.log, "%s: the state was not written: %v\n", edition.CLI(), err)
 	}
 
 	if w.notify != nil {

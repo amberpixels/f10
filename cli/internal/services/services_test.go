@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/facts"
 )
 
@@ -159,6 +160,19 @@ func TestACommandThatExitsFirstIsNotReady(t *testing.T) {
 	}
 
 	if log := logOf(sup, run); log != "boom\n" {
+		t.Errorf("log = %q", log)
+	}
+}
+
+// f10 web shows the log too, and calls a service an app there.
+func TestTheWrappersOwnLinesInTheLogOpenWithTheProgramsName(t *testing.T) {
+	sup, checkout := harness(t)
+	t.Setenv("SHELL", "false")
+
+	svc := facts.Service{Name: "web", Command: "echo up; sleep 60", ReadyKind: facts.ReadyLog, ReadyArg: "^up"}
+	run := ready(t, sup, start(t, sup, StartRequest{Service: svc, Task: "FT-1", Checkout: checkout}))
+
+	if log := logOf(sup, run); !strings.HasPrefix(log, edition.CLI()+": the shell's environment was not read") {
 		t.Errorf("log = %q", log)
 	}
 }
