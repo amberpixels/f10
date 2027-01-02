@@ -5,7 +5,6 @@ import type { Day, DayCandidate, DayTask, DayTeammate } from "../../../gen/f10/v
 import type { DayGroup, NowEditedSchema } from "../../../gen/f10/v1/events_pb";
 import type { Now, NowCalendar, NowHeld } from "../../../gen/f10/v1/now_pb";
 import { finished } from "../day";
-import { clockTime, dayWord } from "../format";
 import { api } from "../store";
 
 /** One change a person makes to Now. */
@@ -27,6 +26,8 @@ export type Listing = {
   held: NowHeld[];
   candidates: DayCandidate[];
   candidatesMore: number;
+  /** nextUp are the few a person can start now. */
+  nextUp: DayCandidate[];
   teammates: DayTeammate[];
   checkedAt?: Timestamp;
   checkError: string;
@@ -50,6 +51,7 @@ export function listingOf(now: Now): Listing {
     held: now.held,
     candidates: now.candidates,
     candidatesMore: now.candidatesMore,
+    nextUp: now.nextUp,
     teammates: now.teammates,
     checkedAt: now.checkedAt,
     checkError: now.checkError,
@@ -70,6 +72,7 @@ export function listingOfDay(day: Day): Listing {
     held: [],
     candidates: day.candidates,
     candidatesMore: day.candidatesMore,
+    nextUp: [],
     teammates: day.teammates,
     checkedAt: day.checkedAt,
     checkError: day.checkError,
@@ -88,20 +91,10 @@ export function finishedWord(l: Listing): "merged" | "finished" {
   return l.finishedCount <= done.length && done.every((t) => t.pr && !t.pr.heldBy) ? "merged" : "finished";
 }
 
-/** finishedWhen is what the count of finished tasks is of: today with a calendar, else since when. */
-export const finishedWhen = (l: Listing, now: number) => (l.calendar ? "today" : sinceWord(l.finishedSince, now));
-
 /** offToday are the tasks the person put off in this working day. */
 export function offToday(l: Listing): NowHeld[] {
   const from = l.calendar?.startsAt;
   return from ? l.held.filter((h) => h.putOff && !!h.at && timestampDate(h.at) >= timestampDate(from)) : [];
-}
-
-/** sinceWord is a time as "since 14:05", or "since 28 Dec" when that was another date. */
-export function sinceWord(ts: Timestamp | undefined, now: number): string {
-  if (!ts) return "";
-  const sameDate = timestampDate(ts).toDateString() === new Date(now).toDateString();
-  return `since ${sameDate ? clockTime(ts) : dayWord(ts, now)}`;
 }
 
 const drawn = (now: Now | undefined) => (now ? listingOf(now) : undefined);

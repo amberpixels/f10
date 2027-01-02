@@ -9,7 +9,7 @@ import { finishedWord, type Listing } from "./read";
  * big as its task. Steps that do not fit go on in the next row, and so do a
  * step's own columns.
  */
-export function DayBlocks(props: { listing: Listing; project: string; items?: Item[] }) {
+export function DayBlocks(props: { listing: Listing; project: string; items?: Item[]; finishedHref?: string }) {
   const { listing, project } = props;
   const items = props.items ?? itemsOf(listing);
   const done = listing.finishedCount;
@@ -22,7 +22,7 @@ export function DayBlocks(props: { listing: Listing; project: string; items?: It
       {done > 0 && (
         <li class="done">
           <span class="wn">{cap(word)}</span>
-          <FinishedMark count={done} word={word} />
+          <FinishedMark count={done} word={word} href={props.finishedHref} />
         </li>
       )}
       {steps.map((step) => {

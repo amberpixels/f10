@@ -107,6 +107,9 @@ message DashboardPage {
   // template is the HTML file that replaces the page, empty for the
   // built-in page.
   string template = 4;
+  // declared says the project named the blocks. Without it they are the
+  // built-in ones.
+  bool declared = 5;
 }
 
 message GetDashboardRequest {

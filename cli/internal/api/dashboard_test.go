@@ -59,7 +59,7 @@ func TestGetDashboardUndeclared(t *testing.T) {
 		pages = append(pages, p.GetName()+":"+strings.Join(p.GetBlocks(), ",")+":"+p.GetTemplate())
 	}
 
-	if strings.Join(pages, " ") != "home:mine,others: now:timeline,cards,moved,candidates:" {
+	if strings.Join(pages, " ") != "home:mine,others: now:timeline,cards,moved,candidates,apps,finished:" {
 		t.Errorf("pages = %v", pages)
 	}
 }
@@ -102,7 +102,7 @@ func TestGetDashboardDeclared(t *testing.T) {
 		!slices.Equal(day.GetBlocks(), []string{"cards"}) ||
 		slices.Contains(home.GetCatalog(), "runs") ||
 		day.GetTemplate() != "day.html" ||
-		!slices.Contains(day.GetCatalog(), "timeline") {
+		!slices.Contains(day.GetCatalog(), "timeline") || !home.GetDeclared() || !day.GetDeclared() {
 		t.Errorf("pages = %v", d.GetPages())
 	}
 }

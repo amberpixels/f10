@@ -45,7 +45,7 @@ describe("TaskList", () => {
     expect(groups).toEqual([
       ["Your move", "2", "FT-2", "FT-7"],
       ["With agents", "1", "FT-3"],
-      ["Waiting on others", "2", "FT-1", "FT-4"],
+      ["Waiting", "2", "FT-1", "FT-4"],
       ["No move known", "2", "FT-5", "FT-6"],
     ]);
     expect(mount(<TaskList project={P} tasks={[item("FT-3", { mover: "agent" })]} />).querySelectorAll("section")).toHaveLength(1);

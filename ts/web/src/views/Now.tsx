@@ -7,35 +7,41 @@ import type { DayTask } from "../../../gen/f10/v1/day_pb";
 import { StartMode } from "../../../gen/f10/v1/runs_pb";
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { message, P, refusal, type Refusal } from "../api";
-import { blocksOf, dashboardOf, fileReader, templateOf } from "../custom/look";
+import { AskCard } from "../agents/AskCard";
+import { AskCards } from "../agents/AskCards";
+import { askKey } from "../agents/drafts";
+import { blocksOf, dashboardOf, fileReader, layoutOf, templateOf } from "../custom/look";
 import type { TemplateCall } from "../custom/actions";
 import { NowTemplate, type Link } from "../custom/host";
-import { anchor, backWord, finished, longDate, moved, planned, shortDate, taskId as id, windowLine } from "../day";
-import { Button, KeyLink } from "../kit/Button";
+import { anchor, backWord, finished, longDate, moved as reordered, planned, shortDate, taskId as id, windowLine } from "../day";
+import { Button, IconButton, KeyLink } from "../kit/Button";
 import { EmptyState } from "../kit/EmptyState";
 import { Fold } from "../kit/Fold";
 import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
 import { caller, can } from "../session";
 import { useFind, useKeys } from "../shell/keys";
-import { api, askProject, boardChanged, dayChanged, failing, hrefTo, keepProject, openAsks, rememberRequests, rememberTitles, runs, sameProject, sourceOf } from "../store";
+import { canOpen, openPanel } from "../shell/panels";
+import { api, askProject, asksError, boardChanged, dayChanged, failing, hrefTo, keepProject, openAsks, ours, rememberRequests, rememberTitles, runs, sameProject, sourceOf } from "../store";
 import { Bundle, type BundleActions } from "../task/Bundle";
 import { TaskLink } from "../task/links";
 import { asksYou } from "../task/move";
 import { sideOf } from "../task/progress";
 import { TaskList } from "../task/TaskList";
-import { TaskRow } from "../task/TaskRow";
+import { type Line, TaskRow } from "../task/TaskRow";
 import { actionOf, type May, moveKey, nextOf } from "../now/action";
-import { AddTask } from "../now/AddTask";
+import { AddToNow } from "../now/AddTask";
 import { DayBlocks } from "../now/DayBlocks";
 import { DayFinish, offers } from "../now/DayFinish";
 import { rowLines } from "../now/lines";
-import { editNow, finishedWhen, finishedWord, type Listing, type NowChange, type Off, offToday, putOff, readNow } from "../now/read";
+import { editNow, finishedWord, type Listing, type NowChange, type Off, offToday, putOff, readNow } from "../now/read";
 import { MergeRail } from "../now/MergeRail";
+import { isAbout, outsideAsks, useMoves, waiting } from "../now/moves";
 import { NextTask, OldNote } from "../now/NextTask";
 import { type Draft, TaskEdit } from "../now/TaskEdit";
+import { JustFinished, NextUp, RunningApps } from "../now/ShortLists";
 import "../now/now.css";
-import { listView, timelineView } from "../now/view";
+import { listView, timelineOf } from "../now/view";
 import { ViewOptions } from "../now/ViewOptions";
 import { bundleActions } from "./bundle";
 import { SourceNotice } from "./common";
@@ -44,9 +50,11 @@ import { PickLine } from "./Pick";
 import { fileHref, waitsOf } from "./Task";
 
 /** The page's blocks as built in, and every block it can draw. moved is for a saved Day and a project with working days. */
-export const NOW_BLOCKS = ["timeline", "cards", "moved", "candidates"];
+export const NOW_BLOCKS = ["timeline", "cards", "moved", "candidates", "apps", "finished"];
 /** left_out is the candidates' old name, which a project's layout may still use. */
-export const NOW_KNOWN = ["timeline", "cards", "moved", "candidates", "left_out"];
+export const NOW_KNOWN = [...NOW_BLOCKS, "left_out"];
+/** The blocks that stand side by side. */
+const SHORT = ["candidates", "apps", "finished"];
 
 /** The shortest text the ledger is asked for a task to add, and how long typing must pause first. */
 const FIND_MIN = 2;
@@ -87,24 +95,24 @@ export type TaskWork = {
   bundle?: (lead: string) => BundleActions | undefined;
 };
 
-/** countLine is whose move the open tasks are, in one sentence. */
-export function countLine(tasks: DayTask[]): string {
+/** countLine is whose move the open tasks are, in one sentence. more are the tasks that ask and are not in Now. */
+export function countLine(tasks: DayTask[], more = 0): string {
   const open = tasks.filter((t) => !finished(t));
-  if (open.length === 0) return "";
-  const n = { you: 0, agent: 0, wait: 0, none: 0 };
+  if (open.length + more === 0) return "";
+  const n = { you: more, agent: 0, wait: 0, none: 0 };
   for (const t of open) n[sideOf(t.progress, true)]++;
   const one = (k: number, single: string, many: string) => (k > 0 ? `${k} ${k === 1 ? single : many}` : "");
   const parts = [
-    one(n.you, "task needs you", "tasks need you") || "Nothing needs you",
+    one(n.you, "needs you", "need you") || "Nothing needs you",
     one(n.agent, "is with an agent", "are with agents"),
-    one(n.wait, "waits on others", "wait on others"),
+    one(n.wait, "waits", "wait"),
     one(n.none, "has no known move", "have no known move"),
   ];
   return `${parts.filter(Boolean).join(", ")}.`;
 }
 
 /** A Pin keeps a task where it stood when something was opened on it, so a live update moves nothing under the pointer. */
-type Pin = { task: DayTask; place: "next" | "list" };
+type Pin = { task: DayTask; place: "ask" | "next" | "list" };
 
 const pinnedTo = (pin: Pin | null, t: DayTask) => !!pin && id(pin.task) === id(t);
 
@@ -123,9 +131,13 @@ export function ListingBody(props: {
   onFinished?: () => void;
   /** blocks are the blocks shown, in order, or the built-in ones when unset. */
   blocks?: string[];
+  /** named says the project's layout names the timeline, which is else off until somebody turns it on. */
+  named?: boolean;
 }) {
   const { listing, project, now, actions, work } = props;
-  const { tasks, groups, saved, calendar } = listing;
+  const { groups, saved, calendar } = listing;
+  const moved = useMoves(listing.tasks, project);
+  const tasks = saved ? listing.tasks : moved;
 
   const [edit, setEdit] = useState<Pin | null>(null);
   const [draft, setDraft] = useState<Draft>({});
@@ -227,20 +239,30 @@ export function ListingBody(props: {
 
   const stands = (pin: Pin | null, place: Pin["place"]) => (pin?.place === place ? open.filter((t) => pinnedTo(pin, t)) : []);
   const pins = [looking ? finishPin : null, edit];
+  const shown = [...new Set((props.blocks ?? NOW_BLOCKS).map((b) => (b === "left_out" ? "candidates" : b)))];
+  const panels = !saved && shown.includes("cards");
+  // the questions are read apart from Now. Until they are, the panels wait, or the task that asks would stand as the next one and then move
+  const asks = panels ? waiting() : null;
+  const early = panels && can(caller.value, P.listAsks) && !asks && !asksError.value;
+  const ask = asks?.[0];
+  const inList = pins.flatMap((p) => stands(p, "list"));
+  const asker = ask && open.find((t) => isAbout(ask, t, project) && !pins.some((p) => p?.place !== "ask" && pinnedTo(p, t)));
   const next = !saved
     ? (pins.flatMap((p) => stands(p, "next"))[0] ??
-      nextOf(open, [...pins.flatMap((p) => stands(p, "list")), ...open.filter((t) => landed.includes(id(t)))]))
+      nextOf(open, [...inList, ...open.filter((t) => landed.includes(id(t)) || asks?.some((a) => isAbout(a, t, project)))]))
     : undefined;
-  const rest = open.filter((t) => t !== next);
+  const rest = open.filter((t) => t !== next && t !== asker);
 
   const may: May = { answer: work?.answer, finish: work?.finish, forward: !!work?.forward, start: !!work?.start };
-  const asked = (task: string) =>
-    (openAsks.value ?? []).some((a) => a.labels.task?.toLowerCase() === task.toLowerCase() && sameProject(askProject(a), project));
+  const asked = (task: string) => {
+    const t = tasks.find((d) => id(d) === task);
+    return !!t && (openAsks.value ?? []).some((a) => isAbout(a, t, project));
+  };
   // a task that is being edited is drawn with the move it had, and acted on with the one it has
   const fresh = (t: DayTask) => tasks.find((d) => id(d) === id(t)) ?? t;
   const actionFor = (t: DayTask) => (landed.includes(id(t)) ? undefined : actionOf(fresh(t), may, asked(id(t))));
 
-  const place = (t: DayTask): Pin["place"] => (t === next ? "next" : "list");
+  const place = (t: DayTask): Pin["place"] => (t === asker ? "ask" : t === next ? "next" : "list");
   const openFinish = (t: DayTask) => {
     if (finishing?.busy) return;
     setSaid(null);
@@ -285,8 +307,7 @@ export function ListingBody(props: {
   }, [merging, project]);
   const byHand = !!merging && forge === merging;
 
-  const shown = [...new Set((props.blocks ?? NOW_BLOCKS).map((b) => (b === "left_out" ? "candidates" : b)))];
-  const canMerge = !!merging && !byHand && !finishing && shown.includes("cards");
+  const canMerge = !!merging && !byHand && !finishing && !early && shown.includes("cards");
   useKeys(canMerge ? [{ key: "M", label: "Merge the next one", run: () => next && openFinish(next) }] : []);
 
   const keyFor = (t: DayTask) => {
@@ -376,7 +397,7 @@ export function ListingBody(props: {
       focusOn(() => (key?.isConnected && !key.disabled ? key : key?.parentElement?.querySelector<HTMLElement>("button:not(:disabled)")));
     };
     back();
-    void call("", "order", "edit", () => actions!.order(moved(order, order.indexOf(task), by))).then(back);
+    void call("", "order", "edit", () => actions!.order(reordered(order, order.indexOf(task), by))).then(back);
   };
 
   // text that was changed again while it was being saved, by what it is of
@@ -461,8 +482,6 @@ export function ListingBody(props: {
   };
 
   const landedIds = names(done);
-  // what was finished from here is counted before Now says so
-  const count = Math.max(listing.finishedCount, done.length);
   const why = (group: string) => groups.find((g) => g.name === group)?.reason;
   const lines = (t: DayTask, noted = false) => rowLines(t, { project, now, landed: landedIds, saved: !!saved, today: !!calendar, why, noted });
   const canEdit = (t: DayTask) => (actions && planned(t) && !landed.includes(id(t)) ? () => openEdit(t) : undefined);
@@ -479,36 +498,73 @@ export function ListingBody(props: {
   const rows = rest.map((t) => ({ ...t, mine: true }));
   const own = (t: { task?: { id: string } }) => rest.find((o) => id(o) === (t.task?.id ?? ""))!;
 
+  // what the lists and the panels call once a task is started from Next up
+  const startNext = async (task: string) => {
+    setSaid(null);
+    setRefused(null);
+    await work!.start!(task);
+    // the daemon puts it into Now, once its agent opens
+    tell(task, " is started. It joins Now once its agent opens.");
+  };
+
+  const others = (asks?.length ?? 0) - 1;
+  const askPanel = ask && (
+    <div key={askKey(ask)} class="f-askpanel" id={asker && anchor(id(asker))} data-task={asker && id(asker)}>
+      <AskCard ask={ask} end={asker && canEdit(asker) && <EditKey task={asker} open={pinnedTo(edit, asker)} onClick={canEdit(asker)!} />} />
+      {asker && <Asker lines={lines(asker)}>{under(asker)}</Asker>}
+      {others > 0 && (
+        <p class="line">
+          <a href={hrefTo(project, { page: "notifications" })}>{others === 1 ? "1 more question waits" : `${others} more questions wait`}</a>
+        </p>
+      )}
+    </div>
+  );
+  const nextPanel = next && (
+    <NextTask
+      task={next}
+      project={project}
+      first={id(next) === listing.next}
+      why={why(next.group)}
+      lines={lines(next, true)}
+      action={keyFor(next)}
+      later={
+        actions?.putOff &&
+        !landed.includes(id(next)) &&
+        !(looking && finishing!.task === id(next)) && (
+          <Button kind="quiet" size="large" busy={busy("put off", id(next))} onClick={() => putOffNow(id(next), "act")}>
+            {calendar ? "Next working day" : "Put off"}
+          </Button>
+        )
+      }
+      onEdit={canEdit(next)}
+      editing={pinnedTo(edit, next)}
+    >
+      {under(next)}
+    </NextTask>
+  );
+  const row = early ? <Skeleton of="panel" /> : (askPanel || nextPanel) && (
+    <div class="f-panels">
+      {askPanel}
+      {nextPanel}
+    </div>
+  );
+
+  const view = timelineOf(!!props.named);
+  // a page with no list of them leads to the page that has one
+  const finishedHref = saved || shown.includes("finished") ? undefined : hrefTo(project, { page: "finished" });
   const parts: Record<string, ComponentChildren> = {
-    timeline: timelineView.now.value === "blocks" ? <DayBlocks key="blocks" listing={listing} project={project} /> : <MergeRail key="line" listing={listing} project={project} />,
+    timeline:
+      view === "blocks" ? (
+        <DayBlocks key="blocks" listing={{ ...listing, tasks }} project={project} finishedHref={finishedHref} />
+      ) : (
+        view === "line" && <MergeRail key="line" listing={{ ...listing, tasks }} project={project} finishedHref={finishedHref} />
+      ),
     cards: (
       <div key="cards" class="f-now-tasks" data-block="cards">
-        {next && (
-          <NextTask
-            task={next}
-            project={project}
-            first={id(next) === listing.next}
-            why={why(next.group)}
-            lines={lines(next, true)}
-            action={keyFor(next)}
-            later={
-              actions?.putOff &&
-              !landed.includes(id(next)) &&
-              !(looking && finishing!.task === id(next)) && (
-                <Button kind="quiet" size="large" busy={busy("put off", id(next))} onClick={() => putOffNow(id(next), "act")}>
-                  {calendar ? "Next working day" : "Put off"}
-                </Button>
-              )
-            }
-            onEdit={canEdit(next)}
-            editing={pinnedTo(edit, next)}
-          >
-            {under(next)}
-          </NextTask>
-        )}
+        <Nothing listing={listing} startable={shown.includes("candidates") && !!work?.start && listing.nextUp.length > 0} project={project} />
         {(rest.length > 0 || (actions && listing.handOrder)) && (
           <section id="now-cards">
-            {rest.length > 0 && <h2 class="part">{saved ? "This day's tasks" : next ? "The rest" : "On the table"}</h2>}
+            {rest.length > 0 && <h2 class="part">{saved ? "This day's tasks" : "Now"}</h2>}
             {actions && listing.handOrder && (
               <p class="line f-muted">
                 The order is yours, so no fact moves a task.
@@ -531,8 +587,8 @@ export function ListingBody(props: {
             </TaskList>
           </section>
         )}
-        {done.length > 0 && (
-          <Fold id="now-finished" summary={[count, finishedWord(listing), finishedWhen(listing, now)].filter(Boolean).join(" ")}>
+        {saved && done.length > 0 && (
+          <Fold id="now-finished" summary={`${listing.finishedCount} ${finishedWord(listing)}`}>
             <ul class="f-tasks">
               {done.map((t) => (
                 <TaskRow key={id(t)} id={anchor(id(t))} item={{ task: t.task, pr: t.pr, progress: t.progress, mine: true }} project={project} lines={lines(t)}>
@@ -540,11 +596,6 @@ export function ListingBody(props: {
                 </TaskRow>
               ))}
             </ul>
-            {!saved && can(caller.value, P.finished) && (
-              <p class="line">
-                <a href={hrefTo(project, { page: "finished" })}>Everything finished, by date</a>
-              </p>
-            )}
           </Fold>
         )}
       </div>
@@ -577,8 +628,28 @@ export function ListingBody(props: {
         </ul>
       </section>
     ),
-    candidates: !saved && <Pool key="candidates" listing={listing} project={project} />,
   };
+  const short: Record<string, ComponentChildren> = {
+    candidates: <NextUp key="candidates" tasks={listing.nextUp} project={project} start={work?.start && startNext} />,
+    apps: <RunningApps key="apps" project={project} />,
+    finished: <JustFinished key="finished" tasks={done} project={project} />,
+  };
+  // neighbouring short lists stand in one row
+  const blocks: ComponentChildren[] = [];
+  for (let i = 0; i < shown.length; i++) {
+    if (!SHORT.includes(shown[i])) {
+      blocks.push(parts[shown[i]]);
+      continue;
+    }
+    const from = i;
+    while (SHORT.includes(shown[i + 1])) i++;
+    if (saved) continue;
+    blocks.push(
+      <div key={shown[from]} class="f-shorts">
+        {shown.slice(from, i + 1).map((b) => short[b])}
+      </div>,
+    );
+  }
 
   return (
     <div class="f-now">
@@ -601,7 +672,14 @@ export function ListingBody(props: {
           {lost.error.reason}
         </Notice>
       )}
-      <Nothing listing={listing} may={!!actions} />
+      {panels && can(caller.value, P.listAsks) ? (
+        <AskCards of={(a) => ours(askProject(a))} shown={ask ? [ask] : []}>
+          {row || <></>}
+        </AskCards>
+      ) : (
+        panels && row
+      )}
+      {!shown.includes("cards") && <Nothing listing={listing} startable={false} project={project} />}
       {listing.many && (
         <p class="line f-muted" data-many>
           {order.length} tasks are open, and Now is meant for a few. Put off what is not next.
@@ -618,7 +696,7 @@ export function ListingBody(props: {
           ))}
         </p>
       )}
-      {shown.map((b) => parts[b])}
+      {blocks}
     </div>
   );
 }
@@ -649,30 +727,56 @@ function OffToday({ listing, project }: { listing: Listing; project: string }) {
   );
 }
 
-/** Nothing says why no task is open. */
-function Nothing({ listing: l, may }: { listing: Listing; may: boolean }) {
+/** EditKey opens the edit of a task whose panel is a question. */
+function EditKey({ task, open, onClick }: { task: DayTask; open: boolean; onClick: () => void }) {
+  return <IconButton icon="more" label={`Edit ${task.task?.title || id(task)}`} aria-expanded={open} data-key="edit" onClick={onClick} />;
+}
+
+/** Asker is what the task that asks says beside its question, and what is open on it. */
+function Asker({ lines, children }: { lines: Line[]; children?: ComponentChildren }) {
+  if (lines.length === 0 && !children) return null;
+  return (
+    <div class="more">
+      {lines.length > 0 && (
+        <span class="lines">
+          {lines.map((l, i) => (
+            <span key={i} class={l.tone === "text" ? undefined : `f-${l.tone ?? "muted"}`}>
+              {l.text}
+            </span>
+          ))}
+        </span>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/** Nothing says why no task is open, and what to do next. startable says that Next up has a task to start. */
+function Nothing({ listing: l, startable, project }: { listing: Listing; startable: boolean; project: string }) {
   if (l.saved) {
     if (l.tasks.length === 0) return <EmptyState title={l.saved.saved ? "Nothing was planned for this day" : "No plan was saved for this day"} />;
     if (!l.saved.saved) return <p class="line f-muted">No plan was saved for this day. These tasks were moved to it.</p>;
     return l.tasks.every(finished) ? <EmptyState title="Everything planned for this day is merged" /> : null;
   }
   if (l.tasks.some((t) => !finished(t))) return null;
+  const make = canOpen("new");
+  const tasks = can(caller.value, P.candidates) && <a href={hrefTo(project, { page: "tasks" })}>Tasks</a>;
   return (
-    <EmptyState title={l.tasks.length === 0 ? "Nothing is on the table" : `Everything on the table is ${finishedWord(l)}`}>
-      <p>Run /f10:now in the project to propose tasks{may && ", or add one by its id or title"}.</p>
+    <EmptyState
+      title={l.tasks.length === 0 ? "Nothing is on the table" : `Everything on the table is ${finishedWord(l)}`}
+      action={make && <Button onClick={() => openPanel("new")}>New task</Button>}
+    >
+      {startable ? (
+        <p>Start one of the tasks in Next up{make && ", or make a new one"}.</p>
+      ) : (
+        (tasks || make) && (
+          <p>
+            {tasks ? <>Pick one from {tasks}</> : "Make a new one"}
+            {tasks && make && ", or make a new one"}.
+          </p>
+        )
+      )}
     </EmptyState>
-  );
-}
-
-/** Pool is the way to the tasks that could join Now, with their count. The ones put off lead them. */
-function Pool({ listing, project }: { listing: Listing; project: string }) {
-  const n = listing.candidates.filter((c) => !c.removed).length + listing.candidatesMore;
-  if (n === 0) return null;
-  return (
-    <p class="line" data-block="candidates">
-      <a href={hrefTo(project, { page: "tasks" })}>{n === 1 ? "1 candidate" : `${n} candidates`}</a> could join Now
-      {listing.candidates.some((c) => c.putOff) && (n === 1 ? ", which you put off" : ", what you put off first")}.
-    </p>
   );
 }
 
@@ -681,7 +785,7 @@ export function remember(proj: string, d: Listing) {
   rememberRequests(d.tasks.flatMap((t) => [t.pr, ...t.members.map((m) => m.pr)]));
   rememberTitles(
     proj,
-    [...d.tasks.flatMap((t) => (t.task ? [t.task, ...t.after] : t.after)), ...d.teammates.flatMap((t) => (t.task ? [t.task] : [])), ...d.candidates.flatMap((c) => (c.task ? [c.task] : []))],
+    [...d.tasks.flatMap((t) => (t.task ? [t.task, ...t.after] : t.after)), ...d.teammates.flatMap((t) => (t.task ? [t.task] : [])), ...[...d.candidates, ...d.nextUp].flatMap((c) => (c.task ? [c.task] : []))],
   );
 }
 
@@ -858,19 +962,27 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
 
   const template = props.builtin ? "" : templateOf(project, "now");
   const blocks = blocksOf(project, "now", NOW_BLOCKS, NOW_KNOWN);
+  const named = !!layoutOf(project, "now")?.includes("timeline");
+  const [adding, setAdding] = useState(false);
+  const adder = useRef<HTMLDivElement>(null);
   // the field that adds a task is part of the cards, which a template or a layout may leave out
   const adds = !!actions && blocks.includes("cards");
   const tools = listing && (
     <div class="tools">
-      {adds && <AddTask listing={listing} found={found} onFind={setQuery} add={actions!.add} />}
-      <ViewOptions timeline={blocks.includes("timeline")} list={blocks.includes("cards")} />
+      {adds && <AddToNow listing={listing} found={found} onFind={setQuery} add={actions!.add} open={adding} onOpenChange={setAdding} keyRef={adder} />}
+      <ViewOptions timeline={blocks.includes("timeline")} list={blocks.includes("cards")} named={named} />
     </div>
   );
   // a project's page that is drawn has no such field, and the search is then the candidates'
-  useFind(adds ? () => document.querySelector<HTMLInputElement>(".f-now-add input") : undefined);
+  // the search needs a place for the focus at once. The field comes with the popover, which then takes the focus from its key
+  const openAdd = () => {
+    setAdding(true);
+    return adder.current?.querySelector<HTMLElement>("input, button") ?? null;
+  };
+  useFind(adds ? openAdd : undefined);
 
   const builtin = listing && (
-    <ListingBody listing={listing} project={project} now={now} actions={actions} work={work} onFinished={() => void read(true)} blocks={blocks} />
+    <ListingBody listing={listing} project={project} now={now} actions={actions} work={work} onFinished={() => void read(true)} blocks={blocks} named={named} />
   );
   // nothing reads Now again when a source only recovers, so the listing's
   // error stands until the host answered later than the listing knows of
@@ -880,8 +992,11 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
   const checkError = failing(host) ? host!.error : recovered ? "" : (listing?.checkError ?? "");
   const current = useMemo(() => listing && { ...listing, checkError }, [listing, checkError]);
 
+  const moves = useMoves(listing?.tasks ?? [], project);
+  // Just finished has the same link
+  const justFinished = !template && blocks.includes("finished") && moves.some(finished);
   const nav = [
-    can(c, P.finished) && (
+    can(c, P.finished) && !justFinished && (
       <a key="finished" href={hrefTo(project, { page: "finished" })}>
         What was finished
       </a>
@@ -902,14 +1017,15 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
     <div class="f-now">
       <header class="f-now-head">
         <div class="words">
-          <h1>Home</h1>
+          {/* it takes the focus when the last question is gone */}
+          <h1 tabIndex={-1}>Home</h1>
           {listing?.calendar && (
             <p data-date>
               {longDate(listing.calendar.date)}
               {!listing.calendar.working && ". Not a working day"}
             </p>
           )}
-          {listing ? <p>{countLine(listing.tasks)}</p> : !error && <Skeleton of="line" quiet />}
+          {listing ? <p>{countLine(moves, outsideAsks(waiting(), moves, project))}</p> : !error && <Skeleton of="line" quiet />}
           {nav.length > 0 && <nav aria-label="More of Home">{nav}</nav>}
         </div>
         {!template && tools}

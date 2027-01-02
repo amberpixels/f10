@@ -52,7 +52,7 @@ beforeEach(() => {
   vi.spyOn(api.asks, "listAsks").mockResolvedValue({ open: [], answered: [] } as never);
   vi.spyOn(api.agents, "listAgents").mockResolvedValue({ agents: [] } as never);
   vi.spyOn(api.agents, "listWorkspaces").mockResolvedValue({ workspaces: [] } as never);
-  vi.spyOn(api.services, "listServices").mockResolvedValue({ declared: [], runs: [], shared: [] } as never);
+  vi.spyOn(api.services, "listServices").mockResolvedValue({ declared: [], runs: [], shared: [], outside: [] } as never);
   vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf({}) } as never);
   vi.spyOn(api.day, "getCandidates").mockResolvedValue({ candidates: [], hidden: [], notes: [], more: 0 } as never);
   vi.spyOn(api.board, "getBoard").mockResolvedValue({} as never);

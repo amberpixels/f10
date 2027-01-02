@@ -48,7 +48,7 @@ func dashboardMessage(d *dashboard.Resolved) *f10v1.Dashboard {
 
 	for _, p := range d.Pages {
 		out.Pages = append(out.Pages, &f10v1.DashboardPage{
-			Name: p.Name, Blocks: p.Blocks, Catalog: p.Catalog, Template: p.Template,
+			Name: p.Name, Blocks: p.Blocks, Catalog: p.Catalog, Template: p.Template, Declared: p.Declared,
 		})
 	}
 

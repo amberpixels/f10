@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { FinishedTask } from "../../../gen/f10/v1/now_pb";
 import { message, P } from "../api";
 import { NowTemplate, type Link } from "../custom/host";
-import { blocksOf, dashboardOf, fileReader, templateOf } from "../custom/look";
+import { blocksOf, dashboardOf, fileReader, layoutOf, templateOf } from "../custom/look";
 import { addDays, dateIn, longDate, shortDate } from "../day";
 import { clockTime } from "../format";
 import { EmptyState } from "../kit/EmptyState";
@@ -131,8 +131,9 @@ export function FinishedView(props: { project: string; date: string; until: stri
   const template = props.builtin ? "" : declared;
   const now = useRef(Date.now()).current;
   const blocks = blocksOf(project, "now", NOW_BLOCKS, NOW_KNOWN);
-  const builtin = saved && <ListingBody listing={saved} project={project} now={now} blocks={blocks} />;
-  const view = <ViewOptions timeline={blocks.includes("timeline")} list={blocks.includes("cards")} />;
+  const named = !!layoutOf(project, "now")?.includes("timeline");
+  const builtin = saved && <ListingBody listing={saved} project={project} now={now} blocks={blocks} named={named} />;
+  const view = <ViewOptions timeline={blocks.includes("timeline")} list={blocks.includes("cards")} named={named} />;
   const later = addDays(to, SPAN) > today ? "" : addDays(to, SPAN);
 
   return (

@@ -13,7 +13,7 @@ import { nowOf } from "../nowOf";
 import { known, knowing } from "../testing";
 import { listingOf } from "./read";
 import { type Item, itemsOf, type Size } from "./order";
-import { listView, timelineView } from "./view";
+import { listView, setTimeline, timelineOf, timelineView } from "./view";
 import { ViewOptions } from "./ViewOptions";
 
 const P = "/code/widgets";
@@ -219,7 +219,26 @@ describe("the choice", () => {
 
   it("is the default for a stored word it does not know", async () => {
     localStorage.setItem("f10.today.timeline", "spiral");
-    expect((await again()).timelineView.now.value).toBe("line");
+    const { timelineOf } = await again();
+    expect([timelineOf(false), timelineOf(true)]).toEqual(["off", "line"]);
+  });
+
+  it.each([
+    ["", "off", "line"],
+    ["line", "line", "line"],
+    ["blocks", "blocks", "blocks"],
+  ])("has the timeline off unless somebody turned it on or the layout names it: %j", async (kept, plain, named) => {
+    if (kept) localStorage.setItem("f10.today.timeline", kept);
+    const { timelineOf } = await again();
+    expect([timelineOf(false), timelineOf(true)]).toEqual([plain, named]);
+  });
+
+  it("turns the timeline off without hiding another project's that names it", () => {
+    setTimeline("blocks", false);
+    setTimeline("off", false);
+    expect([timelineOf(false), timelineOf(true)]).toEqual(["off", "line"]);
+    setTimeline("off", true);
+    expect(timelineOf(true)).toBe("off");
   });
 
   it("lasts for the visit where storage is refused", () => {

@@ -59,7 +59,11 @@ type Now struct {
 	Held []*NowHeld `protobuf:"bytes,15,rep,name=held,proto3" json:"held,omitempty"`
 	// calendar is the working day the list is read on, unset for a project
 	// with none. With it, finished_since is when that day started.
-	Calendar      *NowCalendar `protobuf:"bytes,16,opt,name=calendar,proto3" json:"calendar,omitempty"`
+	Calendar *NowCalendar `protobuf:"bytes,16,opt,name=calendar,proto3" json:"calendar,omitempty"`
+	// next_up are the first few candidates a person can start now, in the
+	// pool's order: none that is started, put off, sent back or waits for an
+	// unfinished task.
+	NextUp        []*DayCandidate `protobuf:"bytes,17,rep,name=next_up,json=nextUp,proto3" json:"next_up,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -202,6 +206,13 @@ func (x *Now) GetHeld() []*NowHeld {
 func (x *Now) GetCalendar() *NowCalendar {
 	if x != nil {
 		return x.Calendar
+	}
+	return nil
+}
+
+func (x *Now) GetNextUp() []*DayCandidate {
+	if x != nil {
+		return x.NextUp
 	}
 	return nil
 }
@@ -1120,7 +1131,7 @@ var File_f10_v1_now_proto protoreflect.FileDescriptor
 
 const file_f10_v1_now_proto_rawDesc = "" +
 	"\n" +
-	"\x10f10/v1/now.proto\x12\x06f10.v1\x1a\x12f10/v1/board.proto\x1a\x13f10/v1/caller.proto\x1a\x10f10/v1/day.proto\x1a\x13f10/v1/events.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x93\x05\n" +
+	"\x10f10/v1/now.proto\x12\x06f10.v1\x1a\x12f10/v1/board.proto\x1a\x13f10/v1/caller.proto\x1a\x10f10/v1/day.proto\x1a\x13f10/v1/events.proto\x1a\x12f10/v1/tasks.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc2\x05\n" +
 	"\x03Now\x12(\n" +
 	"\x06groups\x18\x01 \x03(\v2\x10.f10.v1.DayGroupR\x06groups\x12%\n" +
 	"\x05tasks\x18\x02 \x03(\v2\x0f.f10.v1.DayTaskR\x05tasks\x12\x12\n" +
@@ -1143,7 +1154,8 @@ const file_f10_v1_now_proto_rawDesc = "" +
 	"\x04many\x18\r \x01(\bR\x04many\x12\x19\n" +
 	"\blast_day\x18\x0e \x01(\tR\alastDay\x12#\n" +
 	"\x04held\x18\x0f \x03(\v2\x0f.f10.v1.NowHeldR\x04held\x12/\n" +
-	"\bcalendar\x18\x10 \x01(\v2\x13.f10.v1.NowCalendarR\bcalendar\"\xc3\x01\n" +
+	"\bcalendar\x18\x10 \x01(\v2\x13.f10.v1.NowCalendarR\bcalendar\x12-\n" +
+	"\anext_up\x18\x11 \x03(\v2\x14.f10.v1.DayCandidateR\x06nextUp\"\xc3\x01\n" +
 	"\vNowCalendar\x12\x12\n" +
 	"\x04date\x18\x01 \x01(\tR\x04date\x12\x12\n" +
 	"\x04zone\x18\x02 \x01(\tR\x04zone\x12\x18\n" +
@@ -1271,41 +1283,42 @@ var file_f10_v1_now_proto_depIdxs = []int32{
 	18, // 6: f10.v1.Now.teammates:type_name -> f10.v1.DayTeammate
 	2,  // 7: f10.v1.Now.held:type_name -> f10.v1.NowHeld
 	1,  // 8: f10.v1.Now.calendar:type_name -> f10.v1.NowCalendar
-	16, // 9: f10.v1.NowCalendar.starts_at:type_name -> google.protobuf.Timestamp
-	16, // 10: f10.v1.NowCalendar.changes_at:type_name -> google.protobuf.Timestamp
-	19, // 11: f10.v1.NowHeld.task:type_name -> f10.v1.TaskRef
-	16, // 12: f10.v1.NowHeld.at:type_name -> google.protobuf.Timestamp
-	20, // 13: f10.v1.NowHeld.window:type_name -> f10.v1.DayWindow
-	21, // 14: f10.v1.GetNowRequest.caller:type_name -> f10.v1.CallerContext
-	0,  // 15: f10.v1.GetNowResponse.now:type_name -> f10.v1.Now
-	22, // 16: f10.v1.ProposeNowRequest.proposal:type_name -> f10.v1.NowProposed
-	21, // 17: f10.v1.ProposeNowRequest.caller:type_name -> f10.v1.CallerContext
-	0,  // 18: f10.v1.ProposeNowResponse.now:type_name -> f10.v1.Now
-	23, // 19: f10.v1.EditNowRequest.edit:type_name -> f10.v1.NowEdited
-	21, // 20: f10.v1.EditNowRequest.caller:type_name -> f10.v1.CallerContext
-	0,  // 21: f10.v1.EditNowResponse.now:type_name -> f10.v1.Now
-	21, // 22: f10.v1.PutOffRequest.caller:type_name -> f10.v1.CallerContext
-	0,  // 23: f10.v1.PutOffResponse.now:type_name -> f10.v1.Now
-	21, // 24: f10.v1.GetFinishedRequest.caller:type_name -> f10.v1.CallerContext
-	13, // 25: f10.v1.GetFinishedResponse.tasks:type_name -> f10.v1.FinishedTask
-	19, // 26: f10.v1.FinishedTask.task:type_name -> f10.v1.TaskRef
-	24, // 27: f10.v1.FinishedTask.pr:type_name -> f10.v1.PrRef
-	16, // 28: f10.v1.FinishedTask.landed_at:type_name -> google.protobuf.Timestamp
-	3,  // 29: f10.v1.NowService.GetNow:input_type -> f10.v1.GetNowRequest
-	5,  // 30: f10.v1.NowService.ProposeNow:input_type -> f10.v1.ProposeNowRequest
-	7,  // 31: f10.v1.NowService.EditNow:input_type -> f10.v1.EditNowRequest
-	9,  // 32: f10.v1.NowService.PutOff:input_type -> f10.v1.PutOffRequest
-	11, // 33: f10.v1.NowService.GetFinished:input_type -> f10.v1.GetFinishedRequest
-	4,  // 34: f10.v1.NowService.GetNow:output_type -> f10.v1.GetNowResponse
-	6,  // 35: f10.v1.NowService.ProposeNow:output_type -> f10.v1.ProposeNowResponse
-	8,  // 36: f10.v1.NowService.EditNow:output_type -> f10.v1.EditNowResponse
-	10, // 37: f10.v1.NowService.PutOff:output_type -> f10.v1.PutOffResponse
-	12, // 38: f10.v1.NowService.GetFinished:output_type -> f10.v1.GetFinishedResponse
-	34, // [34:39] is the sub-list for method output_type
-	29, // [29:34] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	17, // 9: f10.v1.Now.next_up:type_name -> f10.v1.DayCandidate
+	16, // 10: f10.v1.NowCalendar.starts_at:type_name -> google.protobuf.Timestamp
+	16, // 11: f10.v1.NowCalendar.changes_at:type_name -> google.protobuf.Timestamp
+	19, // 12: f10.v1.NowHeld.task:type_name -> f10.v1.TaskRef
+	16, // 13: f10.v1.NowHeld.at:type_name -> google.protobuf.Timestamp
+	20, // 14: f10.v1.NowHeld.window:type_name -> f10.v1.DayWindow
+	21, // 15: f10.v1.GetNowRequest.caller:type_name -> f10.v1.CallerContext
+	0,  // 16: f10.v1.GetNowResponse.now:type_name -> f10.v1.Now
+	22, // 17: f10.v1.ProposeNowRequest.proposal:type_name -> f10.v1.NowProposed
+	21, // 18: f10.v1.ProposeNowRequest.caller:type_name -> f10.v1.CallerContext
+	0,  // 19: f10.v1.ProposeNowResponse.now:type_name -> f10.v1.Now
+	23, // 20: f10.v1.EditNowRequest.edit:type_name -> f10.v1.NowEdited
+	21, // 21: f10.v1.EditNowRequest.caller:type_name -> f10.v1.CallerContext
+	0,  // 22: f10.v1.EditNowResponse.now:type_name -> f10.v1.Now
+	21, // 23: f10.v1.PutOffRequest.caller:type_name -> f10.v1.CallerContext
+	0,  // 24: f10.v1.PutOffResponse.now:type_name -> f10.v1.Now
+	21, // 25: f10.v1.GetFinishedRequest.caller:type_name -> f10.v1.CallerContext
+	13, // 26: f10.v1.GetFinishedResponse.tasks:type_name -> f10.v1.FinishedTask
+	19, // 27: f10.v1.FinishedTask.task:type_name -> f10.v1.TaskRef
+	24, // 28: f10.v1.FinishedTask.pr:type_name -> f10.v1.PrRef
+	16, // 29: f10.v1.FinishedTask.landed_at:type_name -> google.protobuf.Timestamp
+	3,  // 30: f10.v1.NowService.GetNow:input_type -> f10.v1.GetNowRequest
+	5,  // 31: f10.v1.NowService.ProposeNow:input_type -> f10.v1.ProposeNowRequest
+	7,  // 32: f10.v1.NowService.EditNow:input_type -> f10.v1.EditNowRequest
+	9,  // 33: f10.v1.NowService.PutOff:input_type -> f10.v1.PutOffRequest
+	11, // 34: f10.v1.NowService.GetFinished:input_type -> f10.v1.GetFinishedRequest
+	4,  // 35: f10.v1.NowService.GetNow:output_type -> f10.v1.GetNowResponse
+	6,  // 36: f10.v1.NowService.ProposeNow:output_type -> f10.v1.ProposeNowResponse
+	8,  // 37: f10.v1.NowService.EditNow:output_type -> f10.v1.EditNowResponse
+	10, // 38: f10.v1.NowService.PutOff:output_type -> f10.v1.PutOffResponse
+	12, // 39: f10.v1.NowService.GetFinished:output_type -> f10.v1.GetFinishedResponse
+	35, // [35:40] is the sub-list for method output_type
+	30, // [30:35] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_now_proto_init() }

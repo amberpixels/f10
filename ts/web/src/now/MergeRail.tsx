@@ -13,7 +13,7 @@ const MERGED_STOP = 0.8;
  * MergeRail is the open tasks as a line, a key per task in merge order, as big as
  * its task. Stops that do not fit go on in the next row.
  */
-export function MergeRail(props: { listing: Listing; project: string; items?: Item[] }) {
+export function MergeRail(props: { listing: Listing; project: string; items?: Item[]; finishedHref?: string }) {
   const { listing, project } = props;
   const items = props.items ?? itemsOf(listing);
   const done = listing.finishedCount;
@@ -26,7 +26,7 @@ export function MergeRail(props: { listing: Listing; project: string; items?: It
       {done > 0 && (
         <li style={`--w:${MERGED_STOP}`}>
           <span class="rl">
-            <FinishedMark count={done} word={word} />
+            <FinishedMark count={done} word={word} href={props.finishedHref} />
           </span>
           <span class="lb f-muted" aria-hidden="true">
             {word}

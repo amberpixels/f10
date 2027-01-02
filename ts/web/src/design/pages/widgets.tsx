@@ -30,6 +30,8 @@ import { DayBlocks } from "../../now/DayBlocks";
 import { DayFinish } from "../../now/DayFinish";
 import { MergeRail } from "../../now/MergeRail";
 import { NextTask } from "../../now/NextTask";
+import { JustFinished, NextUp, RunningApps } from "../../now/ShortLists";
+import { finished } from "../../day";
 import { type Draft, type Edits, TaskEdit } from "../../now/TaskEdit";
 import { ViewOptions } from "../../now/ViewOptions";
 import { Changes } from "../../views/Board";
@@ -56,6 +58,18 @@ export function MergeRailUse() {
 
 export function DayBlocksUse() {
   return <DayBlocks listing={s.listing} project={s.P} />;
+}
+
+export function NextUpUse() {
+  return <NextUp tasks={s.nextUp} project={s.P} start={async () => {}} />;
+}
+
+export function RunningAppsUse() {
+  return <RunningApps project={s.P} />;
+}
+
+export function JustFinishedUse() {
+  return <JustFinished tasks={s.day.tasks.filter(finished)} project={s.P} />;
 }
 
 export function ViewOptionsUse() {
@@ -297,6 +311,19 @@ export const widgets: Page[] = [
     samples: [
       { name: "Not first in the order, with facts under its move", draw: () => <NextTask task={delays} project={s.P} first={false} lines={[{ text: "Deploys alone", tone: "text" }, { text: "Closes in 25 min", tone: "warn" }]} onEdit={none} action={<Button kind="primary">Review again</Button>} /> },
       { name: "Read-only", draw: () => <NextTask task={fares} project={s.P} first lines={[]} /> },
+    ],
+  },
+  {
+    slug: "short-lists",
+    title: "ShortLists",
+    text: "ShortLists",
+    file: "now/ShortLists.tsx",
+    use: { NextUpUse, RunningAppsUse, JustFinishedUse },
+    sheets: ["now/shortlists.css", "task/row.css"],
+    samples: [
+      { name: "All three", draw: () => <div class="f-shorts"><NextUpUse /><RunningAppsUse /><JustFinishedUse /></div> },
+      { name: "A start that is refused", draw: () => <NextUp tasks={s.nextUp} project={s.P} start={() => Promise.reject(new Error("no agent host runs here"))} /> },
+      { name: "Read-only", draw: () => <NextUp tasks={s.nextUp} project={s.P} /> },
     ],
   },
   {

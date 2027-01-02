@@ -72,8 +72,8 @@ var Pages = []PageSpec{
 	{Name: "home", Blocks: []string{"mine", "others"}, Default: []string{"mine", "others"}, Gone: []string{"runs"}},
 	{
 		Name:     nowPage,
-		Blocks:   []string{"timeline", "cards", "moved", "candidates", "left_out"},
-		Default:  []string{"timeline", "cards", "moved", "candidates"},
+		Blocks:   []string{"timeline", "cards", "moved", "candidates", "left_out", "apps", "finished"},
+		Default:  []string{"timeline", "cards", "moved", "candidates", "apps", "finished"},
 		Template: true,
 		Gone:     []string{"runs"},
 	},

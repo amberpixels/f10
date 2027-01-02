@@ -79,6 +79,7 @@ func (src daySources) poolOf(n onTable, rows map[string]lookaround.Row, facts ma
 		// a bundle's member is no candidate: its lead stands for it
 		if row.In != "" {
 			in.Out = append(in.Out, row.Task.ID)
+			in.Riders = append(in.Riders, row.Task.ID)
 
 			continue
 		}
@@ -289,12 +290,16 @@ func (src daySources) message(
 // candidatesMax is how many candidates Now lists before it only counts them.
 const candidatesMax = 8
 
-// candidates is the head of Now's pool, at most candidatesMax, with the
-// count of the rest: the same list GetCandidates reads.
+// nextUpMax is how many tasks to start Now offers.
+const nextUpMax = 3
+
+// candidates puts the head of Now's pool into out, at most candidatesMax, with
+// the count of the rest: the same list GetCandidates reads. The tasks that can
+// be started are apart, since the head can hold none.
 func (src daySources) candidates(
 	n onTable, rows map[string]lookaround.Row, facts map[string]day.Fact,
-	ref func(string) *f10v1.TaskRef,
-) ([]*f10v1.DayCandidate, int32) {
+	ref func(string) *f10v1.TaskRef, out *f10v1.Now,
+) {
 	v := src.poolOf(n, rows, facts)
 
 	head := v.pool.All
@@ -302,12 +307,15 @@ func (src daySources) candidates(
 		head = head[:candidatesMax]
 	}
 
-	out := make([]*f10v1.DayCandidate, 0, len(head))
 	for _, c := range head {
-		out = append(out, src.message(v, c, ref))
+		out.Candidates = append(out.Candidates, src.message(v, c, ref))
 	}
 
-	return out, int32(len(v.pool.All) - len(head)) //nolint:gosec // a count of tasks
+	for _, c := range v.pool.Startable(nextUpMax) {
+		out.NextUp = append(out.NextUp, src.message(v, c, ref))
+	}
+
+	out.CandidatesMore = int32(len(v.pool.All) - len(head)) //nolint:gosec // a count of tasks
 }
 
 // nowPool is the pool of what could join Now, with what draws it.

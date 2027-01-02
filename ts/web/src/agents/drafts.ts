@@ -1,5 +1,5 @@
 import { signal } from "@preact/signals";
-import { useEffect } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 
 import type { Ask } from "../../../gen/agents/v1/asks_pb";
 import { message } from "../api";
@@ -96,14 +96,21 @@ export function lostDrafts(of: (a: Ask) => boolean): Lost[] {
     }));
 }
 
-/** useDrafts belongs to a page that draws asks: leaving it asks about an unsent answer first, and drops it. */
+/** What on the screen draws asks: a task can lie over a page that does too. By identity and not as a count, because an effect may run twice and be cleaned up once. */
+const drawing = new Set<object>();
+
+/** useDrafts belongs to a page that draws asks: leaving it asks about an unsent answer first, and drops it once nothing else draws asks. */
 export function useDrafts() {
   useUnsent([...drafts.value.values()].some((d) => !d.busy && isOpen(d.ask)));
-  useEffect(
-    () => () => {
+  const me = useRef({}).current;
+  // in a layout effect, because one that goes at once would be added after it is gone
+  useLayoutEffect(() => {
+    drawing.add(me);
+    return () => {
+      drawing.delete(me);
+      if (drawing.size > 0) return;
       // one still being sent stays, so that its refusal has somewhere to show
       drafts.value = new Map([...drafts.peek()].filter(([, d]) => d.busy));
-    },
-    [],
-  );
+    };
+  }, []);
 }

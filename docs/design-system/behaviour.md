@@ -5,21 +5,27 @@ Screens: https://claude.ai/artifact/BQv4RY4iLApn4jeaXrjF8c
 ## Project
 
 - Every page shows one project. A browser tab keeps its own, so two tabs can hold two.
-- Switching keeps the page. From a task, a file or what was finished it goes to Now, and from Servers too when the new project has none.
+- Switching keeps the page. From a task, a file or what was finished it goes to Home, and from Apps too when the new project has none.
 - The old project's rows go at once. An unsent answer asks before it is lost.
 - Of other projects, only the number of waiting agents shows.
 
-## Now
+## Home
 
-- Its title is Now, with no date: a task stays until it is finished, put off or sent back.
-- The merged tasks are one line that says since when: "3 merged since 14:05", or "since 28 Dec" for another date. It says "finished" when one had no request.
+- From the top: a line on whose move the tasks are, the two panels, Now, and ShortLists.
+- The line counts tasks: "4 need you, 3 are with agents, 1 waits." A question about a task that is not in Now counts too.
+- The panels are the oldest question and NextTask. One alone takes the row, and with none there is no row. "2 more questions wait" leads to Notifications.
+- A task in a panel is not in the list too.
+- A question that is answered anywhere leaves the panel, the row, the line and the bell at once.
+- Now has no date: a task stays until it is finished, put off or sent back.
+- "Add to Now" opens a SearchField in a Popover. `/` opens it too.
+- With nothing on the table, EmptyState says to start a task of Next up or to make a new one.
+- Just finished has the newest three since the last proposal.
 - Put off asks for a reason and no date. The task then leads the candidates.
 - A task nothing happened to for a week says since when. A list that is no longer a few says so once.
 - NextTask is the first task on your move. Its tab says "Next: your move" when it is also next in the order, else "Your move".
-- View offers Line or Blocks, and By whose move or Merge order. Line and By whose move come first. The choice is remembered.
+- View offers the timeline Off, as a Line or in Blocks, and the list By whose move or in Merge order. Off and By whose move come first. The choice is remembered. A project whose layout names the timeline starts with Line. It stands between the panels and the list.
 - Size is how big a task is, not how long it takes: no hours, no sums. Bundles are very large.
 - "Can go together" means that no task in the step waits for another.
-- Candidates are one line that links to their page.
 
 ## Now with working days
 
@@ -32,7 +38,7 @@ A project can have working days. Only then does the page name a day.
 - A task that is back says when it was put off and why. From the day after somebody worked with it there, it is also left over.
 - The edit form has the tick Must be done today, and Put off has a day and two times.
 - A window warns in its last hour. One of an earlier day says "Missed its time", with its date.
-- The merged tasks are counted for the day: "3 merged today".
+- Just finished is of this day.
 - What was put off today is a short list under the tasks.
 
 ## What was finished

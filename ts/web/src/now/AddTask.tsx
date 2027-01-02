@@ -1,8 +1,13 @@
+import type { Ref } from "preact";
+import { useState } from "preact/hooks";
+
 import type { TaskRef } from "../../../gen/f10/v1/tasks_pb";
 import { useAction } from "../action";
+import { Button } from "../kit/Button";
+import { Icon } from "../kit/Icon";
 import { Notice } from "../kit/Notice";
+import { Popover } from "../kit/Popover";
 import { SearchField, type Suggestion } from "../kit/SearchField";
-import { useState } from "preact/hooks";
 import { ago } from "../format";
 import { cap, stepText } from "../task/progress";
 import type { Listing } from "./read";
@@ -31,8 +36,8 @@ export function offered(listing: Pick<Listing, "candidates">, found: TaskRef[], 
 }
 
 /** AddTask puts a task in Now, found by its id or by words of its title. */
-export function AddTask(props: { listing: Listing; found: TaskRef[]; onFind: (query: string) => void; add: (task: string) => Promise<unknown> }) {
-  const { listing, found, onFind, add } = props;
+export function AddTask(props: { listing: Listing; found: TaskRef[]; onFind: (query: string) => void; add: (task: string) => Promise<unknown>; onAdded?: () => void }) {
+  const { listing, found, onFind, add, onAdded } = props;
   const [typed, setTyped] = useState("");
   const a = useAction();
   return (
@@ -45,10 +50,12 @@ export function AddTask(props: { listing: Listing; found: TaskRef[]; onFind: (qu
           onFind(text);
         }}
         onPick={(s) =>
-          void a.run(async () => {
-            await add(s.id);
-            return "";
-          })
+          void a
+            .run(async () => {
+              await add(s.id);
+              return "";
+            })
+            .then((taken) => taken && onAdded?.())
         }
       />
       {a.busy && <span class="f-muted" role="status">Adding it…</span>}
@@ -57,6 +64,29 @@ export function AddTask(props: { listing: Listing; found: TaskRef[]; onFind: (qu
           {a.error.reason}
         </Notice>
       )}
+    </div>
+  );
+}
+
+/** AddToNow is the key that opens AddTask's field. It closes once a task is added. open is held by the page, whose search opens it too. */
+export function AddToNow(props: Omit<Parameters<typeof AddTask>[0], "onAdded"> & { open: boolean; onOpenChange: (open: boolean) => void; keyRef?: Ref<HTMLDivElement> }) {
+  const { open, onOpenChange, keyRef, ...field } = props;
+  return (
+    <div ref={keyRef} class="f-now-adds">
+      <Popover
+        label="Add to Now"
+        class="f-addpop"
+        open={open}
+        onOpenChange={onOpenChange}
+        trigger={(key) => (
+          <Button {...key}>
+            <Icon name="plus" size={14} />
+            Add to Now
+          </Button>
+        )}
+      >
+        <AddTask {...field} onAdded={() => onOpenChange(false)} />
+      </Popover>
     </div>
   );
 }

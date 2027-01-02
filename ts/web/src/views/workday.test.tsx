@@ -72,7 +72,7 @@ describe("Now on a working day", () => {
     expect(said("FT-3")).toContain("Had to be done on 28 Dec");
     expect(said("FT-3")).toContain("Missed its time: before 18:00 on 28 Dec, Berlin time");
     expect(said("FT-4")).toContain("Put off on 24 Dec: users are on (then ready, only the merge is left)");
-    expect(document.querySelector("#now-finished summary")!.textContent).toMatch(/^1 (merged|finished) today$/);
+    expect(document.querySelector("#now-finished .f-row")!.getAttribute("data-task")).toBe("FT-1");
   });
 
   it("lists what was put off today, and gives the next working day no date", () => {

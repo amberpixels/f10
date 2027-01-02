@@ -252,3 +252,48 @@ func TestSettleTakesTheDeclaredStatusesElseTheTrackersDefault(t *testing.T) {
 		t.Errorf("default limit = %d", got)
 	}
 }
+
+// What can be started now is neither begun, put off, sent back nor hidden, and
+// waits for nothing unfinished.
+func TestStartable(t *testing.T) {
+	todo := func(id, after string) Task { return Task{ID: id, Status: "Todo", Mine: true, After: after} }
+	in := Input{
+		Config: named,
+		Rows: []Row{
+			{ID: "A-1", Mine: true, Request: true, Started: true},
+			{ID: "A-2", Mine: true, Started: true},
+			{ID: "A-3", Request: true, Started: true}, // a teammate's
+			{ID: "A-5", Mine: true, Request: true},    // landed, on a board read before that
+		},
+		Pool: []Task{
+			todo("B-1", "a-1"),  // after an open request
+			todo("B-2", "A-20"), // after one on the table
+			todo("B-3", "B-4"),  // after one nobody began
+			todo("B-4", ""),
+			todo("B-5", "A-5"),  // after one that landed
+			todo("B-6", "A-99"), // after one nobody knows
+			todo("B-7", "A-3"),
+			todo("B-8", "A-30"), // after a bundle's member
+			todo("B-9", ""),
+			todo("B-10", ""),
+			todo("B-11", ""),
+			todo("B-12", "B-13"),
+			{ID: "B-13", Status: "Done", Mine: true},
+		},
+		Planned: []string{"A-20"},
+		Out:     []string{"A-20", "A-5", "A-30"},
+		Riders:  []string{"A-30"},
+		PutOff:  []PutOff{{ID: "B-9"}},
+		Removed: map[string]string{"B-10": ""},
+		Marks:   []Mark{{Task: "B-11", Hidden: true, Status: "Todo", Rule: RuleBacklog}},
+	}
+
+	p := Build(in)
+	if got := ids(p.Startable(10)); got != "B-4 B-5 B-6 B-12" {
+		t.Errorf("startable = %s, of %s", got, ids(p.All))
+	}
+
+	if got := ids(p.Startable(2)); got != "B-4 B-5" {
+		t.Errorf("the first two = %s", got)
+	}
+}

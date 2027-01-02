@@ -250,3 +250,35 @@ func TestBacklogByAssigneeDoesNotDependOnTheBoardsPage(t *testing.T) {
 		t.Errorf("pool = %s", poolIDs(v))
 	}
 }
+
+// The head of the candidates can be full of tasks put off or under way. What
+// can be started is listed all the same.
+func TestNextUpIsFoundBehindTheHead(t *testing.T) {
+	rows := make([]lookaround.Row, 0, candidatesMax+1)
+	for i := range candidatesMax + 1 {
+		rows = append(rows, factRow(fmt.Sprintf("FT-%d", i+1), i+10, lookaround.StepBuilt))
+	}
+
+	src, _ := daySrc(t, monday, rows...)
+	pool := []lookaround.PoolTask{
+		poolTask("FT-51", "Todo"), poolTask("FT-52", "Todo"), poolTask("FT-53", "Todo"), poolTask("FT-54", "Todo"),
+		poolTask("FT-55", "Todo"),
+	}
+	pool[1].After = "FT-1"
+	src = withPool(t, src, &pool)
+
+	n := mustNow(t, &dayService{}, src)
+
+	up := make([]string, 0, len(n.GetNextUp()))
+	for _, c := range n.GetNextUp() {
+		up = append(up, c.GetTask().GetId()+" "+c.GetTask().GetTitle())
+	}
+
+	if got := strings.Join(up, ", "); got != "FT-51 Task FT-51, FT-53 Task FT-53, FT-54 Task FT-54" {
+		t.Errorf("next up = %s", got)
+	}
+
+	if len(n.GetCandidates()) != candidatesMax || n.GetCandidatesMore() != 6 {
+		t.Errorf("candidates = %s and %d more", candidateIDs(n), n.GetCandidatesMore())
+	}
+}
