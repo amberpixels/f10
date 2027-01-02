@@ -202,7 +202,7 @@ f10 stop <id>   # stop the batch holding the task, running or stopped; nothing m
 f10 forward <id>[-suffix] <text...>   # hand a command or a steering note to the agent working on the task
 f10 inbox [list [--json] [--all] | answer <task> [N=VALUE ...]] [--all]  # the questions driven agents wait on in this project; bare walks them in a terminal
 f10 finish [<id>[-suffix]] [--yes] [--merge | --local | --keep | --discard] [--ignore-checks] [--ignore-text] [--ignore-signoffs] [--close <ids|all|none>] [--close-parent | --keep-parent]   # no id: the branch's task; merge the PR (a branch never pushed: here), pull main, archive the plan, close the workspace, remove the worktree; a spike with no PR closes without a merge; a parent whose subtasks are done closes; the last open subtask offers to close its parent
-f10 finish --wont-do [duplicate | superseded] [<id>] [<other-id>]   # close the task without landing it: its open PR closes with a comment naming the reason, the task closes on the tracker (Not planned on GitHub), the plan is archived saying why, and the worktree, branch and workspace go; duplicate and superseded take the other task's id last
+f10 finish --wont-do [duplicate | superseded] [<id>] [<other-id>]   # close the task without landing it: its open PR closes with a comment naming the reason, the task closes on the tracker (Not planned on GitHub), the plan is archived saying why, and the worktree, branch and workspace go, if it has any; duplicate and superseded take the other task's id last
 f10 lore add <kind> --change <id> [--anchor path:line[-end][@commit][#symbol]]... [--supersedes <id>] [kind flags] [-m <text> | -F <file> | stdin]   # write one lore entry, print its id
 f10 lore change [<task-id>]         # the change the task's current PR writes to: <id>, or <id>.<n> for its n-th PR
 f10 lore show <change> [--json]     # the change's effective entries, the intent first; a task id lists each PR's change
@@ -913,11 +913,14 @@ Additions are counted too when the change has any.
 That checkout is a worktree start created, or the main checkout itself for a task shipped from main with no worktree.
 A finish that stopped halfway is finished by a rerun: a task with no branch whose plan is in the archive reports `already finished` and exits 0, and a branch whose worktree is gone but whose PR merged is cleaned up without one (dependents released, default branch pulled, plan archived, only the branch deleted, no workspace closed).
 A branch with no worktree and no merged PR is still refused.
+A plain finish refuses a task nobody started, because there is nothing to finish.
+`--wont-do` closes such a task (**Won't do**, below).
 A parent task delivered through its subtasks has no branch or plan of its own, so finish checks its subtasks instead.
 Once every one is closed with no branch left, here or on origin, it closes the parent on the host's issues.
 It names the subtasks in the report.
 On any other tracker it only checks them, and the note says to close the parent there.
 A subtask still open or still holding a branch is named in the refusal, and the parent stays open.
+With `--wont-do` the same checks run, and the parent closes for the reason instead of as finished.
 A finish of the subtask that leaves its parent with nothing open offers to close the parent too, so no separate finish of the parent is needed.
 Before anything lands, finish reads the subtask's parent.
 On GitHub it reads the issue's sub-issue link, and on a driver its optional `parent` verb.
@@ -1082,6 +1085,10 @@ There finish merges as usual, brings the default branch up to the merge, switche
      A tracker with no word keeps the comment, and a note names what to close there.
    - The archived plan gets a `Closed: <reason>, not built (<date>)` line under its title, and the `task_finished` row carries the reason.
    - The worktree, branch and workspace go as for any finish, with no `--yes` from the task's own workspace, because the flag is the answer.
+   - A task never started, with no branch here or on origin, closes the same way, and the report says that there was no branch to remove.
+     Finish fetches origin and reads the open requests first, and refuses when it cannot, because work it did not see would be abandoned.
+     When the task's plan is already archived, finish reports `already finished`, unless the tracker states the task open.
+     A tracker that fails to close the task stops the finish before the plan is archived or the finish recorded, because the close is all there is to do.
 
    It refuses, with nothing changed:
    - a merged PR or a task that landed before, because nothing was abandoned;
@@ -1089,6 +1096,10 @@ There finish merges as usual, brings the default branch up to the merge, switche
    - someone else's open PR, naming `--local`;
    - a branch other open PRs are based on, because retargeting them would carry the abandoned commits to the default branch;
    - a branch other local branches were started on (`--after`), for the same reason;
+   - a task with no branch here that has one on origin, a bundle's included, naming the branch;
+   - a task with no branch here that an open request delivers, whoever opened it, naming the request;
+   - a task with no branch here whose subtasks are not all done;
+   - a task with no branch and no plan here that the tracker already has closed;
    - `--merge`, `--local`, `--keep`, `--discard` and `--close`.
 
    The other task must be on the tracker, so a transient one is refused.

@@ -98,6 +98,7 @@ const (
 	inWorktree     checkoutPlace = iota
 	inMainCheckout               // main switches to the default branch, no worktree or workspace goes
 	noWorktree                   // a finish that stopped halfway left only the branch
+	noBranch                     // a won't-do of a task nobody started: no branch, no checkout
 )
 
 // finishDecision is everything decideFinish settled, once nothing can refuse.
@@ -144,8 +145,12 @@ type finishDecision struct {
 
 // stays names what a failure before the removal keeps for the rerun.
 func (d finishDecision) stays() string {
-	if d.place == noWorktree {
+	switch d.place {
+	case noWorktree:
 		return "the branch stays"
+	case noBranch:
+		return "the task's batch records and questions stay"
+	case inWorktree, inMainCheckout:
 	}
 
 	return "the worktree and branch stay"
@@ -153,11 +158,14 @@ func (d finishDecision) stays() string {
 
 // decideFinish returns every refusal before any choice, and every choice
 // before the checks, which may wait on the host. A branch with no worktree
-// goes to decideGone. No branch at all is finishBranchless's goneError.
+// goes to decideGone. No branch at all is finishBranchless's goneError, or
+// decideNeverStarted for a won't-do.
 func decideFinish(ctx context.Context, in FinishInput) (finishDecision, error) {
 	f, err := gatherFacts(ctx, in)
 	if gone := (goneError{}); errors.As(err, &gone) && gone.branch != "" {
 		return decideGone(ctx, in, gone)
+	} else if errors.As(err, &gone) && in.Flags.WontDo != "" {
+		return decideNeverStarted(ctx, in, gone)
 	}
 
 	if err != nil {
