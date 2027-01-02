@@ -528,7 +528,8 @@ export const WatchServiceLogsRequestSchema: GenMessage<WatchServiceLogsRequest> 
  */
 export type WatchServiceLogsResponse = Message<"f10.v1.WatchServiceLogsResponse"> & {
   /**
-   * text is the next piece of the log.
+   * text is the next piece of the log, empty when the log is and the
+   * response only says where it stands.
    *
    * @generated from field: string text = 1;
    */

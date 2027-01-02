@@ -12,13 +12,12 @@ import (
 func TestDrainAwaitsTheCallsInFlight(t *testing.T) {
 	t.Parallel()
 
-	s := &Server{escalate: make(chan struct{}), unary: 1}
+	s := &Server{escalate: make(chan struct{})}
+	done := s.Working("a start")
 
 	go func() {
 		time.Sleep(200 * time.Millisecond)
-		s.mu.Lock()
-		s.unary = 0
-		s.mu.Unlock()
+		done()
 	}()
 
 	began := time.Now()
@@ -28,7 +27,8 @@ func TestDrainAwaitsTheCallsInFlight(t *testing.T) {
 		t.Errorf("waited %s, want the call's 200ms", waited)
 	}
 
-	s = &Server{escalate: make(chan struct{}), unary: 1}
+	s = &Server{escalate: make(chan struct{})}
+	s.Working("a finish")
 	close(s.escalate)
 
 	began = time.Now()

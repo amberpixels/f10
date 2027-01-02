@@ -102,7 +102,7 @@ func TestConfigShowsTitleTemplate(t *testing.T) {
 // idleDaemon is a daemon with nothing running, for a read that asks it nothing.
 type idleDaemon struct{ api.Supervisor }
 
-func (idleDaemon) Working() func() { return func() {} }
+func (idleDaemon) Working(string) func() { return func() {} }
 
 func (idleDaemon) StateDir() string { return "" }
 

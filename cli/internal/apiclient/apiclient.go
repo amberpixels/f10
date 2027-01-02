@@ -279,11 +279,11 @@ func (InProcess) RunDrive(daemon.DriveSpec) (daemon.Started, error) {
 }
 
 // Working counts nothing: only a daemon drains.
-func (InProcess) Working() func() { return func() {} }
+func (InProcess) Working(string) func() { return func() {} }
 
 // Background lasts as long as this process, so a command that starts such
 // work waits for it.
-func (InProcess) Background() (context.Context, func(), error) {
+func (InProcess) Background(string) (context.Context, func(), error) {
 	return context.Background(), func() {}, nil
 }
 
