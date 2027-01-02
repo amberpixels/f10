@@ -338,6 +338,12 @@ describe("the agents", () => {
     expect(q('[data-pane="lost"] small').textContent).toBe("In no checkout: No task");
   });
 
+  it("opens on the project's own agent before a busier one outside", async () => {
+    list = [agent("lost", "gone", AgentStatus.WORKING), agent("main", "w1")];
+    await page();
+    expect(shown()).toBe("Main session of f10");
+  });
+
   it("waits for the asks before it settles on an agent", async () => {
     open = [ask("FT-8", 1, REUSE)];
     navigate("/agents");

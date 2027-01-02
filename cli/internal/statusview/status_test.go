@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/amberpixels/f10/cli/internal/branchmeta/branchmetatest"
-	"github.com/amberpixels/f10/cli/internal/gitx"
 	"github.com/amberpixels/f10/cli/internal/gitx/gitxtest"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
@@ -669,8 +668,12 @@ func TestTheListingTitlesARun(t *testing.T) {
 	there := gitxtest.Init(t, t.TempDir(), "FT-2/z")
 	there.Commit("2026-12-30T12:00:00Z", "a", "a", "first")
 
+	asked := 0
+
 	seam.Swap(t, &target.ProjectOf, func(_ context.Context, dir string) string {
-		if dir == gitx.Resolved(there.Dir) {
+		asked++
+
+		if dir == there.Dir {
 			return "github.com/o/other"
 		}
 
@@ -698,6 +701,11 @@ func TestTheListingTitlesARun(t *testing.T) {
 	rep, err := ReadBare(t.Context(), io.Discard, here.Dir, true, "", true)
 	if err != nil {
 		t.Fatal(err)
+	}
+
+	// a second listing finds no project again
+	if _, err := ReadBare(t.Context(), io.Discard, here.Dir, true, "", true); err != nil || asked != 2 {
+		t.Errorf("asked for a project %d times (%v), want once per checkout", asked, err)
 	}
 
 	got := map[string]string{}

@@ -1,14 +1,14 @@
 package statusview
 
 import (
-	"cmp"
 	"context"
 	"io"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
-	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/ref"
@@ -134,12 +134,32 @@ func lookupRefFor(ctx context.Context, t *target.Target, r ref.Ref) (ledger.Task
 	return tasksource.TasksFor(t).Ref(ctx, r)
 }
 
+// rootProjects is the project of each checkout a listing asked about. The
+// daemon lists on every live event, and finding a project starts several git
+// processes.
+var rootProjects sync.Map
+
+// projectOfRoot is root's project, found once per process. One named by its
+// path is found again each time: it is a repo with no remote yet, or gone.
+func projectOfRoot(ctx context.Context, root string) string {
+	if v, ok := rootProjects.Load(root); ok {
+		if p, ok := v.(string); ok {
+			return p
+		}
+	}
+
+	p := target.ProjectOf(ctx, root)
+	if p != "" && !filepath.IsAbs(p) {
+		rootProjects.Store(root, p)
+	}
+
+	return p
+}
+
 // titleRuns gives each listed run a shipment of its task's title and url
 // from the ledger alone: a listing is read on every live event, too often to
 // ask the tracker. A task the ledger lacks gets none.
 func titleRuns(ctx context.Context, runs []RunJSON) {
-	mains := map[string]string{}    // a run's root to its main checkout
-	projects := map[string]string{} // a main checkout to its project
 	byProject := map[string][]int{}
 
 	for i, r := range runs {
@@ -147,20 +167,7 @@ func titleRuns(ctx context.Context, runs []RunJSON) {
 			continue
 		}
 
-		main, ok := mains[r.Root]
-		if !ok {
-			l := layout.Locate(ctx, r.Root)
-			main = cmp.Or(l.MainRoot, l.CheckoutRoot)
-			mains[r.Root] = main
-		}
-
-		project, ok := projects[main]
-		if !ok {
-			project = target.ProjectOf(ctx, main)
-			projects[main] = project
-		}
-
-		if project != "" {
+		if project := projectOfRoot(ctx, r.Root); project != "" {
 			byProject[project] = append(byProject[project], i)
 		}
 	}
