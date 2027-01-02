@@ -18,6 +18,11 @@
   text-decoration: none;
 }
 
+.f-artifact .asked {
+  display: block;
+  font: var(--text-small);
+}
+
 .f-artifact > :is(.kind, .note, .time) {
   font: var(--text-small);
 }

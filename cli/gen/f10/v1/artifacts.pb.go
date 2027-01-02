@@ -840,7 +840,10 @@ type BrowsedArtifact struct {
 	Task *TaskRef `protobuf:"bytes,4,opt,name=task,proto3" json:"task,omitempty"`
 	// written is when the file was last written, or when an explain or an audit
 	// was made.
-	Written       *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=written,proto3" json:"written,omitempty"`
+	Written *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=written,proto3" json:"written,omitempty"`
+	// asked is the words that framed an explain's question. Two explains of one
+	// thing differ by it alone.
+	Asked         string `protobuf:"bytes,6,opt,name=asked,proto3" json:"asked,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -908,6 +911,13 @@ func (x *BrowsedArtifact) GetWritten() *timestamppb.Timestamp {
 		return x.Written
 	}
 	return nil
+}
+
+func (x *BrowsedArtifact) GetAsked() string {
+	if x != nil {
+		return x.Asked
+	}
+	return ""
 }
 
 type GetArtifactNotesRequest struct {
@@ -2454,13 +2464,14 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\vArtifactKey\x12\x1b\n" +
 	"\tkind_name\x18\x01 \x01(\tR\bkindName\x12\x17\n" +
 	"\akept_as\x18\x02 \x01(\tR\x06keptAs\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"\xbf\x01\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\"\xd5\x01\n" +
 	"\x0fBrowsedArtifact\x12%\n" +
 	"\x03key\x18\x01 \x01(\v2\x13.f10.v1.ArtifactKeyR\x03key\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12\x14\n" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12#\n" +
 	"\x04task\x18\x04 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x124\n" +
-	"\awritten\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\awritten\"f\n" +
+	"\awritten\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\awritten\x12\x14\n" +
+	"\x05asked\x18\x06 \x01(\tR\x05asked\"f\n" +
 	"\x17GetArtifactNotesRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x121\n" +
 	"\tartifacts\x18\x02 \x03(\v2\x13.f10.v1.ArtifactKeyR\tartifacts\"F\n" +

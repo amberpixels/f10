@@ -114,6 +114,12 @@ describe("the list", () => {
     expect(all(".f-artifact .what")).toEqual(["Retry FT-1", "Retry FT-1", "How a fare is picked FT-2", "since v1", "the-page-hangs", "FT-9"]);
   });
 
+  it("tells two explains of one thing apart by their question", async () => {
+    files = ["", "why a delay?"].map((asked, i) => create(BrowsedArtifactSchema, { ...file("explain", "", `e${i}`, { title: "Fares", label: "Explain" }), asked }));
+    await open();
+    expect(all(".f-artifact .what")).toEqual(["Fares", "FaresAsked: why a delay?"]);
+  });
+
   it("stands by day, with the number of each day that is whole", async () => {
     const at = (d: number, h: number) => create(BrowsedArtifactSchema, { written: timestampFromDate(new Date(2026, 4, d, h)) });
     const days = byDay([at(5, 9), at(5, 0), at(4, 23), at(3, 12), at(3, 8)], new Date(2026, 4, 5, 10));

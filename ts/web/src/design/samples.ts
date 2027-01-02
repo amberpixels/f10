@@ -600,7 +600,7 @@ export const artifacts = [
   kept("plan", "HB-230", "HB-230", "Plan", "End-to-end checks for group bookings", 2),
   kept("findings", "HB-221", "1", "Review round 1", T.delays, 40),
   kept("verdict", "HB-198", "1", "Verdict", T.fares, 60),
-  kept("explain", "", "HB-221", "Explain", "How a delay reaches the timetable", 90, "HB-221"),
+  create(BrowsedArtifactSchema, { ...kept("explain", "", "HB-221", "Explain", "How a delay reaches the timetable", 90, "HB-221"), asked: "is it just a cron job?" }),
   kept("demo", "HB-221", "report.html", "Demo report", T.delays, 120),
   kept("brief", "the-quay-list-hangs", "the-quay-list-hangs", "Debug brief", "the-quay-list-hangs", 150, ""),
   kept("demo", "HB-198", "report.url", "Demo report, published", T.fares, 60 * 26),

@@ -164,7 +164,7 @@ func (s *artifactService) browse(
 		rows = append(rows, &f10v1.BrowsedArtifact{
 			Key:   &f10v1.ArtifactKey{KindName: string(r.Kind), Name: r.Name},
 			Label: label, Title: tasktitle.Clean(r.Subject, r.Task), Task: tasks[strings.ToLower(r.Task)],
-			Written: timestamppb.New(r.Written),
+			Written: timestamppb.New(r.Written), Asked: r.Explain.Asked,
 		})
 	}
 
@@ -289,7 +289,12 @@ func planTitle(path, id string) string {
 
 	for line := range strings.SplitSeq(string(head), "\n") {
 		if title, ok := strings.CutPrefix(line, "# "); ok {
-			return tasktitle.Clean(title, id)
+			if clean := tasktitle.Clean(title, id); clean != title {
+				// a heading may also part the two with a dash
+				return strings.TrimLeft(clean, "- ")
+			}
+
+			return title
 		}
 	}
 

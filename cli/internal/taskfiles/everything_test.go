@@ -99,6 +99,21 @@ func TestEverythingReadsNoText(t *testing.T) {
 	}
 }
 
+// An id typed in another case finds the same files, archived ones too.
+func TestAnIdIsFoundInAnyCase(t *testing.T) {
+	t.Parallel()
+
+	root := storage.Root(t.TempDir())
+	write(t, root.Plan("FT-1"), "")
+	write(t, filepath.Join(root.Archive(), "FT-1.md"), "")
+	write(t, filepath.Join(root.Reviews("FT-1"), "1.md"), "")
+
+	want := names(taskfiles.All().List(root, "FT-1"))
+	if got := names(taskfiles.All().List(root, "ft-1")); len(want) != 3 || !slices.Equal(got, want) {
+		t.Errorf("ft-1 lists %v, want %v", got, want)
+	}
+}
+
 func TestANewKindIsListedByItself(t *testing.T) {
 	t.Parallel()
 

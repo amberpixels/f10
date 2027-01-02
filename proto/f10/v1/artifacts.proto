@@ -153,6 +153,9 @@ message BrowsedArtifact {
   // written is when the file was last written, or when an explain or an audit
   // was made.
   google.protobuf.Timestamp written = 5;
+  // asked is the words that framed an explain's question. Two explains of one
+  // thing differ by it alone.
+  string asked = 6;
 }
 
 message GetArtifactNotesRequest {

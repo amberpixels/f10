@@ -6,6 +6,7 @@ import { Icon } from "../kit/Icon";
 import "../kit/tone.css";
 import type { Place } from "../places";
 import { hrefTo } from "../store";
+import { LinkedText } from "../task/Document";
 import { TaskLink } from "../task/links";
 import "../task/rows.css";
 import "../task/tasklist.css";
@@ -63,6 +64,11 @@ function Row({ file, note, project }: { file: BrowsedArtifact; note?: ArtifactNo
             {" "}
             <TaskLink task={task} project={project} inline idOnly />
           </>
+        )}
+        {file.asked && (
+          <span class="asked f-muted">
+            Asked: <LinkedText text={file.asked} />
+          </span>
         )}
       </span>
       <span class={`note ${note ? TONES[note.tone] : ""}`}>{note?.text}</span>

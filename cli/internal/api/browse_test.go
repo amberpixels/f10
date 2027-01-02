@@ -50,6 +50,7 @@ func browsedAt(t *testing.T) browsed {
 		{filepath.Join(b.root.Explains(), "fares.md"), "# How a fare is picked\n\nText\n"},
 		{filepath.Join(b.root.Path(), "audits", "autumn.md"), audited},
 		{filepath.Join(b.root.Archive(), "FT-4.md"), "no heading"},
+		{filepath.Join(b.root.Archive(), "FT-5.md"), "# FT-5 - Sort the quays\n"},
 	} {
 		write(t, f.path, f.body)
 
@@ -91,14 +92,14 @@ func TestBrowseArtifacts(t *testing.T) {
 	all := []string{
 		"Plan|Sort the harbor list|FT-1", "Review round 1|Show the delays|FT-2", "Verdict|A local idea|FT-T3",
 		"Debug brief|the-page-hangs|", "Demo report|Show the delays|FT-2", "Explain|How a fare is picked|",
-		"Audit|since v1|", "Plan||FT-4",
+		"Audit|since v1|", "Plan||FT-4", "Plan|Sort the quays|FT-5",
 	}
 
-	if got, total := b.list(t, &f10v1.BrowseArtifactsRequest{}); !slices.Equal(got, all) || total != 8 {
+	if got, total := b.list(t, &f10v1.BrowseArtifactsRequest{}); !slices.Equal(got, all) || total != 9 {
 		t.Errorf("listed %d\n%s\nwant\n%s", total, strings.Join(got, "\n"), strings.Join(all, "\n"))
 	}
 
-	if got, total := b.list(t, &f10v1.BrowseArtifactsRequest{Limit: 2}); len(got) != 2 || total != 8 {
+	if got, total := b.list(t, &f10v1.BrowseArtifactsRequest{Limit: 2}); len(got) != 2 || total != 9 {
 		t.Errorf("a limit of 2 gave %v of %d", got, total)
 	}
 
@@ -106,7 +107,7 @@ func TestBrowseArtifacts(t *testing.T) {
 		filter, query string
 		want          []int
 	}{
-		{"plan", "", []int{0, 7}},
+		{"plan", "", []int{0, 7, 8}},
 		{"findings", "", []int{1}},
 		{"demo", "", []int{4}},
 		{"explain", "", []int{5}},
@@ -228,7 +229,7 @@ func TestBrowseLeavesOutWhatTheTokenMayNotOpen(t *testing.T) {
 	}{
 		{
 			"files", f10v1connect.ArtifactServiceGetArtifactProcedure, "1 found, 1 fixed",
-			[]string{"plan", "findings", "verdict", "brief", "demo", "plan"},
+			[]string{"plan", "findings", "verdict", "brief", "demo", "plan", "plan"},
 		},
 		{"records", f10v1connect.RecordServiceGetRecordProcedure, "No findings", []string{"explain", "audit"}},
 	} {

@@ -148,6 +148,8 @@ func (r Registry) Of(root storage.Root, keys ...string) []*File {
 	var out []*File
 
 	for _, key := range keys {
+		key = asKept(r, in, key)
+
 		for _, k := range r {
 			if key != "" {
 				out = append(out, k.list(in, key)...)
@@ -196,6 +198,21 @@ var (
 
 // IsKey reports a name safe to join into a storage path.
 func IsKey(s string) bool { return keyRE.MatchString(s) }
+
+// asKept is key in the case its files have, since a person may type an id in
+// any. A key nothing is kept under stays as it is.
+func asKept(r Registry, in *Folders, key string) string {
+	kept := keysIn(r, in)
+	if slices.Contains(kept, key) {
+		return key
+	}
+
+	if i := slices.IndexFunc(kept, func(k string) bool { return strings.EqualFold(k, key) }); i >= 0 {
+		return kept[i]
+	}
+
+	return key
+}
 
 // keysIn is every key a file may be kept under, shortest first. An archived
 // name reads as more than one, since an id may hold a dot: the shorter key
