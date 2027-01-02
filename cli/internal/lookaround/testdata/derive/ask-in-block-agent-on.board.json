@@ -72,8 +72,9 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "agent",
-        "move": "at cleanup",
+        "move": "cleaning up",
         "holds": [
           "findings"
         ]

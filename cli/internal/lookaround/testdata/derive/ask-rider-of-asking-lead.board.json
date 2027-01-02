@@ -66,6 +66,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "person",
         "who": "ann",
         "move": "answer the question"
@@ -82,6 +83,7 @@
             },
             "progress": {
               "step": "built",
+              "word": "Built",
               "mover": "person",
               "who": "ann",
               "move": "answer the question"
@@ -97,6 +99,7 @@
             },
             "progress": {
               "step": "built",
+              "word": "Built",
               "mover": "person",
               "who": "ann",
               "move": "answer the question"
@@ -142,6 +145,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "person",
         "who": "ann",
         "move": "answer the question"

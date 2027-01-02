@@ -3,15 +3,15 @@
 #
 # Steps write a phase of the capture, plan, ship chain as they enter and leave it, through the
 # binary's `state` verbs, which own the file. The daemon, stall detection, `f10 stats`, `f10 status`
-# and the ledger read it. The status line draws an f10 marker for the session's project, and what
-# waits on the user or the daemon, never a run's phase.
+# and the ledger read it. The status line draws an f10 marker for the session's project, what
+# waits on the user or the daemon, and the step its own run is at.
 #
 # This script only reads, because the status line runs it on every refresh and a `while read` loop
 # costs no process start. The renderer is cosmetic: a missing file exits 0 silently. An unknown
 # verb prints the usage and exits 2.
 #
 # Usage:
-#   f10-state.sh render [<session id>]  the status-line segment: the f10 marker, the open asks, the batch notices, what the daemon does with this checkout's task and a pending daemon refresh, from the status-line JSON on stdin
+#   f10-state.sh render [<session id>]  the status-line segment: the f10 marker, the open asks, the batch notices, the step the session's run is at, what the daemon does with this checkout's task and a pending daemon refresh, from the status-line JSON on stdin
 #   f10-state.sh doctor                 is any of this actually wired up?
 #
 # A fixed path, not ${CLAUDE_PLUGIN_DATA}: the renderer runs from the user's `statusLine` command,
@@ -256,6 +256,25 @@ work_segment() {
   fi
 }
 
+# Where the session's own run is, as ` building (3 of 9)`, or nothing. The binary writes `<unix time> <text>`
+# to `<session>.step` with the run's state, and removes it once no phase runs. A line older than the run's
+# time to live is a dead run's. The clock is read only with a file there.
+step_segment() {
+  _step=""
+  local at="" text="" ttl="${F10_STATE_TTL:-86400}"
+  [ -n "$sid" ] && [ -f "$state_dir/$sid.step" ] || return 0
+  read -r at text <"$state_dir/$sid.step" 2>/dev/null || return 0
+  case "$at" in '' | *[!0-9]*) return 0 ;; esac # a hand-edited file prints nothing odd
+  case "$ttl" in '' | *[!0-9]*) ttl=86400 ;; esac
+  text="${text//[[:cntrl:]]/}" # nothing a terminal would act on
+  [ -n "$text" ] && [ $(($(date +%s) - at)) -le "$ttl" ] || return 0
+
+  _step=" $text"
+  if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
+    _step=" "$'\033[2m'"$text"$'\033[0m'
+  fi
+}
+
 # A pending daemon refresh as ` 󰚰 0.82.0 after 2`, or nothing: the daemon writes
 # `<version> <batches>` to the run dir's `refresh` while a newer f10 waits for its batches to
 # end. The run dir resolves as `daemon.RunDir` does. The icon is md-update (U+F06B0, Nerd Fonts).
@@ -308,6 +327,9 @@ render() {
   notices_segment
   behind_segment
   work_segment
+  # the daemon works while the agent is idle, so its step is the one that is true
+  _step=""
+  [ -n "$_work" ] || step_segment
   refresh_segment
   remember_model "$model"
 
@@ -317,7 +339,7 @@ render() {
   # Another edition has no keycap of its own, so it shows its name.
   local label="" mark="󱊴"
   [ "$ed" = f10 ] || mark="$ed"
-  if [ -f "$state_dir/$sid.project" ] || [ -n "$_asks" ] || [ -n "$_notices" ] || [ -n "$_behind" ]; then
+  if [ -f "$state_dir/$sid.project" ] || [ -n "$_asks" ] || [ -n "$_notices" ] || [ -n "$_behind" ] || [ -n "$_step" ]; then
     label=" $mark"
     if [ -z "${NO_COLOR:-}" ] && [ "${F10_STATE_COLOR:-1}" != "0" ]; then
       label=" "$'\033[2m'"$mark"$'\033[0m'
@@ -325,7 +347,7 @@ render() {
   fi
 
   # Leading space, so a status-line script can append the result unconditionally.
-  printf '%s%s%s%s%s%s' "$label" "$_asks" "$_notices" "$_work" "$_behind" "$_refresh"
+  printf '%s%s%s%s%s%s%s' "$label" "$_asks" "$_notices" "$_step" "$_work" "$_behind" "$_refresh"
 }
 
 cmd_doctor() {

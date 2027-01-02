@@ -397,7 +397,7 @@ func TestDriveSaysATaskIsStuck(t *testing.T) {
 	}
 
 	standing := taskStanding(*rec.Task("GH-1"), true, nil, nil)
-	stuck := "ship stuck: its agent still shows as working, though its run says ship partial at pr since "
+	stuck := "ship stuck: its agent still shows as working, though its run says ship partial at Open the PR since "
 
 	if !strings.HasPrefix(standing, stuck) ||
 		!strings.HasSuffix(standing, "left running: subagent `review the change`") {

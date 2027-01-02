@@ -64,6 +64,7 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "blocked",
         "move": "waiting on a review by bob",
         "holds": [
@@ -105,6 +106,7 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "person",
         "who": "ann",
         "move": "settle the remote review",

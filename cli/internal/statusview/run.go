@@ -105,6 +105,12 @@ type RunJSON struct {
 
 	Agent string `json:"agent,omitempty"`
 	Gates []gate `json:"gates,omitempty"`
+	// Steps is the run's whole flow, entry by entry. Now is what it does and
+	// StepAt of StepOf where that is, 0 for a run that recorded no flow
+	Steps  []flowStep `json:"steps,omitempty"`
+	Now    string     `json:"now,omitempty"`
+	StepAt int        `json:"step_at,omitempty"`
+	StepOf int        `json:"step_of,omitempty"`
 
 	// the task's files and facts, repeated per run as the agent is; the
 	// files predate the shipment and repeat what it holds
@@ -127,7 +133,12 @@ type RunView struct {
 // without a facts head, `f10 state show` included, prints through it.
 func RunRows(w io.Writer, r *state.Run, v RunView) {
 	for _, f := range runFacts(r, v) {
-		scope.HeaderRow(w, f.Label, f.Value, v.Limit, f.Style)
+		label := f.Label
+		if len(label) >= scope.HeaderIndent {
+			label += " " // a long step name still stands apart from its value
+		}
+
+		scope.HeaderRow(w, label, f.Value, v.Limit, f.Style)
 	}
 }
 

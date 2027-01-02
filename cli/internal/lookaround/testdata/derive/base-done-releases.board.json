@@ -64,6 +64,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "person",
         "who": "ann",
         "move": "review it"
@@ -91,7 +92,8 @@
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {},
       "progress": {
-        "step": "done"
+        "step": "done",
+        "word": "Done"
       }
     }
   ]

@@ -69,7 +69,7 @@ func TestStatusTaskJSONShape(t *testing.T) {
 		t.Fatalf("runs = %d, want DM-5's own", len(runs))
 	}
 
-	want := "ask capture gates leaf plan root session ship shipment task updated"
+	want := "ask capture gates leaf plan root session ship shipment steps task updated"
 	if got := objectKeys(t, runs[0]); got != want {
 		t.Errorf("run keys = %q, want %q", got, want)
 	}

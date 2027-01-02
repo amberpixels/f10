@@ -227,6 +227,13 @@ function feedModel(board, m) {
   return m;
 }
 
+// what is true now of a row that stands at a step of its road
+function stageWord(r) {
+  var road = ["planning", "planned", "implementing", "pr-open", "in-review", "ready"];
+  var word = (road.indexOf(r.stage) >= 0 && r.progress && r.progress.word) || "";
+  return word && word[0].toLowerCase() + word.slice(1);
+}
+
 function model(board) {
   var m = { notes: [], rows: [] };
   var feed = board.view === "feed";
@@ -255,6 +262,7 @@ function model(board) {
       url: (r.task && r.task.url) || (pr && pr.url) || "",
       stage: r.stage,
       stage_from: r.stage_from,
+      word: stageWord(r),
       title: r.task ? (r.task.title || "") : afterKey((pr && pr.title) || "", r.key),
       pr: pr ? pr.number : 0,
       pr_url: pr ? (pr.url || "") : "",
@@ -327,7 +335,7 @@ function render(board, m) {
     if (r.branch_left) tail.push('<span class="next">branch left</span>');
     if (r.next) tail.push(r.next_command ? "<code>" + esc(r.next) + "</code>" : '<span class="next">' + esc(r.next) + "</span>");
     out += '<li class="row">' + link(r.url, r.key, "key") +
-      '<span class="stage" data-stage="' + esc(r.stage) + '">' + esc(r.stage) + "</span>" +
+      '<span class="stage" data-stage="' + esc(r.stage) + '">' + esc(r.word || r.stage) + "</span>" +
       '<span class="from">' + esc(r.stage_from) + "</span>" +
       '<span class="title">' + esc(r.title) + "</span>" +
       (tail.length ? '<span class="tail">' + tail.join("") + "</span>" : "") + "</li>";

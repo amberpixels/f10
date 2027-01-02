@@ -3,7 +3,6 @@ package lookaround
 import (
 	"cmp"
 	"slices"
-	"strconv"
 
 	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/forge"
@@ -30,6 +29,8 @@ func (r *row) progress() *Progress {
 
 	round := r.round()
 	behind := 0
+	// the row whose work the step is read from
+	from := r
 
 	switch r.place {
 	case StagePROpen, StageImplementing, StageInReview:
@@ -68,7 +69,7 @@ func (r *row) progress() *Progress {
 			cmp.Or(stepOfPlace[m.place], StepBuilt),
 		); p.Step != StepDone &&
 			at < slices.Index(Steps, p.Step) {
-			p.Step = Steps[at]
+			p.Step, from = Steps[at], m
 		}
 	}
 
@@ -76,6 +77,7 @@ func (r *row) progress() *Progress {
 		p.Round = round
 	}
 
+	p.Word = from.word(p.Step)
 	p.Declared = r.open() && r.declared()
 
 	r.setParts(p)
@@ -181,19 +183,9 @@ func (r *row) leftBy(number int) string {
 	return ""
 }
 
-// AgentMove is what a running run is at, such as "at review:local (5 of 9)".
+// AgentMove is what a running run does, such as "reviewing (6 of 9)".
 func AgentMove(run *state.Run) string {
-	leaf := cmp.Or(run.Leaf, "work")
-	if run.Leaf == "" && run.Plan == "running" {
-		leaf = "plan"
-	}
-
-	out := "at " + leaf
-	if run.At > 0 && len(run.Pipeline) > 0 {
-		out += " (" + strconv.Itoa(run.At) + " of " + strconv.Itoa(len(run.Pipeline)) + ")"
-	}
-
-	return out
+	return cmp.Or(state.Inline(run.StepDoing()), "working")
 }
 
 // viewerName is the board's reader as the people map names them, else

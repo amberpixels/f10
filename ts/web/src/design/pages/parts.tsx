@@ -275,7 +275,7 @@ export const parts: Page[] = [
     use: { StepsUse },
     sheets: ["kit/tone.css", "task/steps.css"],
     samples: [
-      { name: "An agent's, in its second round and part", draw: () => <Steps progress={s.progress({ step: "reviewed", round: 2, part: 2, mover: "agent" })} /> },
+      { name: "An agent's, in its second round and part", draw: () => <Steps progress={s.progress({ step: "reviewed", word: "In review", round: 2, part: 2, mover: "agent" })} /> },
       { name: "Blocked", draw: () => <Steps progress={blocked.progress} /> },
       { name: "Not compared with the latest commit", draw: () => <Steps progress={s.progress({ step: "reviewed", guessed: true, mover: "person", who: "Mara" })} /> },
       { name: "Done", draw: () => <Steps progress={done.progress} /> },

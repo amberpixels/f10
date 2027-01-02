@@ -49,6 +49,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "move": "start it"
       }
@@ -70,6 +71,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "move": "start it"
       }

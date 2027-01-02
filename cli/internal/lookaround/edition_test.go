@@ -30,7 +30,7 @@ func TestNextCommandsUnderAnEdition(t *testing.T) {
 // A task that runs outside its halted batch says so at every stage it can be
 // at, with an open request as without one.
 func TestARunOutsideItsBatchNamesTheWayBackIn(t *testing.T) {
-	const want = "at review: it runs outside its halted batch; f10 resume FT-1 takes it back in"
+	const want = "reviewing: it runs outside its halted batch; f10 resume FT-1 takes it back in"
 
 	for _, stage := range []string{StageImplementing, StagePROpen, StageInReview} {
 		r := &row{}

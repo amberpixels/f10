@@ -166,8 +166,9 @@ func (r *Run) Save(ctx context.Context, dir string, now time.Time) error {
 		signal = append(signal, [2]string{"edition", r.Edition})
 	}
 
-	// and ship's flow, pace and unit, which only `flow next` writes
-	for _, kv := range [][2]string{{"flow", r.Flow}, {"pace", r.Pace}, {"unit", r.Unit}} {
+	// and ship's flow, pace and unit, which only `flow next` writes, and the
+	// road, which a run with no flow has none of
+	for _, kv := range [][2]string{{"road", strings.Join(r.Road, PipelineSep)}, {"flow", r.Flow}, {"pace", r.Pace}, {"unit", r.Unit}} {
 		if kv[1] != "" {
 			signal = append(signal, kv)
 		}
@@ -237,7 +238,7 @@ func (r *Run) Save(ctx context.Context, dir string, now time.Time) error {
 		return fmt.Errorf("state: %w", err)
 	}
 
-	return nil
+	return r.writeStep(dir)
 }
 
 func unixText(t time.Time) string {
@@ -267,6 +268,7 @@ func Clear(dir, session string) {
 	}
 
 	_ = os.Remove(Path(dir, session))
+	_ = os.Remove(StepPath(dir, session))
 }
 
 const clearWait = 2 * time.Second
@@ -309,7 +311,7 @@ func Prune(dir string, now time.Time) {
 				[]string{
 					fileExt, lockExt, ".conventions", startedExt, modelExt, waitExt, backgroundExt,
 					promptExt, launchesExt, projectExt, usageExt, argsExt, readExt, editionOKExt,
-					workExt,
+					workExt, stepExt,
 				},
 				func(ext string) bool { return strings.HasSuffix(name, ext) },
 			) {
@@ -690,7 +692,7 @@ func (r *Run) Seed(ctx context.Context, skill, args, cwd string) bool {
 	r.Leaf, r.Final, r.Note, r.Next, r.Ask, r.AskContext, r.Wait, r.Stop = "", "", "", "", "", "", "", ""
 	r.Done, r.DoneAt, r.AskAt = "", time.Time{}, time.Time{}
 	r.Pipeline, r.Labels, r.At = nil, nil, 0
-	r.Flow, r.Pace, r.Unit = "", "", ""
+	r.Flow, r.Pace, r.Unit, r.Road = "", "", "", nil
 	r.Ship = Upcoming
 
 	// so a terminal with no session id can still find its runs

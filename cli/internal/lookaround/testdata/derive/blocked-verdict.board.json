@@ -52,6 +52,7 @@
       },
       "progress": {
         "step": "planned",
+        "word": "Planned",
         "mover": "person",
         "move": "plan it again: judged rethink"
       }

@@ -65,6 +65,7 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "person",
         "who": "Dan Poe",
         "viewer": true,

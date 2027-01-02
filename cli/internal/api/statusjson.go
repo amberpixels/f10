@@ -64,7 +64,10 @@ func shapeStatus(o map[string]any) []map[string]any {
 	case o["session"] != nil:
 		ship, _ := o["shipment"].(map[string]any)
 
-		return []map[string]any{{"run": runOf(o), "agent": o["agent"], "gates": o["gates"], "shipment": ship}}
+		return []map[string]any{{
+			"run": runOf(o), "agent": o["agent"], "gates": o["gates"], "shipment": ship,
+			"steps": o["steps"], "now": o["now"], "at": o["step_at"], "of": o["step_of"],
+		}}
 	case o["others"] != nil:
 		ship, _ := o["shipment"].(map[string]any)
 		if ship == nil {
@@ -87,7 +90,7 @@ func shapeStatus(o map[string]any) []map[string]any {
 		"task": o["id"], "title": o["title"], "url": o["url"], "pr": o["pr"], "pr_state": o["pr_state"],
 	}
 
-	return []map[string]any{{"shipment": ship, "gates": o["gates"]}}
+	return []map[string]any{{"shipment": ship, "gates": o["gates"], "steps": o["steps"]}}
 }
 
 func runOf(o map[string]any) map[string]any {

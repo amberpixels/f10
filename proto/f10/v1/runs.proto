@@ -200,6 +200,29 @@ message RunStatus {
   string agent = 2;
   repeated Gate gates = 3;
   Shipment shipment = 4;
+  // steps is the run's whole flow, its plan and finish included, each entry
+  // once every time the flow names it. gates folds repeated ones.
+  repeated FlowStep steps = 5;
+  // now is what the run does and where, such as "Building (3 of 9)", empty
+  // for a run at no step. f10 status and the board print the same.
+  string now = 6;
+  // at is the place of the step the run is at in steps, counted from 1, and
+  // of how many there are. Both are 0 for a run that recorded no flow.
+  int32 at = 7;
+  int32 of = 8;
+}
+
+// A FlowStep is one entry of a run's flow and where it stands.
+message FlowStep {
+  // step is the entry as the flow writes it, such as review:local.
+  string step = 1;
+  // name is the entry in words, such as Build or Judge the plan.
+  string name = 2;
+  // state is done, running, upcoming, skipped, failed, partial, blocked,
+  // open, queued, waiting or unknown.
+  string state = 3;
+  // doing is what goes on, set on a running step.
+  string doing = 4;
 }
 
 message GetRunStatusRequest {
@@ -245,6 +268,9 @@ message Subtask {
   // saved board has them.
   string pr_held_by = 8;
   string pr_landed_on = 9;
+  // words is the stage and the step as one phrase to show, such as
+  // "Building (3 of 9)".
+  string words = 10;
 }
 
 message DeclarePartRequest {

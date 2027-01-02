@@ -228,6 +228,9 @@ message Progress {
   google.protobuf.Timestamp since = 13;
   google.protobuf.Timestamp slow_at = 14;
   string look = 15;
+  // word is what is true now of the step: Planning, Building or In review
+  // while it goes on, and Planned, Built or Reviewed once it is over.
+  string word = 16;
 }
 
 // A Row is one task on a state board.

@@ -482,7 +482,7 @@ func BarText(p *f10v1.Progress) string {
 		}
 	}
 
-	step := strings.ToUpper(p.GetStep()[:1]) + p.GetStep()[1:]
+	step := firstOf(p.GetWord(), lookaround.WordOver(p.GetStep()))
 	if p.GetGuessed() {
 		step += "?"
 	}
@@ -506,8 +506,8 @@ func BarText(p *f10v1.Progress) string {
 	return out
 }
 
-// MoverText is whose move it is and what it is, such as "agent: at review
-// (5 of 9)" or "blocked: waiting on FT-12". The reader's own move says you.
+// MoverText is whose move it is and what it is, such as "agent: reviewing
+// (6 of 9)" or "blocked: waiting on FT-12". The reader's own move says you.
 // It is "" where nothing is owed.
 func MoverText(p *f10v1.Progress) string {
 	var who string

@@ -9,6 +9,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/ref"
+	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/textx"
 )
 
@@ -37,6 +38,7 @@ type BoardLine struct {
 	URL         string    `json:"url,omitempty"`
 	Stage       string    `json:"stage"`
 	StageFrom   string    `json:"stage_from"`
+	Word        string    `json:"word,omitempty"` // the stage in words, where it is a step of the task's road
 	Title       string    `json:"title,omitempty"`
 	Size        string    `json:"size,omitempty"` // how big the work is, empty when not known
 	PR          int       `json:"pr,omitempty"`
@@ -97,6 +99,20 @@ func BoardLines(b lookaround.Board) BoardModel {
 	return m
 }
 
+// stageWord is what is true now of a row that stands at a step of its road.
+// Any other stage, such as blocked, says more than the step would.
+func stageWord(r lookaround.Row) string {
+	switch r.Stage {
+	case lookaround.StagePlanning, lookaround.StagePlanned, lookaround.StageImplementing, lookaround.StagePROpen,
+		lookaround.StageInReview, lookaround.StageReady:
+		if r.Progress != nil {
+			return state.Inline(r.Progress.Word)
+		}
+	}
+
+	return ""
+}
+
 func lineOf(r lookaround.Row) BoardLine {
 	line := BoardLine{
 		Group:      lookaround.StateGroup(r),
@@ -104,6 +120,7 @@ func lineOf(r lookaround.Row) BoardLine {
 		URL:        rowURL(r),
 		Stage:      r.Stage,
 		StageFrom:  r.StageFrom,
+		Word:       stageWord(r),
 		Size:       r.Size,
 		Who:        boardWho(r),
 		BranchLeft: r.Where.BranchLeft,

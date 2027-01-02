@@ -67,6 +67,7 @@
       },
       "progress": {
         "step": "reviewed",
+        "word": "In review",
         "mover": "person",
         "who": "ann",
         "move": "answer the review's question",

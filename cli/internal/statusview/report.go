@@ -57,10 +57,26 @@ func lineReport(format string, args ...any) Report {
 // nil for runs listed without a task.
 //
 //nolint:lostfield // the report holds each run whole, not a conversion of it
-func runsReport(runs []*state.Run, gates [][]gate, head *Shipment, showRoot bool, agent string) Report {
+func runsReport(
+	runs []*state.Run,
+	gates [][]gate,
+	steps [][]flowStep,
+	head *Shipment,
+	showRoot bool,
+	agent string,
+) Report {
 	out := make([]RunJSON, len(runs))
 	for i, r := range runs {
 		out[i] = RunJSON{Run: r, Agent: agent, Gates: gates[i], Shipment: head}
+		if r.Running() {
+			out[i].Now = r.StepDoing()
+		}
+
+		out[i].StepAt, out[i].StepOf = r.Place()
+		if i < len(steps) {
+			out[i].Steps = steps[i]
+		}
+
 		if head != nil {
 			out[i].Verdicts, out[i].Reviews = head.Verdicts, head.Reviews
 		}

@@ -25,7 +25,7 @@ func progressMsg(p lookaround.Progress, project string) *f10v1.Progress {
 		Step: p.Step, Guessed: p.Guessed, Round: int32(p.Round), //nolint:gosec // a review round
 		Mover: p.Mover, Who: p.Who, Viewer: p.Viewer, Move: p.Move,
 		Part: int32(p.Part), Left: p.Left, Declared: p.Declared, //nolint:gosec // a count of requests
-		Holds: p.Holds,
+		Holds: p.Holds, Word: p.Word,
 	}
 
 	if !p.Since.IsZero() {

@@ -59,6 +59,7 @@
       },
       "progress": {
         "step": "done",
+        "word": "Done",
         "mover": "person",
         "who": "ann",
         "move": "clean up the worktree"

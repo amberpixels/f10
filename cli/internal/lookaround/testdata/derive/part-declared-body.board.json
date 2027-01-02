@@ -61,6 +61,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "who": "ann",
         "move": "part 2 is not started",

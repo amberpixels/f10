@@ -143,8 +143,8 @@ func TestPhaseText(t *testing.T) {
 	cases := []struct {
 		status, leaf, want string
 	}{
-		{"running", "implement", "running: implement"},
-		{"blocked", "judge", "blocked at judge"},
+		{"running", "implement", "running: building"},
+		{"blocked", "judge", "blocked at Judge"},
 		{"failed", "", "failed"},
 		{"done", "pr", "done"},
 		{"upcoming", "", "upcoming"},
@@ -165,8 +165,8 @@ func TestPhaseText(t *testing.T) {
 
 	// but plan carries the judge a stale task stops at
 	r = &Run{Plan: "blocked", Ship: "upcoming", Leaf: "judge"}
-	if got := r.PhaseText("plan"); got != "blocked at judge" {
-		t.Errorf("PhaseText(plan) = %q, want blocked at judge", got)
+	if got := r.PhaseText("plan"); got != "blocked at Judge the task" {
+		t.Errorf("PhaseText(plan) = %q, want blocked at Judge the task", got)
 	}
 }
 
@@ -316,7 +316,7 @@ func TestBlockedRunFacts(t *testing.T) {
 		t.Errorf("ask = %q, want the newline folded: %q", r.Ask, want)
 	}
 
-	if want := "blocked at judge"; r.PhaseText("ship") != want {
+	if want := "blocked at Judge"; r.PhaseText("ship") != want {
 		t.Errorf("ship = %q, want %q", r.PhaseText("ship"), want)
 	}
 }
@@ -1254,7 +1254,7 @@ func TestPipelineLabels(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if r.Leaf != "pr" || r.At != 4 || r.LeafShown() != "pr-polish" || r.PhaseText("ship") != "running: pr-polish" {
+	if r.Leaf != "pr" || r.At != 4 || r.LeafShown() != "pr-polish" || r.PhaseText("ship") != "running: at pr-polish" {
 		t.Errorf("leaf %q at %d shown %q text %q", r.Leaf, r.At, r.LeafShown(), r.PhaseText("ship"))
 	}
 
@@ -1285,7 +1285,7 @@ func TestPipelineLabels(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if r.At != 4 || r.PhaseText("ship") != "failed at catchup" {
+	if r.At != 4 || r.PhaseText("ship") != "failed at Catch up" {
 		t.Errorf("catchup stop: at %d text %q", r.At, r.PhaseText("ship"))
 	}
 

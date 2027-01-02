@@ -187,7 +187,7 @@ func TestAQuestionItsAgentLeftCloses(t *testing.T) {
 
 	run.Ask, run.AskAt, run.Ship, run.Leaf, run.Updated = "", time.Time{}, "running", "implement", time.Now()
 	f.save(t, run)
-	f.wantMove(t, lookaround.MoverAgent, "at implement")
+	f.wantMove(t, lookaround.MoverAgent, "building")
 
 	if open, _ := asks.Open(asks.Dir(t.Context())); len(open) != 0 {
 		t.Errorf("the inbox still holds %d", len(open))

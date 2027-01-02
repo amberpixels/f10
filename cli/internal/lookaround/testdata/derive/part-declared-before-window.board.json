@@ -47,6 +47,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "move": "the CLI half",
         "part": 2,

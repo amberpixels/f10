@@ -12,7 +12,7 @@ import { AnsweredRows } from "../agents/AnsweredRows";
 import { AskCards } from "../agents/AskCards";
 import { askKey } from "../agents/drafts";
 import { Flow } from "../agents/Flow";
-import { flowOf } from "../agents/words";
+import { flowOf, placeOf } from "../agents/words";
 import { message, P } from "../api";
 import { sizeText, taskId } from "../day";
 import { sizeOf, sizeWords } from "../now/order";
@@ -131,13 +131,12 @@ function Subtasks({ subtasks, project }: { subtasks: Subtask[]; project: string 
   return (
     <ul class="f-tasks">
       {subtasks.map((s) => {
-        const at = [s.stage, s.step].filter(Boolean).join(", ");
         return (
           <TaskRow
             key={s.id}
             item={{ task: s, pr: s.pr ? { url: s.pr, state: s.prState, heldBy: s.prHeldBy, landedOn: s.prLandedOn } : undefined }}
             project={project}
-            lines={at ? [{ text: cap(at) }] : []}
+            lines={s.words ? [{ text: cap(s.words) }] : []}
           />
         );
       })}
@@ -149,9 +148,8 @@ function Subtasks({ subtasks, project }: { subtasks: Subtask[]; project: string 
 function RunFlow({ status, asking }: { status: RunStatus; asking: boolean }) {
   const steps = flowOf(status, asking);
   if (steps.length === 0) return null;
-  const at = steps.findIndex((s) => s.kind === "now");
   return (
-    <Fold summary={at < 0 ? `The flow: ${steps.length} steps` : `The flow: step ${at + 1} of ${steps.length}, ${steps[at].name}`}>
+    <Fold summary={`The flow: ${placeOf(status, steps)}`}>
       <Flow steps={steps} />
     </Fold>
   );

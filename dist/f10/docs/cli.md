@@ -1262,16 +1262,16 @@ Out of scope: more than one task or more than one command per call, tailing the 
 `f10 status 116` on a parent prints a tree: a heading with a count per stage, then a row per child, closed ones included, in `f10 task children` order, on box-drawing lines down each `After:` chain:
 
 ```
-FT-116  2 done · 1 halted · 1 reviewing
-├─ ✓ FT-117     done       finish  󰘭 #128 merged
+FT-116  2 done · 1 halted · 1 in review
+├─ ✓ FT-117     done       finish              󰘭 #128 merged
 │            trailers + traces switch
-├─ · FT-118     reviewing  review  󰓂 #129
+├─ · FT-118     in review  reviewing (5 of 9)  󰓂 #129
 │  │         PR state block
-│  └─ ✓ FT-120  done       finish  󰘭 #131 merged
+│  └─ ✓ FT-120  done       finish              󰘭 #131 merged
 │               look-around + f10 board
-└─ ✗ FT-121     halted     ship
+└─ ✗ FT-121     halted     Build (3 of 9)
              sidebar icons
-       halt  agent gh-121-1a2b3c in workspace w3 is idle while its run says ship running: implement
+       halt  agent gh-121-1a2b3c in workspace w3 is idle while its run says ship running: building (3 of 9)
 ```
 
 A row is a glyph for the stage (`✓` done or shipped, `✗` halted, `?` asking, `·` anything else), the id, the stage, the current or last step, and the PR with its state when it is not open, an open or merged PR's number after a Nerd Font icon (`F10_STATUS_GLYPHS` replaces the icons on a terminal without the font).
@@ -1302,6 +1302,11 @@ It applies only to the tree; a run's block prints as without it.
 | `daemon`, `agent` | its running batch has a step on record, taken by f10 or by the agent, with the step in words and its age, such as `testing before the push, 2m` ([below](#steps-the-daemon-takes)); it comes before every other stage but `asking` and a finish on record. A `slow:` line under it says what to look at | blue |
 | `waiting` | a join its batch has not opened, its step naming the bases not merged yet (`for <id> and <id> to merge`), or under `--plan` the bases whose plan is not saved (`to save a plan`); or no run yet, its `After:` base is not done, and a running batch lists it (a bundle's riders included), so the batch holds it for that base; or the record of a running batch this session launched says it parked the task for its base's code or its push (step `on <id>`) or holds its finish until the base is through (step `to finish after <id>`) | faint |
 | `not started` | nothing recorded; a task no batch lists keeps `after <id>` as its step while its base is not done | faint |
+
+These are the keys `--json` prints as `stage`.
+On screen the running ones show in the board's words: `planning`, `planned`, `building`, `built`, `in review` and `reviewed`.
+The step beside them is what the run does and where, or the step it stopped on, such as `building (3 of 9)` ([board](board.md#the-words)).
+`--json` carries both as `stage_word` and `words`, and keeps `step` as the key.
 
 Color is off when stdout is not a terminal or `NO_COLOR` is set.
 
@@ -1365,13 +1370,13 @@ So a slow host leaves the row without its checks, or leaves the row out, and the
 The block of a task with no branch left prints them as step rows under `pr state`:
 
 ```
-ship:           running: review:local
-  implement:    done
-  cleanup:      done
-  pr:           done
-  review:       local: round 1 running (in ship) · remote: upcoming
-  judge:        change: upcoming
-  pr:           upcoming
+ship:                running: reviewing (5 of 7)
+  build:             done
+  clean up:          done
+  open the PR:       done
+  review:            local: round 1 running (in ship) · remote: upcoming
+  judge the change:  upcoming
+  update the PR:     upcoming
 ```
 
 - **The flow** is ship's entries as `f10 flow next --start` recorded them.
@@ -1449,6 +1454,9 @@ An open PR whose head is red reads `checks red` beside its number, from the roll
 That rollup counts every check, while finish counts only the required ones where the target branch declares any, so finish may still merge a PR the column marks.
 `F10_STATUS_GLYPHS` replaces all four, in that order (open PR, merged PR, review, judge), for a terminal without the font: `F10_STATUS_GLYPHS='PR MR rv jd'`.
 `--json` holds them in a `gates` array, on a run and on a row.
+Beside it, `steps` is the whole flow, its plan and finish included: one element per entry with its `step`, `name` and `state`, and `doing` on a running one.
+A run also carries `now`, what it does and where, and its place as `step_at` of `step_of`.
+Both are left out for a run that recorded no flow.
 `--json` prints the rows as an array.
 Each row has `id`, `title`, `url`, `depth`, `after`, `stage`, `step`, `pr` and `pr_state`, and `checks`, `note`, `next` and `ask` where set.
 `checks` is an open PR's head rollup: `green`, `red` or `pending`.

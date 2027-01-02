@@ -69,6 +69,7 @@
       },
       "progress": {
         "step": "ready",
+        "word": "Ready",
         "mover": "person",
         "who": "ann",
         "move": "sanity check and merge",

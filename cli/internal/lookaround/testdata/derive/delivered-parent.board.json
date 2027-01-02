@@ -47,6 +47,7 @@
       },
       "progress": {
         "step": "ready",
+        "word": "Ready",
         "mover": "person",
         "move": "finish it: every subtask is done"
       }
@@ -68,6 +69,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "move": "start it"
       }
@@ -89,6 +91,7 @@
       },
       "progress": {
         "step": "idea",
+        "word": "Idea",
         "mover": "person",
         "move": "start it"
       }

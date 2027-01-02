@@ -55,6 +55,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Building",
         "mover": "blocked",
         "move": "waiting on FT-1",
         "holds": [
@@ -95,6 +96,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "person",
         "who": "ann",
         "move": "review it"

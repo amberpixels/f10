@@ -136,12 +136,12 @@ func (rd *statusReader) ReadTask(ctx context.Context, warn io.Writer, token stri
 		return Report{Kind: ReportFallback, Fallback: &fb}, nil
 	}
 
-	gates := make([][]gate, len(runs))
+	gates, steps := make([][]gate, len(runs)), make([][]flowStep, len(runs))
 	for i, r := range runs {
-		gates[i] = rd.gatesOf(ctx, in.ID, in.Branch, in.Root, r)
+		gates[i], steps[i] = rd.gatesOf(ctx, in.ID, in.Branch, in.Root, r)
 	}
 
-	return runsReport(runs, gates, &ship, true, in.agent), nil
+	return runsReport(runs, gates, steps, &ship, true, in.agent), nil
 }
 
 // ledger is the events of every session that recorded one of ids, read
@@ -201,7 +201,9 @@ func (rd *statusReader) idOf(ctx context.Context) func(string) string {
 
 // gatesOf is a task's gates, its findings and verdicts read from its
 // checkout's storage root, else the shared one.
-func (rd *statusReader) gatesOf(ctx context.Context, id, branch, root string, run *state.Run) []gate {
+func (rd *statusReader) gatesOf(
+	ctx context.Context, id, branch, root string, run *state.Run,
+) ([]gate, []flowStep) {
 	gs := rd.gateSource()
 
 	return gs.gatesOf(ctx, id, branch, root, gs.StorageFor(ctx, root), run)

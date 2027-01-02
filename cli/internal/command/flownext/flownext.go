@@ -156,7 +156,7 @@ func (env nextEnv) start(ctx context.Context, name string) error {
 		}
 	}
 
-	plans, entries := false, []facts.ResolvedEntry{}
+	plans, finishes, entries := false, false, []facts.ResolvedEntry{}
 
 	for i, e := range resolved {
 		step := e.Parsed().Step
@@ -165,6 +165,7 @@ func (env nextEnv) start(ctx context.Context, name string) error {
 		case step == "plan" && i == 0:
 			plans = true
 		case step == "finish" && i == len(resolved)-1:
+			finishes = true
 		default:
 			entries = append(entries, e)
 		}
@@ -175,7 +176,7 @@ func (env nextEnv) start(ctx context.Context, name string) error {
 			entries,
 			func(e facts.ResolvedEntry) bool { return e.Parsed().Step == "implement" },
 		); k >= 0 {
-			entries = entries[:k+1]
+			entries, finishes = entries[:k+1], false
 		}
 	}
 
@@ -202,6 +203,8 @@ func (env nextEnv) start(ctx context.Context, name string) error {
 		if err := r.SetPipeline(written); err != nil {
 			return err
 		}
+
+		r.SetRoad(roadOf(written, plans, finishes))
 
 		r.Flow, r.Pace = name, paceName
 		if task != "" && r.Task == "" {
@@ -236,6 +239,21 @@ func (env nextEnv) start(ctx context.Context, name string) error {
 	}
 
 	return env.enter(ctx, run, at, nil)
+}
+
+// roadOf is the run's whole flow: ship's entries between the plan and the
+// finish the flow declares around them.
+func roadOf(ship []string, plans, finishes bool) flow.Flow {
+	road := flow.Of(ship)
+	if plans {
+		road = append(flow.Flow{{Step: "plan"}}, road...)
+	}
+
+	if finishes {
+		road = append(road, flow.Entry{Step: "finish"})
+	}
+
+	return road
 }
 
 // spikeCut is a pipeline cut after its implement entry, because a spike's
@@ -289,6 +307,8 @@ func (env nextEnv) advance(ctx context.Context, run *state.Run) error {
 					if err := r.SetPipeline(cut); err != nil {
 						return err
 					}
+
+					r.SetRoad(roadOf(cut, true, false))
 
 					r.Unit = unit
 

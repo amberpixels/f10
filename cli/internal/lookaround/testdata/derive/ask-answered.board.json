@@ -66,6 +66,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "agent",
         "move": "takes your answer"
       }

@@ -267,7 +267,7 @@ func TestForwardRefusesAStalledAgentShowingADialog(t *testing.T) {
 		t.Fatal("forwarded into a dialog")
 	}
 
-	for _, want := range []string{"agent gh-1", "workspace GH-1", "ship running: implement", "no input box"} {
+	for _, want := range []string{"agent gh-1", "workspace GH-1", "ship running: building", "no input box"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("err = %v, want %q in it", err, want)
 		}

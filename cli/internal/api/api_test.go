@@ -149,6 +149,19 @@ func TestRunStatusesReadEveryShape(t *testing.T) {
 		t.Errorf("status = %v", r)
 	}
 
+	walked := `[{"session":"s1","task":"FT-1","capture":"prior","plan":"done","ship":"running","leaf":"implement","at":2,
+		"now":"Building (3 of 9)","step_at":3,"step_of":9,"updated":"2026-11-15T10:00:00Z",
+		"steps":[{"step":"plan","name":"Plan","state":"done"},{"step":"implement","name":"Build","state":"running","doing":"Building"}]}]`
+
+	if got, err = runStatuses([]byte(walked)); err != nil {
+		t.Fatal(err)
+	}
+
+	if r := got[0]; r.GetNow() != "Building (3 of 9)" || r.GetAt() != 3 || r.GetOf() != 9 || r.GetRun().GetAt() != 2 ||
+		len(r.GetSteps()) != 2 || r.GetSteps()[1].GetName() != "Build" || r.GetSteps()[1].GetDoing() != "Building" {
+		t.Errorf("a run on its way = %v", r)
+	}
+
 	fallback := `{"task":"FT-2","root":"/r","others":[{"session":"s2","task":"FT-9","capture":"done","plan":"running",
 		"ship":"","updated":"2026-11-15T10:00:00Z"}],"plan":"/p/FT-2.md"}`
 

@@ -69,6 +69,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Built",
         "mover": "person",
         "who": "ann",
         "move": "review it again: 2 commits after the review"

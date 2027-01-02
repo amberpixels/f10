@@ -34,7 +34,7 @@ import { DayTaskSchema, DayTaskState } from "../../../gen/f10/v1/day_pb";
 import { PrintedSchema } from "../../../gen/f10/v1/caller_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import {
-  GateSchema,
+  FlowStepSchema,
   GetRunStatusResponseSchema,
   RunSchema,
   type RunStatus,
@@ -565,12 +565,12 @@ describe("a task's page", () => {
     runs: [
       create(RunStatusSchema, {
         shipment: create(ShipmentSchema, { task: "FT-8", title: "The first subtask", pr: "https://example.com/pull/22" }),
-        gates: [create(GateSchema, { step: "implement", state: "done" })],
+        steps: [create(FlowStepSchema, { name: "Build", state: "done" })],
       }),
     ],
     subtasks: [
-      create(SubtaskSchema, { id: "FT-8", title: "The first subtask", stage: "shipped", pr: "https://example.com/pull/22", prState: "merged" }),
-      create(SubtaskSchema, { id: "FT-9", title: "The second subtask", stage: "building", step: "implement" }),
+      create(SubtaskSchema, { id: "FT-8", title: "The first subtask", stage: "shipped", words: "shipped", pr: "https://example.com/pull/22", prState: "merged" }),
+      create(SubtaskSchema, { id: "FT-9", title: "The second subtask", stage: "implementing", step: "implement", words: "building (3 of 9)" }),
     ],
   });
 
@@ -669,7 +669,7 @@ describe("a task's page", () => {
       runs: [
         create(RunStatusSchema, {
           run: create(RunSchema, { task: "FT-70", skill: "ship", leaf: "implement" }),
-          gates: [create(GateSchema, { step: "implement", state: "running" })],
+          steps: [create(FlowStepSchema, { name: "Build", state: "running" })],
         }),
       ],
     });
@@ -706,7 +706,7 @@ describe("a task's page", () => {
         runs: [
           create(RunStatusSchema, {
             run: create(RunSchema, { task: "ft-7", skill: "ship", leaf: "implement" }),
-            gates: [create(GateSchema, { step: "implement", state: "running" })],
+            steps: [create(FlowStepSchema, { name: "Build", state: "running" })],
           }),
         ],
       }),
@@ -739,7 +739,7 @@ describe("a task's page", () => {
     expect(items[0].querySelector("a[data-ref=task]")!.getAttribute("href")).toBe("/widgets/tasks/FT-8");
     expect(items[0].textContent).toContain("Shipped");
     expect(items[0].querySelector('a[href="https://example.com/pull/22"]')).not.toBeNull();
-    expect(items[1].textContent).toContain("Building, implement");
+    expect(items[1].textContent).toContain("Building (3 of 9)");
     // the subtask's request is on its own line only
     expect(root.querySelectorAll('a[href="https://example.com/pull/22"]').length).toBe(1);
   });

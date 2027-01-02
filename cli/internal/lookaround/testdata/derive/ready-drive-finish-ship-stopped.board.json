@@ -62,13 +62,14 @@
       },
       "last_activity": "2026-10-20T10:00:00Z",
       "next": {
-        "text": "ship partial at review:local"
+        "text": "ship partial at Review"
       },
       "progress": {
         "step": "ready",
+        "word": "Ready",
         "mover": "person",
         "who": "ann",
-        "move": "ship partial at review:local"
+        "move": "ship partial at Review"
       }
     }
   ]

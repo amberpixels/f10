@@ -52,6 +52,7 @@
       },
       "progress": {
         "step": "planned",
+        "word": "Planned",
         "mover": "person",
         "move": "start the build"
       }
@@ -73,6 +74,7 @@
       },
       "progress": {
         "step": "planned",
+        "word": "Planned",
         "mover": "person",
         "move": "start it"
       }

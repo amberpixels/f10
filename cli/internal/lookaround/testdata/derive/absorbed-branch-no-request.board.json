@@ -62,6 +62,7 @@
       },
       "progress": {
         "step": "ready",
+        "word": "Ready",
         "move": "ships with FT-1"
       },
       "in": "FT-1"
@@ -88,6 +89,7 @@
       },
       "progress": {
         "step": "built",
+        "word": "Building",
         "mover": "person",
         "move": "go on with the build"
       },
@@ -103,6 +105,7 @@
             },
             "progress": {
               "step": "built",
+              "word": "Building",
               "mover": "person",
               "move": "go on with the build"
             }
@@ -126,6 +129,7 @@
             },
             "progress": {
               "step": "ready",
+              "word": "Ready",
               "move": "ships with FT-1"
             }
           }

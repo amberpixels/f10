@@ -478,6 +478,10 @@ message Claim {
   repeated string labels = 13;
   // at is leaf's place in pipeline, counted from 1.
   int32 at = 14;
+  // road is the whole flow the run follows, its plan and finish included.
+  repeated string road = 15;
+  // unit is the part of leaf that runs: ci, catchup, step or resolve.
+  string unit = 16;
 }
 
 // The day_* kinds are the Day: a project's plan for one date. The Day is
