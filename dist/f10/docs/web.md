@@ -163,7 +163,7 @@ The addresses below leave out the project's name.
   - **Two panels:** the oldest open question, answered in place, and the next task on your move with its one action. One alone takes the row, and with none there is no row. Below the question, "2 more questions wait" leads to Notifications. The task of a panel is not in the list too. One that asks is edited from its panel.
     A question that is answered here, in Notifications or in a terminal leaves every place at once. Text typed for one that was answered elsewhere is kept in a notice.
   - **Now**, the tasks on the table ([cli.md](cli.md#now)). The merge-order timeline is off until you turn it on under **View**, or the project's [layout](#layout) names it.
-  - **Next up**: up to three tasks you can start now. Left out are those already started, put off or sent back, and those that wait for an unfinished task. **Start** starts the task and adds it to Now.
+  - **Next up**: up to three tasks you can start now. Left out are those already started, put off or sent back, and those that wait for an unfinished task. **Start** starts the task, which joins Now once its agent opens.
   - **Running apps**: every app that is up, with its address. An app is a service of `project.md`, or a server somebody started in the project by hand.
   - **Just finished**: the newest three since the last proposal, or of today in a project with working days.
 

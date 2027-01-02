@@ -270,17 +270,24 @@ describe("the short lists", () => {
     expect(all(".f-now-head nav a").map((a) => a.textContent)).toEqual(["What was finished"]);
   });
 
-  it("starts a task and puts it into Now", async () => {
+  it("starts a task, which the daemon then puts into Now", async () => {
     const start = vi.spyOn(api.runs, "start").mockResolvedValue({} as never);
-    const edit = vi.spyOn(api.now, "editNow").mockResolvedValue({ now: nowOf(day(task("FT-2"), task("FT-8", { progress: agent() })), up("FT-9")) } as never);
+    const edit = vi.spyOn(api.now, "editNow");
     await open(day(task("FT-2")), up("FT-8", "FT-9"));
     expect(block("candidates").querySelector(".all a")!.getAttribute("href")).toBe("/widgets/tasks");
     button("Start FT-8").click();
     await settled();
     expect(start.mock.calls[0][0]).toMatchObject({ project: P, token: "FT-8" });
-    expect(edit.mock.calls[0][0]).toMatchObject({ edit: { task: "FT-8", change: { case: "added" } } });
+    expect(edit).not.toHaveBeenCalled();
+    expect(q(".said").textContent).toBe("FT-8 Title FT-8 is started. It joins Now once its agent opens.");
+    // it is not offered again while its agent opens
+    expect(button("Start FT-8")).toBeUndefined();
+    expect(q('[data-block="candidates"] [data-task="FT-8"]').textContent).toContain("Started");
+
+    answers(day(task("FT-2"), task("FT-8", { progress: agent() })), up("FT-9"));
+    dayChanged.value++;
+    await settled();
     expect(all('[data-block="candidates"] .f-row').map((r) => r.dataset.task)).toEqual(["FT-9"]);
-    expect(q(".said").textContent).toBe("FT-8 Title FT-8 is started, and it is in Now.");
     expect(listed()).toEqual(["agent: FT-8"]);
   });
 
@@ -295,28 +302,9 @@ describe("the short lists", () => {
     expect(edit).not.toHaveBeenCalled();
   });
 
-  it("says that a task runs though it could not be added", async () => {
-    vi.spyOn(api.runs, "start").mockResolvedValue({} as never);
-    vi.spyOn(api.now, "editNow").mockRejectedValue(new ConnectError("the ledger is locked"));
-    await open(day(), up("FT-8"));
-    button("Start FT-8").click();
-    await settled();
-    expect(q(".said").textContent).toContain("is started, but it was not added to Now: the ledger is locked");
-    // it is not offered again while the next read is on its way
-    expect(button("Start FT-8")).toBeUndefined();
-  });
-
-  it("has no Start for a device that may not start, and only starts for one that may not change Now", async () => {
+  it("has no Start for a device that may not start", async () => {
     await open(day(), up("FT-8"), [procs.now]);
     expect(button("Start FT-8")).toBeUndefined();
-    unmountAll();
-    vi.spyOn(api.runs, "start").mockResolvedValue({} as never);
-    const edit = vi.spyOn(api.now, "editNow");
-    await open(day(), up("FT-8"), [procs.now, procs.start]);
-    button("Start FT-8").click();
-    await settled();
-    expect(edit).not.toHaveBeenCalled();
-    expect(q(".said").textContent).toBe("FT-8 Title FT-8 is started.");
   });
 
   it("lists every app that is up, with its address once it answers", async () => {

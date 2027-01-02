@@ -503,12 +503,8 @@ export function ListingBody(props: {
     setSaid(null);
     setRefused(null);
     await work!.start!(task);
-    if (!actions) return tell(task, " is started.");
-    // in Now it stays in sight, and from the candidates it is gone once it is started
-    await actions.add(task).then(
-      () => tell(task, " is started, and it is in Now."),
-      (e) => tell(task, ` is started, but it was not added to Now: ${refusal(e).reason}`),
-    );
+    // the daemon puts it into Now, once its agent opens
+    tell(task, " is started. It joins Now once its agent opens.");
   };
 
   const others = (asks?.length ?? 0) - 1;
@@ -789,7 +785,7 @@ export function remember(proj: string, d: Listing) {
   rememberRequests(d.tasks.flatMap((t) => [t.pr, ...t.members.map((m) => m.pr)]));
   rememberTitles(
     proj,
-    [...d.tasks.flatMap((t) => (t.task ? [t.task, ...t.after] : t.after)), ...d.teammates.flatMap((t) => (t.task ? [t.task] : [])), ...d.candidates.flatMap((c) => (c.task ? [c.task] : []))],
+    [...d.tasks.flatMap((t) => (t.task ? [t.task, ...t.after] : t.after)), ...d.teammates.flatMap((t) => (t.task ? [t.task] : [])), ...[...d.candidates, ...d.nextUp].flatMap((c) => (c.task ? [c.task] : []))],
   );
 }
 
