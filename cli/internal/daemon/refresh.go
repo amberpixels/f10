@@ -37,7 +37,7 @@ func (s *Server) markRefresh(version, exe string) {
 // new start back for as long as the longest batch runs. The caller holds mu,
 // and has checked draining.
 func (s *Server) handOverNow() {
-	s.draining, s.upgrade = true, true
+	s.beginDrain(true)
 	s.stop <- stopMode{drain: true, upgrade: true, refresh: true}
 }
 
@@ -65,12 +65,13 @@ func (s *Server) writeRefresh() {
 
 // handOver ends a refresh. It starts the newer release's daemon when it has
 // work to hand over, because no client may come to start it. The work is a
-// watched project, a drained or queued drive, or the tailnet listener.
+// watched project, a drained or queued drive, or the tailnet listener. A
+// stream it just cut is work too, because its client only asks again.
 // Otherwise the next client starts it.
-func (s *Server) handOver(ctx context.Context, own *flock.Lease) {
+func (s *Server) handOver(ctx context.Context, own *flock.Lease, streaming bool) {
 	s.mu.Lock()
 	r := *s.refresh
-	work := len(s.watches) > 0 || len(s.queued) > 0 || len(s.drained) > 0 || s.remoteAt.Enabled
+	work := streaming || len(s.watches) > 0 || len(s.queued) > 0 || len(s.drained) > 0 || s.remoteAt.Enabled
 	s.mu.Unlock()
 
 	// an older service restarted by launchd stands by for the newer daemon

@@ -746,7 +746,9 @@ type GetDaemonStatusResponse struct {
 	Remote  *RemoteListener    `protobuf:"bytes,3,opt,name=remote,proto3" json:"remote,omitempty"`
 	Batches []*SupervisedBatch `protobuf:"bytes,4,rep,name=batches,proto3" json:"batches,omitempty"`
 	// refresh is the newer release waiting for the batches to end.
-	Refresh       *Refresh `protobuf:"bytes,5,opt,name=refresh,proto3" json:"refresh,omitempty"`
+	Refresh *Refresh `protobuf:"bytes,5,opt,name=refresh,proto3" json:"refresh,omitempty"`
+	// drain is what a stopping daemon waits for, unset while it runs on.
+	Drain         *DaemonDrain `protobuf:"bytes,6,opt,name=drain,proto3" json:"drain,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -817,6 +819,133 @@ func (x *GetDaemonStatusResponse) GetRefresh() *Refresh {
 	return nil
 }
 
+func (x *GetDaemonStatusResponse) GetDrain() *DaemonDrain {
+	if x != nil {
+		return x.Drain
+	}
+	return nil
+}
+
+// A DaemonDrain is a stopping daemon's wait. The batches and the watch
+// passes it waits for are in the lists beside it.
+type DaemonDrain struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Since *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=since,proto3" json:"since,omitempty"`
+	// until is when the daemon stops waiting at the latest.
+	Until *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=until,proto3" json:"until,omitempty"`
+	// calls are the calls in flight that end by themselves. A stream is never
+	// one.
+	Calls         []*PendingCall `protobuf:"bytes,3,rep,name=calls,proto3" json:"calls,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DaemonDrain) Reset() {
+	*x = DaemonDrain{}
+	mi := &file_f10_v1_daemon_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DaemonDrain) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DaemonDrain) ProtoMessage() {}
+
+func (x *DaemonDrain) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_daemon_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DaemonDrain.ProtoReflect.Descriptor instead.
+func (*DaemonDrain) Descriptor() ([]byte, []int) {
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DaemonDrain) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
+func (x *DaemonDrain) GetUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Until
+	}
+	return nil
+}
+
+func (x *DaemonDrain) GetCalls() []*PendingCall {
+	if x != nil {
+		return x.Calls
+	}
+	return nil
+}
+
+// A PendingCall is one call, or work begun by one, that a stopping daemon
+// lets end.
+type PendingCall struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// name is the method, such as RunService/Finish, or the work in words.
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Since         *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=since,proto3" json:"since,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PendingCall) Reset() {
+	*x = PendingCall{}
+	mi := &file_f10_v1_daemon_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PendingCall) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PendingCall) ProtoMessage() {}
+
+func (x *PendingCall) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_daemon_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PendingCall.ProtoReflect.Descriptor instead.
+func (*PendingCall) Descriptor() ([]byte, []int) {
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *PendingCall) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PendingCall) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
 type StopDaemonRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// drain lets each batch reach its next tick before it stops.
@@ -829,7 +958,7 @@ type StopDaemonRequest struct {
 
 func (x *StopDaemonRequest) Reset() {
 	*x = StopDaemonRequest{}
-	mi := &file_f10_v1_daemon_proto_msgTypes[10]
+	mi := &file_f10_v1_daemon_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -841,7 +970,7 @@ func (x *StopDaemonRequest) String() string {
 func (*StopDaemonRequest) ProtoMessage() {}
 
 func (x *StopDaemonRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_daemon_proto_msgTypes[10]
+	mi := &file_f10_v1_daemon_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -854,7 +983,7 @@ func (x *StopDaemonRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopDaemonRequest.ProtoReflect.Descriptor instead.
 func (*StopDaemonRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{10}
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *StopDaemonRequest) GetDrain() bool {
@@ -879,7 +1008,7 @@ type StopDaemonResponse struct {
 
 func (x *StopDaemonResponse) Reset() {
 	*x = StopDaemonResponse{}
-	mi := &file_f10_v1_daemon_proto_msgTypes[11]
+	mi := &file_f10_v1_daemon_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -891,7 +1020,7 @@ func (x *StopDaemonResponse) String() string {
 func (*StopDaemonResponse) ProtoMessage() {}
 
 func (x *StopDaemonResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_daemon_proto_msgTypes[11]
+	mi := &file_f10_v1_daemon_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -904,7 +1033,7 @@ func (x *StopDaemonResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopDaemonResponse.ProtoReflect.Descriptor instead.
 func (*StopDaemonResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{11}
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{13}
 }
 
 type WatchProjectRequest struct {
@@ -921,7 +1050,7 @@ type WatchProjectRequest struct {
 
 func (x *WatchProjectRequest) Reset() {
 	*x = WatchProjectRequest{}
-	mi := &file_f10_v1_daemon_proto_msgTypes[12]
+	mi := &file_f10_v1_daemon_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -933,7 +1062,7 @@ func (x *WatchProjectRequest) String() string {
 func (*WatchProjectRequest) ProtoMessage() {}
 
 func (x *WatchProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_daemon_proto_msgTypes[12]
+	mi := &file_f10_v1_daemon_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -946,7 +1075,7 @@ func (x *WatchProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchProjectRequest.ProtoReflect.Descriptor instead.
 func (*WatchProjectRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{12}
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *WatchProjectRequest) GetRoot() string {
@@ -980,7 +1109,7 @@ type WatchProjectResponse struct {
 
 func (x *WatchProjectResponse) Reset() {
 	*x = WatchProjectResponse{}
-	mi := &file_f10_v1_daemon_proto_msgTypes[13]
+	mi := &file_f10_v1_daemon_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -992,7 +1121,7 @@ func (x *WatchProjectResponse) String() string {
 func (*WatchProjectResponse) ProtoMessage() {}
 
 func (x *WatchProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_daemon_proto_msgTypes[13]
+	mi := &file_f10_v1_daemon_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1005,7 +1134,7 @@ func (x *WatchProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchProjectResponse.ProtoReflect.Descriptor instead.
 func (*WatchProjectResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{13}
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *WatchProjectResponse) GetLog() string {
@@ -1031,7 +1160,7 @@ type NudgeRequest struct {
 
 func (x *NudgeRequest) Reset() {
 	*x = NudgeRequest{}
-	mi := &file_f10_v1_daemon_proto_msgTypes[14]
+	mi := &file_f10_v1_daemon_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1043,7 +1172,7 @@ func (x *NudgeRequest) String() string {
 func (*NudgeRequest) ProtoMessage() {}
 
 func (x *NudgeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_daemon_proto_msgTypes[14]
+	mi := &file_f10_v1_daemon_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1056,7 +1185,7 @@ func (x *NudgeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NudgeRequest.ProtoReflect.Descriptor instead.
 func (*NudgeRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{14}
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *NudgeRequest) GetRoot() string {
@@ -1095,7 +1224,7 @@ type NudgeResponse struct {
 
 func (x *NudgeResponse) Reset() {
 	*x = NudgeResponse{}
-	mi := &file_f10_v1_daemon_proto_msgTypes[15]
+	mi := &file_f10_v1_daemon_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1107,7 +1236,7 @@ func (x *NudgeResponse) String() string {
 func (*NudgeResponse) ProtoMessage() {}
 
 func (x *NudgeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_daemon_proto_msgTypes[15]
+	mi := &file_f10_v1_daemon_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1120,7 +1249,7 @@ func (x *NudgeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NudgeResponse.ProtoReflect.Descriptor instead.
 func (*NudgeResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{15}
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{17}
 }
 
 type RetryCertificateRequest struct {
@@ -1131,7 +1260,7 @@ type RetryCertificateRequest struct {
 
 func (x *RetryCertificateRequest) Reset() {
 	*x = RetryCertificateRequest{}
-	mi := &file_f10_v1_daemon_proto_msgTypes[16]
+	mi := &file_f10_v1_daemon_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1143,7 +1272,7 @@ func (x *RetryCertificateRequest) String() string {
 func (*RetryCertificateRequest) ProtoMessage() {}
 
 func (x *RetryCertificateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_daemon_proto_msgTypes[16]
+	mi := &file_f10_v1_daemon_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1156,7 +1285,7 @@ func (x *RetryCertificateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryCertificateRequest.ProtoReflect.Descriptor instead.
 func (*RetryCertificateRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{16}
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{18}
 }
 
 type RetryCertificateResponse struct {
@@ -1170,7 +1299,7 @@ type RetryCertificateResponse struct {
 
 func (x *RetryCertificateResponse) Reset() {
 	*x = RetryCertificateResponse{}
-	mi := &file_f10_v1_daemon_proto_msgTypes[17]
+	mi := &file_f10_v1_daemon_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1182,7 +1311,7 @@ func (x *RetryCertificateResponse) String() string {
 func (*RetryCertificateResponse) ProtoMessage() {}
 
 func (x *RetryCertificateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_daemon_proto_msgTypes[17]
+	mi := &file_f10_v1_daemon_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1195,7 +1324,7 @@ func (x *RetryCertificateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryCertificateResponse.ProtoReflect.Descriptor instead.
 func (*RetryCertificateResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{17}
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *RetryCertificateResponse) GetRemote() *RemoteListener {
@@ -1213,7 +1342,7 @@ type OpenDashboardRequest struct {
 
 func (x *OpenDashboardRequest) Reset() {
 	*x = OpenDashboardRequest{}
-	mi := &file_f10_v1_daemon_proto_msgTypes[18]
+	mi := &file_f10_v1_daemon_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1225,7 +1354,7 @@ func (x *OpenDashboardRequest) String() string {
 func (*OpenDashboardRequest) ProtoMessage() {}
 
 func (x *OpenDashboardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_daemon_proto_msgTypes[18]
+	mi := &file_f10_v1_daemon_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1238,7 +1367,7 @@ func (x *OpenDashboardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenDashboardRequest.ProtoReflect.Descriptor instead.
 func (*OpenDashboardRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{18}
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{20}
 }
 
 type OpenDashboardResponse struct {
@@ -1259,7 +1388,7 @@ type OpenDashboardResponse struct {
 
 func (x *OpenDashboardResponse) Reset() {
 	*x = OpenDashboardResponse{}
-	mi := &file_f10_v1_daemon_proto_msgTypes[19]
+	mi := &file_f10_v1_daemon_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1271,7 +1400,7 @@ func (x *OpenDashboardResponse) String() string {
 func (*OpenDashboardResponse) ProtoMessage() {}
 
 func (x *OpenDashboardResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_daemon_proto_msgTypes[19]
+	mi := &file_f10_v1_daemon_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1284,7 +1413,7 @@ func (x *OpenDashboardResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenDashboardResponse.ProtoReflect.Descriptor instead.
 func (*OpenDashboardResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{19}
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *OpenDashboardResponse) GetAddr() string {
@@ -1324,7 +1453,7 @@ type ExchangeDashboardCodeRequest struct {
 
 func (x *ExchangeDashboardCodeRequest) Reset() {
 	*x = ExchangeDashboardCodeRequest{}
-	mi := &file_f10_v1_daemon_proto_msgTypes[20]
+	mi := &file_f10_v1_daemon_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1336,7 +1465,7 @@ func (x *ExchangeDashboardCodeRequest) String() string {
 func (*ExchangeDashboardCodeRequest) ProtoMessage() {}
 
 func (x *ExchangeDashboardCodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_daemon_proto_msgTypes[20]
+	mi := &file_f10_v1_daemon_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1349,7 +1478,7 @@ func (x *ExchangeDashboardCodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExchangeDashboardCodeRequest.ProtoReflect.Descriptor instead.
 func (*ExchangeDashboardCodeRequest) Descriptor() ([]byte, []int) {
-	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{20}
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ExchangeDashboardCodeRequest) GetCode() string {
@@ -1370,7 +1499,7 @@ type ExchangeDashboardCodeResponse struct {
 
 func (x *ExchangeDashboardCodeResponse) Reset() {
 	*x = ExchangeDashboardCodeResponse{}
-	mi := &file_f10_v1_daemon_proto_msgTypes[21]
+	mi := &file_f10_v1_daemon_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1382,7 +1511,7 @@ func (x *ExchangeDashboardCodeResponse) String() string {
 func (*ExchangeDashboardCodeResponse) ProtoMessage() {}
 
 func (x *ExchangeDashboardCodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_daemon_proto_msgTypes[21]
+	mi := &file_f10_v1_daemon_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1395,7 +1524,7 @@ func (x *ExchangeDashboardCodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExchangeDashboardCodeResponse.ProtoReflect.Descriptor instead.
 func (*ExchangeDashboardCodeResponse) Descriptor() ([]byte, []int) {
-	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{21}
+	return file_f10_v1_daemon_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ExchangeDashboardCodeResponse) GetToken() string {
@@ -1471,13 +1600,21 @@ const file_f10_v1_daemon_proto_rawDesc = "" +
 	"\x06reason\x18\x03 \x01(\tR\x06reason\x12\x10\n" +
 	"\x03url\x18\x04 \x01(\tR\x03url\x12\x14\n" +
 	"\x05https\x18\x05 \x01(\bR\x05https\x12!\n" +
-	"\fhttps_reason\x18\x06 \x01(\tR\vhttpsReason\"\x8e\x02\n" +
+	"\fhttps_reason\x18\x06 \x01(\tR\vhttpsReason\"\xb9\x02\n" +
 	"\x17GetDaemonStatusResponse\x123\n" +
 	"\x06drives\x18\x01 \x03(\v2\x17.f10.v1.SupervisedDriveB\x02\x18\x01R\x06drives\x120\n" +
 	"\awatches\x18\x02 \x03(\v2\x16.f10.v1.WatchedProjectR\awatches\x12.\n" +
 	"\x06remote\x18\x03 \x01(\v2\x16.f10.v1.RemoteListenerR\x06remote\x121\n" +
 	"\abatches\x18\x04 \x03(\v2\x17.f10.v1.SupervisedBatchR\abatches\x12)\n" +
-	"\arefresh\x18\x05 \x01(\v2\x0f.f10.v1.RefreshR\arefresh\"C\n" +
+	"\arefresh\x18\x05 \x01(\v2\x0f.f10.v1.RefreshR\arefresh\x12)\n" +
+	"\x05drain\x18\x06 \x01(\v2\x13.f10.v1.DaemonDrainR\x05drain\"\x9c\x01\n" +
+	"\vDaemonDrain\x120\n" +
+	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
+	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\x12)\n" +
+	"\x05calls\x18\x03 \x03(\v2\x13.f10.v1.PendingCallR\x05calls\"S\n" +
+	"\vPendingCall\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x120\n" +
+	"\x05since\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\"C\n" +
 	"\x11StopDaemonRequest\x12\x14\n" +
 	"\x05drain\x18\x01 \x01(\bR\x05drain\x12\x18\n" +
 	"\aupgrade\x18\x02 \x01(\bR\aupgrade\"\x14\n" +
@@ -1532,7 +1669,7 @@ func file_f10_v1_daemon_proto_rawDescGZIP() []byte {
 	return file_f10_v1_daemon_proto_rawDescData
 }
 
-var file_f10_v1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_f10_v1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_f10_v1_daemon_proto_goTypes = []any{
 	(*HelloRequest)(nil),                  // 0: f10.v1.HelloRequest
 	(*HelloResponse)(nil),                 // 1: f10.v1.HelloResponse
@@ -1544,55 +1681,62 @@ var file_f10_v1_daemon_proto_goTypes = []any{
 	(*GetDaemonStatusRequest)(nil),        // 7: f10.v1.GetDaemonStatusRequest
 	(*RemoteListener)(nil),                // 8: f10.v1.RemoteListener
 	(*GetDaemonStatusResponse)(nil),       // 9: f10.v1.GetDaemonStatusResponse
-	(*StopDaemonRequest)(nil),             // 10: f10.v1.StopDaemonRequest
-	(*StopDaemonResponse)(nil),            // 11: f10.v1.StopDaemonResponse
-	(*WatchProjectRequest)(nil),           // 12: f10.v1.WatchProjectRequest
-	(*WatchProjectResponse)(nil),          // 13: f10.v1.WatchProjectResponse
-	(*NudgeRequest)(nil),                  // 14: f10.v1.NudgeRequest
-	(*NudgeResponse)(nil),                 // 15: f10.v1.NudgeResponse
-	(*RetryCertificateRequest)(nil),       // 16: f10.v1.RetryCertificateRequest
-	(*RetryCertificateResponse)(nil),      // 17: f10.v1.RetryCertificateResponse
-	(*OpenDashboardRequest)(nil),          // 18: f10.v1.OpenDashboardRequest
-	(*OpenDashboardResponse)(nil),         // 19: f10.v1.OpenDashboardResponse
-	(*ExchangeDashboardCodeRequest)(nil),  // 20: f10.v1.ExchangeDashboardCodeRequest
-	(*ExchangeDashboardCodeResponse)(nil), // 21: f10.v1.ExchangeDashboardCodeResponse
-	(*timestamppb.Timestamp)(nil),         // 22: google.protobuf.Timestamp
+	(*DaemonDrain)(nil),                   // 10: f10.v1.DaemonDrain
+	(*PendingCall)(nil),                   // 11: f10.v1.PendingCall
+	(*StopDaemonRequest)(nil),             // 12: f10.v1.StopDaemonRequest
+	(*StopDaemonResponse)(nil),            // 13: f10.v1.StopDaemonResponse
+	(*WatchProjectRequest)(nil),           // 14: f10.v1.WatchProjectRequest
+	(*WatchProjectResponse)(nil),          // 15: f10.v1.WatchProjectResponse
+	(*NudgeRequest)(nil),                  // 16: f10.v1.NudgeRequest
+	(*NudgeResponse)(nil),                 // 17: f10.v1.NudgeResponse
+	(*RetryCertificateRequest)(nil),       // 18: f10.v1.RetryCertificateRequest
+	(*RetryCertificateResponse)(nil),      // 19: f10.v1.RetryCertificateResponse
+	(*OpenDashboardRequest)(nil),          // 20: f10.v1.OpenDashboardRequest
+	(*OpenDashboardResponse)(nil),         // 21: f10.v1.OpenDashboardResponse
+	(*ExchangeDashboardCodeRequest)(nil),  // 22: f10.v1.ExchangeDashboardCodeRequest
+	(*ExchangeDashboardCodeResponse)(nil), // 23: f10.v1.ExchangeDashboardCodeResponse
+	(*timestamppb.Timestamp)(nil),         // 24: google.protobuf.Timestamp
 }
 var file_f10_v1_daemon_proto_depIdxs = []int32{
-	22, // 0: f10.v1.HelloResponse.started_at:type_name -> google.protobuf.Timestamp
+	24, // 0: f10.v1.HelloResponse.started_at:type_name -> google.protobuf.Timestamp
 	3,  // 1: f10.v1.HelloResponse.caller:type_name -> f10.v1.Caller
 	2,  // 2: f10.v1.HelloResponse.refresh:type_name -> f10.v1.Refresh
-	22, // 3: f10.v1.SupervisedDrive.since:type_name -> google.protobuf.Timestamp
-	22, // 4: f10.v1.SupervisedBatch.since:type_name -> google.protobuf.Timestamp
-	22, // 5: f10.v1.WatchedProject.last_pass_at:type_name -> google.protobuf.Timestamp
-	22, // 6: f10.v1.WatchedProject.pass_since:type_name -> google.protobuf.Timestamp
+	24, // 3: f10.v1.SupervisedDrive.since:type_name -> google.protobuf.Timestamp
+	24, // 4: f10.v1.SupervisedBatch.since:type_name -> google.protobuf.Timestamp
+	24, // 5: f10.v1.WatchedProject.last_pass_at:type_name -> google.protobuf.Timestamp
+	24, // 6: f10.v1.WatchedProject.pass_since:type_name -> google.protobuf.Timestamp
 	4,  // 7: f10.v1.GetDaemonStatusResponse.drives:type_name -> f10.v1.SupervisedDrive
 	6,  // 8: f10.v1.GetDaemonStatusResponse.watches:type_name -> f10.v1.WatchedProject
 	8,  // 9: f10.v1.GetDaemonStatusResponse.remote:type_name -> f10.v1.RemoteListener
 	5,  // 10: f10.v1.GetDaemonStatusResponse.batches:type_name -> f10.v1.SupervisedBatch
 	2,  // 11: f10.v1.GetDaemonStatusResponse.refresh:type_name -> f10.v1.Refresh
-	8,  // 12: f10.v1.RetryCertificateResponse.remote:type_name -> f10.v1.RemoteListener
-	0,  // 13: f10.v1.DaemonService.Hello:input_type -> f10.v1.HelloRequest
-	7,  // 14: f10.v1.DaemonService.GetDaemonStatus:input_type -> f10.v1.GetDaemonStatusRequest
-	10, // 15: f10.v1.DaemonService.StopDaemon:input_type -> f10.v1.StopDaemonRequest
-	12, // 16: f10.v1.DaemonService.WatchProject:input_type -> f10.v1.WatchProjectRequest
-	14, // 17: f10.v1.DaemonService.Nudge:input_type -> f10.v1.NudgeRequest
-	16, // 18: f10.v1.DaemonService.RetryCertificate:input_type -> f10.v1.RetryCertificateRequest
-	18, // 19: f10.v1.DaemonService.OpenDashboard:input_type -> f10.v1.OpenDashboardRequest
-	20, // 20: f10.v1.DaemonService.ExchangeDashboardCode:input_type -> f10.v1.ExchangeDashboardCodeRequest
-	1,  // 21: f10.v1.DaemonService.Hello:output_type -> f10.v1.HelloResponse
-	9,  // 22: f10.v1.DaemonService.GetDaemonStatus:output_type -> f10.v1.GetDaemonStatusResponse
-	11, // 23: f10.v1.DaemonService.StopDaemon:output_type -> f10.v1.StopDaemonResponse
-	13, // 24: f10.v1.DaemonService.WatchProject:output_type -> f10.v1.WatchProjectResponse
-	15, // 25: f10.v1.DaemonService.Nudge:output_type -> f10.v1.NudgeResponse
-	17, // 26: f10.v1.DaemonService.RetryCertificate:output_type -> f10.v1.RetryCertificateResponse
-	19, // 27: f10.v1.DaemonService.OpenDashboard:output_type -> f10.v1.OpenDashboardResponse
-	21, // 28: f10.v1.DaemonService.ExchangeDashboardCode:output_type -> f10.v1.ExchangeDashboardCodeResponse
-	21, // [21:29] is the sub-list for method output_type
-	13, // [13:21] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	10, // 12: f10.v1.GetDaemonStatusResponse.drain:type_name -> f10.v1.DaemonDrain
+	24, // 13: f10.v1.DaemonDrain.since:type_name -> google.protobuf.Timestamp
+	24, // 14: f10.v1.DaemonDrain.until:type_name -> google.protobuf.Timestamp
+	11, // 15: f10.v1.DaemonDrain.calls:type_name -> f10.v1.PendingCall
+	24, // 16: f10.v1.PendingCall.since:type_name -> google.protobuf.Timestamp
+	8,  // 17: f10.v1.RetryCertificateResponse.remote:type_name -> f10.v1.RemoteListener
+	0,  // 18: f10.v1.DaemonService.Hello:input_type -> f10.v1.HelloRequest
+	7,  // 19: f10.v1.DaemonService.GetDaemonStatus:input_type -> f10.v1.GetDaemonStatusRequest
+	12, // 20: f10.v1.DaemonService.StopDaemon:input_type -> f10.v1.StopDaemonRequest
+	14, // 21: f10.v1.DaemonService.WatchProject:input_type -> f10.v1.WatchProjectRequest
+	16, // 22: f10.v1.DaemonService.Nudge:input_type -> f10.v1.NudgeRequest
+	18, // 23: f10.v1.DaemonService.RetryCertificate:input_type -> f10.v1.RetryCertificateRequest
+	20, // 24: f10.v1.DaemonService.OpenDashboard:input_type -> f10.v1.OpenDashboardRequest
+	22, // 25: f10.v1.DaemonService.ExchangeDashboardCode:input_type -> f10.v1.ExchangeDashboardCodeRequest
+	1,  // 26: f10.v1.DaemonService.Hello:output_type -> f10.v1.HelloResponse
+	9,  // 27: f10.v1.DaemonService.GetDaemonStatus:output_type -> f10.v1.GetDaemonStatusResponse
+	13, // 28: f10.v1.DaemonService.StopDaemon:output_type -> f10.v1.StopDaemonResponse
+	15, // 29: f10.v1.DaemonService.WatchProject:output_type -> f10.v1.WatchProjectResponse
+	17, // 30: f10.v1.DaemonService.Nudge:output_type -> f10.v1.NudgeResponse
+	19, // 31: f10.v1.DaemonService.RetryCertificate:output_type -> f10.v1.RetryCertificateResponse
+	21, // 32: f10.v1.DaemonService.OpenDashboard:output_type -> f10.v1.OpenDashboardResponse
+	23, // 33: f10.v1.DaemonService.ExchangeDashboardCode:output_type -> f10.v1.ExchangeDashboardCodeResponse
+	26, // [26:34] is the sub-list for method output_type
+	18, // [18:26] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_daemon_proto_init() }
@@ -1606,7 +1750,7 @@ func file_f10_v1_daemon_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_daemon_proto_rawDesc), len(file_f10_v1_daemon_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

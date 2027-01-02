@@ -4,11 +4,11 @@ import { Notice } from "../kit/Notice";
 import "./common.css";
 import { failing, sources } from "../store";
 
-/** sourceLine says what is wrong with a failing source, and for a rate limit when reading resumes. */
+/** sourceLine says what is wrong with a failing source, and when it is read again. */
 export function sourceLine(s: FollowedSource, now = Date.now()): string {
   const last = s.answeredAt ? `Showing what it said ${ago(s.answeredAt, now)}.` : "It has not been read yet.";
   if (s.limitedUntil) return `The ${s.name} is rate limited until ${clockTime(s.limitedUntil)}. ${last}`;
-  return `The ${s.name} was not read: ${s.error.replace(/\.$/, "")}. ${last}`;
+  return `The ${s.name} was not read: ${s.error.replace(/\.$/, "")}. ${last} It is read again by itself.`;
 }
 
 /** SourceNotice is one line per failing source of the project, and nothing while every source answers. */

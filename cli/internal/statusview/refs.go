@@ -4,14 +4,17 @@ import (
 	"context"
 	"io"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/tasksource"
+	"github.com/amberpixels/f10/cli/internal/tasktitle"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
 
@@ -129,4 +132,58 @@ func FinishedIn(ctx context.Context, t *target.Target, refs []ref.Ref) map[strin
 //nolint:lostfield // a lookup through the target, not a conversion of it
 func lookupRefFor(ctx context.Context, t *target.Target, r ref.Ref) (ledger.TaskRef, error) {
 	return tasksource.TasksFor(t).Ref(ctx, r)
+}
+
+// rootProjects is the project of each checkout a listing asked about. The
+// daemon lists on every live event, and finding a project starts several git
+// processes.
+var rootProjects sync.Map
+
+// projectOfRoot is root's project, found once per process. One named by its
+// path is found again each time: it is a repo with no remote yet, or gone.
+func projectOfRoot(ctx context.Context, root string) string {
+	if v, ok := rootProjects.Load(root); ok {
+		if p, ok := v.(string); ok {
+			return p
+		}
+	}
+
+	p := target.ProjectOf(ctx, root)
+	if p != "" && !filepath.IsAbs(p) {
+		rootProjects.Store(root, p)
+	}
+
+	return p
+}
+
+// titleRuns gives each listed run a shipment of its task's title and url. They
+// come from the ledger alone, because a listing is read on every live event,
+// too often to ask the tracker. A task the ledger lacks gets none.
+func titleRuns(ctx context.Context, runs []RunJSON) {
+	byProject := map[string][]int{}
+
+	for i, r := range runs {
+		if r.Task == "" || r.Root == "" {
+			continue
+		}
+
+		if project := projectOfRoot(ctx, r.Root); project != "" {
+			byProject[project] = append(byProject[project], i)
+		}
+	}
+
+	for project, at := range byProject {
+		ids := make([]string, len(at))
+		for n, i := range at {
+			ids[n] = runs[i].Task
+		}
+
+		known := ledger.LookupRefs(ctx, project, ids)
+
+		for _, i := range at {
+			if k := known[runs[i].Task]; k.Title != "" {
+				runs[i].Shipment = &Shipment{Task: k.ID, Title: tasktitle.Clean(k.Title, k.ID), URL: k.URL}
+			}
+		}
+	}
 }

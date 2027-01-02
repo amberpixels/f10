@@ -270,7 +270,7 @@ func (h Host) mrActivity(ctx context.Context, since time.Time) (Activity, error)
 
 	wg.Wait()
 
-	if err := errors.Join(errs...); err != nil {
+	if err := JoinOnce(errs...); err != nil {
 		return Activity{}, err
 	}
 
@@ -390,7 +390,7 @@ func (h Host) EarlierRequests(ctx context.Context, ids []string) (map[string][]P
 
 		wg.Wait()
 
-		if err := errors.Join(errs...); err != nil {
+		if err := JoinOnce(errs...); err != nil {
 			return nil, err
 		}
 
@@ -419,7 +419,7 @@ func (h Host) EarlierRequests(ctx context.Context, ids []string) (map[string][]P
 
 	wg.Wait()
 
-	if err := errors.Join(errs...); err != nil {
+	if err := JoinOnce(errs...); err != nil {
 		return nil, err
 	}
 

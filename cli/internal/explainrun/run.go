@@ -35,7 +35,7 @@ const Limit = 8 * time.Minute
 // A Runner makes runs in this process and stops them.
 type Runner struct {
 	// Background is where a run lives once its call has returned.
-	Background func() (context.Context, func(), error)
+	Background func(what string) (context.Context, func(), error)
 
 	mu   sync.Mutex
 	live map[string]*liveRun
@@ -193,7 +193,7 @@ func (rn *Runner) begin(
 		}
 	}
 
-	bg, done, err := rn.Background()
+	bg, done, err := rn.Background("explain")
 	if err != nil {
 		return Run{}, nil, err
 	}

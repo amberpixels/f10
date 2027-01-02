@@ -1,7 +1,9 @@
 package forge
 
 import (
+	"context"
 	"errors"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -290,5 +292,25 @@ func TestHalvedRetriesAFailedBatchInHalves(t *testing.T) {
 
 	if !reflect.DeepEqual(failed, []int{9}) {
 		t.Errorf("a batch of one failed = %v", failed)
+	}
+}
+
+// No half can start once the context has ended, so the first error stands.
+func TestHalvedStopsWhenTheContextEnded(t *testing.T) {
+	t.Parallel()
+
+	for _, cause := range []error{context.DeadlineExceeded, context.Canceled} {
+		reads, failed := 0, map[int]error{}
+		ended := &NoAnswerError{Host: "gh", cause: cause}
+
+		halved([]int{1, 2}, func([]int) error {
+			reads++
+
+			return ended
+		}, func(n int, err error) { failed[n] = err })
+
+		if want := map[int]error{1: ended, 2: ended}; reads != 1 || !maps.Equal(failed, want) {
+			t.Errorf("%v: %d reads, failed = %v", cause, reads, failed)
+		}
 	}
 }

@@ -210,6 +210,42 @@ describe("a source that failed", () => {
     expect(root.textContent).toContain("rate limited");
   });
 
+  it("says that a source which did not answer is read again", () => {
+    const slow = create(FollowedSourceSchema, { name: "host", answeredAt: anHourAgo(), error: "reading pull requests: gh did not answer in time" });
+    expect(sourceLine(slow)).toBe("The host was not read: reading pull requests: gh did not answer in time. Showing what it said 1 h ago. It is read again by itself.");
+  });
+
+  it("is said once on Now, and no longer once the source recovered", async () => {
+    caller.value = create(CallerSchema, { local: true });
+    const now = nowOf({}, { checkedAt: anHourAgo(), checkError: "gh did not answer in time" });
+    vi.spyOn(api.now, "getNow").mockResolvedValue({ now } as never);
+
+    // with no followed source, the listing's own error is all there is
+    const root = mount(<NowView project={P} />);
+    await tick();
+    await tick();
+    const notices = () => [...root.querySelectorAll(".f-notice")].map((n) => n.textContent);
+    expect(notices()).toEqual(["The host was not read: gh did not answer in time. Reload the page later to read it again."]);
+
+    // a source asked while the first read still runs knows nothing yet
+    sources.value = [create(FollowedSourceSchema, { name: "host" })];
+    await tick();
+    expect(notices()).toEqual(["The host was not read: gh did not answer in time. It is read again by itself."]);
+
+    // nor does one whose last answer is the one the listing already counts
+    sources.value = [create(FollowedSourceSchema, { name: "host", answeredAt: now.checkedAt })];
+    await tick();
+    expect(notices()).toEqual(["The host was not read: gh did not answer in time. It is read again by itself."]);
+
+    sources.value = [create(FollowedSourceSchema, { name: "host", error: "gh did not answer in time" })];
+    await tick();
+    expect(notices()).toEqual(["The host was not read: gh did not answer in time. It has not been read yet. It is read again by itself."]);
+
+    sources.value = answering();
+    await tick();
+    expect(notices()).toEqual([]);
+  });
+
   it("shows nothing while every source answers", () => {
     sources.value = answering();
 

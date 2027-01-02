@@ -32,11 +32,11 @@ type Supervisor interface {
 	// interval: a request there just merged, closed or turned red
 	Nudge(root, worktree, event string, pass bool)
 	// Working counts work done for no call as one in flight until the func
-	// it returns runs, so a drain waits for it
-	Working() func()
+	// it returns runs, so a drain waits for it and the status names it
+	Working(what string) func()
 	// Background is a context for work that outlives its call, ended with the
 	// daemon. A daemon that is draining refuses with daemon.ErrStopping
-	Background() (context.Context, func(), error)
+	Background(what string) (context.Context, func(), error)
 	// ReconcileRemote has the tailnet listener follow its setting now
 	ReconcileRemote()
 	SessionEnv() []string
@@ -54,7 +54,10 @@ func Handler(sup Supervisor) http.Handler {
 	mux.Handle(f10v1connect.NewTaskServiceHandler(&taskService{sup: sup}, opts...))
 	mux.Handle(f10v1connect.NewBoardServiceHandler(&boardService{sup: sup}, opts...))
 	// one poller, so Now's check and a followed page share a read
-	days := &dayService{sup: sup, poller: &follow.Poller{Work: sup.Working}}
+	days := &dayService{
+		sup:    sup,
+		poller: &follow.Poller{Work: func() func() { return sup.Working("reading the host") }},
+	}
 	// one watch, so a call and an open page tell a change once
 	watch := &settingsWatch{sup: sup}
 

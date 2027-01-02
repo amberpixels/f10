@@ -939,14 +939,19 @@ func (s *serviceService) WatchServiceLogs(
 		offset = 0
 	}
 
+	// a client that holds run knows its place in it
+	placed := m.GetRun() == run.ID
+
 	for {
 		text, next, err := readLog(reg.LogPath(run.ID), offset)
 		if err != nil {
 			return err
 		}
 
-		if text != "" {
-			offset = next
+		// an empty log sends its place too, or a client that reconnects
+		// starts over and misses what was written meanwhile
+		if text != "" || (!placed && m.GetFollow()) {
+			offset, placed = next, true
 
 			if err := stream.Send(
 				&f10v1.WatchServiceLogsResponse{Text: text, Run: run.ID, Offset: offset},

@@ -11,6 +11,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/statusview"
@@ -82,6 +83,11 @@ func renderSources(w io.Writer, b lookaround.Board, project string) {
 			line := lead + red.Render(n.Name+"  failed") + "  " + faint.Render(n.Error)
 			if n.Stale != "" {
 				line += "  " + n.Stale
+			}
+
+			// the checkout is no network read, so trying again mends nothing there
+			if n.Name != lookaround.SourceLocal {
+				line += faint.Render("; a later `" + edition.CLI() + " board` reads it again")
 			}
 
 			fmt.Fprintln(w, line)

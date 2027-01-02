@@ -199,26 +199,30 @@ func (e *hostExtra) read(ctx context.Context, in Inputs, part []forge.PR, wg *sy
 	}
 }
 
-// failedNotes is a note per request of asked that errs holds. A failed batch
-// names many requests with one error, so those share one note.
+// failedNotes is one note per distinct error among those of asked, naming
+// its requests: a failed batch gives many requests the same one.
 func failedNotes(in Inputs, asked []int, errs map[int]error, what string) []string {
-	var (
-		notes  []string
-		failed []string
-	)
+	var texts []string
 
-	same := true
+	refs := map[string][]string{}
 
 	for _, n := range asked {
-		if err := errs[n]; err != nil {
-			same = same && (len(notes) == 0 || strings.HasSuffix(notes[0], ": "+err.Error()))
-			failed = append(failed, in.Host.Ref(n))
-			notes = append(notes, fmt.Sprintf("%s: %s: %v", in.Host.Ref(n), what, err))
+		err := errs[n]
+		if err == nil {
+			continue
 		}
+
+		text := err.Error()
+		if refs[text] == nil {
+			texts = append(texts, text)
+		}
+
+		refs[text] = append(refs[text], in.Host.Ref(n))
 	}
 
-	if len(notes) > 1 && same {
-		return []string{fmt.Sprintf("%s: %s: %v", strings.Join(failed, ", "), what, errs[asked[0]])}
+	notes := make([]string, 0, len(texts))
+	for _, text := range texts {
+		notes = append(notes, fmt.Sprintf("%s: %s: %s", strings.Join(refs[text], ", "), what, text))
 	}
 
 	return notes

@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
-import { timestampDate } from "@bufbuild/protobuf/wkt";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { CardActionKind } from "../../../gen/f10/v1/artifacts_pb";
 import type { DayTask } from "../../../gen/f10/v1/day_pb";
@@ -871,6 +871,14 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
   const builtin = listing && (
     <ListingBody listing={listing} project={project} now={now} actions={actions} work={work} onFinished={() => void read(true)} blocks={blocks} />
   );
+  // nothing reads Now again when a source only recovers, so the listing's
+  // error stands until the host answered later than the listing knows of
+  const host = sourceOf("host");
+  const answered = (t?: Timestamp) => (t ? timestampDate(t).getTime() : 0);
+  const recovered = answered(host?.answeredAt) > answered(listing?.checkedAt);
+  const checkError = failing(host) ? host!.error : recovered ? "" : (listing?.checkError ?? "");
+  const current = useMemo(() => listing && { ...listing, checkError }, [listing, checkError]);
+
   const nav = [
     can(c, P.finished) && (
       <a key="finished" href={hrefTo(project, { page: "finished" })}>
@@ -906,7 +914,11 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
         {!template && tools}
       </header>
       <SourceNotice />
-      {listing?.checkError && !failing(sourceOf("host")) && <Notice tone="warn">The host was not read: {listing.checkError}</Notice>}
+      {!failing(host) && checkError && (
+        <Notice tone="warn">
+          The host was not read: {checkError.replace(/\.$/, "")}. {host ? "It is read again by itself." : "Reload the page later to read it again."}
+        </Notice>
+      )}
       {error && <Notice tone="bad">Now was not read: {error}</Notice>}
       <PickLine />
       {!listing && !error && (
@@ -915,11 +927,11 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
           <Skeleton of="tasks" head quiet />
         </>
       )}
-      {listing && template ? (
+      {current && template ? (
         <NowTemplate
           project={project}
           template={template}
-          listing={listing}
+          listing={current}
           now={now}
           theme={dashboardOf(project)?.theme}
           read={fileReader(project)}

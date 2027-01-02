@@ -16,7 +16,7 @@ func TestBackgroundWork(t *testing.T) {
 			s := &Server{Dir: runDir(t), Version: "v1", Child: shellChild}
 			done := serve(t, s)
 
-			ctx, end, err := s.Background()
+			ctx, end, err := s.Background("explain")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -24,8 +24,9 @@ func TestBackgroundWork(t *testing.T) {
 			ended := make(chan struct{})
 
 			go func() {
-				defer close(ended)
+				// last, because the daemon may go as soon as the work has ended
 				defer end()
+				defer close(ended)
 
 				if now {
 					<-ctx.Done()
@@ -36,7 +37,7 @@ func TestBackgroundWork(t *testing.T) {
 
 			s.Stop(true, false)
 
-			if _, _, err := s.Background(); !errors.Is(err, ErrStopping) {
+			if _, _, err := s.Background("explain"); !errors.Is(err, ErrStopping) {
 				t.Errorf("work taken during a drain: %v", err)
 			}
 

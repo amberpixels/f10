@@ -181,7 +181,8 @@ message WatchServiceLogsRequest {
 }
 
 message WatchServiceLogsResponse {
-  // text is the next piece of the log.
+  // text is the next piece of the log, empty when the log is and the
+  // response only says where it stands.
   string text = 1;
   // run and offset are where the log stands after text.
   string run = 2;

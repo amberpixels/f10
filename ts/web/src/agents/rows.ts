@@ -29,6 +29,8 @@ export type AgentRow = {
   run?: RunStatus;
   /** the question it waits on */
   ask?: Ask;
+  /** where an agent outside the page's project is, in words. groupsOf sets it. */
+  place?: string;
 };
 
 /** The agents of one main checkout. name heads those of no listed project. */
@@ -140,17 +142,24 @@ export const STATES: Record<AgentState, { title: string; side: Side }> = {
   unknown: { title: "No answer", side: "wait" },
 };
 
-export type StateGroup = { title: string; side?: Side; rows: AgentRow[] };
+export type StateGroup = { title: string; side: Side; rows: AgentRow[] };
 
-/** groupsOf is the project's own agents by what they do, those that need you first, then those of no listed project by their directory. */
+/** placed is a group's rows with the place of each. A main session gets none, because its title names its project. */
+const placed = (g: AgentGroup): AgentRow[] => g.rows.map((r) => (r.main ? r : { ...r, place: `In ${g.name}` }));
+
+/**
+ * groupsOf is every agent by what it does, those that need you first. One
+ * outside the project is in the group of its state too, or the page's line
+ * would count agents that its groups do not show.
+ */
 export function groupsOf(all: AgentGroup[], proj: string): StateGroup[] {
   const own = keyOf(proj);
   const mine = all.filter((g) => g.project === own).flatMap((g) => g.rows);
+  const rest = all.filter((g) => g.project !== own).flatMap(placed);
   const states = (Object.keys(STATES) as AgentState[]).map((s) => ({
     ...STATES[s],
     // the main session last: a task's agent says more about what is going on
-    rows: mine.filter((r) => r.status === s).sort((a, b) => Number(a.main) - Number(b.main)),
+    rows: [...mine.filter((r) => r.status === s).sort((a, b) => Number(a.main) - Number(b.main)), ...rest.filter((r) => r.status === s)],
   }));
-  const rest = all.filter((g) => g.project !== own).map((g) => ({ title: g.name, rows: g.rows }));
-  return [...states, ...rest].filter((g) => g.rows.length > 0);
+  return states.filter((g) => g.rows.length > 0);
 }
