@@ -330,6 +330,14 @@ describe("the agents", () => {
     expect(q('[data-pane="seven"]').getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("counts what its groups show, with an agent of no checkout", async () => {
+    list = [...list, agent("lost", "gone", AgentStatus.WORKING)];
+    await page();
+    expect([...document.querySelectorAll(".f-group h3")].map((h) => h.textContent)).toEqual(["Working 2", "Idle 2"]);
+    expect(q(".f-head p").textContent).toBe("2 are working, 2 are idle.");
+    expect(q('[data-pane="lost"] small').textContent).toBe("In no checkout: No task");
+  });
+
   it("waits for the asks before it settles on an agent", async () => {
     open = [ask("FT-8", 1, REUSE)];
     navigate("/agents");

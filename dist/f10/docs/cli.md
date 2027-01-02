@@ -1336,6 +1336,8 @@ Verdicts from before the open series are an earlier PR's and stay out, as the ju
 `--json` carries the same files as `verdicts`, each with `subject` and `path`, and `reviews`, each with `round` and `path`.
 `--json` also carries the whole block as a `shipment` object.
 It sits on each run entry, repeated per run as `agent` is, and on the no-run block.
+A listing of live runs, `--all` or one checkout's, gives each run a `shipment` with `task`, `title` and `url` alone.
+They come from the refs f10 already read, never from the tracker, so a run whose task f10 never read has no `shipment` there.
 Its keys are `task`, `title`, `url`, `branch`, `pr`, `pr_state`, `checks`, `commit`, `plan`, `handoff`, `demo`, `verdicts` and `reviews`.
 Each is left out when empty, except `task`.
 `pr_state` is there only when the host was asked.

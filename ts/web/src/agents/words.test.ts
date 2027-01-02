@@ -99,7 +99,7 @@ describe("agentRows", () => {
     expect(agentRows([agent("a", "w2", AgentStatus.UNKNOWN), agent("b", "w2", AgentStatus.UNSPECIFIED)], spaces, [], [])[0].rows.map((r) => r.status)).toEqual(["unknown", "unknown"]);
   });
 
-  it("groups by what an agent does, main sessions last, and other projects after", () => {
+  it("groups by what an agent does, main sessions after tasks, and other projects last", () => {
     const all = agentRows(
       [
         agent("main", "w1", AgentStatus.IDLE),
@@ -109,18 +109,25 @@ describe("agentRows", () => {
         agent("work", "w2", AgentStatus.WORKING),
         agent("asks", "w2", AgentStatus.IDLE),
         agent("other", "w3", AgentStatus.WORKING),
+        agent("lost", "gone", AgentStatus.IDLE),
+        agent("away", "w5", AgentStatus.IDLE),
       ],
-      spaces,
+      [...spaces, create(WorkspaceSchema, { id: "w5", label: "R-1", path: "/c/r3.R-1-x" })],
       [],
       [ask({ agent: "asks" })],
     );
-    expect(groupsOf(all, "/c/f10").map((g) => [g.title, g.rows.map((r) => r.name)])).toEqual([
+    const groups = groupsOf(all, "/c/f10");
+    expect(groups.map((g) => [g.title, g.rows.map((r) => r.name)])).toEqual([
       ["Needs you", ["asks"]],
-      ["Working", ["work"]],
+      ["Working", ["work", "other"]],
       ["Done", ["done"]],
-      ["Idle", ["idle", "main"]],
+      ["Idle", ["idle", "main", "away", "lost"]],
       ["No answer", ["mute"]],
-      ["r3", ["other"]],
+    ]);
+    // the title of r3's main session names its project already
+    expect(groups.flatMap((g) => g.rows).flatMap((r) => (r.place ? [[r.name, r.place]] : []))).toEqual([
+      ["away", "In r3"],
+      ["lost", "In no checkout"],
     ]);
   });
 });
@@ -168,6 +175,18 @@ describe("what an agent does now", () => {
     expect(countLine([])).toBe("");
     const rows = (["blocked", "working", "working", "idle", "unknown"] as const).map((status) => row({ status }));
     expect(countLine(rows)).toBe("1 asks you something, 2 are working, 1 is idle, 1 gives no answer.");
+  });
+
+  it("counts the agents its groups list", () => {
+    const spaces = [
+      create(WorkspaceSchema, { id: "w1", label: "FT-7", path: "/c/f10.FT-7-x" }),
+      create(WorkspaceSchema, { id: "w2", label: "scratch" }),
+    ];
+    const agent = (name: string, workspaceId: string, status: AgentStatus) => create(AgentSchema, { name, workspaceId, status });
+    const all = agentRows([agent("a", "w1", AgentStatus.WORKING), agent("b", "w2", AgentStatus.WORKING), agent("c", "w2", AgentStatus.DONE)], spaces, [], []);
+    const groups = groupsOf(all, "/c/f10");
+    expect(countLine(groups.flatMap((g) => g.rows))).toBe("2 are working, 1 is done.");
+    expect(groups.map((g) => [g.title, g.rows.length])).toEqual([["Working", 2], ["Done", 1]]);
   });
 });
 
