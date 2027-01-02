@@ -12,6 +12,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/amberpixels/f10/cli/internal/asks"
+	"github.com/amberpixels/f10/cli/internal/flow"
 	"github.com/amberpixels/f10/cli/internal/render"
 	"github.com/amberpixels/f10/cli/internal/ui"
 )
@@ -49,7 +50,7 @@ const (
 func (v walkView) ask(a asks.Ask, qs []asks.Shown, name string, now time.Time) {
 	header := name
 	if a.Skill != "" {
-		header += v.faint.Render(" · at " + a.Skill)
+		header += v.faint.Render(" · at " + flow.WordsOf(flow.Parse(a.Skill)).Name)
 	}
 
 	header += v.faint.Render(" · asked " + now.Sub(a.AskedAt).Round(time.Minute).String() + " ago")

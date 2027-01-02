@@ -6,7 +6,7 @@ import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v
 import { AnswerSource, AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { FlowStepSchema, PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
 import { type AgentRow, agentRows, groupsOf } from "./rows";
-import { answeredWhere, choice, chosen, countLine, firstQuestion, flowOf, nowOf, placeOf, said, titleOf } from "./words";
+import { answeredWhere, choice, chosen, countLine, firstQuestion, flowOf, nowOf, placeOf, runDoes, said, titleOf } from "./words";
 
 type RunInit = Partial<{
   task: string; root: string; at: number; plan: PhaseStatus; ship: PhaseStatus; capture: PhaseStatus;
@@ -189,6 +189,12 @@ describe("the steps of a flow", () => {
     expect(steps(run({}))).toEqual([]);
   });
 
+  it("say what a run does, or the step it stopped on", () => {
+    expect(runDoes(run({ now: "Building (2 of 3)", place: [2, 3] }))).toBe("building (2 of 3)");
+    expect(runDoes(run({ steps: [["Plan", "done"], ["Build", "failed"]], place: [2, 2] }))).toBe("at Build (2 of 2)");
+    expect(runDoes(run({}))).toBe("");
+  });
+
   it("counts a run's place as the server does, and not at all where it recorded none", () => {
     const at = (r: RunInit) => {
       const s = run(r);
@@ -197,6 +203,11 @@ describe("the steps of a flow", () => {
     const flow: [string, string][] = [["Plan", "done"], ["Build", "running"], ["Finish", "upcoming"]];
     expect(at({ steps: flow, place: [2, 3] })).toBe("step 2 of 3, Build");
     expect(at({ steps: flow })).toBe("Build");
+    // findings left open on a review the run has passed
+    const past: [string, string][] = [["Build", "done"], ["Review", "open"], ["Clean up", "running"]];
+    expect(at({ steps: past, place: [3, 3] })).toBe("step 3 of 3, Clean up");
+    expect(at({ steps: past })).toBe("Clean up");
+    expect(flowOf(run({ steps: past, place: [3, 3] }), false).map((x) => !!x.current)).toEqual([false, false, true]);
     expect(at({ steps: [["Plan", "done"], ["Build", "done"]] })).toBe("2 steps");
   });
 });

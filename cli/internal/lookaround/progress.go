@@ -51,6 +51,12 @@ func (r *row) progress() *Progress {
 		}
 	}
 
+	// so does a build under way, such as a second part's in the same request
+	if (p.Step == StepReviewed || p.Step == StepReady) && (r.running() || r.stopped()) &&
+		RunWord(r.Run) == WordBuilding {
+		p.Step = StepBuilt
+	}
+
 	// an absorbed task was built and reviewed on its own request. A sign-off
 	// owed keeps any ready part at Reviewed: a lead's bar is its least
 	// advanced member's

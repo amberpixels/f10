@@ -8,7 +8,7 @@ export function Flow({ steps }: { steps: FlowStep[] }) {
   return (
     <ol class="f-gates" aria-label="Flow">
       {steps.map((s, i) => (
-        <li key={i} class={s.kind} aria-current={s.kind === "now" ? "step" : undefined}>
+        <li key={i} class={s.kind} aria-current={s.current ? "step" : undefined}>
           <span class="sign">
             {s.kind === "done" && <Icon name="check" size={14} class="f-ok" />}
             {s.kind === "now" && <Mark side={s.side} />}

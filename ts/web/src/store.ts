@@ -548,7 +548,7 @@ export function nextTask(proj: string, id: string): string {
 /** runsKey is what the runs of this tab's project are at, which is what a row's move is read from. */
 const runsKey = (list: RunStatus[]) =>
   list
-    .flatMap(({ run: r }) => (r && ours(r.root) ? [[r.root, r.task, r.capture, r.plan, r.ship, r.leaf, r.at, r.ask].join(" ")] : []))
+    .flatMap(({ run: r, now }) => (r && ours(r.root) ? [[r.root, r.task, r.capture, r.plan, r.ship, r.leaf, r.at, now, r.ask].join(" ")] : []))
     .sort()
     .join("\n");
 

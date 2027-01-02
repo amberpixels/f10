@@ -139,7 +139,7 @@ func TestDecideWatch(t *testing.T) {
 	}
 
 	rep, _ := decideWatch(WatchedTask{ID: "FT-1", Run: blocked}, "report", watchNow)
-	if rep.Ask != blocked.Ask || rep.Text != "ship blocked at judge: rethink" {
+	if rep.Ask != blocked.Ask || rep.Text != "ship blocked at Judge: rethink" {
 		t.Errorf("blocked report = %+v", rep)
 	}
 }

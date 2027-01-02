@@ -253,7 +253,7 @@ func TestWalkAsksShowsContextAndLetters(t *testing.T) {
 
 	got := out.String()
 	for _, want := range []string{
-		"FT-1 · at ci · asked",
+		"FT-1 · at Fix the checks · asked",
 		"   Lint failed at ab12ab12, see https://ci.example/run/42.\n",
 		" 1. Fix it here?\n",
 		"    a) leave  (default)\n",

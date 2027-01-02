@@ -184,6 +184,8 @@ The round is the state block's on an open request, else the findings file's.
 The row is also `reviewed` while a run stands at `review`, `resolve`, `cleanup` or the judge of the change.
 So the rounds, their fixes, the judge and the cleanup are all in the `reviewed` step.
 
+**A build that runs again** over a reviewed task returns it to `built`.
+
 **Commits after a review** return a `reviewed` or `ready` task to `built`.
 They are counted in this clone, on first parents, between the commit the latest findings file reviewed and the branch's head.
 A merge of the base is not new work.

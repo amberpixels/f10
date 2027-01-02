@@ -103,8 +103,10 @@ func (r *row) word(step string) string {
 		}
 	case StepBuilt:
 		switch {
-		case run == WordBuilding || run == WordBuilt:
-			return run
+		case run == WordBuilding:
+			return WordBuilding
+		case run != "" && run != WordPlanning && run != WordPlanned:
+			return WordBuilt // a run past implement, wherever it stopped
 		case r.place == StageImplementing && !r.shipped():
 			return WordBuilding
 		}

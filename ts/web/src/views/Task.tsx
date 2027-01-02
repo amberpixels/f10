@@ -12,7 +12,7 @@ import { AnsweredRows } from "../agents/AnsweredRows";
 import { AskCards } from "../agents/AskCards";
 import { askKey } from "../agents/drafts";
 import { Flow } from "../agents/Flow";
-import { flowOf, placeOf } from "../agents/words";
+import { flowOf, placeOf, runDoes } from "../agents/words";
 import { message, P } from "../api";
 import { sizeText, taskId } from "../day";
 import { sizeOf, sizeWords } from "../now/order";
@@ -191,10 +191,10 @@ function requestFacts(card: TaskCard): string {
   return cap(facts.filter(Boolean).join(", "));
 }
 
-/** runLine is what the run is at: "Ship running, at review, 3m ago". */
-function runLine(r: Run): string {
+/** runLine is what the run is at: "Ship running, reviewing (5 of 9), 3m ago". */
+function runLine(s: RunStatus, r: Run): string {
   const phase = { capture: r.capture, plan: r.plan, ship: r.ship }[r.skill];
-  return [cap([r.skill, phase !== undefined && phaseWord(phase)].filter(Boolean).join(" ")), r.leaf && `at ${r.leaf}`, ago(r.updated)]
+  return [cap([r.skill, phase !== undefined && phaseWord(phase)].filter(Boolean).join(" ")), runDoes(s), ago(r.updated)]
     .filter(Boolean)
     .join(", ");
 }
@@ -249,7 +249,7 @@ export function Details(props: { card: TaskCard | null; status?: RunStatus | nul
         ["Size", card && sizeWords(sizeOf(card))],
         ["Changes", day && sizeText(day.additions, day.deletions) && `${sizeText(day.additions, day.deletions)} lines`],
         ["Note", day && !day.noteOutdated && day.note && <NoteText text={day.note} project={project} own={taskId(day)} addresses />],
-        ["Run", status?.run && runLine(status.run)],
+        ["Run", status?.run && runLine(status, status.run)],
         ["Read", card?.boardAt && ago(card.boardAt)],
       ]}
     />

@@ -52,8 +52,8 @@ export function countLine(rows: AgentRow[]): string {
   return parts.length ? `${parts.join(", ")}.` : "";
 }
 
-/** One step of a task's flow. kind "now" is the step it is at, with side telling whose move it is. */
-export type FlowStep = { name: string; kind: "done" | "now" | "later"; side: Side; word: string };
+/** One step of a task's flow. kind "now" is a step something is owed on, with side telling whose move it is, and current is the one the run is at. */
+export type FlowStep = { name: string; kind: "done" | "now" | "later"; side: Side; word: string; current?: boolean };
 
 function step(name: string, state: string, asking: boolean): FlowStep {
   const now = (word: string, side: Side = "wait"): FlowStep => ({ name, kind: "now", side, word });
@@ -82,11 +82,24 @@ function step(name: string, state: string, asking: boolean): FlowStep {
 }
 
 /** flowOf is the steps of a run's flow, empty for a project that declares none. The server names them, so every page and the terminal agree. */
-export const flowOf = (s: RunStatus, asking: boolean): FlowStep[] => s.steps.map((x) => step(x.name, x.state, asking));
+export function flowOf(s: RunStatus, asking: boolean): FlowStep[] {
+  const steps = s.steps.map((x) => step(x.name, x.state, asking));
+  // a review the run has passed can still have open findings, so the first step that owes something may not be the run's
+  const running = s.steps.findIndex((x) => x.state === "running");
+  const at = s.at > 0 ? s.at - 1 : running >= 0 ? running : steps.findIndex((x) => x.kind === "now");
+  return steps.map((x, i) => (i === at ? { ...x, current: true } : x));
+}
+
+/** runDoes is what a run does, or the step it stopped on, with its place. */
+export function runDoes(s: RunStatus): string {
+  if (s.now) return s.now[0].toLowerCase() + s.now.slice(1);
+  const on = s.at > 0 ? s.steps[s.at - 1] : undefined;
+  return on ? `at ${on.name} (${s.at} of ${s.of})` : "";
+}
 
 /** placeOf is where a run is in its flow, as the fold over its steps says it. A run that recorded no flow has no count. */
 export function placeOf(s: RunStatus, steps: FlowStep[]): string {
-  const now = steps.find((x) => x.kind === "now");
+  const now = steps.find((x) => x.current);
   if (!now) return `${steps.length} steps`;
   return s.at > 0 ? `step ${s.at} of ${s.of}, ${now.name}` : now.name;
 }

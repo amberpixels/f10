@@ -65,6 +65,7 @@ func TestWordSaysWhatIsTrueNow(t *testing.T) {
 		"commits and no run":            {row{Worktree: &Worktree{Ahead: 2}, place: StageImplementing}, StepBuilt, WordBuilding},
 		"ship opens the request":        {row{Run: at("running", "pr"), place: StageImplementing}, StepBuilt, WordBuilt},
 		"a ship that opens none":        {row{Run: at("done", ""), place: StageImplementing}, StepBuilt, WordBuilt},
+		"a stop at the review":          {row{Run: at("blocked", "review"), place: StageImplementing}, StepBuilt, WordBuilt},
 		"an open request":               {row{PR: pr(), place: StagePROpen}, StepBuilt, WordBuilt},
 		"a review runs":                 {row{Run: at("running", "review"), place: StageInReview}, StepReviewed, WordReview},
 		"open findings":                 {row{PR: pr(), Review: &ReviewFacts{Open: 2}, place: StageInReview}, StepReviewed, WordReview},
@@ -76,5 +77,20 @@ func TestWordSaysWhatIsTrueNow(t *testing.T) {
 		if got := c.row.word(c.step); got != c.want {
 			t.Errorf("%s: %q, want %q", name, got, c.want)
 		}
+	}
+}
+
+// A build that runs again over a reviewed task is a build, in the key and
+// in the word.
+func TestABuildUnderWayIsNotReviewed(t *testing.T) {
+	t.Parallel()
+
+	r := row{
+		PR: &PR{Status: forge.Open}, Findings: &Findings{Round: 1, Compared: true}, place: StageInReview,
+		Run: &state.Run{Ship: "running", Leaf: "implement", At: 1, Pipeline: []string{"implement", "review"}},
+	}
+
+	if p := r.progress(); p.Step != StepBuilt || p.Word != WordBuilding {
+		t.Errorf("progress = %s, %s", p.Step, p.Word)
 	}
 }
