@@ -28,7 +28,7 @@ export type Mood = "full" | "empty" | "loading" | "failed" | "read-only" | "work
 const READS = [
   PROC.status, PROC.readTask, PROC.listAsks, PROC.artifacts, PROC.card, PROC.findTasks, PROC.board, PROC.now, PROC.finished, PROC.day, PROC.candidates, PROC.pick,
   PROC.projects, PROC.resolve, PROC.dashboard, PROC.dashboardFile, PROC.events, PROC.follow, PROC.listAgents, PROC.listWorkspaces, PROC.listServices,
-  PROC.listRecords, PROC.getRecord, PROC.settings,
+  PROC.browse, PROC.getRecord, PROC.settings,
 ];
 const everything = create(CallerSchema, { local: true });
 const reader: Caller = create(CallerSchema, { token: "phone", scopes: ["read"], procedures: READS });
@@ -108,13 +108,18 @@ function transport(mood: Mood) {
     serve(ArtifactService, {
       getTaskCard: () => read({ card: has ? s.card : s.bareCard }),
       getFindingFix: () => read(s.fix),
-      getArtifact: (r) => read({ artifact: { kindName: r.kindName || "plan", name: r.name, title: "Plan", contentType: "text/markdown" }, content: new TextEncoder().encode(s.planText) }),
+      browseArtifacts: (r) => {
+        const own = ["demo", "plan", "findings", "explain", "audit"];
+        const all = (has ? s.artifacts : []).filter((a) => {
+          const kind = a.key!.kindName;
+          return (!r.filter || r.filter === kind || (r.filter === "other" && !own.includes(kind))) && matches(`${a.title} ${a.task?.id ?? ""} ${a.label}`, r.query);
+        });
+        return read({ artifacts: all.slice(0, r.limit || 50), total: all.length });
+      },
+      getArtifactNotes: (r) => read({ notes: s.artifactNotes.filter((n) => r.artifacts.some((k) => k.kindName === n.key!.kindName && k.keptAs === n.key!.keptAs && k.name === n.key!.name)) }),
+      getArtifact: (r) => r.kindName === "demo" ? read({ artifact: { kindName: "demo", name: r.name, title: "Demo report", contentType: "text/html" }, content: new TextEncoder().encode(s.demoReport) }) : read({ artifact: { kindName: r.kindName || "plan", name: r.name, title: "Plan", contentType: "text/markdown" }, content: new TextEncoder().encode(s.planText) }),
     });
     serve(RecordService, {
-      listRecords: (r) => {
-        const all = [s.explain, s.oldExplain, s.audit].flatMap((x) => (x.record?.kind === r.kind && x.record.subject.toLowerCase().includes(r.subject.toLowerCase()) ? [x.record] : []));
-        return read({ records: has ? all : [], total: has ? all.length : 0 });
-      },
       getRecord: (r) => read(r.kind === RecordKind.AUDIT ? s.audit : ([s.oldExplain, s.firstExplain].find((x) => x.record?.name === r.name) ?? s.explain)),
     });
     serve(TaskService, {

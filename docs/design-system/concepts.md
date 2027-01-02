@@ -18,7 +18,7 @@
 | Part | part 2 | Steps, Checkbox |
 | Sign-off | who has to accept it | SignOff |
 | Finding, verdict | fixed, skipped, asks you; proceed, rethink | Findings, Verdict |
-| File | debug brief, plan, spike, verdict, findings, handoff, demo | FileList |
+| File | debug brief, plan, spike, verdict, findings, handoff, demo | FileList, ArtifactList, DemoCards |
 | Explain, beat | what one thing is, whole or a part at a time | Document, Segmented |
 | Explain run | an explain or an answer while it is made | Notice, MessageBox |
 | Audit | its window, verdict and findings | OpenRow, Fold |

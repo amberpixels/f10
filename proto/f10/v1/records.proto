@@ -94,6 +94,9 @@ message Record {
   // as one, so a count is never too low, and always unset for an explain.
   optional int32 bugs = 21;
   optional int32 findings = 22;
+  // note is a few words for a list: that an explain's code changed since, or
+  // how many findings an audit has. Empty when there is nothing to say.
+  string note = 23;
 }
 
 message ListRecordsRequest {

@@ -286,7 +286,7 @@ describe("an address of another form", () => {
     ["/project", "/widgets/tasks"],
     ["/widgets", "/widgets/home"],
     ["/widgets/nowhere", "/widgets/home"],
-    ["/widgets/artifacts", "/widgets/artifacts/explains"],
+    ["/widgets/records", "/widgets/artifacts"],
     ["/pick?id=p1", "/pick/p1"],
     ["/now?p=widgets&builtin=1", "/widgets/home?builtin=1"],
     ["/inbox", "/widgets/notifications"],
@@ -300,7 +300,7 @@ describe("an address of another form", () => {
     ["/widgets/servers?s=web&t=FT-1", "/widgets/apps?s=web&t=FT-1"],
     ["/widgets/records/audits?q=autumn", "/widgets/artifacts/audits?q=autumn"],
     ["/widgets/records/explains/grace", "/widgets/artifacts/explains/grace"],
-    ["/widgets/artifacts", "/widgets/artifacts/explains"],
+    ["/widgets/records", "/widgets/artifacts"],
   ])("%s leads to %s, and Back does not come to it again", async (old, now) => {
     await open("/widgets/notifications");
     const entries = history.length;

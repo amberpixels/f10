@@ -378,6 +378,36 @@ var Tools = []Tool{
 		},
 	},
 	{
+		Name:        "browse_artifacts",
+		Procedure:   "/f10.v1.ArtifactService/BrowseArtifacts",
+		Description: "BrowseArtifacts lists the files of every task of a project, finished ones included, with its explains and audits, the newest first. It reads no file's whole text. A kind the caller may not open is left out.",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"filter\":{\"description\":\"filter narrows the list to one kind: demo, plan, findings, explain or audit. other is every kind but those, and empty is all of them.\",\"type\":\"string\"},\"limit\":{\"description\":\"limit is the most files to return, 50 when 0.\",\"type\":\"integer\"},\"project\":{\"description\":\"project is a project id or the path of its checkout.\",\"type\":\"string\"},\"query\":{\"description\":\"query narrows the list to the files whose title, task and kind together have each of its words, in any case.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.BrowseArtifactsRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewArtifactServiceClient(hc, baseURL, opts...).BrowseArtifacts(ctx, connect.NewRequest(req.(*v11.BrowseArtifactsRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
+		Name:        "get_artifact_notes",
+		Procedure:   "/f10.v1.ArtifactService/GetArtifactNotes",
+		Description: "GetArtifactNotes is the short note on each of a few files BrowseArtifacts listed, such as \"3 found, 2 fixed\". It reads their text, and git for an explain.",
+		InputSchema: "{\"$defs\":{\"f10.v1.ArtifactKey\":{\"additionalProperties\":false,\"description\":\"An ArtifactKey names one file of a project.\",\"properties\":{\"kept_as\":{\"description\":\"kept_as is what the file is kept under: its task's id, or the name of a report or a branch that has no task. It is GetArtifactRequest.task, and empty for an explain and an audit.\",\"type\":\"string\"},\"kind_name\":{\"description\":\"kind_name is the kind as Artifact.kind_name gives it, or explain or audit.\",\"type\":\"string\"},\"name\":{\"description\":\"name opens the file, with GetArtifact or RecordService.GetRecord.\",\"type\":\"string\"}},\"type\":\"object\"}},\"additionalProperties\":false,\"properties\":{\"artifacts\":{\"description\":\"artifacts are at most 100 files.\",\"items\":{\"$ref\":\"#/$defs/f10.v1.ArtifactKey\"},\"type\":\"array\"},\"project\":{\"description\":\"project is a project id or the path of its checkout.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		NewRequest:  func() proto.Message { return &v11.GetArtifactNotesRequest{} },
+		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
+			res, err := f10v1connect.NewArtifactServiceClient(hc, baseURL, opts...).GetArtifactNotes(ctx, connect.NewRequest(req.(*v11.GetArtifactNotesRequest)))
+			if err != nil {
+				return nil, err
+			}
+
+			return res.Msg, nil
+		},
+	},
+	{
 		Name:        "edit_bundle",
 		Procedure:   "/f10.v1.BundleService/EditBundle",
 		Description: "EditBundle adds a task to a bundle or takes one out of it. With no change it reads the bundle.",

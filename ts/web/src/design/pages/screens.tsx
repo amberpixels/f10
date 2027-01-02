@@ -55,13 +55,21 @@ export const screens: Page[] = [
     samples: [
       { name: "A plan over its task", at: `${at({ page: "task", task: "HB-221" })}?over=tasks/HB-221/files/plan/HB-221.md`, height: HEIGHT, draw: Screen },
       { name: "A mentioned task", at: `${at({ page: "tasks" })}?over=tasks/HB-221`, height: HEIGHT, draw: Screen },
-      { name: "An explain", at: `${at({ page: "explains" })}?over=artifacts/explains/HB-221`, height: HEIGHT, draw: Screen },
-      { name: "An audit", at: `${at({ page: "audits" })}?over=artifacts/audits/autumn`, height: HEIGHT, draw: Screen },
+      { name: "An explain", at: `${at({ page: "artifacts" })}?over=artifacts/explains/HB-221`, height: HEIGHT, draw: Screen },
+      { name: "An audit", at: `${at({ page: "artifacts" })}?over=artifacts/audits/autumn`, height: HEIGHT, draw: Screen },
     ],
   },
-  { slug: "explains", title: "Explains", frames: "one", samples: moods(at({ page: "explains" })) },
+  {
+    slug: "artifacts",
+    title: "Artifacts",
+    frames: "one",
+    samples: [
+      ...moods(at({ page: "artifacts" })),
+      { name: "One kind", at: at({ page: "artifacts", filter: "explains" }), height: HEIGHT, draw: Screen },
+      { name: "A search", at: at({ page: "artifacts" }, { q: "fare" }), height: HEIGHT, draw: Screen },
+    ],
+  },
   { slug: "explain", title: "An explain", frames: "one", samples: moods(at({ page: "explain", name: "HB-221" }), ["Full", "Loading", "Failed"]) },
-  { slug: "audits", title: "Audits", frames: "one", samples: moods(at({ page: "audits" })) },
   { slug: "audit", title: "An audit", frames: "one", samples: moods(at({ page: "audit", name: "autumn" }), ["Full", "Loading", "Failed"]) },
   { slug: "standup", title: "Standup", frames: "one", samples: moods(at({ page: "pick", id: "p1" })) },
   {

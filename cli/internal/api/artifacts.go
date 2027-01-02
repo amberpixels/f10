@@ -5,13 +5,13 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"regexp"
 	"strings"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/target"
 	"github.com/amberpixels/f10/cli/internal/taskfiles"
 )
 
@@ -19,19 +19,17 @@ import (
 // carries the whole file.
 const MaxArtifact = 8 << 20
 
-// artifactTask is a task id safe to join into a storage path.
-var artifactTask = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*$`)
-
 type artifactService struct {
 	sup   Supervisor
 	kinds taskfiles.Registry
+	notes noteCache
 }
 
 func (s *artifactService) ListArtifacts(
 	ctx context.Context,
 	req *connect.Request[f10v1.ListArtifactsRequest],
 ) (*connect.Response[f10v1.ListArtifactsResponse], error) {
-	files, err := s.files(ctx, req.Msg.GetProject(), req.Msg.GetTask())
+	_, files, err := s.files(ctx, req.Msg.GetProject(), req.Msg.GetTask())
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +50,7 @@ func (s *artifactService) GetArtifact(
 ) (*connect.Response[f10v1.GetArtifactResponse], error) {
 	m := req.Msg
 
-	files, err := s.files(ctx, m.GetProject(), m.GetTask())
+	t, files, err := s.files(ctx, m.GetProject(), m.GetTask())
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +65,9 @@ func (s *artifactService) GetArtifact(
 		return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("artifact %s: %w", m.GetName(), err))
 	}
 
-	return connect.NewResponse(&f10v1.GetArtifactResponse{Artifact: artifactOf(f), Content: content}), nil
+	return connect.NewResponse(&f10v1.GetArtifactResponse{
+		Artifact: artifactOf(f), Content: content, NoTask: !known(ctx, t, m.GetTask()),
+	}), nil
 }
 
 // pick is the task's file of the kind word names, by its name: only a file
@@ -99,17 +99,17 @@ func artifactOf(f *taskfiles.File) *f10v1.Artifact {
 	}
 }
 
-func (s *artifactService) files(ctx context.Context, project, task string) ([]*taskfiles.File, error) {
-	if !artifactTask.MatchString(task) {
-		return nil, invalid(fmt.Sprintf("task %q is not a task id", task))
+func (s *artifactService) files(ctx context.Context, project, task string) (*target.Target, []*taskfiles.File, error) {
+	if !taskfiles.IsKey(task) {
+		return nil, nil, invalid(fmt.Sprintf("task %q is not a task id", task))
 	}
 
 	t, err := projectTarget(ctx, s.sup, project, "artifacts")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return s.kinds.List(t.Layout.StorageRoot, task), nil
+	return t, s.kinds.List(t.Layout.StorageRoot, task), nil
 }
 
 // enumOf is the enum's value for a kind's word, UNSPECIFIED for a kind the

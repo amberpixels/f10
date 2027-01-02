@@ -1,0 +1,77 @@
+.f-demos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.f-demos > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.f-demos h2 {
+  margin: 0;
+  font: var(--text-title-section);
+}
+
+.f-demos > header > a {
+  color: var(--text);
+  font: var(--text-small);
+  text-decoration-color: var(--line-strong);
+}
+
+.f-demos > ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-demos li > a {
+  display: grid;
+  gap: 2px;
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.f-demos li > a:hover > b {
+  text-decoration: underline;
+}
+
+.f-demos b {
+  font: var(--text-row-title);
+}
+
+.f-demos .picture {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 264 / 140;
+  margin-bottom: var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.f-demos li > a:hover > .picture {
+  border-color: var(--text);
+}
+
+.f-demos img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+@media (max-width: 820px) {
+  .f-demos > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

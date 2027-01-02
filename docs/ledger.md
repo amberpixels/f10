@@ -205,7 +205,7 @@ A row is written once per change, never once per read, so a request that stands 
 - f10 web's Apps page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
 - A batch reads the `ok` rows of `batch_step` to tell when a step takes longer than it usually does ([cli.md](cli.md#steps-the-daemon-takes)).
   f10 web reads the kind as the sign to read a task again.
-- f10 web's Explains pages read `explain_changed` as the sign to list the runs again, which is how an explain started on one device shows on another.
+- f10 web's Artifacts and explain pages read `explain_changed` as the sign to list the runs again, which is how an explain started on one device shows on another.
 - f10 web's Settings page reads `settings_changed` as the sign to read the settings again.
 - The saved board reads `request_changed`, `task_status_changed` and `task_size_set`.
 - The board and `f10 finish` read `task_signoff`, whatever its age: a sign-off stands until someone changes it.

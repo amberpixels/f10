@@ -21,6 +21,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/forge"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/taskfiles"
 )
 
 const (
@@ -756,7 +757,7 @@ func propose(src daySources, in *f10v1.NowProposed) error {
 	var ids []string
 
 	for i, it := range p.GetTasks() {
-		if !artifactTask.MatchString(it.GetTask()) {
+		if !taskfiles.IsKey(it.GetTask()) {
 			return invalid(fmt.Sprintf("tasks[%d]: %q is not a task id", i, it.GetTask()))
 		}
 
@@ -864,7 +865,7 @@ func edit(src daySources, in *f10v1.NowEdited) error {
 		}
 
 		task := cmp.Or(e.GetTask(), c.Added.GetTask())
-		if !artifactTask.MatchString(task) {
+		if !taskfiles.IsKey(task) {
 			return invalid("task " + strconv.Quote(task) + " is not a task id")
 		}
 

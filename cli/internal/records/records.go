@@ -35,8 +35,8 @@ const (
 // Kinds is every kind, in the order help names them.
 var Kinds = []Kind{Explain, Audit}
 
-// headSize is how much of an explain a listing reads: the header and the
-// title. An audit is read whole, since its findings are counted.
+// headSize is how much of a record a listing reads: the header and the
+// title. An audit is read whole where its findings are counted.
 const headSize = 16 << 10
 
 // MaxSize is the largest record Open reads, since a call carries it whole.
@@ -58,11 +58,13 @@ type Record struct {
 	Subject string
 	Title   string
 	Written time.Time
-	Size    int64
-	Task    string
-	Paths   []string
-	Branch  string // "" for one that names none
-	Commit  string
+	// Modified is when the file was last written, by an answer added to it too
+	Modified time.Time
+	Size     int64
+	Task     string
+	Paths    []string
+	Branch   string // "" for one that names none
+	Commit   string
 	// Explain is an explain's header, zero for an audit and an old explain
 	Explain explain.Meta
 	// Base and Reviewers are an audit's
@@ -81,6 +83,8 @@ type Filter struct {
 	Subject string // part of the subject, in any case
 	// Latest keeps the newest version of each explain
 	Latest bool
+	// Heads reads no audit whole, so none has its counts
+	Heads bool
 }
 
 func (f Filter) keeps(r Record) bool {
@@ -109,7 +113,7 @@ func List(root storage.Root, filter Filter) ([]Record, error) {
 		}
 
 		for _, dir := range dirsOf(kind) {
-			recs, err := listDir(root, kind, dir)
+			recs, err := listDir(root, kind, dir, filter.Heads)
 			errs = append(errs, err)
 			out = append(out, recs...)
 		}
@@ -172,7 +176,7 @@ func openDir(root storage.Root, dir string) (*os.Root, error) {
 	return top.OpenRoot(dir)
 }
 
-func listDir(root storage.Root, kind Kind, dir string) ([]Record, error) {
+func listDir(root storage.Root, kind Kind, dir string, heads bool) ([]Record, error) {
 	r, err := openDir(root, dir)
 	if r == nil || err != nil {
 		return nil, err
@@ -194,7 +198,7 @@ func listDir(root storage.Root, kind Kind, dir string) ([]Record, error) {
 		}
 
 		limit := int64(headSize)
-		if kind == Audit {
+		if kind == Audit && !heads {
 			limit = MaxSize
 		}
 
@@ -204,12 +208,11 @@ func listDir(root storage.Root, kind Kind, dir string) ([]Record, error) {
 		}
 
 		rec := parse(kind, strings.TrimSuffix(file, ".md"), head, fi.ModTime())
-		rec.Size, rec.dir, rec.file = fi.Size(), dir, file
+		rec.Size, rec.Modified, rec.dir, rec.file = fi.Size(), fi.ModTime(), dir, file
 
 		// a report cut short would count too few
-		if kind == Audit && fi.Size() <= MaxSize {
-			report := auditreport.Parse(head)
-			rec.Bugs, rec.Findings = report.Bugs, report.Findings
+		if kind == Audit && !heads && fi.Size() <= MaxSize {
+			rec.count(head)
 		}
 
 		if path.Base(dir) == storage.ArchiveDir {
@@ -220,6 +223,11 @@ func listDir(root storage.Root, kind Kind, dir string) ([]Record, error) {
 	}
 
 	return out, nil
+}
+
+func (r *Record) count(text string) {
+	report := auditreport.Parse(text)
+	r.Bugs, r.Findings = report.Bugs, report.Findings
 }
 
 // readFile reads up to limit bytes of a regular file in r.
@@ -250,7 +258,7 @@ func readFile(r *os.Root, file string, limit int64) (string, fs.FileInfo, error)
 // Open is the record of kind named name, with its text. Only a listed name
 // opens, so the name is looked up and never joined into a path.
 func Open(root storage.Root, kind Kind, name string) (Record, string, error) {
-	recs, err := List(root, Filter{Kind: kind})
+	recs, err := List(root, Filter{Kind: kind, Heads: true})
 
 	i := slices.IndexFunc(recs, func(r Record) bool { return r.Name == name })
 	if i < 0 {
@@ -275,6 +283,10 @@ func Open(root storage.Root, kind Kind, name string) (Record, string, error) {
 	text, _, err := readFile(dir, rec.file, MaxSize)
 	if err != nil {
 		return Record{}, "", fmt.Errorf("%w: opening %s: %w", ErrNotFound, name, err)
+	}
+
+	if kind == Audit {
+		rec.count(text)
 	}
 
 	return rec, text, nil

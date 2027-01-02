@@ -18,11 +18,6 @@ export function movedWords(m: Moved | undefined): string {
   return m?.reason ? `Not known how far the code moved: ${m.reason}` : "Not known how far the code moved";
 }
 
-/** changedWords says that the code an explain names changed since. It says nothing where it names none, or where that is not known. */
-export function changedWords(r: Pick<Record, "paths" | "moved">): string {
-  return r.paths.length > 0 && r.moved?.state === MovedState.COUNTED && r.moved.commits > 0 ? "Its code changed since" : "";
-}
-
 /** titleOf is an explain's subject without the id of its own task, which stands beside it as a link. */
 export function titleOf(r: Pick<Record, "subject" | "task">): string {
   const { subject, task } = r;
@@ -53,11 +48,4 @@ export function rangeWords(r: Pick<Record, "base" | "commit">): string {
   if (r.base === "all") return to ? `Everything up to ${to}` : "Everything";
   const from = r.base.replace(/\b([0-9a-f]{7})[0-9a-f]{33}\b/g, "$1");
   return to ? `${from} to ${to}` : `From ${from}`;
-}
-
-/** countWords says how many findings an audit has. A number that would leave some out is not given. */
-export function countWords(r: Pick<Record, "bugs" | "findings">): string {
-  if (r.findings !== undefined) return r.findings > 0 ? count(r.findings, "finding") : "No findings";
-  if (r.bugs !== undefined) return `${count(r.bugs, "bug")}, the rest not counted`;
-  return "Findings not counted";
 }

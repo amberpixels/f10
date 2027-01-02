@@ -36,7 +36,7 @@ func (s *artifactService) GetTaskCard(
 	req *connect.Request[f10v1.GetTaskCardRequest],
 ) (*connect.Response[f10v1.GetTaskCardResponse], error) {
 	task := req.Msg.GetTask()
-	if !artifactTask.MatchString(task) {
+	if !taskfiles.IsKey(task) {
 		return nil, invalid("task " + strconv.Quote(task) + " is not a task id")
 	}
 

@@ -19,6 +19,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
+	"github.com/amberpixels/f10/cli/internal/taskfiles"
 )
 
 // pickSources is the sources of the repo at a checkout, so a pick over
@@ -163,7 +164,7 @@ func offered(srcOf pickSources, in *f10v1.Pick, from string) (*f10v1.Pick, error
 			id := t.GetTask().GetId()
 
 			switch {
-			case !artifactTask.MatchString(id):
+			case !taskfiles.IsKey(id):
 				return nil, invalid(fmt.Sprintf("%s: %q is not a task id", at, id))
 			case ids[strings.ToUpper(id)]:
 				return nil, invalid(fmt.Sprintf("%s: %s is offered twice", at, id))

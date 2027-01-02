@@ -1,0 +1,9 @@
+.f-artifacts-find {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.f-artifacts-find > .f-search {
+  flex: 1 1 320px;
+}

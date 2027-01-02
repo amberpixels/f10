@@ -191,13 +191,14 @@ func recordsOf(ctx context.Context, dir string, recs []records.Record) []*f10v1.
 
 	for i, r := range recs {
 		out[i] = recordOf(r)
-		out[i].Moved = movedOf(mover.Of(ctx, r))
+		moved := mover.Of(ctx, r)
+		out[i].Moved, out[i].Note = movedOf(moved), records.Note(r, moved)
 	}
 
 	return out
 }
 
-//nolint:lostfield // List lifts the header's subject, task and place onto the record, and recordsOf sets Moved
+//nolint:lostfield // List lifts the header's subject, task and place onto the record, and recordsOf sets Moved and Note
 func recordOf(r records.Record) *f10v1.Record {
 	kind := f10v1.RecordKind_RECORD_KIND_EXPLAIN
 	if r.Kind == records.Audit {

@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { Button, Field, MentionList, type PickRow, usePick } from "../../kit";
+import { ArtifactList } from "../../records/ArtifactList";
+import { DemoCards } from "../../records/DemoCards";
 import { Bundle, type BundleActions } from "../../task/Bundle";
 import { FileList } from "../../task/FileList";
 import { Document } from "../../task/Document";
@@ -124,6 +126,15 @@ export function TaskHeaderUse() {
       created={s.task.created}
     />
   );
+}
+
+const noteOf = (f: (typeof s.artifacts)[number]) => s.artifactNotes.find((n) => n.key === f.key);
+export function ArtifactListUse() {
+  return <ArtifactList files={s.artifacts} noteOf={noteOf} whole project={s.P} />;
+}
+
+export function DemoCardsUse() {
+  return <DemoCards project={s.P} read={1} />;
 }
 
 export function FileListUse() {
@@ -393,6 +404,16 @@ export const parts: Page[] = [
     ],
   },
   { slug: "file-list", title: "FileList", text: "FileList", file: "task/FileList.tsx", use: { FileListUse }, sheets: ["kit/tone.css", "task/rows.css"] },
+  {
+    slug: "artifact-list",
+    title: "ArtifactList",
+    text: "ArtifactList",
+    file: "records/ArtifactList.tsx",
+    use: { ArtifactListUse },
+    sheets: ["kit/tone.css", "task/rows.css", "task/tasklist.css", "records/artifactlist.css"],
+    samples: [{ name: "More to show", draw: () => <ArtifactList files={s.artifacts.slice(0, 7)} noteOf={() => undefined} whole={false} project={s.P} /> }],
+  },
+  { slug: "demo-cards", title: "DemoCards", text: "DemoCards", file: "records/DemoCards.tsx", use: { DemoCardsUse }, sheets: ["records/democards.css"] },
   {
     slug: "verdict",
     title: "Verdict",

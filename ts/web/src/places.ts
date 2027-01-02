@@ -1,15 +1,16 @@
 import type { Panel } from "./shell/panels";
 
 /** The project's pages that are one word in an address. */
-const SECTIONS = ["home", "tasks", "agents", "apps", "notifications", "changes", "settings"] as const;
+const SECTIONS = ["home", "tasks", "artifacts", "agents", "apps", "notifications", "changes", "settings"] as const;
 export type Section = (typeof SECTIONS)[number];
-/** The lists of records. */
-export type List = "explains" | "audits";
+const FILTERS = ["demos", "plans", "reviews", "explains", "audits", "other"] as const;
+/** What Artifacts can be narrowed to. */
+export type Filter = (typeof FILTERS)[number];
 
 /** A Place is what an address shows. How it is shown, such as a search, stays in the query. */
 export type Place =
-  /** section is a part of Settings. */
-  | { page: Section | List; section?: string }
+  /** section is a part of Settings, and filter of Artifacts. */
+  | { page: Section; section?: string; filter?: Filter }
   | { page: "finished"; date?: string }
   | { page: "explain" | "audit"; name: string }
   /** An explain that has no record yet, by its run. */
@@ -25,6 +26,7 @@ export type Place =
 /** What an address says: the place, and the project by its name, or by the id or path an old address holds. */
 export type Address = { name: string; ref: string; place: Place; q: URLSearchParams };
 
+const isFilter = (s: string): s is Filter => (FILTERS as readonly string[]).includes(s);
 const isSection = (s: string): s is Section => (SECTIONS as readonly string[]).includes(s);
 
 /** What the sections were called before. Saved links hold these words, with a project in front and without. */
@@ -40,16 +42,15 @@ const WAS: Record<string, Section> = { now: "home", candidates: "tasks", servers
 export const BARE: Record<string, [keys: string[], place: (...values: string[]) => Place]> = {
   ...Object.fromEntries(SECTIONS.map((page) => [page, [[], () => ({ page })]])),
   ...Object.fromEntries(Object.entries(WAS).map(([word, page]) => [word, [[], () => ({ page })]])),
-  artifacts: [[], () => ({ page: "explains" })],
   project: [[], () => ({ page: "tasks" })],
   board: [[], () => ({ page: "changes" })],
   // Home was Today at /day, and with a date a past one
   day: [["d"], (date) => (date ? { page: "finished", date } : { page: "home" })],
   finished: [["d"], (date) => ({ page: "finished", ...(date && { date }) })],
-  explains: [[], () => ({ page: "explains" })],
-  audits: [[], () => ({ page: "audits" })],
-  explain: [["n", "run"], (name, run) => (name ? { page: "explain", name } : run ? { page: "run", run } : { page: "explains" })],
-  audit: [["n"], (name) => (name ? { page: "audit", name } : { page: "audits" })],
+  explains: [[], () => ({ page: "artifacts", filter: "explains" })],
+  audits: [[], () => ({ page: "artifacts", filter: "audits" })],
+  explain: [["n", "run"], (name, run) => (name ? { page: "explain", name } : run ? { page: "run", run } : { page: "artifacts", filter: "explains" })],
+  audit: [["n"], (name) => (name ? { page: "audit", name } : { page: "artifacts", filter: "audits" })],
   task: [["t"], (task) => (task ? { page: "task", task } : { page: "landing" })],
   demo: [["t"], (task) => (task ? { page: "demo", task } : { page: "landing" })],
   artifact: [["t", "k", "n"], (task, kind, name) => (task ? { page: "file", task, kind, name } : { page: "landing" })],
@@ -75,8 +76,9 @@ function under(parts: string[]): Place {
   if (first === "settings" && second) return { page: first, section: second };
   if (first === "artifacts" || first === "records") {
     if (second === "explains" && third === "run" && more.length) return { page: "run", run: more.join("/") };
-    if (second === "audits") return third ? { page: "audit", name: rest(2) } : { page: "audits" };
-    return second === "explains" && third ? { page: "explain", name: rest(2) } : { page: "explains" };
+    if (second === "audits" && third) return { page: "audit", name: rest(2) };
+    if (second === "explains" && third) return { page: "explain", name: rest(2) };
+    return { page: "artifacts", ...(isFilter(second) && { filter: second }) };
   }
   if (first === "tasks" && second) {
     if (third === "demo") return { page: "demo", task: second };
@@ -111,9 +113,6 @@ function pathOf(place: Place): string[] {
   switch (place.page) {
     case "finished":
       return ["tasks", "finished", ...(place.date ? [place.date] : [])];
-    case "explains":
-    case "audits":
-      return ["artifacts", place.page];
     case "explain":
       return ["artifacts", "explains", ...place.name.split("/")];
     case "audit":
@@ -132,7 +131,7 @@ function pathOf(place: Place): string[] {
     case "landing":
       return [];
     default:
-      return [place.page, ...(place.section ? [place.section] : [])];
+      return [place.page, place.section ?? place.filter ?? ""].filter(Boolean);
   }
 }
 

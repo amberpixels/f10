@@ -1,6 +1,7 @@
 package taskfiles
 
 import (
+	"fmt"
 	"io/fs"
 	"path/filepath"
 	"slices"
@@ -11,6 +12,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/findings"
 	"github.com/amberpixels/f10/cli/internal/fsx"
 	"github.com/amberpixels/f10/cli/internal/ready"
+	"github.com/amberpixels/f10/cli/internal/seriesend"
 	"github.com/amberpixels/f10/cli/internal/storage"
 )
 
@@ -24,28 +26,31 @@ const (
 	Demo     = "demo"
 )
 
+// spikeSuffix ends the key of a spike's report among the archived plans.
+const spikeSuffix = ".spike"
+
 // All is every kind of file f10 keeps for a task. Each call gives a fresh
 // registry, so a caller may add to its own.
 func All() Registry {
 	return Registry{
 		{
 			Word: "brief", Dir: "debug", Name: "Debug brief", Earlier: "Earlier debug brief", Read: readBrief,
-			Find: func(root storage.Root, task string) []*File {
-				return liveThenArchived("Debug brief", task, root.DebugBrief(task), storage.ArchiveOf(root.Debug()))
+			Find: func(in *Folders, task string) []*File {
+				return liveThenArchived(in, "Debug brief", task, in.DebugBrief(task), storage.ArchiveOf(in.Debug()))
 			},
 		},
 		{
 			Word: Plan, Dir: "plans", Name: "Plan", Earlier: "Earlier plan",
-			Find: func(root storage.Root, task string) []*File {
-				return liveThenArchived("Plan", task, root.Plan(task), root.Archive())
+			Find: func(in *Folders, task string) []*File {
+				return liveThenArchived(in, "Plan", task, in.Plan(task), in.Archive())
 			},
 		},
 		{
 			Word: Spike, Dir: "spikes", Name: "Spike report", Earlier: "Earlier spike report",
-			Find: func(root storage.Root, task string) []*File {
+			Find: func(in *Folders, task string) []*File {
 				// finish keeps the report beside the plans, as <id>.spike.md
-				return append([]*File{{Name: task, Title: "Spike report", Path: root.Spike(task)}},
-					archived("Spike report", root.Archive(), task+".spike")...)
+				return append([]*File{{Name: task, Title: "Spike report", Path: in.Spike(task)}},
+					archived(in, "Spike report", in.Archive(), task+spikeSuffix)...)
 			},
 		},
 		{
@@ -55,29 +60,31 @@ func All() Registry {
 		{Word: Findings, Dir: "reviews", Name: "Review round", Find: findRounds, Read: readFindings},
 		{
 			Word: Handoff, Dir: "handoffs", Name: "Handoff", Earlier: "Earlier handoff",
-			Find: func(root storage.Root, task string) []*File {
+			Find: func(in *Folders, task string) []*File {
 				return liveThenArchived(
-					"Handoff",
-					task,
-					archive.TaskHandoff(root, task),
-					storage.ArchiveOf(root.Handoffs()),
+					in, "Handoff", task, archive.TaskHandoff(in.Root, task), storage.ArchiveOf(in.Handoffs()),
 				)
 			},
 		},
-		{Word: Demo, Dir: "demo", Name: "Demo report", AllCurrent: true, Stays: true, Find: findDemo},
+		{Word: Demo, Dir: "demo", Name: "Demo report", AllCurrent: true, Stays: true, OnePage: true, Find: findDemo},
 	}
 }
 
-func liveThenArchived(title, task, live, dir string) []*File {
-	return append([]*File{{Name: task, Title: title, Path: live}}, archived(title, dir, task)...)
+func liveThenArchived(in *Folders, title, task, live, dir string) []*File {
+	var out []*File
+	if in.has(live) {
+		out = append(out, &File{Name: task, Title: title, Path: live})
+	}
+
+	return append(out, archived(in, title, dir, task)...)
 }
 
 // archived is the files an archive dir keeps under id. The first one
 // archived has the live file's own name, so each is named apart from it.
-func archived(title, dir, id string) []*File {
+func archived(in *Folders, title, dir, id string) []*File {
 	var out []*File
 
-	for _, p := range archivedPaths(dir, id) {
+	for _, p := range archivedPaths(in, dir, id) {
 		out = append(out, &File{
 			Name: storage.ArchiveDir + "/" + base(p), Title: title + " (archived)", Path: p, Archived: true,
 		})
@@ -90,18 +97,23 @@ func archived(title, dir, id string) []*File {
 // one written last first, since a re-plan takes the lowest free name. The n
 // must be a number, so FT-1 never lists FT-1.5's files for a tracker whose
 // ids carry a dot.
-func archivedPaths(dir, id string) []string {
-	paths, _ := filepath.Glob(filepath.Join(dir, id+".*.md"))
-	paths = slices.DeleteFunc(paths, func(p string) bool {
-		n, err := strconv.Atoi(strings.TrimPrefix(base(p), id+"."))
+func archivedPaths(in *Folders, dir, id string) []string {
+	var paths []string
 
-		return err != nil || n <= 0
-	})
+	for name := range in.In(dir) {
+		rest, mine := strings.CutPrefix(name, id)
+		rest, text := strings.CutSuffix(rest, ".md")
 
-	if one := filepath.Join(dir, id+".md"); fsx.Exists(one) {
-		paths = append(paths, one)
+		if !mine || !text {
+			continue
+		}
+
+		if n, err := strconv.Atoi(strings.TrimPrefix(rest, ".")); rest == "" || rest[0] == '.' && err == nil && n > 0 {
+			paths = append(paths, filepath.Join(dir, name))
+		}
 	}
 
+	slices.Sort(paths)
 	slices.SortStableFunc(paths, func(a, b string) int { return archive.ModTime(b).Compare(archive.ModTime(a)) })
 
 	return paths
@@ -119,13 +131,18 @@ func readBrief(text, _ string) Facts {
 		return Facts{}
 	}
 
-	return Facts{Note: "Cause " + b.Confidence}
+	out := Facts{Note: "Cause " + b.Confidence}
+	if b.Confidence == "confirmed" {
+		out.Tone = Good
+	}
+
+	return out
 }
 
-func findVerdicts(root storage.Root, task string) []*File {
+func findVerdicts(in *Folders, task string) []*File {
 	var out []*File
 
-	for _, p := range newestFirst(root.Verdicts(task)) {
+	for _, p := range in.numbered(in.Verdicts(task)) {
 		out = append(out, &File{Name: base(p), Title: "Verdict " + base(p), Path: p})
 	}
 
@@ -138,6 +155,16 @@ func readVerdict(text, path string) Facts {
 
 	if v, ok := archive.ParseVerdict(text, path); ok {
 		out.Verdict, out.Note = &v, capital(v.Outcome.Verdict)
+
+		switch v.Outcome.Verdict {
+		case "proceed":
+			out.Tone = Good
+		case "stop":
+			out.Tone = Bad
+		case "":
+		default:
+			out.Tone = Careful
+		}
 	}
 
 	return out
@@ -145,11 +172,11 @@ func readVerdict(text, path string) Facts {
 
 // findRounds is the open series' rounds, then each archived series', the
 // newest series and the last round of each first.
-func findRounds(root storage.Root, task string) []*File {
+func findRounds(in *Folders, task string) []*File {
 	var out []*File
 
 	add := func(dir, series, prefix string) {
-		for _, p := range newestFirst(dir) {
+		for _, p := range in.numbered(dir) {
 			name := "Review round " + base(p)
 			out = append(out, &File{
 				Name: prefix + base(p), Title: name, Label: name, Path: p, Series: series, Archived: series != "",
@@ -157,10 +184,19 @@ func findRounds(root storage.Root, task string) []*File {
 		}
 	}
 
-	add(root.Reviews(task), "", "")
+	add(in.Reviews(task), "", "")
 
-	dir := storage.ArchiveOf(root.Reviews(""))
-	numbers := archive.SeriesNumbers(dir, task)
+	dir := storage.ArchiveOf(in.Reviews(""))
+
+	var numbers []int
+
+	for name, e := range in.In(dir) {
+		if n, ok := seriesend.Number(name, task); ok && e.IsDir() {
+			numbers = append(numbers, n)
+		}
+	}
+
+	slices.Sort(numbers)
 	slices.Reverse(numbers)
 
 	for _, n := range numbers {
@@ -177,34 +213,30 @@ func readFindings(text, _ string) Facts {
 		return Facts{}
 	}
 
-	// a finding of the round before is only looked at again, not found
-	found := 0
-
-	for _, fd := range f.Findings {
-		if !fd.Prior {
-			found++
-		}
+	t := f.Tally()
+	if t.Found == 0 {
+		return Facts{Note: "Clean", Tone: Good, Findings: f}
 	}
 
-	note := strconv.Itoa(found) + " findings"
-
-	switch found {
-	case 0:
-		note = "Clean"
-	case 1:
-		note = "1 finding"
+	out := Facts{Note: fmt.Sprintf("%d found, %d fixed", t.Found, t.Fixed), Tone: Good, Findings: f}
+	if t.Open > 0 {
+		out.Tone = Careful
 	}
 
-	return Facts{Note: note, Findings: f}
+	return out
 }
 
 // findDemo is the demo's local page, then the published one. All else in
 // its folder is what they show, so it is supporting.
-func findDemo(root storage.Root, task string) []*File {
+func findDemo(in *Folders, task string) []*File {
 	var out, rest []*File
 
-	dir := root.Demo(task)
-	page, url := filepath.Join(dir, storage.DemoHTML), root.DemoPublished(task)
+	dir := in.Demo(task)
+	if !in.has(dir) {
+		return nil
+	}
+
+	page, url := filepath.Join(dir, storage.DemoHTML), in.DemoPublished(task)
 	published := "Demo report, published"
 
 	if fsx.Exists(page) {
@@ -241,13 +273,6 @@ func findDemo(root storage.Root, task string) []*File {
 	})
 
 	return append(out, rest...)
-}
-
-func newestFirst(dir string) []string {
-	paths := slices.Clone(storage.Numbered(dir))
-	slices.Reverse(paths)
-
-	return paths
 }
 
 func base(p string) string { return strings.TrimSuffix(filepath.Base(p), ".md") }

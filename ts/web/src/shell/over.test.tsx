@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AnswerSource, AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
-import { TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
+import { BrowsedArtifactSchema, TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { DayCandidateSchema } from "../../../gen/f10/v1/day_pb";
 import { ExplainRunSchema, ExplainState } from "../../../gen/f10/v1/explains_pb";
@@ -83,10 +83,11 @@ beforeEach(() => {
   } as never);
   vi.spyOn(api.board, "getBoard").mockResolvedValue({} as never);
   vi.spyOn(api.explains, "listExplainRuns").mockImplementation((async (r: { run?: string }) => ({ runs: r.run ? runs.filter((x) => x.id === r.run) : runs })) as never);
-  vi.spyOn(api.records, "listRecords").mockImplementation((async (r: { kind: RecordKind }) => {
-    const of = r.kind === RecordKind.AUDIT ? record(r.kind, "autumn") : record(r.kind, "grace");
-    return { records: [of.record], total: 1 };
+  vi.spyOn(api.artifacts, "browseArtifacts").mockImplementation((async (r: { filter: string }) => {
+    const name = r.filter === "audit" ? "autumn" : "grace";
+    return { artifacts: [create(BrowsedArtifactSchema, { key: { kindName: r.filter, name }, label: "A file", title: name })], total: 1 };
   }) as never);
+  vi.spyOn(api.artifacts, "getArtifactNotes").mockResolvedValue({ notes: [] } as never);
   vi.spyOn(api.records, "getRecord").mockImplementation((async (r: { kind: RecordKind }) =>
     r.kind === RecordKind.AUDIT ? record(r.kind, "autumn", audit) : record(r.kind, "grace", { beats: ["one", "two", "three", "four"].map((text) => ({ text })) })) as never);
 });

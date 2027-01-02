@@ -7,7 +7,7 @@ import { Fold } from "../kit/Fold";
 import "../kit/tone.css";
 import { RecordPage, untitled } from "../records/RecordPage";
 import { useRecord } from "../records/useRecord";
-import { countWords, movedWords, rangeWords } from "../records/words";
+import { movedWords, rangeWords } from "../records/words";
 import { Document } from "../task/Document";
 import { TaskLink } from "../task/links";
 import { OpenRow } from "../task/OpenRow";
@@ -26,11 +26,11 @@ function AuditPage({ project, name }: { project: string; name: string }) {
   return (
     <RecordPage
       read={read}
-      back={{ page: "audits", label: "Audits" }}
+      back={{ filter: "audits", label: "Audits" }}
       project={project}
       title={title}
       facts={[
-        ["Findings", r && countWords(r)],
+        ["Findings", r?.note],
         ["Written", ago(r?.written)],
         ["Range", r && rangeWords(r)],
         ["Reviewers", r?.reviewers],
