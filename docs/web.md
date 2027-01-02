@@ -253,7 +253,7 @@ Each has Start or Restart, and Stop. A press shows its result on the row at once
 The open log is in the page's address, so Back closes it on a phone and a link to it can be kept.
 An app started outside f10 has its address, its pid and its folder, and no log and no action.
 A coding agent listens on a port too, and is left out. It is told by the program it runs, and an app that an agent started is listed.
-An app and its workers on one port are one line.
+An app and its worker processes on one port are one line.
 A task's own page shows its apps with the same actions, and each Log there opens this page. A task's row on Home links to each app that is ready, names one that is still starting, and marks one started outside f10.
 
 The page reads the list when a service changes state, and every five seconds while it is visible, which is how an app started outside appears.

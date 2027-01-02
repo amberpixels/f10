@@ -72,7 +72,7 @@ function under(parts: string[]): Place {
   const rest = (n: number) => parts.slice(n).join("/");
   // no tracker gives a task this id
   if ((first === "tasks" || first === "now") && second === "finished") return { page: "finished", ...(third && { date: third }) };
-  // the section was called Servers before
+  // a saved link may hold the name the section had as Servers
   if (first === "settings" && second) return { page: first, section: second === "servers" ? "apps" : second };
   if (first === "artifacts" || first === "records") {
     if (second === "explains" && third === "run" && more.length) return { page: "run", run: more.join("/") };
