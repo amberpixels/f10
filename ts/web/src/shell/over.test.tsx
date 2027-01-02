@@ -54,7 +54,7 @@ beforeEach(() => {
   setProject(A);
   files = {};
   runs = [];
-  audit = { sections: [{ title: "Bugs", blocks: [{ text: "The whole finding", finding: { title: "It leaks", state: "verified", number: "1", tasks: ["FT-7"] } }] }] };
+  audit = { sections: [{ title: "Bugs", part: "findings", blocks: [{ text: "The whole finding", finding: { title: "It leaks", state: "verified", number: "1", tasks: ["FT-7"] } }] }] };
   const never = (async function* (_: unknown, o: { signal: AbortSignal }) {
     await new Promise((r) => o.signal.addEventListener("abort", r));
   }) as never;
@@ -78,7 +78,7 @@ beforeEach(() => {
   vi.spyOn(api.services, "listServices").mockResolvedValue({ declared: [], runs: [], shared: [], outside: [], notes: [] } as never);
   vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf({}) } as never);
   vi.spyOn(api.day, "getCandidates").mockResolvedValue({
-    candidates: ["FT-20", "FT-21"].map((id) => create(DayCandidateSchema, { task: { id, title: `Title of ${id}` }, why: { text: "follow-up of it", related: { id: "FT-7", title: "Title of FT-7" } } })),
+    candidates: ["FT-20", "FT-21"].map((id) => create(DayCandidateSchema, { task: { id, title: `Title of ${id}` }, why: { rule: "related", relation: "follow-up of", text: "follow-up of it", related: { id: "FT-7", title: "Title of FT-7" } } })),
     hidden: [], notes: [], more: 0,
   } as never);
   vi.spyOn(api.board, "getBoard").mockResolvedValue({} as never);
@@ -517,7 +517,7 @@ describe("the page under it", () => {
 
   it("asks before a form goes for what it mentions, and gives the focus back to what opened the form", async () => {
     vi.spyOn(api.tasks, "getNewTaskDefaults").mockResolvedValue({ assignee: "", problem: "" } as never);
-    vi.spyOn(api.tasks, "createTask").mockResolvedValue({ task: { id: "FT-9", title: "Made" }, printed: { stdout: "", stderr: "" } } as never);
+    vi.spyOn(api.tasks, "createTask").mockResolvedValue({ task: { id: "FT-9", title: "Made" }, notes: [] } as never);
     await open("/widgets/inbox");
     await click(button("New task"));
     const field = drawer().querySelector<HTMLInputElement>("input")!;

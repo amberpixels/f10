@@ -25,11 +25,21 @@ func (*DraftError) Is(target error) bool { return target == ErrDraftPending }
 
 // DraftNote is the wait a held-back prompt shows, "" for none.
 func DraftNote(err error) string {
-	if de, ok := errors.AsType[*DraftError](err); ok {
-		return "waiting: " + de.Reason
+	what, why := DraftWait(err)
+	if what == "" {
+		return ""
 	}
 
-	return ""
+	return what + ": " + why
+}
+
+// DraftWait is DraftNote's two parts, what the prompt does and why.
+func DraftWait(err error) (string, string) {
+	if de, ok := errors.AsType[*DraftError](err); ok {
+		return "waiting", de.Reason
+	}
+
+	return "", ""
 }
 
 // CheckDraft refuses with a DraftError while the task's agent shows a draft

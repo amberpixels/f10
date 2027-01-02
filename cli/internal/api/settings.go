@@ -349,6 +349,8 @@ func settingMessage(s settings.Setting) *f10v1.Setting {
 //nolint:lostfield // the text words the kind and the detail
 func originMessage(o facts.Origin, file string) *f10v1.SettingOrigin {
 	m := &f10v1.SettingOrigin{Text: strings.TrimSpace(o.String()), Set: o.Declared(), Layer: o.Layer}
+	m.BuiltIn = o.Kind == facts.OriginBuiltin
+
 	if m.GetSet() {
 		m.File = file
 	}

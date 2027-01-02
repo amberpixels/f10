@@ -12,13 +12,8 @@ import { cap } from "../task/progress";
 import type { Line } from "../task/TaskRow";
 import { fixLine } from "./action";
 
-/** The groups the daemon reads from the facts. The list's own groups say the same. */
-const FACT_GROUPS = new Set(["merge now", "settle first", "waiting", "in progress"]);
-
-/** ownGroup is a task's group where somebody named it, "" for one read from the facts. */
-export function ownGroup(t: DayTask): string {
-  return FACT_GROUPS.has(t.group.trim().toLowerCase()) ? "" : t.group.trim();
-}
+/** ownGroup is a task's group where somebody named it, "" for one read from the facts, which the list's own groups say. */
+export const ownGroup = (t: DayTask) => (t.groupNamed ? t.group.trim() : "");
 
 const join = (parts: ComponentChildren[], by = ", ") => parts.flatMap((p, i) => (i > 0 ? [by, p] : [p]));
 

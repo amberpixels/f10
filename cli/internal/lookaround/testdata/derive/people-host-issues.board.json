@@ -67,7 +67,11 @@
         "step": "built",
         "mover": "person",
         "who": "ann",
-        "move": "review it"
+        "move": "review it",
+        "about": {
+          "what": "review it",
+          "kind": "review"
+        }
       }
     },
     {
@@ -95,7 +99,10 @@
         "step": "idea",
         "mover": "person",
         "who": "ann",
-        "move": "start it"
+        "move": "start it",
+        "about": {
+          "what": "start it"
+        }
       }
     }
   ]

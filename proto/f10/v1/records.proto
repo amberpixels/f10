@@ -154,6 +154,8 @@ message AuditSection {
   // title is empty for what stands before the first heading.
   string title = 1;
   repeated AuditBlock blocks = 2;
+  // part is verdict or findings, empty for any other section.
+  string part = 3;
 }
 
 // An AuditBlock is a piece of a section: a finding, or any other text.

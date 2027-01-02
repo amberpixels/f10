@@ -70,7 +70,10 @@
         "holds": [
           "conflict",
           "checks-red"
-        ]
+        ],
+        "about": {
+          "what": "at review"
+        }
       }
     }
   ]

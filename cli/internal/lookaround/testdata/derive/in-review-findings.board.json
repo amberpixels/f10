@@ -72,7 +72,11 @@
         "move": "settle 3 open findings",
         "holds": [
           "findings"
-        ]
+        ],
+        "about": {
+          "what": "settle 3 open findings",
+          "hold": "findings"
+        }
       }
     }
   ]

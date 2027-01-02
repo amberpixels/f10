@@ -23,6 +23,7 @@ func TestCardActions(t *testing.T) {
 		openPR  = f10v1.CardActionKind_CARD_ACTION_KIND_OPEN_PR
 		start   = f10v1.CardActionKind_CARD_ACTION_KIND_START
 		settle  = f10v1.CardActionKind_CARD_ACTION_KIND_SETTLE
+		review  = f10v1.CardActionKind_CARD_ACTION_KIND_REVIEW
 		id      = "FT-9"
 		merging = true
 	)
@@ -103,6 +104,18 @@ func TestCardActions(t *testing.T) {
 			merging, true,
 			[]f10v1.CardActionKind{resume},
 		},
+		{
+			"new commits after a clean review",
+			lookaround.Row{
+				Stage: lookaround.StageReady, Next: command(nextaction.Finish),
+				Where: lookaround.Where{PR: &lookaround.PRRef{Number: 34, State: "open"}},
+				Progress: &lookaround.Progress{
+					Move: "any words", About: &lookaround.About{What: "any words", Kind: lookaround.KindReviewAgain},
+				},
+			},
+			merging, false,
+			[]f10v1.CardActionKind{finish, review},
+		},
 		{"done", lookaround.Row{Stage: lookaround.StageDone}, merging, false, nil},
 	} {
 		c.row.Key, c.row.Task = id, &lookaround.Task{ID: id}
@@ -115,7 +128,7 @@ func TestCardActions(t *testing.T) {
 		for _, a := range got {
 			kinds = append(kinds, a.GetKind())
 
-			if (a.GetKind() == settle) != (a.GetCommand() != "") {
+			if (a.GetKind() == settle || a.GetKind() == review) != (a.GetCommand() != "") {
 				t.Errorf("%s: %v carries command %q", c.name, a.GetKind(), a.GetCommand())
 			}
 		}
@@ -128,5 +141,37 @@ func TestCardActions(t *testing.T) {
 	// a request that names no task offers nothing
 	if got := cardActions(lookaround.Row{Key: "#34", Stage: lookaround.StageReady}, cardSources{ed: ed}); got != nil {
 		t.Errorf("a row with no task offers %v", got)
+	}
+}
+
+// Only the move's kind asks for a review, and only an open request that is no
+// draft can have one. The command is the edition's own.
+func TestReviewCommand(t *testing.T) {
+	t.Parallel()
+
+	row := func(key, kind, state string, draft bool) lookaround.Row {
+		return lookaround.Row{
+			Key: key, Where: lookaround.Where{PR: &lookaround.PRRef{Number: 34, State: state, Draft: draft}},
+			Progress: &lookaround.Progress{Move: "review it", About: &lookaround.About{What: "review it", Kind: kind}},
+		}
+	}
+
+	for name, c := range map[string]struct {
+		row  lookaround.Row
+		want string
+	}{
+		"to review":               {row("FT-9", lookaround.KindReview, "open", false), "/acme:review FT-9"},
+		"to review again":         {row("FT-9", lookaround.KindReviewAgain, "open", false), "/acme:review FT-9"},
+		"the words alone":         {row("FT-9", "", "open", false), ""},
+		"a question":              {row("FT-9", lookaround.KindAnswer, "open", false), ""},
+		"a draft":                 {row("FT-9", lookaround.KindReview, "open", true), ""},
+		"a merged request":        {row("FT-9", lookaround.KindReview, "merged", false), ""},
+		"a request with no task":  {row("#34", lookaround.KindReview, "open", false), ""},
+		"a row with no request":   {lookaround.Row{Key: "FT-9"}, ""},
+		"a row with no move read": {lookaround.Row{Key: "FT-9", Where: lookaround.Where{PR: &lookaround.PRRef{State: "open"}}}, ""},
+	} {
+		if got := reviewCommand(edition.Of("acme"), c.row); got != c.want {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
 	}
 }

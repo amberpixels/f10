@@ -20,11 +20,6 @@ export function outside(found: TaskRef[], res: GetCandidatesResponse | null): Ta
   return found.filter((t) => !listed.has(t.id.toUpperCase()));
 }
 
-/** relationOf is how a related task is tied to open work: the words of its reason before the task's name. */
-export function relationOf(text: string): string {
-  return ["waits for", "subtask of", "follow-up of"].find((r) => text.startsWith(r)) ?? text;
-}
-
 export type Filter = "all" | "pr" | "high" | "follow";
 
 export const FILTERS: { value: Filter; label: string }[] = [
@@ -34,9 +29,6 @@ export const FILTERS: { value: Filter; label: string }[] = [
   { value: "follow", label: "Follow-ups" },
 ];
 
-/** What the server's search finds each filter's tasks by, in the order their answers are listed. */
-const WORDS: Record<Filter, string[]> = { all: [], pr: ["open PR"], high: ["urgent", "high"], follow: ["follow-up of"] };
-
 /** keeps says whether a filter shows c. A request that merged or closed is no reason to be under Has a PR. */
 export function keeps(filter: Filter, c: DayCandidate): boolean {
   switch (filter) {
@@ -45,24 +37,18 @@ export function keeps(filter: Filter, c: DayCandidate): boolean {
     case "high":
       return c.priority === "urgent" || c.priority === "high";
     case "follow":
-      return relationOf(c.why?.text ?? "") === "follow-up of";
+      return c.why?.relation === "follow-up of";
     default:
       return true;
   }
 }
 
-/**
- * wordsFor is what else to ask the server for, so that a filter also shows
- * the tasks past the pool's limit. A search has no limit, so it needs none.
- */
-export function wordsFor(filter: Filter, query: string, more: number): string[] {
-  return query.trim() || more === 0 ? [] : WORDS[filter];
-}
+/** wantsAll says a filter has to pick from the whole pool, past its limit. A search has no limit. */
+export const wantsAll = (filter: Filter, query: string, more: number) => filter !== "all" && more > 0 && !query.trim();
 
 /**
  * filtered is the rows a filter shows: the pool's own in their order, then
- * what its words found past the limit. The words also match titles and
- * hidden tasks, which are left out.
+ * what the whole pool has past the limit.
  */
 export function filtered(filter: Filter, pool: DayCandidate[], extra: DayCandidate[] = []): DayCandidate[] {
   const seen = new Set(pool.map(idOf));
@@ -114,13 +100,12 @@ export function groupsOf(rows: DayCandidate[]): { name: string; rows: DayCandida
   ].filter((g) => g.rows.length > 0);
 }
 
-/** The reasons a row says already: by its request's link, its step or its group. */
-const SAID = ["open PR", "in progress", "backlog", "sent back", "put off"];
+/** The rules a row says already: by its request's link, its step or its group. */
+const SAID = ["open request", "started", "backlog", "removed", "put off"];
 
 /** reasonOf is what a candidate's reason adds to its row, "" for nothing. A related task's name is left to its link. */
 export function reasonOf(c: DayCandidate): string {
-  const text = c.why?.text ?? "";
-  if (SAID.includes(text)) return "";
-  if (text === "open PR, taken over") return "taken over";
-  return c.why?.related ? relationOf(text) : text;
+  if (c.why?.takenOver) return "taken over";
+  if (!c.why || SAID.includes(c.why.rule)) return "";
+  return c.why.related ? c.why.relation : c.why.text;
 }

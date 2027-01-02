@@ -56,7 +56,10 @@
       "progress": {
         "step": "planned",
         "mover": "agent",
-        "move": "at plan"
+        "move": "at plan",
+        "about": {
+          "what": "at plan"
+        }
       }
     },
     {
@@ -82,7 +85,10 @@
       "progress": {
         "step": "planned",
         "mover": "person",
-        "move": "start the build"
+        "move": "start the build",
+        "about": {
+          "what": "start the build"
+        }
       }
     },
     {
@@ -103,7 +109,10 @@
       "progress": {
         "step": "idea",
         "mover": "person",
-        "move": "start it"
+        "move": "start it",
+        "about": {
+          "what": "start it"
+        }
       }
     }
   ]

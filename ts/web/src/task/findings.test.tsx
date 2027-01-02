@@ -50,7 +50,7 @@ it("draws what a finding holds, and asks for its commit, only once it is opened"
     failure: "the second wins",
     confidence: "confirmed",
     proposedFix: "one parse",
-    verdict: "fix",
+    verdict: "fix", settled: "fix",
     changed: "one parse, passed down",
     commit: OLD,
   };
@@ -74,16 +74,16 @@ it("draws what a finding holds, and asks for its commit, only once it is opened"
 });
 
 it("shows an older finding with what its file has", async () => {
-  const { root, more } = await open({ verdict: "skip", reason: "the name matches\nits neighbours" });
+  const { root, more } = await open({ verdict: "skip", settled: "skip", reason: "the name matches\nits neighbours" });
   expect([...root.querySelectorAll(".more h4")].map((h) => h.textContent)).toEqual(["Why it was skipped"]);
   expect(more()).toContain("its neighbours");
 });
 
 it("shows a question, and its answer once there is one", async () => {
-  const asked = await open({ verdict: "ask", question: "Newest first?" });
+  const asked = await open({ verdict: "ask", settled: "ask", question: "Newest first?" });
   expect(asked.more()).toBe("The questionNewest first?\n");
   unmountAll();
-  const answered = await open({ verdict: "skip", question: "Newest first?", answer: "no", reason: "the user keeps the order" });
+  const answered = await open({ verdict: "skip", settled: "skip", question: "Newest first?", answer: "no", reason: "the user keeps the order" });
   expect(answered.root.querySelector(".word")!.textContent).toBe("Skipped");
   expect([...answered.root.querySelectorAll(".more h4")].map((h) => h.textContent)).toEqual(["The question", "The answer", "Why it was skipped"]);
 });
@@ -97,13 +97,13 @@ it.each([
   ["gone", { place: FixPlace.NOT_FOUND, recorded: OLD }, "Fixed in abc1234, which no branch holds any more. No commit that replaced it was found."],
   ["none", { place: FixPlace.NOT_FOUND }, "No commit is recorded for this fix."],
 ])("says where the commit is: %s", async (_, o, words) => {
-  const { more } = await open({ verdict: "fix" }, fix(o));
+  const { more } = await open({ verdict: "fix", settled: "fix" }, fix(o));
   expect(more()).toBe(words);
 });
 
 it("shows the change, and says what it is cut to", async () => {
   const { root } = await open(
-    { verdict: "fix" },
+    { verdict: "fix", settled: "fix" },
     fix({ place: FixPlace.LANDED, commit: NEW, pushed: true, diff: { commit: NEW, text: DIFF, others: ["b.go"], truncated: true } }),
   );
   const fold = root.querySelector(".more details")!;
@@ -116,7 +116,7 @@ it("shows the change, and says what it is cut to", async () => {
 
 it("says a commit was not read, and looks again", async () => {
   const readFix = vi.fn<ReadFix>().mockRejectedValueOnce(new Error("no git")).mockResolvedValue(create(GetFindingFixResponseSchema, { place: FixPlace.NOT_FOUND }));
-  const { root, more } = await open({ verdict: "fix" }, readFix);
+  const { root, more } = await open({ verdict: "fix", settled: "fix" }, readFix);
   expect(more()).toContain("Its commit was not read: no git");
   root.querySelector<HTMLButtonElement>(".more button")!.click();
   await wait();
@@ -124,25 +124,25 @@ it("says a commit was not read, and looks again", async () => {
 });
 
 it("shows the recorded commit where the page may not ask", async () => {
-  expect((await open({ verdict: "fix", commit: OLD })).more()).toBe("Fixed in abc1234.");
+  expect((await open({ verdict: "fix", settled: "fix", commit: OLD })).more()).toBe("Fixed in abc1234.");
 });
 
 it("keeps a finding open when the card is read again", async () => {
-  const { root } = await open({ verdict: "skip", reason: "no" });
+  const { root } = await open({ verdict: "skip", settled: "skip", reason: "no" });
   const { render } = await import("preact");
-  render(<Findings rounds={[round({ verdict: "skip", reason: "still no" })]} href={() => "/f"} />, root);
+  render(<Findings rounds={[round({ verdict: "skip", settled: "skip", reason: "still no" })]} href={() => "/f"} />, root);
   await wait();
   expect(root.querySelector("details")!.open).toBe(true);
   expect(root.querySelector(".more")!.textContent).toContain("Still no");
 });
 
 it("reads a finding a later round closed as settled", () => {
-  const words = (status: string, verdict = "") =>
-    mount(<Findings rounds={[round({ prior: true, status, verdict })]} href={() => "/f"} />).querySelector(".word")!.textContent;
-  expect(words("fixed")).toBe("Fixed");
-  expect(words("explanation accepted")).toBe("Skipped");
-  expect(words("still open")).toBe("Open");
-  expect(words("still open", "ask")).toBe("Asks you");
+  const words = (status: string, settled: string, verdict = "") =>
+    mount(<Findings rounds={[round({ prior: true, status, settled, verdict })]} href={() => "/f"} />).querySelector(".word")!.textContent;
+  expect(words("fixed", "fix")).toBe("Fixed");
+  expect(words("explanation accepted", "skip")).toBe("Skipped");
+  expect(words("still open", "open")).toBe("Open");
+  expect(words("still open", "ask", "ask +reply")).toBe("Asks you");
 });
 
 it("folds the task's rules and the other sections", () => {

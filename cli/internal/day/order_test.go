@@ -324,3 +324,15 @@ func TestSizeOrdersTheDayAndNotThePool(t *testing.T) {
 		t.Errorf("the pool = %v, want the order given", ids)
 	}
 }
+
+func TestNamedGroup(t *testing.T) {
+	t.Parallel()
+
+	for name, want := range map[string]bool{
+		"": false, GroupMergeNow: false, "Settle First": false, GroupWaiting: false, " in progress ": false, "read closely": true,
+	} {
+		if NamedGroup(name) != want {
+			t.Errorf("NamedGroup(%q) = %v", name, !want)
+		}
+	}
+}

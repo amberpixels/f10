@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 
-import type { BundleMember } from "../../../gen/f10/v1/board_pb";
+import type { BundleMember, Progress } from "../../../gen/f10/v1/board_pb";
 import { useAction } from "../action";
 import { Button } from "../kit/Button";
 import { Field } from "../kit/Field";
@@ -72,7 +72,8 @@ export function Bundle(props: { members: BundleMember[]; project: string; action
   const { members, project, actions } = props;
   if (members.length < 2) return null;
   // the heading says that these ship together, so only another move is news here
-  const ships = `ships with ${members[0].task?.id ?? ""}`.toLowerCase();
+  const lead = members[0].task?.id.toUpperCase();
+  const shipsHere = (p: Progress) => !!p.about?.shipsWith && p.about.shipsWith.toUpperCase() === lead;
   const signs = !!actions || members.some((m) => m.signOff?.who);
   return (
     <div class="f-bundle">
@@ -84,7 +85,7 @@ export function Bundle(props: { members: BundleMember[]; project: string; action
               <li key={id} class="f-row" data-member={id}>
                 {m.task && (
                   <TaskLink task={m.task} project={project}>
-                    {m.progress && m.progress.move.toLowerCase() !== ships && <MoveLine progress={m.progress} project={project} />}
+                    {m.progress && !shipsHere(m.progress) && <MoveLine progress={m.progress} project={project} />}
                     <GuessNote progress={m.progress} />
                   </TaskLink>
                 )}

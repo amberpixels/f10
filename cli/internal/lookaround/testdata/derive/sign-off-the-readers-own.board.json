@@ -75,7 +75,10 @@
         "move": "sign off FT-1",
         "holds": [
           "sign-off"
-        ]
+        ],
+        "about": {
+          "what": "sign off FT-1"
+        }
       },
       "sign_off": {
         "who": "ann",

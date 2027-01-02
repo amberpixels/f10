@@ -64,7 +64,10 @@
       "progress": {
         "step": "reviewed",
         "mover": "agent",
-        "move": "at review"
+        "move": "at review",
+        "about": {
+          "what": "at review"
+        }
       }
     }
   ]

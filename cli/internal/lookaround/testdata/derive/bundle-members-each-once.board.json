@@ -71,7 +71,10 @@
         "step": "ready",
         "mover": "person",
         "who": "ann",
-        "move": "sanity check and merge"
+        "move": "sanity check and merge",
+        "about": {
+          "what": "sanity check and merge"
+        }
       },
       "bundle": {
         "members": [
@@ -87,7 +90,10 @@
               "step": "ready",
               "mover": "person",
               "who": "ann",
-              "move": "sanity check and merge"
+              "move": "sanity check and merge",
+              "about": {
+                "what": "sanity check and merge"
+              }
             }
           },
           {
@@ -109,7 +115,11 @@
             },
             "progress": {
               "step": "ready",
-              "move": "ships with FT-1"
+              "move": "ships with FT-1",
+              "about": {
+                "what": "ships with FT-1",
+                "ships_with": "FT-1"
+              }
             }
           },
           {
@@ -122,7 +132,11 @@
             },
             "progress": {
               "step": "ready",
-              "move": "ships with FT-1"
+              "move": "ships with FT-1",
+              "about": {
+                "what": "ships with FT-1",
+                "ships_with": "FT-1"
+              }
             }
           },
           {
@@ -135,7 +149,11 @@
             },
             "progress": {
               "step": "ready",
-              "move": "ships with FT-1"
+              "move": "ships with FT-1",
+              "about": {
+                "what": "ships with FT-1",
+                "ships_with": "FT-1"
+              }
             }
           },
           {
@@ -157,7 +175,11 @@
             },
             "progress": {
               "step": "ready",
-              "move": "ships with FT-1"
+              "move": "ships with FT-1",
+              "about": {
+                "what": "ships with FT-1",
+                "ships_with": "FT-1"
+              }
             }
           },
           {
@@ -179,7 +201,11 @@
             },
             "progress": {
               "step": "ready",
-              "move": "ships with FT-1"
+              "move": "ships with FT-1",
+              "about": {
+                "what": "ships with FT-1",
+                "ships_with": "FT-1"
+              }
             }
           }
         ]
@@ -225,7 +251,11 @@
       },
       "progress": {
         "step": "ready",
-        "move": "ships with FT-1"
+        "move": "ships with FT-1",
+        "about": {
+          "what": "ships with FT-1",
+          "ships_with": "FT-1"
+        }
       },
       "in": "FT-1"
     },
@@ -268,7 +298,11 @@
       },
       "progress": {
         "step": "ready",
-        "move": "ships with FT-1"
+        "move": "ships with FT-1",
+        "about": {
+          "what": "ships with FT-1",
+          "ships_with": "FT-1"
+        }
       },
       "in": "FT-1"
     },
@@ -311,7 +345,11 @@
       },
       "progress": {
         "step": "ready",
-        "move": "ships with FT-1"
+        "move": "ships with FT-1",
+        "about": {
+          "what": "ships with FT-1",
+          "ships_with": "FT-1"
+        }
       },
       "in": "FT-1"
     },
@@ -347,7 +385,11 @@
       },
       "progress": {
         "step": "ready",
-        "move": "ships with FT-1"
+        "move": "ships with FT-1",
+        "about": {
+          "what": "ships with FT-1",
+          "ships_with": "FT-1"
+        }
       },
       "in": "FT-1"
     },
@@ -383,7 +425,11 @@
       },
       "progress": {
         "step": "ready",
-        "move": "ships with FT-1"
+        "move": "ships with FT-1",
+        "about": {
+          "what": "ships with FT-1",
+          "ships_with": "FT-1"
+        }
       },
       "in": "FT-1"
     }

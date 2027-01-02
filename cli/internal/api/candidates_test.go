@@ -71,7 +71,8 @@ func TestABacklogTaskJoinsNowAndStays(t *testing.T) {
 		t.Fatalf("pool = %s", poolIDs(v))
 	}
 
-	if c, _ := v.pool.Holds("FT-41"); c.Why != "follow-up of Task FT-1" || c.Related != "FT-1" {
+	if c, _ := v.pool.Holds("FT-41"); c.Why != "follow-up of Task FT-1" ||
+		c.Relation != "follow-up of" || c.Related != "FT-1" {
 		t.Errorf("the deeper task = %+v", c)
 	}
 

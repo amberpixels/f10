@@ -57,9 +57,12 @@ const (
 
 // A Doing is what goes on with a task, in words every surface prints.
 type Doing struct {
-	By    string    `json:"by"`
-	Step  string    `json:"step,omitempty"` // the Work's, "" for a wait the phase alone says
-	Text  string    `json:"text"`
+	By   string `json:"by"`
+	Step string `json:"step,omitempty"` // the Work's, "" for a wait the phase alone says
+	Text string `json:"text"`
+	// What and Why are Text's two parts, set only where it has a reason
+	What  string    `json:"what,omitempty"`
+	Why   string    `json:"why,omitempty"`
 	Since time.Time `json:"since,omitzero"` // zero where nobody kept it
 	// SlowAt is when it starts to count as slow, zero for never
 	SlowAt time.Time `json:"slow_at,omitzero"`
@@ -180,7 +183,7 @@ func (t *Task) Doing() (Doing, bool) {
 	case t.Phase == PhaseWaiting:
 		return wait("waiting to finish after " + base)
 	case t.Held != "" && t.Skill != "":
-		return wait(t.Held)
+		return Doing{By: ByWait, Text: t.Held, What: t.HeldWhat, Why: t.HeldWhy}, true
 	}
 
 	return Doing{}, false
@@ -249,4 +252,13 @@ func DoingFor(all []DoingOn, task, branch string) (Doing, bool) {
 	}
 
 	return Doing{}, false
+}
+
+// Hold keeps why the skill in flight is not sent yet, and with nothing to
+// say drops it.
+func (t *Task) Hold(what, why string) {
+	t.Held, t.HeldWhat, t.HeldWhy = "", what, why
+	if what != "" {
+		t.Held = what + ": " + why
+	}
 }

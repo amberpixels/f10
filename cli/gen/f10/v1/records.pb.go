@@ -834,8 +834,10 @@ func (x *GetRecordResponse) GetVersions() []*Record {
 type AuditSection struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// title is empty for what stands before the first heading.
-	Title         string        `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
-	Blocks        []*AuditBlock `protobuf:"bytes,2,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	Title  string        `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Blocks []*AuditBlock `protobuf:"bytes,2,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	// part is verdict or findings, empty for any other section.
+	Part          string `protobuf:"bytes,3,opt,name=part,proto3" json:"part,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -882,6 +884,13 @@ func (x *AuditSection) GetBlocks() []*AuditBlock {
 		return x.Blocks
 	}
 	return nil
+}
+
+func (x *AuditSection) GetPart() string {
+	if x != nil {
+		return x.Part
+	}
+	return ""
 }
 
 // An AuditBlock is a piece of a section: a finding, or any other text.
@@ -1489,10 +1498,11 @@ const file_f10_v1_records_proto_rawDesc = "" +
 	"\x05beats\x18\x04 \x03(\v2\f.f10.v1.BeatR\x05beats\x12\x18\n" +
 	"\asettled\x18\x05 \x01(\tR\asettled\x120\n" +
 	"\bsections\x18\x06 \x03(\v2\x14.f10.v1.AuditSectionR\bsections\x12*\n" +
-	"\bversions\x18\a \x03(\v2\x0e.f10.v1.RecordR\bversions\"P\n" +
+	"\bversions\x18\a \x03(\v2\x0e.f10.v1.RecordR\bversions\"d\n" +
 	"\fAuditSection\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12*\n" +
-	"\x06blocks\x18\x02 \x03(\v2\x12.f10.v1.AuditBlockR\x06blocks\"P\n" +
+	"\x06blocks\x18\x02 \x03(\v2\x12.f10.v1.AuditBlockR\x06blocks\x12\x12\n" +
+	"\x04part\x18\x03 \x01(\tR\x04part\"P\n" +
 	"\n" +
 	"AuditBlock\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12.\n" +

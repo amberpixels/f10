@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/caller.proto.
  */
 export const file_f10_v1_caller: GenFile = /*@__PURE__*/
-  fileDesc("ChNmMTAvdjEvY2FsbGVyLnByb3RvEgZmMTAudjEidAoNQ2FsbGVyQ29udGV4dBILCgNjd2QYASABKAkSEAoIY2hlY2tvdXQYAiABKAkSDwoHc2Vzc2lvbhgDIAEoCRIUCgx3b3Jrc3BhY2VfaWQYBCABKAkSCwoDZW52GAUgAygJEhAKCHRlcm1pbmFsGAYgASgIIikKB1ByaW50ZWQSDgoGc3Rkb3V0GAEgASgJEg4KBnN0ZGVychgCIAEoCUKDAQoKY29tLmYxMC52MUILQ2FsbGVyUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM");
+  fileDesc("ChNmMTAvdjEvY2FsbGVyLnByb3RvEgZmMTAudjEidAoNQ2FsbGVyQ29udGV4dBILCgNjd2QYASABKAkSEAoIY2hlY2tvdXQYAiABKAkSDwoHc2Vzc2lvbhgDIAEoCRIUCgx3b3Jrc3BhY2VfaWQYBCABKAkSCwoDZW52GAUgAygJEhAKCHRlcm1pbmFsGAYgASgIIikKB1ByaW50ZWQSDgoGc3Rkb3V0GAEgASgJEg4KBnN0ZGVychgCIAEoCSImCgdSZWZ1c2FsEg4KBnJlYXNvbhgBIAEoCRILCgNmaXgYAiABKAlCgwEKCmNvbS5mMTAudjFCC0NhbGxlclByb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z");
 
 /**
  * A CallerContext is where a local command runs: what f10's own CLI reads
@@ -100,4 +100,32 @@ export type Printed = Message<"f10.v1.Printed"> & {
  */
 export const PrintedSchema: GenMessage<Printed> = /*@__PURE__*/
   messageDesc(file_f10_v1_caller, 1);
+
+/**
+ * Refusal is an error's message in its two parts. An error whose message
+ * names a fix on a line of its own carries it as a detail, so a client does
+ * not cut the message.
+ *
+ * @generated from message f10.v1.Refusal
+ */
+export type Refusal = Message<"f10.v1.Refusal"> & {
+  /**
+   * @generated from field: string reason = 1;
+   */
+  reason: string;
+
+  /**
+   * fix is what to do or run instead.
+   *
+   * @generated from field: string fix = 2;
+   */
+  fix: string;
+};
+
+/**
+ * Describes the message f10.v1.Refusal.
+ * Use `create(RefusalSchema)` to create a new message.
+ */
+export const RefusalSchema: GenMessage<Refusal> = /*@__PURE__*/
+  messageDesc(file_f10_v1_caller, 2);
 

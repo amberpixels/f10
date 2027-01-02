@@ -111,10 +111,14 @@ type Candidate struct {
 	ID   string
 	Rule string
 	// Why is the reason as a person reads it, and Related the task it names
-	Why      string
-	Related  string
-	Priority string
-	Status   string
+	Why     string
+	Related string
+	// Relation is how it is tied to Related, a Relation word, and TakenOver
+	// marks a teammate's open request the reader took over
+	Relation  string
+	TakenOver bool
+	Priority  string
+	Status    string
 	// Hidden marks a task the person said is not a candidate. Removed marks
 	// one they sent back and PutOff one they put off, with their Reason
 	Hidden   bool
@@ -222,7 +226,7 @@ func openRequests(b *build) []Candidate {
 			why = "open PR, taken over"
 		}
 
-		out = append(out, Candidate{ID: r.ID, Why: why, Priority: r.Priority, Status: r.Status})
+		out = append(out, Candidate{ID: r.ID, Why: why, TakenOver: r.Taken, Priority: r.Priority, Status: r.Status})
 	}
 
 	return out
@@ -299,7 +303,8 @@ func related(b *build) []Candidate {
 
 		if how, to := b.relation(t); how != "" {
 			out = append(out, Candidate{
-				ID: t.ID, Why: how + " " + b.title(to), Related: to, Priority: t.Priority, Status: t.Status,
+				ID: t.ID, Why: how + " " + b.title(to), Related: to, Relation: how,
+				Priority: t.Priority, Status: t.Status,
 			})
 		}
 	}

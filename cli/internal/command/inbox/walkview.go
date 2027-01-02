@@ -76,8 +76,14 @@ func (v walkView) ask(a asks.Ask, qs []asks.Shown, name string, now time.Time) {
 
 		v.lines(v.words(q.Text, v.bold), lead, strings.Repeat(" ", len(lead)), v.bold)
 
-		for i, o := range q.Options {
-			words := v.words(o, v.plain)
+		for i := range q.Options {
+			c := q.Choice(i)
+
+			words := v.words(c.Label, v.plain)
+			if c.Hint != "" {
+				words = append(words, v.words("- "+c.Hint, v.faint)...)
+			}
+
 			if i == 0 {
 				marked := v.words(asks.Mark(q), v.faint)
 				marked[0].gap = 2

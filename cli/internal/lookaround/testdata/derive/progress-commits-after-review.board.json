@@ -71,7 +71,12 @@
         "step": "built",
         "mover": "person",
         "who": "ann",
-        "move": "review it again: 2 commits after the review"
+        "move": "review it again: 2 commits after the review",
+        "about": {
+          "what": "review it again",
+          "why": "2 commits after the review",
+          "kind": "review-again"
+        }
       }
     }
   ]

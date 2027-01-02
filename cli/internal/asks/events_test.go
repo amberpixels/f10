@@ -53,3 +53,38 @@ func TestMessageCarriesTheBackground(t *testing.T) {
 		t.Errorf("no context = %q", got)
 	}
 }
+
+// An option is cut once, where the ask is parsed. One stored without its
+// parts is shown whole.
+func TestAnOptionsHintIsKeptApart(t *testing.T) {
+	t.Parallel()
+
+	parsed := Parse("1. Merge? [merge now - the app is empty - for a while | wait | - odd] 2. Go on? [yes | no]")
+
+	m := Message(Ask{Task: "FT-1", Questions: parsed}).GetQuestions()
+	if len(m) != 2 || len(m[0].GetChoices()) != 3 || len(m[1].GetChoices()) != 0 {
+		t.Fatalf("questions = %v", m)
+	}
+
+	for i, want := range []Choice{{"merge now", "the app is empty - for a while"}, {"wait", ""}, {"- odd", ""}} {
+		c := m[0].GetChoices()[i]
+		if c.GetLabel() != want.Label || c.GetHint() != want.Hint || c.GetValue() != m[0].GetOptions()[i] {
+			t.Errorf("choice %d = %v, want %+v", i, c, want)
+		}
+	}
+
+	for _, v := range []string{"a", "1", "merge now - the app is empty - for a while"} {
+		if got, err := Resolve(parsed[0], v); err != nil || got != parsed[0].Options[0] {
+			t.Errorf("Resolve(%q) = %q, %v", v, got, err)
+		}
+	}
+
+	old := Question{N: 1, Options: []string{"merge now - it deploys", "wait"}}
+	if c := Message(Ask{Questions: []Question{old}}).GetQuestions()[0].GetChoices(); len(c) != 0 {
+		t.Errorf("a question from before got choices %v", c)
+	}
+
+	if old.Choice(0) != (Choice{Label: "merge now - it deploys"}) {
+		t.Errorf("a question from before is drawn %+v", old.Choice(0))
+	}
+}

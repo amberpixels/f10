@@ -68,7 +68,10 @@
         "move": "waiting on a review by bob",
         "holds": [
           "review"
-        ]
+        ],
+        "about": {
+          "what": "waiting on a review by bob"
+        }
       }
     },
     {
@@ -110,7 +113,11 @@
         "move": "settle the remote review",
         "holds": [
           "findings"
-        ]
+        ],
+        "about": {
+          "what": "settle the remote review",
+          "hold": "findings"
+        }
       }
     }
   ]

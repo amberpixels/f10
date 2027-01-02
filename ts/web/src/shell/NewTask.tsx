@@ -15,7 +15,6 @@ import { TaskLink, TrackerLink } from "../task/links";
 import { MentionField } from "../task/MentionField";
 import { Answer, Notes, Refused, type StartAnswer, StartSaid } from "./Answer";
 import { usePanelHeld } from "./panels";
-import { notesOf } from "./start";
 
 type Step = "create" | "add" | "start";
 
@@ -109,7 +108,7 @@ export function NewTask({ project }: { project: string }) {
         task = res.task;
         if (task) {
           rememberTitles(project, [task]);
-          setMade({ task, notes: notesOf(res.printed) });
+          setMade({ task, notes: res.notes });
         } else {
           setError({ reason: "The task was made, but the daemon did not name it.", fix: "Look for it in the tracker." });
         }

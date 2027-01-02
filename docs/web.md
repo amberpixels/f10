@@ -253,6 +253,13 @@ With no page open the daemon makes none of these reads, and a hidden tab stops c
   Now, Candidates and a task's page say so once at the top, with when the source last answered. For a rate limit they also say when reading resumes. The rows stay as last read.
   The bar at the foot of every page says when each source was last read, or that it was not.
 
+## A text is only shown
+
+A page shows the texts the API gives it and learns nothing from their words, because a sentence can be worded better at any time.
+What a page has to know is a field: what a move is about (`Progress.about`), an option's hint (`Question.choices`), a start's warnings (`StartResponse.notes`), a refusal's fix (the `Refusal` detail of an error).
+When a page needs one more fact, the message gets a field for it.
+A word from a fixed list, such as a step or a hold, is a value and may be compared. So may an id, an address and a command.
+
 ## The stylebook
 
 The design of f10 web is at `/design` on the same address, such as `http://127.0.0.1:7411/design`.

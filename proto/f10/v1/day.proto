@@ -144,6 +144,11 @@ message CandidateWhy {
   string text = 2;
   // related is the open task a related one is tied to, unset otherwise.
   TaskRef related = 3;
+  // relation is how it is tied to that task: waits for, subtask of or
+  // follow-up of. It is empty for any other rule.
+  string relation = 4;
+  // taken_over says the open request is a teammate's the reader took over.
+  bool taken_over = 5;
 }
 
 message GetCandidatesRequest {
@@ -156,6 +161,9 @@ message GetCandidatesRequest {
   // and the hidden ones.
   string query = 3;
   CallerContext caller = 4;
+  // all lifts the pool's limit, so a client can pick from the whole pool. A
+  // query has no limit and ignores it.
+  bool all = 5;
 }
 
 message GetCandidatesResponse {
@@ -247,6 +255,12 @@ message DayTask {
   // agent_here says an agent is open on the task, so RunService.Forward has
   // somebody to send to. It is unset where the agent host was not read.
   optional bool agent_here = 30;
+  // review is the command RunService.Forward sends the task's agent to review
+  // the open request, empty where that is not the move.
+  string review = 31;
+  // group_named says somebody named the group. Any other group is read from
+  // the task's facts.
+  bool group_named = 32;
 }
 
 // DayCarried is where a carried task came from and how ready it was then.

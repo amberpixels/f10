@@ -32,6 +32,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/mcp"
+	"github.com/amberpixels/f10/cli/internal/printed"
 	"github.com/amberpixels/f10/cli/internal/prpart"
 	"github.com/amberpixels/f10/cli/internal/ref"
 	"github.com/amberpixels/f10/cli/internal/render"
@@ -294,14 +295,21 @@ func (s *runService) Start(
 
 	s.afterStart(ctx, &o.Stderr, t, c, in.Task.Label()+worktree.SuffixOf(in.Suffix))
 
-	return connect.NewResponse(&f10v1.StartResponse{
+	return connect.NewResponse(launchedReply(l, o)), nil
+}
+
+// launchedReply is the answer to a start that opened one task: what it
+// opened, then the warnings and the task's own notes apart from the report.
+func launchedReply(l start.Launched, o *printed.Output) *f10v1.StartResponse {
+	return &f10v1.StartResponse{
 		Task:        l.Task.Label(),
 		Branch:      l.Branch,
 		Worktree:    l.Path,
 		WorkspaceId: l.Ws.ID,
 		Agent:       l.Agent,
 		Printed:     printedOf(o),
-	}), nil
+		Notes:       append(o.Notes(), printed.Lines(strings.Join(l.Notes, "\n"))...),
+	}
 }
 
 // flowStart is the drive's command line when the start runs a task by its
@@ -1024,12 +1032,12 @@ func (s *runService) StopBatch(
 ) (*connect.Response[f10v1.StopBatchResponse], error) {
 	m := req.Msg
 
-	printed, err := stopBatch(ctx, s.sup, req, m.GetProject(), m.GetTask(), m.GetCaller())
+	out, err := stopBatch(ctx, s.sup, req, m.GetProject(), m.GetTask(), m.GetCaller())
 	if err != nil {
 		return nil, err
 	}
 
-	return connect.NewResponse(&f10v1.StopBatchResponse{Printed: printed}), nil
+	return connect.NewResponse(&f10v1.StopBatchResponse{Printed: out}), nil
 }
 
 func stopBatch(
@@ -1126,6 +1134,7 @@ func (s *runService) startDrive(
 		Log:      started.Log,
 		Attached: started.Attach,
 		Printed:  printedOf(o),
+		Notes:    o.Notes(),
 	}), nil
 }
 

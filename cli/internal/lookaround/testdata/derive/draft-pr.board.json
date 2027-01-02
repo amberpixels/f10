@@ -64,7 +64,10 @@
         "step": "built",
         "mover": "person",
         "who": "ann",
-        "move": "in progress"
+        "move": "in progress",
+        "about": {
+          "what": "in progress"
+        }
       }
     }
   ]

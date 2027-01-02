@@ -232,6 +232,27 @@ message Progress {
   // pane. f10 cannot answer there, and a text sent to the agent could be
   // taken as the answer, so a client sends none.
   AgentWait agent_wait = 16;
+  // about is move as facts, unset with no move. A client that acts on what a
+  // move is reads it here, since the words of move can change.
+  MoveAbout about = 17;
+}
+
+// A MoveAbout is what a move is about.
+message MoveAbout {
+  // what is the move and why its reason, empty for none. move is the two
+  // joined by a colon.
+  string what = 1;
+  string why = 2;
+  // kind is answer for the agent's question in the inbox, review for the open
+  // request to review, review-again for the same after commits that came
+  // since the last review, and empty for any other move.
+  string kind = 3;
+  // hold is the word of Progress.holds the move settles or waits for:
+  // findings, changes-requested, conflict, behind, checks-red, checks-running
+  // or merge-rules. It is empty for any other move, a stopped run's included.
+  string hold = 4;
+  // ships_with is the lead of the bundle while shipping with it is the move.
+  string ships_with = 5;
 }
 
 // An AgentWait is what an agent waits for in its pane, and where that is.

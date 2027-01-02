@@ -360,7 +360,28 @@ func cardActions(r lookaround.Row, src cardSources) []*f10v1.CardAction {
 		add(f10v1.CardActionKind_CARD_ACTION_KIND_SETTLE, r.Next.Command)
 	}
 
+	// the board has no next command for a review once commits came after one
+	if c := reviewCommand(src.ed, r); c != "" {
+		add(f10v1.CardActionKind_CARD_ACTION_KIND_REVIEW, c)
+	}
+
 	return out
+}
+
+// reviewCommand has the task's agent review the open request, "" where that
+// is not the move.
+func reviewCommand(ed edition.Edition, r lookaround.Row) string {
+	pr, p := r.Where.PR, r.Progress
+	if !taskKey(r.Key) || pr == nil || pr.State != forge.Open || pr.Draft || p == nil || p.About == nil {
+		return ""
+	}
+
+	switch p.About.Kind {
+	case lookaround.KindReview, lookaround.KindReviewAgain:
+		return nextaction.Review.For(ed, r.Key)
+	}
+
+	return ""
 }
 
 // cardRequests adds the requests of the task's finished review series. The
@@ -512,7 +533,7 @@ func findingsRound(f *taskfiles.File) *f10v1.FindingsRound {
 			Verdict: fd.Verdict, Reason: fd.Reason, Where: fd.Where,
 			Summary: fd.Summary, Failure: fd.Failure, Confidence: fd.Confidence, Body: fd.Body, ProposedFix: fd.Fix,
 			Changed: fd.Changed, Question: fd.Question, Answer: fd.Answer, Commit: fd.Commit,
-			Source: fd.Source, Prior: fd.Prior, Status: fd.Status,
+			Source: fd.Source, Prior: fd.Prior, Status: fd.Status, Settled: fd.Settled(),
 		})
 	}
 

@@ -25,6 +25,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/seam"
+	"github.com/amberpixels/f10/cli/internal/start"
 	"github.com/amberpixels/f10/cli/internal/statusview"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
@@ -654,5 +655,30 @@ func TestStartBatchCarriesQueued(t *testing.T) {
 	}))
 	if err != nil || !res.Msg.GetQueued() || len(sup.drives) != 1 {
 		t.Fatalf("a start during a handover = %v, %v; ran %+v", res, err, sup.drives)
+	}
+}
+
+// The notes of a task opened alone come from what opened it, never from the
+// report a terminal shows.
+func TestAStartsNotesStandApartFromItsReport(t *testing.T) {
+	t.Parallel()
+
+	var l start.Launched
+
+	l.Branch, l.Notes = "FT-1/load", []string{"FT-1 is closed: opened a discussion instead", "two\nlines"}
+
+	o := output(nil)
+	fmt.Fprintln(&o.Stdout, "branch:     FT-1/load")
+	fmt.Fprintln(&o.Stderr, "f10: no kind")
+
+	got := launchedReply(l, o)
+	want := []string{"f10: no kind", "FT-1 is closed: opened a discussion instead", "two", "lines"}
+
+	if !slices.Equal(got.GetNotes(), want) {
+		t.Errorf("notes = %q, want %q", got.GetNotes(), want)
+	}
+
+	if quiet := launchedReply(start.Launched{}, output(nil)); len(quiet.GetNotes()) != 0 {
+		t.Errorf("notes = %q with nothing to say", quiet.GetNotes())
 	}
 }

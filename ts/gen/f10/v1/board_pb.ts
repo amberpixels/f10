@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/board.proto.
  */
 export const file_f10_v1_board: GenFile = /*@__PURE__*/
-  fileDesc("ChJmMTAvdjEvYm9hcmQucHJvdG8SBmYxMC52MSKQAgoPR2V0Qm9hcmRSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSHwoEdmlldxgCIAEoDjIRLmYxMC52MS5Cb2FyZFZpZXcSKQoFc2luY2UYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBnJlbW90ZRgEIAEoCBIlCgZjYWxsZXIYBSABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dBIOCgZ3aW5kb3cYBiABKAkSEQoJY2hlY2tvdXRzGAcgAygJEg4KBmdyb3VwcxgIIAMoCRILCgNhbGwYCSABKAgSKQoJZnJlc2huZXNzGAogASgOMhYuZjEwLnYxLkJvYXJkRnJlc2huZXNzIm8KEEdldEJvYXJkUmVzcG9uc2USHAoFYm9hcmQYASABKAsyDS5mMTAudjEuQm9hcmQSDAoEdmlldxgCIAEoDBIgCgdwcmludGVkGAMgASgLMg8uZjEwLnYxLlByaW50ZWQSDQoFc2F2ZWQYBCABKAgiigIKBUJvYXJkEjAKDGdlbmVyYXRlZF9hdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHwoEdmlldxgCIAEoDjIRLmYxMC52MS5Cb2FyZFZpZXcSIAoHcHJvamVjdBgDIAEoCzIPLmYxMC52MS5Qcm9qZWN0Eh4KBndpbmRvdxgEIAEoCzIOLmYxMC52MS5XaW5kb3cSHwoHc291cmNlcxgFIAMoCzIOLmYxMC52MS5Tb3VyY2USGQoEcm93cxgGIAMoCzILLmYxMC52MS5Sb3cSGgoEZmVlZBgHIAEoCzIMLmYxMC52MS5GZWVkEhQKDHJlYWRlcl9rbm93bhgIIAEoCCJnCgdQcm9qZWN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDAoEaG9zdBgDIAEoCRIQCghjaGVja291dBgEIAEoCRIOCgZyZW1vdGUYBSABKAgSEgoKbG9jYWxfb25seRgGIAEoCCJ+CgZXaW5kb3cSKQoFc2luY2UYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEicKA2VuZBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGY2hvc2VuGAMgASgJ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UHJvZ3Jlc3MSCgoCaW4YDSABKAkSHgoGYnVuZGxlGA4gASgLMg4uZjEwLnYxLkJ1bmRsZRIhCghzaWduX29mZhgPIAEoCzIPLmYxMC52MS5TaWduT2ZmEgwKBHNpemUYECABKAkSFwoKYWdlbnRfaGVyZRgRIAEoCEgAiAEBQg0KC19hZ2VudF9oZXJlImkKB1NpZ25PZmYSCwoDd2hvGAEgASgJEg0KBWdpdmVuGAIgASgIEgoKAmJ5GAMgASgJEiYKAmF0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIOCgZ2aWV3ZXIYBSABKAgijwEKDEJ1bmRsZU1lbWJlchIdCgR0YXNrGAEgASgLMg8uZjEwLnYxLlRhc2tSZWYSGQoCcHIYAiABKAsyDS5mMTAudjEuUHJSZWYSIgoIcHJvZ3Jlc3MYAyABKAsyEC5mMTAudjEuUHJvZ3Jlc3MSIQoIc2lnbl9vZmYYBCABKAsyDy5mMTAudjEuU2lnbk9mZiIvCgZCdW5kbGUSJQoHbWVtYmVycxgBIAMoCzIULmYxMC52MS5CdW5kbGVNZW1iZXIiSQoJUmVsYXRlZFByEg4KBm51bWJlchgBIAEoBRILCgN1cmwYAiABKAkSDQoFc3RhdGUYAyABKAkSEAoIcmVsYXRpb24YBCABKAkilQIKB0ZlZWRSb3cSDQoFZ3JvdXAYASABKAkSCwoDa2V5GAIgASgJEh8KBHRhc2sYAyABKAsyES5mMTAudjEuQm9hcmRUYXNrEhkKAnByGAQgASgLMg0uZjEwLnYxLlByUmVmEgwKBGZyb20YBSABKAkSGAoDd2hvGAYgASgLMgsuZjEwLnYxLldobxIMCgRvd2VzGAcgASgJEhEKCWFiYW5kb25lZBgIIAEoCBIiCgdyZWxhdGVkGAkgAygLMhEuZjEwLnYxLlJlbGF0ZWRQchIPCgdzdW1tYXJ5GAogASgJEiYKAmF0GAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIMCgRtaW5lGAwgASgIIkIKBVF1aWV0Eg0KBWNvdW50GAEgASgFEioKBm9sZGVzdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQwoERmVlZBIdCgRyb3dzGAEgAygLMg8uZjEwLnYxLkZlZWRSb3cSHAoFcXVpZXQYAiABKAsyDS5mMTAudjEuUXVpZXQqVQoJQm9hcmRWaWV3EhoKFkJPQVJEX1ZJRVdfVU5TUEVDSUZJRUQQABIWChJCT0FSRF9WSUVXX0NIQU5HRVMQARIUChBCT0FSRF9WSUVXX1NUQVRFEAIqTAoOQm9hcmRGcmVzaG5lc3MSHwobQk9BUkRfRlJFU0hORVNTX1VOU1BFQ0lGSUVEEAASGQoVQk9BUkRfRlJFU0hORVNTX1NBVkVEEAEyTQoMQm9hcmRTZXJ2aWNlEj0KCEdldEJvYXJkEhcuZjEwLnYxLkdldEJvYXJkUmVxdWVzdBoYLmYxMC52MS5HZXRCb2FyZFJlc3BvbnNlQoIBCgpjb20uZjEwLnYxQgpCb2FyZFByb3RvUAFaL2dpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vZjEwL3YxO2YxMHYxogIDRlhYqgIGRjEwLlYxygIGRjEwXFYx4gISRjEwXFYxXEdQQk1ldGFkYXRh6gIHRjEwOjpWMWIGcHJvdG8z", [file_f10_v1_caller, file_f10_v1_tasks, file_google_protobuf_timestamp]);
+  fileDesc("ChJmMTAvdjEvYm9hcmQucHJvdG8SBmYxMC52MSKQAgoPR2V0Qm9hcmRSZXF1ZXN0Eg8KB3Byb2plY3QYASABKAkSHwoEdmlldxgCIAEoDjIRLmYxMC52MS5Cb2FyZFZpZXcSKQoFc2luY2UYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBnJlbW90ZRgEIAEoCBIlCgZjYWxsZXIYBSABKAsyFS5mMTAudjEuQ2FsbGVyQ29udGV4dBIOCgZ3aW5kb3cYBiABKAkSEQoJY2hlY2tvdXRzGAcgAygJEg4KBmdyb3VwcxgIIAMoCRILCgNhbGwYCSABKAgSKQoJZnJlc2huZXNzGAogASgOMhYuZjEwLnYxLkJvYXJkRnJlc2huZXNzIm8KEEdldEJvYXJkUmVzcG9uc2USHAoFYm9hcmQYASABKAsyDS5mMTAudjEuQm9hcmQSDAoEdmlldxgCIAEoDBIgCgdwcmludGVkGAMgASgLMg8uZjEwLnYxLlByaW50ZWQSDQoFc2F2ZWQYBCABKAgiigIKBUJvYXJkEjAKDGdlbmVyYXRlZF9hdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHwoEdmlldxgCIAEoDjIRLmYxMC52MS5Cb2FyZFZpZXcSIAoHcHJvamVjdBgDIAEoCzIPLmYxMC52MS5Qcm9qZWN0Eh4KBndpbmRvdxgEIAEoCzIOLmYxMC52MS5XaW5kb3cSHwoHc291cmNlcxgFIAMoCzIOLmYxMC52MS5Tb3VyY2USGQoEcm93cxgGIAMoCzILLmYxMC52MS5Sb3cSGgoEZmVlZBgHIAEoCzIMLmYxMC52MS5GZWVkEhQKDHJlYWRlcl9rbm93bhgIIAEoCCJnCgdQcm9qZWN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDAoEaG9zdBgDIAEoCRIQCghjaGVja291dBgEIAEoCRIOCgZyZW1vdGUYBSABKAgSEgoKbG9jYWxfb25seRgGIAEoCCJ+CgZXaW5kb3cSKQoFc2luY2UYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEicKA2VuZBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGY2hvc2VuGAMgASgJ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CRIxCg1sYXN0X2FjdGl2aXR5GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaCgRuZXh0GAogASgLMgwuZjEwLnYxLk5leHQSDAoEbWluZRgLIAEoCBIiCghwcm9ncmVzcxgMIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIKCgJpbhgNIAEoCRIeCgZidW5kbGUYDiABKAsyDi5mMTAudjEuQnVuZGxlEiEKCHNpZ25fb2ZmGA8gASgLMg8uZjEwLnYxLlNpZ25PZmYSDAoEc2l6ZRgQIAEoCRIXCgphZ2VudF9oZXJlGBEgASgISACIAQFCDQoLX2FnZW50X2hlcmUiaQoHU2lnbk9mZhILCgN3aG8YASABKAkSDQoFZ2l2ZW4YAiABKAgSCgoCYnkYAyABKAkSJgoCYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBnZpZXdlchgFIAEoCCKPAQoMQnVuZGxlTWVtYmVyEh0KBHRhc2sYASABKAsyDy5mMTAudjEuVGFza1JlZhIZCgJwchgCIAEoCzINLmYxMC52MS5QclJlZhIiCghwcm9ncmVzcxgDIAEoCzIQLmYxMC52MS5Qcm9ncmVzcxIhCghzaWduX29mZhgEIAEoCzIPLmYxMC52MS5TaWduT2ZmIi8KBkJ1bmRsZRIlCgdtZW1iZXJzGAEgAygLMhQuZjEwLnYxLkJ1bmRsZU1lbWJlciJJCglSZWxhdGVkUHISDgoGbnVtYmVyGAEgASgFEgsKA3VybBgCIAEoCRINCgVzdGF0ZRgDIAEoCRIQCghyZWxhdGlvbhgEIAEoCSKVAgoHRmVlZFJvdxINCgVncm91cBgBIAEoCRILCgNrZXkYAiABKAkSHwoEdGFzaxgDIAEoCzIRLmYxMC52MS5Cb2FyZFRhc2sSGQoCcHIYBCABKAsyDS5mMTAudjEuUHJSZWYSDAoEZnJvbRgFIAEoCRIYCgN3aG8YBiABKAsyCy5mMTAudjEuV2hvEgwKBG93ZXMYByABKAkSEQoJYWJhbmRvbmVkGAggASgIEiIKB3JlbGF0ZWQYCSADKAsyES5mMTAudjEuUmVsYXRlZFByEg8KB3N1bW1hcnkYCiABKAkSJgoCYXQYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEgwKBG1pbmUYDCABKAgiQgoFUXVpZXQSDQoFY291bnQYASABKAUSKgoGb2xkZXN0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJDCgRGZWVkEh0KBHJvd3MYASADKAsyDy5mMTAudjEuRmVlZFJvdxIcCgVxdWlldBgCIAEoCzINLmYxMC52MS5RdWlldCpVCglCb2FyZFZpZXcSGgoWQk9BUkRfVklFV19VTlNQRUNJRklFRBAAEhYKEkJPQVJEX1ZJRVdfQ0hBTkdFUxABEhQKEEJPQVJEX1ZJRVdfU1RBVEUQAipMCg5Cb2FyZEZyZXNobmVzcxIfChtCT0FSRF9GUkVTSE5FU1NfVU5TUEVDSUZJRUQQABIZChVCT0FSRF9GUkVTSE5FU1NfU0FWRUQQATJNCgxCb2FyZFNlcnZpY2USPQoIR2V0Qm9hcmQSFy5mMTAudjEuR2V0Qm9hcmRSZXF1ZXN0GhguZjEwLnYxLkdldEJvYXJkUmVzcG9uc2VCggEKCmNvbS5mMTAudjFCCkJvYXJkUHJvdG9QAVovZ2l0aHViLmNvbS9hbWJlcnBpeGVscy9mMTAvY2xpL2dlbi9mMTAvdjE7ZjEwdjGiAgNGWFiqAgZGMTAuVjHKAgZGMTBcVjHiAhJGMTBcVjFcR1BCTWV0YWRhdGHqAgdGMTA6OlYxYgZwcm90bzM", [file_f10_v1_caller, file_f10_v1_tasks, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message f10.v1.GetBoardRequest
@@ -768,6 +768,14 @@ export type Progress = Message<"f10.v1.Progress"> & {
    * @generated from field: f10.v1.AgentWait agent_wait = 16;
    */
   agentWait?: AgentWait | undefined;
+
+  /**
+   * about is move as facts, unset with no move. A client that acts on what a
+   * move is reads it here, since the words of move can change.
+   *
+   * @generated from field: f10.v1.MoveAbout about = 17;
+   */
+  about?: MoveAbout | undefined;
 };
 
 /**
@@ -776,6 +784,58 @@ export type Progress = Message<"f10.v1.Progress"> & {
  */
 export const ProgressSchema: GenMessage<Progress> = /*@__PURE__*/
   messageDesc(file_f10_v1_board, 13);
+
+/**
+ * A MoveAbout is what a move is about.
+ *
+ * @generated from message f10.v1.MoveAbout
+ */
+export type MoveAbout = Message<"f10.v1.MoveAbout"> & {
+  /**
+   * what is the move and why its reason, empty for none. move is the two
+   * joined by a colon.
+   *
+   * @generated from field: string what = 1;
+   */
+  what: string;
+
+  /**
+   * @generated from field: string why = 2;
+   */
+  why: string;
+
+  /**
+   * kind is answer for the agent's question in the inbox, review for the open
+   * request to review, review-again for the same after commits that came
+   * since the last review, and empty for any other move.
+   *
+   * @generated from field: string kind = 3;
+   */
+  kind: string;
+
+  /**
+   * hold is the word of Progress.holds the move settles or waits for:
+   * findings, changes-requested, conflict, behind, checks-red, checks-running
+   * or merge-rules. It is empty for any other move, a stopped run's included.
+   *
+   * @generated from field: string hold = 4;
+   */
+  hold: string;
+
+  /**
+   * ships_with is the lead of the bundle while shipping with it is the move.
+   *
+   * @generated from field: string ships_with = 5;
+   */
+  shipsWith: string;
+};
+
+/**
+ * Describes the message f10.v1.MoveAbout.
+ * Use `create(MoveAboutSchema)` to create a new message.
+ */
+export const MoveAboutSchema: GenMessage<MoveAbout> = /*@__PURE__*/
+  messageDesc(file_f10_v1_board, 14);
 
 /**
  * An AgentWait is what an agent waits for in its pane, and where that is.
@@ -810,7 +870,7 @@ export type AgentWait = Message<"f10.v1.AgentWait"> & {
  * Use `create(AgentWaitSchema)` to create a new message.
  */
 export const AgentWaitSchema: GenMessage<AgentWait> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 14);
+  messageDesc(file_f10_v1_board, 15);
 
 /**
  * A Row is one task on a state board.
@@ -929,7 +989,7 @@ export type Row = Message<"f10.v1.Row"> & {
  * Use `create(RowSchema)` to create a new message.
  */
 export const RowSchema: GenMessage<Row> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 15);
+  messageDesc(file_f10_v1_board, 16);
 
 /**
  * A SignOff is one person's acceptance of a task's work.
@@ -974,7 +1034,7 @@ export type SignOff = Message<"f10.v1.SignOff"> & {
  * Use `create(SignOffSchema)` to create a new message.
  */
 export const SignOffSchema: GenMessage<SignOff> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 16);
+  messageDesc(file_f10_v1_board, 17);
 
 /**
  * A BundleMember is one task a bundle's request delivers.
@@ -1015,7 +1075,7 @@ export type BundleMember = Message<"f10.v1.BundleMember"> & {
  * Use `create(BundleMemberSchema)` to create a new message.
  */
 export const BundleMemberSchema: GenMessage<BundleMember> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 17);
+  messageDesc(file_f10_v1_board, 18);
 
 /**
  * A Bundle is the tasks one request delivers, the lead first, each once.
@@ -1034,7 +1094,7 @@ export type Bundle = Message<"f10.v1.Bundle"> & {
  * Use `create(BundleSchema)` to create a new message.
  */
 export const BundleSchema: GenMessage<Bundle> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 18);
+  messageDesc(file_f10_v1_board, 19);
 
 /**
  * @generated from message f10.v1.RelatedPr
@@ -1066,7 +1126,7 @@ export type RelatedPr = Message<"f10.v1.RelatedPr"> & {
  * Use `create(RelatedPrSchema)` to create a new message.
  */
 export const RelatedPrSchema: GenMessage<RelatedPr> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 19);
+  messageDesc(file_f10_v1_board, 20);
 
 /**
  * A FeedRow is one change on a changes board.
@@ -1144,7 +1204,7 @@ export type FeedRow = Message<"f10.v1.FeedRow"> & {
  * Use `create(FeedRowSchema)` to create a new message.
  */
 export const FeedRowSchema: GenMessage<FeedRow> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 20);
+  messageDesc(file_f10_v1_board, 21);
 
 /**
  * Quiet counts the tasks with no change in the window.
@@ -1168,7 +1228,7 @@ export type Quiet = Message<"f10.v1.Quiet"> & {
  * Use `create(QuietSchema)` to create a new message.
  */
 export const QuietSchema: GenMessage<Quiet> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 21);
+  messageDesc(file_f10_v1_board, 22);
 
 /**
  * @generated from message f10.v1.Feed
@@ -1190,7 +1250,7 @@ export type Feed = Message<"f10.v1.Feed"> & {
  * Use `create(FeedSchema)` to create a new message.
  */
 export const FeedSchema: GenMessage<Feed> = /*@__PURE__*/
-  messageDesc(file_f10_v1_board, 22);
+  messageDesc(file_f10_v1_board, 23);
 
 /**
  * BoardView picks what the board shows.

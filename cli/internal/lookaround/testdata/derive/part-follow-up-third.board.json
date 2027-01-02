@@ -69,7 +69,11 @@
             "url": "https://github.com/acme/widgets/pull/10",
             "merged_at": "2026-10-20T10:00:00Z"
           }
-        ]
+        ],
+        "about": {
+          "what": "review it",
+          "kind": "review"
+        }
       }
     }
   ]

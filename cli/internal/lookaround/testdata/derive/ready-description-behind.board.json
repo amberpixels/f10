@@ -73,7 +73,10 @@
         "move": "refresh the description, then merge",
         "holds": [
           "description"
-        ]
+        ],
+        "about": {
+          "what": "refresh the description, then merge"
+        }
       }
     }
   ]

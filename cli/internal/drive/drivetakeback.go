@@ -138,7 +138,8 @@ func (in *DriveInput) reopen(r *DriveRun, base string) bool {
 	*r = *fresh
 
 	in.saveTask(r, func(t *drivestore.Task) {
-		t.Outcome, t.Phase, t.Queued, t.Skill, t.Held, t.Resent, t.Stuck = nil, drivestore.PhasePending, false, "", "", "", ""
+		t.Outcome, t.Phase, t.Queued, t.Skill, t.Resent, t.Stuck = nil, drivestore.PhasePending, false, "", "", ""
+		t.Hold("", "")
 	})
 
 	if in.Rec != nil {

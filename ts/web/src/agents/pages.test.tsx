@@ -23,13 +23,19 @@ const MAIN = "/c/f10";
 const time = (minute: number) => timestampFromDate(new Date(Date.UTC(2026, 11, 29, 10, minute)));
 
 type Q = [text: string, ...options: string[]];
+/** choicesOf is what the daemon sends beside options it recorded with their hints. */
+const choicesOf = (options: string[]) =>
+  options.map((value) => {
+    const [label, ...hint] = value.split(" - ");
+    return { value, label, hint: hint.join(" - ") };
+  });
 const ask = (task: string, minute: number, ...qs: Q[]) =>
   create(AskSchema, {
     id: `root-${task}`,
     agent: `claude-${task.toLowerCase()}`,
     askedAt: time(minute),
     labels: { main: MAIN, task, worktree: `${MAIN}.${task}-x` },
-    questions: qs.map(([text, ...options], i) => create(QuestionSchema, { n: i + 1, text, options })),
+    questions: qs.map(([text, ...options], i) => create(QuestionSchema, { n: i + 1, text, options, choices: choicesOf(options) })),
   });
 const REUSE: Q = ["Reuse the plan?", "reuse - keeps it as it is", "re-plan"];
 const SAW: Q = ["What did you see?"];
@@ -42,7 +48,7 @@ const agent = (pane: string, workspaceId: string, status = AgentStatus.IDLE, nam
   create(AgentSchema, { name, paneId: pane, workspaceId, status });
 const close = (a: Ask, by = AnswerSource.PANE) => {
   open = open.filter((x) => x !== a);
-  answered = [create(AskSchema, { ...a, answer: "1. reuse", answeredBy: by, answeredAt: time(50), deliveredAt: time(50) })];
+  answered = [create(AskSchema, { ...a, questions: a.questions.map((x, i) => ({ ...x, answer: i ? "" : "reuse" })), answer: "1. reuse", answeredBy: by, answeredAt: time(50), deliveredAt: time(50) })];
 };
 
 const button = (text: string) => [...document.querySelectorAll("button")].find((b) => b.textContent === text)!;

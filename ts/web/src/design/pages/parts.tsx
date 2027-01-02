@@ -17,6 +17,7 @@ import { Verdict, Verdicts } from "../../task/Verdict";
 import { As, Named, Row } from "../pinned";
 import * as s from "../samples";
 import type { Page } from "../types";
+import { refused } from "../../refused";
 
 const [mine, long, agents, other, blocked, noTask, done] = s.items;
 const LINKED = [
@@ -32,7 +33,7 @@ const bundling: BundleActions = {
   give: pause,
   needs: async (_task, who) => {
     await pause();
-    if (who === "nobody") throw new Error("nobody is not a person\nfix: Write a name.");
+    if (who === "nobody") throw refused("nobody is not a person", "Write a name.");
   },
   add: pause,
 };

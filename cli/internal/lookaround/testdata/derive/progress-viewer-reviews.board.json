@@ -68,7 +68,11 @@
         "mover": "person",
         "who": "Dan Poe",
         "viewer": true,
-        "move": "review it"
+        "move": "review it",
+        "about": {
+          "what": "review it",
+          "kind": "review"
+        }
       }
     }
   ]

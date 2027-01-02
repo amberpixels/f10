@@ -61,7 +61,7 @@ export const mayReset = (e: SettingEntry) => !!e.fallback && (e.fallback.value !
 /** found says a setting answers what is looked for, by its name or what it says of itself. */
 export const found = (e: SettingEntry, query: string) => matches(`${e.label} ${e.about} ${e.name} ${e.group} ${e.words.map((w) => w.label).join(" ")}`, query);
 
-const builtIn = (p: SettingsPace) => [p.origin, ...p.changes.map((c) => c.origin)].some((o) => o?.text === "built-in");
+const builtIn = (p: SettingsPace) => [p.origin, ...p.changes.map((c) => c.origin)].some((o) => o?.builtIn);
 
 /**
  * pacesFor is the speeds an entry may take. The person's own default runs in

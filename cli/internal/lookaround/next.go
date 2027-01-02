@@ -44,7 +44,7 @@ func (r *row) next(ed edition.Edition) {
 
 	// a command sent to it could be taken as the answer
 	if r.waits() {
-		r.Next = text(r.waitMove())
+		r.Next = text(r.waitMove().line())
 
 		return
 	}
@@ -58,10 +58,7 @@ func (r *row) next(ed edition.Edition) {
 
 	// drive merges and removes it in its own process: nothing is owed
 	if r.driveFinishes() {
-		r.Next = text("its batch finishes it")
-		if a := r.Branch.Finish.Action; a != "" {
-			r.Next = text("batch: " + a)
-		}
+		r.Next = text(r.batchFinish().line())
 
 		return
 	}
@@ -89,7 +86,7 @@ func (r *row) next(ed edition.Edition) {
 	if r.answered() && r.Stage != StageDone && r.Stage != StageMergedUnfinished {
 		r.Next = text(moveTakes)
 		if r.Asked.Stopped {
-			r.Next = text(moveResume)
+			r.Next = text(moveResume.line())
 		}
 
 		return
@@ -136,7 +133,7 @@ func (r *row) next(ed edition.Edition) {
 		case len(r.BlockedBy) > 0:
 			r.Next = text("waiting on " + strings.Join(r.BlockedBy, ", "))
 		case r.stopped():
-			r.Next = text(stoppedText(r))
+			r.Next = text(stoppedMove(r).line())
 		case r.Verdict == "rethink":
 			r.Next = command(cmdPlan)
 		default:
@@ -209,19 +206,33 @@ func (r *row) driveFinishes() bool {
 	return false
 }
 
-func stoppedText(r *row) string {
+// batchFinish is the move of a finish a running drive holds, with its own
+// word for it where it has one.
+func (r *row) batchFinish() About {
+	if a := r.Branch.Finish.Action; a != "" {
+		return About{What: "batch", Why: a}
+	}
+
+	return About{What: "its batch finishes it"}
+}
+
+// doingMove is a step on record as a move.
+func doingMove(d drivestore.Doing) About {
+	a := About{What: cmp.Or(d.What, d.Text), Why: d.Why}
+	if d.Step == drivestore.StepSettle {
+		a.Hold = HoldConflict
+	}
+
+	return a
+}
+
+func stoppedMove(r *row) About {
 	phase, ok := r.Run.StoppedPhase()
 	if !ok {
 		phase = "ship"
 	}
 
-	out := phase + " " + r.Run.PhaseText(phase)
-
-	if r.Run.Note != "" {
-		out += ": " + r.Run.Note
-	}
-
-	return out
+	return About{What: phase + " " + r.Run.PhaseText(phase), Why: r.Run.Note}
 }
 
 // AgentFor is the name start gave the task's agent in the worktree: the
@@ -241,10 +252,15 @@ func AgentFor(id, branch, path string) string {
 const (
 	moveAnswer = "answer the question"
 	moveTakes  = "takes your answer"
-	moveResume = "resume its batch: it stopped before it took your answer"
 	moveStart  = "start it"
 
 	moveTerminal = "answer its agent in the terminal"
+)
+
+var (
+	moveResume = About{What: "resume its batch", Why: "it stopped before it took your answer"}
+	moveReview = About{What: "review it", Kind: KindReview}
+	moveRead   = About{What: "read the review"}
 )
 
 // moverOf is whose move a step on record is.
@@ -256,27 +272,31 @@ var moverOf = map[string]string{
 // next reads, so a command and its sentence never part. The text names no
 // command: that stays in Next. behind counts new commits after the review.
 func (r *row) move(p *Progress, behind int) {
-	person := func(text string) { p.Mover, p.Who, p.Move = MoverPerson, r.Who.Person, text }
-	agent := func(text string) { p.Mover, p.Move = MoverAgent, text }
-	blocked := func(text string) { p.Mover, p.Move = MoverBlocked, text }
+	persons := func(a About) { p.Mover, p.Who = MoverPerson, r.Who.Person; p.say(a) }
+	person := func(text string) { persons(About{What: text}) }
+	agent := func(text string) { p.Mover = MoverAgent; p.say(About{What: text}) }
+	blocked := func(text string) { p.Mover = MoverBlocked; p.say(About{What: text}) }
 
 	// the agent runs on this machine, so the person at it is the reader
 	if r.waits() {
-		p.Mover, p.Who, p.Viewer, p.Move = MoverPerson, r.viewer, true, r.waitMove()
+		p.Mover, p.Who, p.Viewer = MoverPerson, r.viewer, true
+		p.say(r.waitMove())
 		p.AgentWait = r.wait
 
 		return
 	}
 
 	if r.under() && r.Stage != StageDone {
-		p.Mover, p.Move = moverOf[r.Doing.By], r.Doing.Text
+		p.Mover = moverOf[r.Doing.By]
+		p.say(doingMove(*r.Doing))
 		p.Since, p.SlowAt, p.Look = r.Doing.Since, r.Doing.SlowAt, r.Doing.Look
 
 		return
 	}
 
 	if r.driveFinishes() {
-		agent(cmp.Or(r.Next.Text, "its batch finishes it"))
+		p.Mover = MoverAgent
+		p.say(r.batchFinish())
 
 		return
 	}
@@ -290,7 +310,7 @@ func (r *row) move(p *Progress, behind int) {
 		return
 	case StageAsksWaiting:
 		if r.asks() {
-			person(moveAnswer)
+			persons(About{What: moveAnswer, Kind: KindAnswer})
 		} else {
 			person(r.reviewAsks())
 		}
@@ -300,7 +320,7 @@ func (r *row) move(p *Progress, behind int) {
 
 	if r.answered() {
 		if r.Asked.Stopped {
-			person(moveResume)
+			persons(moveResume)
 		} else {
 			agent(moveTakes)
 		}
@@ -313,9 +333,9 @@ func (r *row) move(p *Progress, behind int) {
 		case len(r.BlockedBy) > 0:
 			blocked("waiting on " + strings.Join(r.BlockedBy, ", "))
 		case r.stopped():
-			person(stoppedText(r))
+			persons(stoppedMove(r))
 		case r.Verdict == "rethink":
-			person("plan it again: judged rethink")
+			persons(About{What: "plan it again", Why: "judged rethink"})
 		default:
 			blocked("judged " + r.Verdict)
 		}
@@ -360,9 +380,11 @@ func (r *row) move(p *Progress, behind int) {
 	case StepBuilt:
 		switch {
 		case behind > 0:
-			person("review it again: " + Plural(behind, "commit") + " after the review")
+			persons(About{
+				What: "review it again", Why: Plural(behind, "commit") + " after the review", Kind: KindReviewAgain,
+			})
 		case r.open() && !r.PR.Draft:
-			r.reviewMove(p, "review it")
+			r.reviewMove(p, moveReview)
 		case r.Worktree != nil:
 			person("go on with the build")
 		default:
@@ -375,7 +397,7 @@ func (r *row) move(p *Progress, behind int) {
 		case r.PR != nil && r.PR.Behind > 0:
 			person("refresh the description, then merge")
 		case r.PR == nil:
-			person("finish it: every subtask is done")
+			persons(About{What: "finish it", Why: "every subtask is done"})
 		default:
 			person("sanity check and merge")
 		}
@@ -384,7 +406,7 @@ func (r *row) move(p *Progress, behind int) {
 
 // waitMove is the move of an agent that waits in its pane: what it waits
 // for where that is known, and where the pane is.
-func (r *row) waitMove() string {
+func (r *row) waitMove() About {
 	var at []string
 
 	switch r.wait.Kind {
@@ -402,11 +424,7 @@ func (r *row) waitMove() string {
 		at = append(at, "in workspace "+r.wait.Workspace)
 	}
 
-	if len(at) == 0 {
-		return moveTerminal
-	}
-
-	return moveTerminal + ": " + strings.Join(at, ", ")
+	return About{What: moveTerminal, Why: strings.Join(at, ", ")}
 }
 
 // reviewAsks is the move of review findings left for a person to decide,
@@ -421,30 +439,37 @@ func (r *row) reviewAsks() string {
 
 // reviewMove is a request waiting on a review: the reader's own move where
 // they are asked, someone else's where others are, else the row's person's.
-func (r *row) reviewMove(p *Progress, own string) {
+func (r *row) reviewMove(p *Progress, own About) {
 	switch {
 	case r.viewerReviews():
-		p.Mover, p.Who, p.Viewer, p.Move = MoverPerson, r.viewer, true, "review it"
+		p.Mover, p.Who, p.Viewer = MoverPerson, r.viewer, true
+		p.say(moveReview)
 	case r.open() && len(r.PR.Reviewers) > 0:
-		p.Mover, p.Move = MoverBlocked, "waiting on a review by "+strings.Join(r.PR.Reviewers, ", ")
+		p.Mover = MoverBlocked
+		p.say(About{What: "waiting on a review by " + strings.Join(r.PR.Reviewers, ", ")})
 	default:
-		p.Mover, p.Who, p.Move = MoverPerson, r.Who.Person, own
+		p.Mover, p.Who = MoverPerson, r.Who.Person
+		p.say(own)
 	}
 }
 
 // reviewedMove is what a reviewed part still owes before it is ready.
 func (r *row) reviewedMove(p *Progress) {
-	person := func(text string) { p.Mover, p.Who, p.Move = MoverPerson, r.Who.Person, text }
+	settle := func(text, hold string) {
+		p.Mover, p.Who = MoverPerson, r.Who.Person
+		p.say(About{What: text, Hold: hold})
+	}
+	person := func(text string) { settle(text, "") }
 
 	switch rv := r.Review; {
 	case rv != nil && rv.RemoteOpen:
-		person("settle the remote review")
+		settle("settle the remote review", HoldFindings)
 	case rv != nil && rv.Open > 0:
-		person("settle " + Plural(rv.Open, "open finding"))
+		settle("settle "+Plural(rv.Open, "open finding"), HoldFindings)
 	case rv != nil && rv.ChangesRequested > 0:
-		person("changes requested")
+		settle("changes requested", HoldChangesRequested)
 	case r.open() && r.round() == 0 && len(r.PR.Reviewers) > 0:
-		r.reviewMove(p, "read the review")
+		r.reviewMove(p, moveRead)
 	case !r.open():
 		person("open the request")
 	case r.PR.Draft:
@@ -453,7 +478,7 @@ func (r *row) reviewedMove(p *Progress) {
 	case r.memberWait(p):
 	case r.signMove(p):
 	case r.round() == 0:
-		r.reviewMove(p, "read the review")
+		r.reviewMove(p, moveRead)
 	default:
 		person("check why it cannot merge")
 	}
@@ -477,7 +502,8 @@ func (r *row) holdMove(p *Progress) bool {
 			continue
 		}
 
-		p.Mover, p.Move = m.mover, m.text
+		p.Mover = m.mover
+		p.say(About{What: m.text, Hold: h})
 		if m.mover == MoverPerson {
 			p.Who = r.Who.Person
 		}

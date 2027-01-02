@@ -32,3 +32,12 @@ message Printed {
   string stdout = 1;
   string stderr = 2;
 }
+
+// Refusal is an error's message in its two parts. An error whose message
+// names a fix on a line of its own carries it as a detail, so a client does
+// not cut the message.
+message Refusal {
+  string reason = 1;
+  // fix is what to do or run instead.
+  string fix = 2;
+}

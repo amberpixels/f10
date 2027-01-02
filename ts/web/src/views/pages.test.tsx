@@ -144,8 +144,8 @@ const fullCard = create(TaskCardSchema, {
       reviewer: "local",
       verdict: "findings",
       findings: [
-        create(CardFindingSchema, { id: "1.1", title: "The flag is read twice", severity: "major", verdict: "fix", reason: "one parse, passed down" }),
-        create(CardFindingSchema, { id: "1.2", title: "A vague test name" }),
+        create(CardFindingSchema, { id: "1.1", title: "The flag is read twice", severity: "major", verdict: "fix", settled: "fix", reason: "one parse, passed down" }),
+        create(CardFindingSchema, { id: "1.2", title: "A vague test name", settled: "open" }),
       ],
     }),
     create(FindingsRoundSchema, {
@@ -484,7 +484,7 @@ describe("the task card", () => {
     const card = create(TaskCardSchema, {
       task: ref("FT-52", "Sort"),
       pr: create(PrRefSchema, { number: 34, url: "https://example.com/pull/34", state: "open" }),
-      progress: create(ProgressSchema, { step: "reviewed", mover: "person", who: "ana", move: "answer the question" }),
+      progress: create(ProgressSchema, { step: "reviewed", mover: "person", who: "ana", move: "pick one", about: { what: "pick one", kind: "answer" } }),
       actions: [create(CardActionSchema, { kind: CardActionKind.SETTLE, command: "/f10:resolve FT-52" })],
     });
     const run = create(RunStatusSchema, { run: create(RunSchema, { task: "FT-52", skill: "ship", ask: "1. Which one?" }) });

@@ -410,6 +410,8 @@ message SettingOrigin {
   // file is where to change it: a path on this machine, a file's name for
   // another device, and empty where no file sets it.
   string file = 4;
+  // built_in says it ships with f10.
+  bool built_in = 5;
 }
 
 message SettingsFlow {

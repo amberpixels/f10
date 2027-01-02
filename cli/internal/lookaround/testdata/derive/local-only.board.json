@@ -53,7 +53,10 @@
       "progress": {
         "step": "reviewed",
         "mover": "agent",
-        "move": "at cleanup"
+        "move": "at cleanup",
+        "about": {
+          "what": "at cleanup"
+        }
       }
     }
   ]

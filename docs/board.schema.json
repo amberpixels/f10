@@ -670,11 +670,44 @@
         },
         "agent_wait": {
           "$ref": "#/$defs/AgentWait"
+        },
+        "about": {
+          "$ref": "#/$defs/About"
         }
       },
       "additionalProperties": false,
       "required": [
         "step"
+      ]
+    },
+    "About": {
+      "type": "object",
+      "description": "What the move is about: its two parts, and facts a reader acts on instead of its words.",
+      "properties": {
+        "what": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "answer",
+            "review",
+            "review-again"
+          ]
+        },
+        "hold": {
+          "type": "string"
+        },
+        "ships_with": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "what"
       ]
     },
     "Part": {

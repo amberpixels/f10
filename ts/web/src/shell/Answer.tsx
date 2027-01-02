@@ -5,7 +5,7 @@ import type { Refusal } from "../api";
 import { Button } from "../kit/Button";
 import { Notice } from "../kit/Notice";
 import { MoveText, TaskLink } from "../task/links";
-import { notesOf, type Reply, startReply, upperIds } from "./start";
+import { type Reply, startReply, upperIds } from "./start";
 
 /** Answer holds what the calls of a panel's form answered, and brings it into sight. */
 export function Answer({ children }: { children: ComponentChildren }) {
@@ -55,7 +55,7 @@ export function Notes({ list, project }: { list: string[]; project: string }) {
   );
 }
 
-export type StartAnswer = { reply: Reply & { printed?: { stdout: string; stderr: string } }; typed: string };
+export type StartAnswer = { reply: Reply & { notes: string[] }; typed: string };
 
 /** StartSaid is what a start did: its batch with each task as a link, or the one task it opened. */
 export function StartSaid({ answer, project }: { answer: StartAnswer; project: string }) {
@@ -73,7 +73,7 @@ export function StartSaid({ answer, project }: { answer: StartAnswer; project: s
           </>
         )}
       </Notice>
-      <Notes list={notesOf(reply.printed, !said)} project={project} />
+      <Notes list={reply.notes} project={project} />
     </>
   );
 }

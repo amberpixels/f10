@@ -410,7 +410,7 @@ describe("the fields that take one", () => {
   });
 
   it("the text of a new task", async () => {
-    const made = vi.spyOn(api.tasks, "createTask").mockResolvedValue({ task: ref("FT-20", "New"), printed: "" } as never);
+    const made = vi.spyOn(api.tasks, "createTask").mockResolvedValue({ task: ref("FT-20", "New"), notes: [] } as never);
     mount(<NewTask project={P} />);
     put(q<Box>("input"), "@side");
     await settled(200);

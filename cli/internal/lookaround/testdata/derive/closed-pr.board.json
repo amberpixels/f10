@@ -48,7 +48,10 @@
       "progress": {
         "step": "idea",
         "mover": "person",
-        "move": "start it"
+        "move": "start it",
+        "about": {
+          "what": "start it"
+        }
       }
     }
   ]

@@ -105,6 +105,7 @@ func (s *taskService) CreateTask(
 	return connect.NewResponse(&f10v1.CreateTaskResponse{
 		Task:    &f10v1.TaskRef{Id: r.ID, Title: k.Title, Url: k.URL, ApiUrl: k.APIURL},
 		Printed: printedOf(o),
+		Notes:   o.Notes(),
 	}), nil
 }
 

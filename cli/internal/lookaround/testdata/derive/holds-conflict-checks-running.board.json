@@ -74,7 +74,11 @@
         "holds": [
           "conflict",
           "checks-running"
-        ]
+        ],
+        "about": {
+          "what": "settle the conflicts with the base",
+          "hold": "conflict"
+        }
       }
     }
   ]

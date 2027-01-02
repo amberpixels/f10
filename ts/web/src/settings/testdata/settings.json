@@ -229,7 +229,8 @@
       "about": "How a pace changes a step of the flow",
       "group": "Speed",
       "origin": {
-        "text": "built-in"
+        "text": "built-in",
+        "builtIn": true
       }
     },
     {
@@ -238,7 +239,8 @@
       "about": "How a pace changes a step of the flow",
       "group": "Speed",
       "origin": {
-        "text": "built-in"
+        "text": "built-in",
+        "builtIn": true
       }
     },
     {
@@ -247,7 +249,8 @@
       "about": "How a pace changes a step of the flow",
       "group": "Speed",
       "origin": {
-        "text": "built-in"
+        "text": "built-in",
+        "builtIn": true
       }
     },
     {
@@ -256,7 +259,8 @@
       "about": "How a pace changes a step of the flow",
       "group": "Speed",
       "origin": {
-        "text": "built-in"
+        "text": "built-in",
+        "builtIn": true
       }
     },
     {
@@ -265,7 +269,8 @@
       "about": "How a pace changes a step of the flow",
       "group": "Speed",
       "origin": {
-        "text": "built-in"
+        "text": "built-in",
+        "builtIn": true
       }
     },
     {
@@ -274,7 +279,8 @@
       "about": "How a pace changes a step of the flow",
       "group": "Speed",
       "origin": {
-        "text": "built-in"
+        "text": "built-in",
+        "builtIn": true
       }
     },
     {
@@ -283,7 +289,8 @@
       "about": "How a pace changes a step of the flow",
       "group": "Speed",
       "origin": {
-        "text": "built-in"
+        "text": "built-in",
+        "builtIn": true
       }
     },
     {
@@ -292,7 +299,8 @@
       "about": "How a pace changes a step of the flow",
       "group": "Speed",
       "origin": {
-        "text": "built-in"
+        "text": "built-in",
+        "builtIn": true
       }
     },
     {
@@ -301,7 +309,8 @@
       "about": "How a pace changes a step of the flow",
       "group": "Speed",
       "origin": {
-        "text": "built-in"
+        "text": "built-in",
+        "builtIn": true
       }
     },
     {
@@ -310,7 +319,8 @@
       "about": "How a pace changes a step of the flow",
       "group": "Speed",
       "origin": {
-        "text": "built-in"
+        "text": "built-in",
+        "builtIn": true
       }
     },
     {
@@ -408,7 +418,8 @@
           "about": "How a pace changes a step of the flow",
           "group": "Speed",
           "origin": {
-            "text": "built-in"
+            "text": "built-in",
+            "builtIn": true
           }
         },
         {
@@ -417,7 +428,8 @@
           "about": "How a pace changes a step of the flow",
           "group": "Speed",
           "origin": {
-            "text": "built-in"
+            "text": "built-in",
+            "builtIn": true
           }
         }
       ]
@@ -426,7 +438,8 @@
       "name": "medium",
       "default": true,
       "origin": {
-        "text": "built-in"
+        "text": "built-in",
+        "builtIn": true
       }
     },
     {
@@ -438,7 +451,8 @@
           "about": "How a pace changes a step of the flow",
           "group": "Speed",
           "origin": {
-            "text": "built-in"
+            "text": "built-in",
+            "builtIn": true
           }
         }
       ]
@@ -452,7 +466,8 @@
           "about": "How a pace changes a step of the flow",
           "group": "Speed",
           "origin": {
-            "text": "built-in"
+            "text": "built-in",
+            "builtIn": true
           }
         },
         {
@@ -461,7 +476,8 @@
           "about": "How a pace changes a step of the flow",
           "group": "Speed",
           "origin": {
-            "text": "built-in"
+            "text": "built-in",
+            "builtIn": true
           }
         },
         {
@@ -470,7 +486,8 @@
           "about": "How a pace changes a step of the flow",
           "group": "Speed",
           "origin": {
-            "text": "built-in"
+            "text": "built-in",
+            "builtIn": true
           }
         },
         {
@@ -479,7 +496,8 @@
           "about": "How a pace changes a step of the flow",
           "group": "Speed",
           "origin": {
-            "text": "built-in"
+            "text": "built-in",
+            "builtIn": true
           }
         },
         {
@@ -488,7 +506,8 @@
           "about": "How a pace changes a step of the flow",
           "group": "Speed",
           "origin": {
-            "text": "built-in"
+            "text": "built-in",
+            "builtIn": true
           }
         },
         {
@@ -497,7 +516,8 @@
           "about": "How a pace changes a step of the flow",
           "group": "Speed",
           "origin": {
-            "text": "built-in"
+            "text": "built-in",
+            "builtIn": true
           }
         }
       ]
@@ -1632,7 +1652,8 @@
               ],
               "value": "{effort: low}",
               "origin": {
-                "text": "built-in"
+                "text": "built-in",
+                "builtIn": true
               },
               "changeable": true,
               "writes": "/home/ann/widgets/.f10/instructions/project.md",
@@ -1694,7 +1715,8 @@
               ],
               "value": "{by: local, rounds: 1}",
               "origin": {
-                "text": "built-in"
+                "text": "built-in",
+                "builtIn": true
               },
               "changeable": true,
               "writes": "/home/ann/widgets/.f10/instructions/project.md",
@@ -1810,7 +1832,8 @@
               ],
               "value": "{by: \"local+ci?\", rounds: 2}",
               "origin": {
-                "text": "built-in"
+                "text": "built-in",
+                "builtIn": true
               },
               "changeable": true,
               "writes": "/home/ann/widgets/.f10/instructions/project.md",
@@ -1862,7 +1885,8 @@
               ],
               "value": "off",
               "origin": {
-                "text": "built-in"
+                "text": "built-in",
+                "builtIn": true
               },
               "changeable": true,
               "writes": "/home/ann/widgets/.f10/instructions/project.md",
@@ -1886,7 +1910,8 @@
               ],
               "value": "off",
               "origin": {
-                "text": "built-in"
+                "text": "built-in",
+                "builtIn": true
               },
               "changeable": true,
               "writes": "/home/ann/widgets/.f10/instructions/project.md",
@@ -1925,7 +1950,8 @@
               ],
               "value": "off",
               "origin": {
-                "text": "built-in"
+                "text": "built-in",
+                "builtIn": true
               },
               "changeable": true,
               "writes": "/home/ann/widgets/.f10/instructions/project.md",
@@ -1949,7 +1975,8 @@
               ],
               "value": "off",
               "origin": {
-                "text": "built-in"
+                "text": "built-in",
+                "builtIn": true
               },
               "changeable": true,
               "writes": "/home/ann/widgets/.f10/instructions/project.md",
@@ -1981,7 +2008,8 @@
               ],
               "value": "{marker: fast}",
               "origin": {
-                "text": "built-in"
+                "text": "built-in",
+                "builtIn": true
               },
               "changeable": true,
               "writes": "/home/ann/widgets/.f10/instructions/project.md",
@@ -2043,7 +2071,8 @@
               ],
               "value": "{by: local, depth: light}",
               "origin": {
-                "text": "built-in"
+                "text": "built-in",
+                "builtIn": true
               },
               "changeable": true,
               "writes": "/home/ann/widgets/.f10/instructions/project.md",

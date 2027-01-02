@@ -264,7 +264,7 @@ func (src daySources) message(
 	out := &f10v1.DayCandidate{
 		Task: v.ref(c.ID, other), Removed: c.Removed, Reason: c.Reason, Hidden: c.Hidden,
 		Priority: c.Priority, Status: c.Status,
-		Why:      &f10v1.CandidateWhy{Rule: c.Rule, Text: c.Why},
+		Why:      &f10v1.CandidateWhy{Rule: c.Rule, Text: c.Why, Relation: c.Relation, TakenOver: c.TakenOver},
 		Progress: progressOf(row, src.place.Project),
 		PutOff:   c.PutOff,
 		Size:     src.sizeOf(c.ID, cmp.Or(row.Size, v.tasks[strings.ToUpper(c.ID)].Size)),
@@ -345,9 +345,13 @@ func (s *dayService) GetCandidates(
 	}
 
 	listed := v.pool.Listed
-	if strings.TrimSpace(m.GetQuery()) != "" {
+
+	switch {
+	case strings.TrimSpace(m.GetQuery()) != "":
 		listed = v.pool.Find(m.GetQuery(), v.title)
-	} else {
+	case m.GetAll():
+		listed = v.pool.All
+	default:
 		out.More = int32(v.pool.More) //nolint:gosec // a count of tasks
 	}
 

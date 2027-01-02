@@ -37,6 +37,14 @@ func FactGroup(name string) bool {
 	return false
 }
 
+// NamedGroup reports a group somebody named. FactGroup leaves "in progress"
+// out, since a proposal may name that one.
+func NamedGroup(name string) bool {
+	name = strings.ToLower(strings.TrimSpace(name))
+
+	return name != "" && groupReasons[name] == ""
+}
+
 // A Fact is what the board knows of a task that the order reads.
 type Fact struct {
 	// Known is false for a task the board does not hold with a progress:

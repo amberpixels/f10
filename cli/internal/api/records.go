@@ -152,7 +152,7 @@ func sectionsOf(r *auditreport.Report) []*f10v1.AuditSection {
 	out := make([]*f10v1.AuditSection, len(r.Sections))
 
 	for i, s := range r.Sections {
-		out[i] = &f10v1.AuditSection{Title: s.Title}
+		out[i] = &f10v1.AuditSection{Title: s.Title, Part: s.Part}
 
 		for _, b := range s.Blocks {
 			block := &f10v1.AuditBlock{Text: b.Text}

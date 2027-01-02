@@ -50,6 +50,49 @@ func TestCodeOfCarriesTheExitCodeAndWhatPrinted(t *testing.T) {
 	}
 }
 
+// An error that names a fix carries it apart from the message, which stays
+// whole for a client that does not know the detail.
+func TestCodeOfCarriesTheFix(t *testing.T) {
+	t.Parallel()
+
+	for name, c := range map[string]struct {
+		err         error
+		reason, fix string
+	}{
+		"a command's refusal": {
+			ui.Refuse(ui.ExitUsage, "name a task", "start needs a task"), "f10: start needs a task", "name a task",
+		},
+		"one of the API's own": {invalid("no such flow\nfix: list them"), "no such flow", "list them"},
+		"one that printed first": {
+			(&printed.Output{}).Wrap(invalid("no such flow\nfix: list them")), "no such flow", "list them",
+		},
+		"one with no fix": {invalid("no such flow"), "", ""},
+	} {
+		ce, ok := errors.AsType[*connect.Error](codeOf(c.err))
+		if !ok {
+			t.Fatalf("%s: no connect error", name)
+		}
+
+		var got *f10v1.Refusal
+
+		for _, d := range ce.Details() {
+			if v, err := d.Value(); err == nil {
+				if r, ok := v.(*f10v1.Refusal); ok {
+					got = r
+				}
+			}
+		}
+
+		if got.GetReason() != c.reason || got.GetFix() != c.fix {
+			t.Errorf("%s: %v, want %q and %q", name, got, c.reason, c.fix)
+		}
+
+		if c.fix != "" && ce.Message() != c.reason+"\nfix: "+c.fix {
+			t.Errorf("%s: message = %q", name, ce.Message())
+		}
+	}
+}
+
 // A caller context reaches the handlers only from the unix socket: over any
 // other listener the request names no checkout, so it names no project.
 func TestCallerContextIsDroppedOffTheSocket(t *testing.T) {

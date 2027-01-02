@@ -1,7 +1,7 @@
 import type { DayTask } from "../../../gen/f10/v1/day_pb";
 import { finished, planned } from "../day";
 import { keyOf } from "../task/action";
-import { asksYou, waitsInPane } from "../task/move";
+import { asksYou, reviewsAgain, waitsInPane } from "../task/move";
 import { sideOf } from "../task/progress";
 
 /** What the person may do to a task from here. */
@@ -14,12 +14,6 @@ export type TaskAction =
   | { kind: "send"; label: string; command: string }
   /** merges says a request is open, so the finish merges it. */
   | { kind: "finish"; label: string; merges: boolean };
-
-/** reviewOf is the command for a move that is to review the open request. The board gives none for it once new commits came after a review. */
-function reviewOf(t: DayTask): string {
-  const open = t.pr?.state.toLowerCase() === "open" && !t.pr.draft;
-  return open && /^review it\b/.test(t.progress?.move ?? "") ? `/f10:review ${t.task?.id}` : "";
-}
 
 /**
  * actionOf is the key a task of Now gets, undefined for none. asked says
@@ -36,9 +30,9 @@ export function actionOf(t: DayTask, may: May, asked: boolean): TaskAction | und
   if (t.settle && t.agentHere !== false) return may.forward ? { kind: "send", label: "Let agent fix it", command: t.settle } : undefined;
   if (sideOf(p, true) !== "you") return undefined;
 
-  const command = t.next?.command || reviewOf(t);
+  const command = t.next?.command || t.review;
   const merges = t.pr?.state.toLowerCase() === "open";
-  const again = p!.round > 1 || /\bagain\b/.test(p!.move);
+  const again = p!.round > 1 || reviewsAgain(p);
   const key = keyOf(command, { step: p!.step, open: merges, again });
   switch (key?.kind) {
     case "finish":
@@ -63,13 +57,13 @@ export function moveKey(t: DayTask): string {
   return JSON.stringify([p?.step, p?.round, p?.mover, p?.who, p?.move, t.settle, t.next?.command]);
 }
 
-/** What an agent can fix, and the words of a move that already says it. */
-const FIXES: Record<string, [string, RegExp]> = {
-  findings: ["Its review left open findings", /finding|remote review/],
-  "changes-requested": ["A reviewer asked for changes", /changes requested/],
-  conflict: ["It conflicts with its base", /conflict/],
-  behind: ["It is behind its base", /bring the base in/],
-  "checks-red": ["Its checks failed", /checks/],
+/** What an agent can fix, by what holds the task. */
+const FIXES: Record<string, string> = {
+  findings: "Its review left open findings",
+  "changes-requested": "A reviewer asked for changes",
+  conflict: "It conflicts with its base",
+  behind: "It is behind its base",
+  "checks-red": "Its checks failed",
 };
 
 /** fixLine says what "Let agent fix it" fixes, "" where the move says it or nothing is to fix. */
@@ -77,6 +71,5 @@ export function fixLine(t: DayTask): string {
   const p = t.progress;
   const hold = t.settle && p?.holds.find((h) => Object.hasOwn(FIXES, h));
   if (!p || !hold) return "";
-  const [text, said] = FIXES[hold];
-  return said.test(p.move) ? "" : `${text}, and an agent can fix that`;
+  return p.about?.hold === hold ? "" : `${FIXES[hold]}, and an agent can fix that`;
 }

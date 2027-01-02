@@ -12,6 +12,7 @@ import type { DescService } from "@bufbuild/protobuf";
 import { AgentService } from "../../gen/agents/v1/agents_pb";
 import { InboxService } from "../../gen/agents/v1/asks_pb";
 import { ArtifactService } from "../../gen/f10/v1/artifacts_pb";
+import { RefusalSchema } from "../../gen/f10/v1/caller_pb";
 import { BoardService } from "../../gen/f10/v1/board_pb";
 import { BundleService } from "../../gen/f10/v1/bundle_pb";
 import { DaemonService } from "../../gen/f10/v1/daemon_pb";
@@ -174,15 +175,17 @@ export function notFound(e: unknown): boolean {
 /** message is an error as one line for the screen. */
 export function message(e: unknown): string {
   const ce = ConnectError.from(e);
-  return ce.code === Code.PermissionDenied ? `Not allowed: ${ce.rawMessage}` : ce.rawMessage;
+  return allowed(ce, ce.rawMessage);
 }
+
+const allowed = (e: ConnectError, text: string) => (e.code === Code.PermissionDenied ? `Not allowed: ${text}` : text);
 
 /** A Refusal is why a call was turned down and, where the daemon names one, what fixes it. */
 export type Refusal = { reason: string; fix: string };
 
-/** refusal splits an error into its reason and the fix its `fix:` line names. */
+/** refusal is an error's reason and its fix, which the daemon adds apart from the message. */
 export function refusal(e: unknown): Refusal {
-  const text = message(e);
-  const at = text.indexOf("\nfix: ");
-  return at < 0 ? { reason: text, fix: "" } : { reason: text.slice(0, at), fix: text.slice(at + "\nfix: ".length) };
+  const ce = ConnectError.from(e);
+  const [told] = ce.findDetails(RefusalSchema);
+  return told ? { reason: allowed(ce, told.reason), fix: told.fix } : { reason: message(e), fix: "" };
 }

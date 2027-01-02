@@ -6,6 +6,8 @@ package printed
 import (
 	"bytes"
 	"errors"
+	"strings"
+	"unicode"
 
 	"github.com/amberpixels/f10/cli/internal/render"
 )
@@ -28,6 +30,23 @@ type Output struct {
 // New is an empty output for a client whose stdout is a terminal or not.
 func New(terminal bool) *Output {
 	return &Output{Stdout: render.LinkBuffer{Links: terminal}}
+}
+
+// Notes is what the call told the person beside its answer, a line each.
+// Stderr takes nothing else, so no line is picked out.
+func (o *Output) Notes() []string { return Lines(o.Stderr.String()) }
+
+// Lines is text's lines without the empty ones.
+func Lines(text string) []string {
+	var out []string
+
+	for l := range strings.Lines(text) {
+		if l = strings.TrimRightFunc(l, unicode.IsSpace); l != "" {
+			out = append(out, l)
+		}
+	}
+
+	return out
 }
 
 // Wrap carries what o holds on err, so a client prints it before the error

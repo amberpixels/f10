@@ -1924,7 +1924,10 @@ type StartResponse struct {
 	Attached bool `protobuf:"varint,9,opt,name=attached,proto3" json:"attached,omitempty"`
 	// batch is the number of the batch a flow start runs in, 0 for a
 	// discussion or a pickup.
-	Batch         int32 `protobuf:"varint,10,opt,name=batch,proto3" json:"batch,omitempty"`
+	Batch int32 `protobuf:"varint,10,opt,name=batch,proto3" json:"batch,omitempty"`
+	// notes are what printed says beside the report, a line each: the
+	// warnings, then the notes on a task opened alone.
+	Notes         []string `protobuf:"bytes,11,rep,name=notes,proto3" json:"notes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2028,6 +2031,13 @@ func (x *StartResponse) GetBatch() int32 {
 		return x.Batch
 	}
 	return 0
+}
+
+func (x *StartResponse) GetNotes() []string {
+	if x != nil {
+		return x.Notes
+	}
+	return nil
 }
 
 // A DriveTask is one task of DriveRequest's field form, with its own agent
@@ -4489,7 +4499,7 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x05tasks\x18\x0e \x03(\tR\x05tasks\x12\x18\n" +
 	"\x05chain\x18\x0f \x01(\bB\x02\x18\x01R\x05chain\x12\x1a\n" +
 	"\bparallel\x18\x10 \x01(\x05R\bparallel\x12\x14\n" +
-	"\x05range\x18\x11 \x01(\bR\x05range\"\x99\x02\n" +
+	"\x05range\x18\x11 \x01(\bR\x05range\"\xaf\x02\n" +
 	"\rStartResponse\x12\x12\n" +
 	"\x04task\x18\x01 \x01(\tR\x04task\x12\x16\n" +
 	"\x06branch\x18\x02 \x01(\tR\x06branch\x12\x1a\n" +
@@ -4501,7 +4511,8 @@ const file_f10_v1_runs_proto_rawDesc = "" +
 	"\x03log\x18\b \x01(\tR\x03log\x12\x1a\n" +
 	"\battached\x18\t \x01(\bR\battached\x12\x14\n" +
 	"\x05batch\x18\n" +
-	" \x01(\x05R\x05batch\"1\n" +
+	" \x01(\x05R\x05batch\x12\x14\n" +
+	"\x05notes\x18\v \x03(\tR\x05notes\"1\n" +
 	"\tDriveTask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05agent\x18\x02 \x01(\tR\x05agent\"\x95\x03\n" +

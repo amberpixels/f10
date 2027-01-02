@@ -33,7 +33,7 @@ import "../task/tasklist.css";
 import "./candidates.css";
 import { SourceNotice } from "./common";
 import { Home } from "./Home";
-import { type Filter, FILTERS, filtered, groupsOf, idOf, keep, type Kept, outside, reasonOf, stale, started, withKept, wordsFor } from "./pool";
+import { type Filter, FILTERS, filtered, groupsOf, idOf, keep, type Kept, outside, reasonOf, stale, started, wantsAll, withKept } from "./pool";
 
 /** How long typing must pause before the pool is asked for a search. */
 const SEARCH_PAUSE_MS = 300;
@@ -273,7 +273,7 @@ function Nothing({ query, filter }: { query: string; filter: Filter }) {
   );
 }
 
-/** An Answer is the pool as read for a search, with what a filter's own words found past its limit. */
+/** An Answer is the pool as read for a search, with what a filter found past its limit. */
 type Answer = { query: string; filter: Filter; res: GetCandidatesResponse; extra: DayCandidate[] };
 
 const tasksWord = (ids: string[]) => (ids.length === 1 ? ids[0] : `${ids.length} tasks`);
@@ -319,10 +319,10 @@ export function CandidatesView({ project }: { project: string }) {
   const read = async () => {
     const mine = ++reads.current;
     const { query, filter } = now.current;
-    const ask = (q: string) => api.day.getCandidates({ project, query: q });
+    const ask = (all = false) => api.day.getCandidates({ project, query, all });
     try {
-      const res = await ask(query);
-      const extra = mine === reads.current ? (await Promise.all(wordsFor(filter, query, res.more).map(ask))).flatMap((r) => r.candidates) : [];
+      const res = await ask();
+      const extra = mine === reads.current && wantsAll(filter, query, res.more) ? (await ask(true)).candidates : [];
       if (mine !== reads.current) return;
       const all = [...res.candidates, ...res.hidden, ...extra];
       rememberRequests(all.map((x) => x.pr));

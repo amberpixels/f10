@@ -45,7 +45,8 @@ func (in *DriveInput) send(ctx context.Context, r *DriveRun, skill string) error
 	}
 
 	in.saveTask(r, func(t *drivestore.Task) {
-		t.Skill, t.Outcome, t.Held, t.Resent, t.Stuck = skill, nil, "", resent, ""
+		t.Skill, t.Outcome, t.Resent, t.Stuck = skill, nil, resent, ""
+		t.Hold("", "")
 	})
 	r.stuck = ""
 
@@ -303,7 +304,8 @@ func (in *DriveInput) hold(r *DriveRun, skill string, err error) {
 	}
 
 	r.held = note
-	in.saveTask(r, func(t *drivestore.Task) { t.Held = note })
+	what, why := launch.DraftWait(err)
+	in.saveTask(r, func(t *drivestore.Task) { t.Hold(what, why) })
 }
 
 // unhold records a held prompt gone out.
@@ -313,7 +315,7 @@ func (in *DriveInput) unhold(r *DriveRun) {
 	}
 
 	r.held = ""
-	in.saveTask(r, func(t *drivestore.Task) { t.Held = "" })
+	in.saveTask(r, func(t *drivestore.Task) { t.Hold("", "") })
 }
 
 // deliver sends text to the task's agent, the first text starting it, and

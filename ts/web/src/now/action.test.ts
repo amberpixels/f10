@@ -28,11 +28,11 @@ describe("a task's key", () => {
     ["a parent with no request", "f10 finish FT-2", {}, "Finish", "finish"],
     ["another edition's finish", "acme finish FT-2", { pr: pr("open") }, "Merge and finish", "finish"],
     ["not started", "f10 start FT-2", {}, "Start", "start"],
-    ["to review", "/f10:review FT-2", { progress: you("review it") }, "Review", "forward"],
-    ["to review again", "/acme:review FT-2", { progress: you("review it again: 1 commit after the review") }, "Review again", "forward"],
-    ["new commits after a review, with no command", "", { pr: pr("open"), progress: you("review it again: 1 commit after the review") }, "Review again", "forward"],
-    ["the same with no open request", "", { pr: pr("closed"), progress: you("review it again: 1 commit after the review") }, undefined, undefined],
-    ["a second round", "/f10:review FT-2", { progress: you("review it", { round: 2 }) }, "Review again", "forward"],
+    ["to review", "/f10:review FT-2", { progress: you("look it over", { about: { kind: "review" } }) }, "Review", "forward"],
+    ["to review again", "/acme:review FT-2", { progress: you("look it over", { about: { kind: "review-again" } }) }, "Review again", "forward"],
+    ["new commits after a review, with no command", "", { pr: pr("open"), review: "/acme:review FT-2", progress: you("look it over", { about: { kind: "review-again" } }) }, "Review again", "forward"],
+    ["the same with no open request", "", { pr: pr("closed"), progress: you("review it again: 1 commit after the review", { about: { kind: "review-again" } }) }, undefined, undefined],
+    ["a second round", "/f10:review FT-2", { progress: you("look it over", { round: 2 }) }, "Review again", "forward"],
     ["open findings", "/f10:resolve FT-2", {}, "Let agent fix it", "forward"],
     ["a red remote review", "/f10:resolve FT-2 ci", {}, "Let agent fix it", "forward"],
     ["half built", "/f10:ship FT-2", {}, "Go on with the build", "forward"],
@@ -78,13 +78,13 @@ describe("a task's key", () => {
   it("is none while the move is the question and the question is not known", () => {
     for (const command of ["f10 finish FT-2", "/f10:review FT-2", "f10 start FT-2"])
       for (const settle of ["", "/f10:catchup"])
-        expect(actionOf(task(command, { settle, progress: you("answer the question") }), all, false)).toBeUndefined();
+        expect(actionOf(task(command, { settle, progress: you("pick one", { about: { kind: "answer" } }) }), all, false)).toBeUndefined();
   });
 
   it("sends the command as the Day gave it", () => {
     expect(actionOf(task("/f10:resolve FT-2 ci"), all, false)).toMatchObject({ kind: "send", command: "/f10:resolve FT-2 ci" });
     expect(actionOf(task("", { settle: "/f10:catchup" }), all, false)).toMatchObject({ kind: "send", command: "/f10:catchup" });
-    expect(actionOf(task("", { pr: pr("open"), progress: you("review it") }), all, false)).toMatchObject({ command: "/f10:review FT-2" });
+    expect(actionOf(task("", { pr: pr("open"), review: "/acme:review FT-2" }), all, false)).toMatchObject({ command: "/acme:review FT-2" });
     expect(verbOf("/f10:catchup")).toBe("catchup");
     expect(verbOf("")).toBe("");
   });
@@ -92,16 +92,21 @@ describe("a task's key", () => {
 
 describe("what an agent would fix", () => {
   it.each([
-    ["findings", "settle 2 open findings", "open findings"],
-    ["changes-requested", "changes requested", "asked for changes"],
-    ["conflict", "settle the conflicts with the base", "conflicts with its base"],
-    ["behind", "bring the base in", "behind its base"],
-    ["checks-red", "fix the red checks", "checks failed"],
-  ])("is said for %s, unless the move says it", (hold, move, words) => {
-    const t = (m: string, settle = "/f10:x") => task("", { settle, progress: you(m, { holds: ["review", hold] }) });
-    expect(fixLine(t("review it"))).toContain(words);
-    expect(fixLine(t(move))).toBe("");
-    expect(fixLine(t("review it", ""))).toBe("");
+    ["findings", "open findings"],
+    ["changes-requested", "asked for changes"],
+    ["conflict", "conflicts with its base"],
+    ["behind", "behind its base"],
+    ["checks-red", "checks failed"],
+  ])("is said for %s, unless the move is about it", (hold, words) => {
+    const t = (about: string, settle = "/f10:x") => task("", { settle, progress: you("look it over", { holds: ["review", hold], about: { hold: about } }) });
+    expect(fixLine(t(""))).toContain(words);
+    expect(fixLine(t(hold))).toBe("");
+    expect(fixLine(t("", ""))).toBe("");
+  });
+
+  it("is said under a stopped run whose note happens to name it", () => {
+    const stopped = you("ship failed: the checks are red", { holds: ["checks-red"], about: { what: "ship failed", why: "the checks are red" } });
+    expect(fixLine(task("", { settle: "/f10:ci FT-2", progress: stopped }))).toContain("checks failed");
   });
 });
 

@@ -31,7 +31,7 @@ function Asked({ q, many }: { q: Question; many: boolean }) {
       </h3>
       {q.options.length > 0 && (
         <ul>
-          {optionsOf(q.options).map((o) => (
+          {optionsOf(q).map((o) => (
             <li key={o.value} class={o.value === picked ? "f-opt on" : "f-opt"}>
               <span>
                 <b>{o.label}</b>

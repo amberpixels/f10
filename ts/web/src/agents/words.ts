@@ -175,11 +175,10 @@ const WHERE: Partial<Record<AnswerSource, string>> = {
 /** answeredWhere is where an ask was answered, "" when nobody answered it or the place is not known. */
 export const answeredWhere = (a: Ask) => WHERE[a.answeredBy] ?? "";
 
-/** said is an answered ask's answer as a sentence. A lone answer goes without its number. */
+/** said is an answered ask's answer as a sentence. The whole answer numbers even a lone one, so that one is read from its question. */
 export function said(a: Ask): string {
   if (a.answeredBy === AnswerSource.CANCELLED) return "Closed, its batch was stopped";
-  const one = a.questions.length === 1 ? a.answer.replace(/^\s*1\.\s+/, "") : a.answer;
-  return `You said: ${one}`;
+  return `You said: ${(a.questions.length === 1 && a.questions[0].answer) || a.answer}`;
 }
 
 /** firstQuestion is an ask in one line: its first question, and how many more it has. */
@@ -192,10 +191,4 @@ export function firstQuestion(a: Ask): string {
 export function chosen(q: Question): string {
   const said = q.answer.trim().toLowerCase();
   return said ? (q.options.find((o) => o.trim().toLowerCase() === said) ?? "") : "";
-}
-
-/** choice splits an option an agent wrote as "merge now - what happens then" into the choice and its hint. */
-export function choice(option: string): { label: string; hint: string } {
-  const at = option.indexOf(" - ");
-  return at > 0 ? { label: option.slice(0, at), hint: option.slice(at + 3) } : { label: option, hint: "" };
 }

@@ -71,7 +71,10 @@
         "step": "ready",
         "mover": "person",
         "who": "ann",
-        "move": "sanity check and merge"
+        "move": "sanity check and merge",
+        "about": {
+          "what": "sanity check and merge"
+        }
       }
     },
     {
@@ -92,7 +95,10 @@
       "progress": {
         "step": "idea",
         "mover": "person",
-        "move": "start it"
+        "move": "start it",
+        "about": {
+          "what": "start it"
+        }
       }
     }
   ]

@@ -76,7 +76,10 @@
         "move": "takes your answer",
         "holds": [
           "findings"
-        ]
+        ],
+        "about": {
+          "what": "takes your answer"
+        }
       }
     }
   ]
