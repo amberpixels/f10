@@ -205,5 +205,25 @@ describe("a question the run still holds", () => {
     onEvent(wait("permission"));
     await vi.advanceTimersByTimeAsync(3000);
     expect(boardChanged.value).toBe(before + 2);
+
+    // one that closed leaves its task with nobody to send to
+    list.mockResolvedValue({ agents: [] } as never);
+    await refreshAgents();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(boardChanged.value).toBe(before + 3);
+  });
+
+  it("reads an open task's card again when only the agent host says that its agent waits", async () => {
+    const at = (status: AgentStatus) => ({ agents: [create(AgentSchema, { name: "a", paneId: "p1", status })] }) as never;
+    const list = vi.spyOn(api.agents, "listAgents").mockResolvedValue(at(AgentStatus.WORKING));
+    vi.spyOn(api.agents, "listWorkspaces").mockResolvedValue({ workspaces: [] } as never);
+    const read = vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({ card: create(TaskCardSchema, { task: { id: "FT-7" } }) } as never);
+    await refreshAgents();
+    mount(<TaskView root={MAIN} task="FT-7" />);
+    await settled(20);
+    const before = read.mock.calls.length;
+    list.mockResolvedValue(at(AgentStatus.WAITING));
+    await refreshAgents();
+    await vi.waitFor(() => expect(read.mock.calls.length).toBe(before + 1), 3000);
   });
 });

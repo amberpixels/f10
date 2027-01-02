@@ -170,7 +170,9 @@ func readHost(ctx context.Context, in LocalInputs, l *Local) error {
 					continue
 				}
 
-				agent := PaneAgent{Name: a.Name, Status: string(a.Status), Workspace: cmp.Or(ws.Label, ws.ID)}
+				agent := PaneAgent{
+					Name: a.Name, Status: string(a.Status), Session: a.Session, Workspace: cmp.Or(ws.Label, ws.ID),
+				}
 				if w, ok := waits[a.Slot]; ok {
 					agent.Wait = &w
 				}

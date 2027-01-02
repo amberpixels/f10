@@ -128,6 +128,44 @@ func TestAWaitingAgentIsTheReadersMove(t *testing.T) {
 	}
 }
 
+// A task planned in the main checkout has no worktree, and its agent is the
+// one of its run's session.
+func TestAnAgentInTheMainCheckoutWaitsToo(t *testing.T) {
+	t.Parallel()
+
+	const main = "/c/r"
+
+	wait := &agentwait.Wait{Kind: observe.WaitPermission, Tool: "Bash"}
+	facts := func(plan string, agents ...PaneAgent) Facts {
+		return Facts{
+			Prefix: "FT",
+			Tasks:  []Task{{ID: "FT-1", Status: "OPEN"}},
+			Local: &Local{
+				HostRead:   true,
+				Worktrees:  []Worktree{{Path: main, Branch: "main"}},
+				Runs:       []state.Run{{Session: "s1", Task: "FT-1", Root: main, Plan: plan, Updated: fixedNow}},
+				Workspaces: map[string]Workspace{main: {ID: "w1", Label: "r", Agents: agents}},
+			},
+		}
+	}
+
+	for name, c := range map[string]struct {
+		f     Facts
+		waits bool
+	}{
+		"its session's agent": {
+			facts("running", PaneAgent{Session: "s2"}, PaneAgent{Session: "s1", Workspace: "r", Wait: wait}), true,
+		},
+		"the only one, its session not named": {facts("running", PaneAgent{Wait: wait}), true},
+		"another session's":                   {facts("running", PaneAgent{Session: "s2", Wait: wait}), false},
+		"a session gone on to other work":     {facts("done", PaneAgent{Session: "s1", Wait: wait}), false},
+	} {
+		if got := rowOf(t, c.f).Progress.AgentWait != nil; got != c.waits {
+			t.Errorf("%s: waits %v, want %v", name, got, c.waits)
+		}
+	}
+}
+
 func TestWaitMoveSaysWhatIsKnown(t *testing.T) {
 	t.Parallel()
 
