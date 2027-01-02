@@ -15,7 +15,7 @@ import { back as goBack, navigate, rename } from "../router";
 import { caller, can } from "../session";
 import { onPhone, useFull } from "../shell/full";
 import { PageHead } from "../shell/PageHead";
-import { address, agents, agentsError, askProject, asksError, hrefTo, openAsks, ours, project, refreshAgents, refreshSkills } from "../store";
+import { address, agents, agentsError, askProject, asksError, hrefTo, openAsks, ours, project, refreshAgents, refreshSkills, sameProject } from "../store";
 import { cap } from "../task/progress";
 import { useUnsent } from "../unsent";
 
@@ -24,8 +24,9 @@ const pollMs = 10_000;
 
 /**
  * useChosen is the agent the panel shows: the one the address names, else the
- * one it showed last, else the first. It is gone only once two reads in a row
- * lack it, because the host loses sight of an agent for a moment after an answer.
+ * one it showed last, else the first that needs you or is the project's own.
+ * It is gone only once two reads in a row lack it, because the host loses
+ * sight of an agent for a moment after an answer.
  * Until ready the first is not held, since the asks may put another one there.
  */
 function useChosen(rows: AgentRow[], addressed: string, ready: boolean): AgentRow | undefined {
@@ -41,9 +42,10 @@ function useChosen(rows: AgentRow[], addressed: string, ready: boolean): AgentRo
     if (row) return row;
     return last.current?.pane === pane && seen.current.missed < 2 ? last.current : undefined;
   };
+  const first = rows.find((r) => r.status === "blocked" || sameProject(r.root, project.value)) ?? rows[0];
   const held = find(addressed) ?? find(last.current?.pane);
-  if (!held && !ready) return rows[0];
-  last.current = held ?? rows[0];
+  if (!held && !ready) return first;
+  last.current = held ?? first;
   return last.current;
 }
 

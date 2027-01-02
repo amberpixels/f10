@@ -17,6 +17,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/gitx/gitxtest"
 	"github.com/amberpixels/f10/cli/internal/hostops"
 	"github.com/amberpixels/f10/cli/internal/ledger"
+	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/shell"
 	"github.com/amberpixels/f10/cli/internal/state"
 	"github.com/amberpixels/f10/cli/internal/target"
@@ -653,5 +654,87 @@ func TestTheListingSettlesAWait(t *testing.T) {
 
 	if len(rep.Runs) != 1 || rep.Runs[0].Wait != "" || rep.Runs[0].Next != "f10 resume FT-2" {
 		t.Errorf("listed %+v, want the wait settled", rep.Runs)
+	}
+}
+
+// The listing of every session titles each run's task from the ledger, by
+// project, with no tracker call, and its text stays as it was.
+func TestTheListingTitlesARun(t *testing.T) {
+	testkit.WithLinks(t, false)
+
+	here := gitxtest.Init(t, t.TempDir(), "FT-2/y")
+	here.Commit("2026-12-30T12:00:00Z", "a", "a", "first")
+
+	there := gitxtest.Init(t, t.TempDir(), "FT-2/z")
+	there.Commit("2026-12-30T12:00:00Z", "a", "a", "first")
+
+	asked := 0
+
+	seam.Swap(t, &target.ProjectOf, func(_ context.Context, dir string) string {
+		asked++
+
+		if dir == there.Dir {
+			return "github.com/o/other"
+		}
+
+		return testkit.LinkProject
+	})
+	ledger.RememberRefs(t.Context(), "github.com/o/other", ledger.TaskRef{ID: "FT-2", Title: "Theirs"})
+
+	dir := t.TempDir()
+	t.Setenv("F10_STATE_DIR", dir)
+
+	for _, x := range []struct{ session, task, root string }{
+		{"here", "FT-2", here.Dir},
+		{"there", "FT-2", there.Dir},
+		{"unread", "FT-9", here.Dir},
+		{"taskless", "", here.Dir},
+	} {
+		r := state.Fresh(x.session)
+		r.Task, r.Root, r.Plan, r.Ship, r.Leaf = x.task, x.root, "done", "running", "implement"
+
+		if err := r.Save(t.Context(), dir, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	rep, err := ReadBare(t.Context(), io.Discard, here.Dir, true, "", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// a second listing finds no project again
+	if _, err := ReadBare(t.Context(), io.Discard, here.Dir, true, "", true); err != nil || asked != 2 {
+		t.Errorf("asked for a project %d times (%v), want once per checkout", asked, err)
+	}
+
+	got := map[string]string{}
+
+	for _, r := range rep.Runs {
+		if r.Shipment != nil {
+			got[r.Session] = r.Shipment.Task + " " + r.Shipment.Title + " " + r.Shipment.URL
+		}
+	}
+
+	want := map[string]string{"here": "FT-2 Two " + testkit.IssueURL("FT-2"), "there": "FT-2 Theirs "}
+	if len(rep.Runs) != 4 || !reflect.DeepEqual(got, want) {
+		t.Errorf("titled %v of %d runs, want %v of 4", got, len(rep.Runs), want)
+	}
+
+	var with, without bytes.Buffer
+	if err := Render(StatusView{Out: &with, Warn: io.Discard}, rep); err != nil {
+		t.Fatal(err)
+	}
+
+	for i := range rep.Runs {
+		rep.Runs[i].Shipment = nil
+	}
+
+	if err := Render(StatusView{Out: &without, Warn: io.Discard}, rep); err != nil {
+		t.Fatal(err)
+	}
+
+	if with.String() != without.String() {
+		t.Errorf("the text moved with the titles:\n%s\nwant\n%s", with.String(), without.String())
 	}
 }

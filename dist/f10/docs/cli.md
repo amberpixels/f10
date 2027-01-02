@@ -1354,6 +1354,8 @@ Each is left out when empty, except `task`.
 The flat keys a reader written before the object relies on stay beside it.
 A run entry keeps `verdicts` and `reviews`, and the no-run block keeps those plus `plan`, `pr` and `pr_state`.
 A run entry's own `plan` key is the plan phase's status, not the plan file.
+A listing of live runs, `--all` or one checkout's, gives each run a `shipment` with `task`, `title` and `url` alone.
+They come from the refs f10 already read, never from the tracker, so a run whose task f10 never read has no `shipment` there.
 The run's step rows go on under it as `label: value`, in the same value column, so the whole block reads as one table, and `--plain` prints the same block.
 With a run under it, the plan file's row is `plan file`, because the run's `plan` row holds the plan phase.
 
