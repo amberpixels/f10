@@ -31,6 +31,10 @@ type Ensurer struct {
 	// Draining is told when an older daemon is being replaced, Kept when a
 	// daemon this client does not replace runs another version.
 	Draining, Kept func(running string)
+	// Waiting is told once, in a line, why this client waits when a stopping
+	// daemon keeps it longer than a moment. Unset, the line goes to stderr.
+	Waiting func(line string)
+	waited  bool
 	// Driven is a client inside a batch's agent (F10_DRIVEN): an older
 	// one keeps the daemon, because its batch may have resumed there after a
 	// refresh and must still finish. Unset, Ensure reads the environment.
@@ -115,7 +119,7 @@ func (e *Ensurer) settle(ctx context.Context) (Info, bool, error) {
 		// reaches its tick
 		return rep, true, nil
 	case (err == nil && rep.Stopping) || (err != nil && held):
-		return Info{}, false, e.gone(ctx)
+		return Info{}, false, e.gone(ctx, "")
 	case err == nil && e.locked(ctx, rep):
 		return Info{}, false, &VersionLockedError{Client: e.Version, Daemon: rep.Version, Own: e.own()}
 	case err == nil && e.keeps(rep):
@@ -139,7 +143,7 @@ func (e *Ensurer) settle(ctx context.Context) (Info, bool, error) {
 			return Info{}, false, fmt.Errorf("stopping daemon %s: %w", rep.Version, err)
 		}
 
-		if err := e.gone(ctx); err != nil {
+		if err := e.gone(ctx, e.Version); err != nil {
 			return Info{}, false, err
 		}
 
@@ -222,7 +226,8 @@ func (e *Ensurer) start(ctx context.Context) (Info, bool, error) {
 // False when none appears: past DrainWait, or once no daemon has held the
 // lease for StartWait, the upgrading client having died.
 func (e *Ensurer) awaitAny(ctx context.Context) (Info, bool) {
-	deadline := time.Now().Add(e.DrainWait + e.StartWait)
+	began := time.Now()
+	deadline := began.Add(e.DrainWait + e.StartWait)
 
 	var free time.Time
 
@@ -230,6 +235,10 @@ func (e *Ensurer) awaitAny(ctx context.Context) (Info, bool) {
 		rep, err := e.hello(ctx)
 		if err == nil && !rep.Stopping {
 			return rep, true
+		}
+
+		if err == nil {
+			e.waiting(rep, "", began)
 		}
 
 		held := daemonHeld(e.Dir)
@@ -296,17 +305,23 @@ func (e *Ensurer) hello(ctx context.Context) (Info, error) {
 
 // gone waits for a stopping daemon's lease to free. A held lease with no
 // answer is also a daemon still starting, since Serve locks before it
-// listens, so one that answers and is not stopping ends the wait too.
-func (e *Ensurer) gone(ctx context.Context) error {
-	deadline := time.Now().Add(e.DrainWait)
+// listens, so one that answers and is not stopping ends the wait too. to is
+// the release this client asked it to make way for, "" when it asked nothing.
+func (e *Ensurer) gone(ctx context.Context, to string) error {
+	began := time.Now()
+	deadline := began.Add(e.DrainWait)
 
 	for {
 		if !daemonHeld(e.Dir) {
 			return nil
 		}
 
-		if rep, err := e.hello(ctx); err == nil && !rep.Stopping {
-			return nil
+		if rep, err := e.hello(ctx); err == nil {
+			if !rep.Stopping {
+				return nil
+			}
+
+			e.waiting(rep, to, began)
 		}
 
 		if time.Now().After(deadline) {
@@ -319,6 +334,25 @@ func (e *Ensurer) gone(ctx context.Context) error {
 		if err := sleep(ctx, 100*time.Millisecond); err != nil {
 			return err
 		}
+	}
+}
+
+// waitQuiet is how long a client waits for a stopping daemon before it says
+// so: most are gone by then.
+const waitQuiet = 1500 * time.Millisecond
+
+// waiting says once that this client has waited for rep since began.
+func (e *Ensurer) waiting(rep Info, to string, began time.Time) {
+	if e.waited || time.Since(began) < waitQuiet {
+		return
+	}
+
+	e.waited = true
+
+	if e.Waiting != nil {
+		e.Waiting(rep.waitingLine(to))
+	} else {
+		fmt.Fprintln(os.Stderr, rep.waitingLine(to))
 	}
 }
 

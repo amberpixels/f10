@@ -227,6 +227,24 @@ func (i Info) handingOver() bool {
 	return i.Stopping && i.HandsOver && i.Refresh != nil && i.Refresh.Batches > 0
 }
 
+// waitingLine tells a client why it waits for a stopping daemon. to is the
+// release that replaces it, "" when none does.
+func (i Info) waitingLine(to string) string {
+	does := "is stopping"
+
+	switch {
+	case i.Refresh != nil && i.Refresh.Rebuilt:
+		does = "is restarting on its rebuilt binary"
+	case i.Refresh != nil:
+		does = "is upgrading to " + i.Refresh.Version
+	case to != "":
+		does = "is upgrading to " + to
+	}
+
+	return "the " + edition.CLI() + " daemon " + does + " once the work in flight ends: " +
+		edition.CLI() + " daemon status shows it"
+}
+
 // A Refresh is a newer release a daemon waits to hand over to, or its own
 // binary rebuilt in place, and the batches it waits for.
 type Refresh struct {
@@ -307,6 +325,23 @@ type Status struct {
 	Runs    []Run
 	Watches []Watch
 	Remote  RemoteState
+	// Drain is set while the daemon stops, nil from one that runs on
+	Drain *Drain
+}
+
+// A Drain is a stopping daemon's wait: when it began, when it ends at the
+// latest, and the calls it waits for. The batches and the watch passes it
+// waits for too are in the Status.
+type Drain struct {
+	Since, Until time.Time
+	Calls        []PendingCall
+}
+
+// A PendingCall is a call in flight that ends by itself, such as
+// RunService/Finish, or work done for no call, by a name of its own.
+type PendingCall struct {
+	Name  string
+	Since time.Time
 }
 
 // A RemoteListener is the daemon's listener on the tailnet: the address to

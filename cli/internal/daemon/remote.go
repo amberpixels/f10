@@ -91,7 +91,7 @@ func (s *Server) reconcileRemote() {
 // ReconcileRemote is reconcileRemote behind the caller, who may be on the
 // listener that closes, or have to wait for a certificate.
 func (s *Server) ReconcileRemote() {
-	_, done, err := s.Background()
+	_, done, err := s.Background("tailnet listener")
 	if err != nil {
 		return // draining: the next daemon reads the setting as it starts
 	}

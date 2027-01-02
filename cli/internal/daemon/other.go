@@ -44,6 +44,7 @@ type Ensurer struct {
 	Spawn                func(context.Context) error
 	Follow               bool
 	Draining, Kept       func(running string)
+	Waiting              func(line string)
 	StartWait, DrainWait time.Duration
 }
 
@@ -62,10 +63,10 @@ func (*Server) WatchProject(string, string, []string) (string, error) { return "
 func (*Server) RunDrive(DriveSpec) (Started, error) { return Started{}, errUnsupported }
 
 // Working counts nothing where no daemon runs.
-func (*Server) Working() func() { return func() {} }
+func (*Server) Working(string) func() { return func() {} }
 
 // Background refuses: no daemon outlives a call on this platform.
-func (*Server) Background() (context.Context, func(), error) { return nil, nil, errUnsupported }
+func (*Server) Background(string) (context.Context, func(), error) { return nil, nil, errUnsupported }
 
 // Nudge wakes nothing where no daemon runs.
 func (*Server) Nudge(string, string, string, bool) {}

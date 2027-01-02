@@ -152,7 +152,7 @@ func (p project) target(t *testing.T) *target.Target {
 }
 
 func runner() *explainrun.Runner {
-	return &explainrun.Runner{Background: func() (context.Context, func(), error) {
+	return &explainrun.Runner{Background: func(string) (context.Context, func(), error) {
 		return context.Background(), func() {}, nil
 	}}
 }
@@ -798,7 +798,7 @@ func TestADaemonThatEndsSaysSo(t *testing.T) {
 	defer release()
 
 	bg, end := context.WithCancel(t.Context())
-	rn := &explainrun.Runner{Background: func() (context.Context, func(), error) { return bg, func() {}, nil }}
+	rn := &explainrun.Runner{Background: func(string) (context.Context, func(), error) { return bg, func() {}, nil }}
 
 	r, _ := p.start(t, rn, explainrun.Request{Subject: text("one")})
 	<-started
@@ -808,7 +808,7 @@ func TestADaemonThatEndsSaysSo(t *testing.T) {
 		t.Errorf("ended %s: %q", r.State, r.Reason)
 	}
 
-	rn.Background = func() (context.Context, func(), error) { return nil, nil, daemon.ErrStopping }
+	rn.Background = func(string) (context.Context, func(), error) { return nil, nil, daemon.ErrStopping }
 	if _, _, err := rn.Start(t.Context(), p.target(t), explainrun.Request{Subject: text("two")}); !errors.Is(
 		err, daemon.ErrStopping,
 	) {

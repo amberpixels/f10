@@ -9,14 +9,14 @@ import "testing"
 func TestWorkingCountsAsACallInFlight(t *testing.T) {
 	s := &Server{}
 
-	done := s.Working()
-	if s.calls != 1 || s.unary != 1 {
-		t.Fatalf("calls %d, unary %d while working", s.calls, s.unary)
+	done := s.Working("a read")
+	if s.calls != 1 || len(s.waits) != 1 {
+		t.Fatalf("calls %d, waited for %d while working", s.calls, len(s.waits))
 	}
 
 	done()
 
-	if s.calls != 0 || s.unary != 0 || s.last.IsZero() {
-		t.Errorf("calls %d, unary %d after the work ended", s.calls, s.unary)
+	if s.calls != 0 || len(s.waits) != 0 || s.last.IsZero() {
+		t.Errorf("calls %d, waited for %d after the work ended", s.calls, len(s.waits))
 	}
 }

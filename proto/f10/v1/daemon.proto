@@ -160,6 +160,27 @@ message GetDaemonStatusResponse {
   repeated SupervisedBatch batches = 4;
   // refresh is the newer release waiting for the batches to end.
   Refresh refresh = 5;
+  // drain is what a stopping daemon waits for, unset while it runs on.
+  DaemonDrain drain = 6;
+}
+
+// A DaemonDrain is a stopping daemon's wait. The batches and the watch
+// passes it waits for are in the lists beside it.
+message DaemonDrain {
+  google.protobuf.Timestamp since = 1;
+  // until is when the daemon stops waiting at the latest.
+  google.protobuf.Timestamp until = 2;
+  // calls are the calls in flight that end by themselves. A stream is never
+  // one.
+  repeated PendingCall calls = 3;
+}
+
+// A PendingCall is one call, or work begun by one, that a stopping daemon
+// lets end.
+message PendingCall {
+  // name is the method, such as RunService/Finish, or the work in words.
+  string name = 1;
+  google.protobuf.Timestamp since = 2;
 }
 
 message StopDaemonRequest {

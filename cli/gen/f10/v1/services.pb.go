@@ -1024,7 +1024,8 @@ func (x *WatchServiceLogsRequest) GetCaller() *CallerContext {
 
 type WatchServiceLogsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// text is the next piece of the log.
+	// text is the next piece of the log, empty when the log is and the
+	// response only says where it stands.
 	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
 	// run and offset are where the log stands after text.
 	Run           string `protobuf:"bytes,2,opt,name=run,proto3" json:"run,omitempty"`

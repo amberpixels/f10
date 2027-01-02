@@ -42,9 +42,9 @@ type fakeSup struct {
 	reconciled int
 }
 
-func (*fakeSup) Working() func() { return func() {} }
+func (*fakeSup) Working(string) func() { return func() {} }
 
-func (f *fakeSup) Background() (context.Context, func(), error) {
+func (f *fakeSup) Background(string) (context.Context, func(), error) {
 	return context.Background(), func() {}, f.stopping
 }
 

@@ -323,15 +323,25 @@ func runLogs(ctx context.Context, cmd *cli.Command) error {
 		Follow: cmd.Bool("follow"), Caller: e.caller,
 	}
 
+	return apiclient.Err(FollowLog(ctx, cmd.Writer, e.c, req, apiclient.Dial), cmd.Writer, cmd.ErrWriter)
+}
+
+// FollowLog prints the log, and for a followed one asks again over dial's
+// clients when its stream breaks. It never starts a daemon: it may be older
+// than the one that took over.
+func FollowLog(
+	ctx context.Context, w io.Writer, c *apiclient.Clients, req *f10v1.WatchServiceLogsRequest,
+	dial func(context.Context) (*apiclient.Clients, error),
+) error {
 	for {
-		err := e.readLog(ctx, cmd.Writer, req)
+		err := readLog(ctx, w, c, req)
 
 		switch {
 		case err == nil, errors.Is(ctx.Err(), context.Canceled):
 			// Ctrl+C ends a followed log, which is no failure
 			return nil
 		case !req.GetFollow() || refused(err):
-			return apiclient.Err(err, cmd.Writer, cmd.ErrWriter)
+			return err
 		}
 
 		// the daemon went away, as in a restart, and the service did not:
@@ -342,7 +352,7 @@ func runLogs(ctx context.Context, cmd *cli.Command) error {
 		case <-time.After(logRetry):
 		}
 
-		if e.c, err = apiclient.Dial(ctx); err != nil {
+		if c, err = dial(ctx); err != nil {
 			return err
 		}
 	}
@@ -353,8 +363,8 @@ const logRetry = 2 * time.Second
 
 // readLog prints one stream of the log, and moves req to where it ended,
 // so the next call goes on from there.
-func (e env) readLog(ctx context.Context, w io.Writer, req *f10v1.WatchServiceLogsRequest) error {
-	stream, err := e.c.Services.WatchServiceLogs(ctx, connect.NewRequest(req))
+func readLog(ctx context.Context, w io.Writer, c *apiclient.Clients, req *f10v1.WatchServiceLogsRequest) error {
+	stream, err := c.Services.WatchServiceLogs(ctx, connect.NewRequest(req))
 	if err != nil {
 		return err
 	}

@@ -22,6 +22,9 @@ import (
 	"syscall"
 	"time"
 
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
+
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
@@ -105,13 +108,21 @@ type Server struct {
 	remote   *remoteServer // the tailnet listener, nil while none is bound
 	rmu      sync.Mutex    // one reconcile at a time, so a tick never undoes an off
 	remoteAt RemoteState
-	local    *localServer    // the loopback listener, nil until f10 web asks
-	lmu      sync.Mutex      // guards local and localWhy, so one bind runs at a time
-	localWhy string          // why the last bind failed, so it is logged once
-	session  []string        // the newest local session's environment
-	calls    int             // calls in flight, an event stream among them
-	unary    int             // calls in flight that end by themselves: a start, a finish
-	ctx      context.Context //nolint:containedctx // the serve call's, for the drives it starts
+	local    *localServer // the loopback listener, nil until f10 web asks
+	lmu      sync.Mutex   // guards local and localWhy, so one bind runs at a time
+	localWhy string       // why the last bind failed, so it is logged once
+	session  []string     // the newest local session's environment
+	calls    int          // calls in flight, an event stream among them
+	// waits are the calls in flight that end by themselves, such as a
+	// finish, and the work done for no call: what a drain waits for
+	waits map[*PendingCall]struct{}
+	// streams are the streams open over the socket, whose clients ask the
+	// next daemon again and never start one
+	streams int
+	// drainSince is when the drain began, and callsBy when its wait for the
+	// calls ends, zero until that wait begins
+	drainSince, callsBy time.Time
+	ctx                 context.Context //nolint:containedctx // the serve call's, for the drives it starts
 	// background is Background's context, nil until the first ask
 	background    context.Context //nolint:containedctx // it outlives the call that asked
 	endBackground context.CancelFunc
@@ -329,6 +340,11 @@ loop:
 		s.grace(s.HandOverGrace)
 	}
 
+	// before closeHTTP, which cuts them
+	s.mu.Lock()
+	streaming := s.streams > 0
+	s.mu.Unlock()
+
 	s.closeHTTP()
 	_ = ln.Close()
 	_ = os.Remove(sock)
@@ -336,7 +352,7 @@ loop:
 	s.Log.Printf("daemon %s stopped", s.Version)
 
 	if mode.refresh {
-		s.handOver(ctx, own)
+		s.handOver(ctx, own, streaming)
 	}
 
 	return nil
@@ -359,7 +375,7 @@ func (s *Server) Status() Status {
 	remote := s.remoteAt
 	s.mu.Unlock()
 
-	return Status{Info: s.Info(), Runs: s.list(), Watches: s.watchList(), Remote: remote}
+	return Status{Info: s.Info(), Runs: s.list(), Watches: s.watchList(), Remote: remote, Drain: s.drain()}
 }
 
 // Stop stops the daemon: drain lets each drive reach its next tick, and
@@ -377,7 +393,7 @@ func (s *Server) Stop(drain, upgrade bool) {
 		return
 	}
 
-	s.draining, s.upgrade = true, upgrade
+	s.beginDrain(upgrade)
 	s.stop <- stopMode{drain: drain, upgrade: upgrade}
 }
 
@@ -400,24 +416,17 @@ func (s *Server) ResumeDrive(root, dir string, env []string, n int) (Started, er
 
 // Working counts work done for no call as a call in flight, until the func
 // it returns runs. A drain then waits for a host read made for a followed
-// project, and the daemon does not idle out under it.
-func (s *Server) Working() func() {
-	s.mu.Lock()
-	s.last, s.calls, s.unary = time.Now(), s.calls+1, s.unary+1
-	s.mu.Unlock()
-
-	return func() {
-		s.mu.Lock()
-		s.last, s.calls, s.unary = time.Now(), s.calls-1, s.unary-1
-		s.mu.Unlock()
-	}
+// project, and the daemon does not idle out under it. what names the work
+// in the daemon's status.
+func (s *Server) Working(what string) func() {
+	return s.begin(&PendingCall{Name: what}, 0)
 }
 
 // Background is a context for work that outlives the call that began it,
 // counted as Working until the func it returns runs. It ends when the daemon
 // does, after the drain. A daemon already draining takes no such work, since
 // the drain may not wait long enough for it.
-func (s *Server) Background() (context.Context, func(), error) {
+func (s *Server) Background(what string) (context.Context, func(), error) {
 	s.mu.Lock()
 
 	if s.draining {
@@ -434,12 +443,85 @@ func (s *Server) Background() (context.Context, func(), error) {
 	s.behind.Add(1)
 	s.mu.Unlock()
 
-	worked := s.Working()
+	worked := s.Working(what)
 
 	return ctx, sync.OnceFunc(func() {
 		worked()
 		s.behind.Done()
 	}), nil
+}
+
+// beginDrain marks the daemon as stopping. The caller holds mu.
+func (s *Server) beginDrain(upgrade bool) {
+	s.draining, s.upgrade = true, upgrade
+
+	if s.drainSince.IsZero() {
+		s.drainSince = time.Now()
+	}
+}
+
+// drain is what the drain in progress waits for, nil for none.
+func (s *Server) drain() *Drain {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if !s.draining {
+		return nil
+	}
+
+	d := &Drain{Since: s.drainSince, Until: s.callsBy}
+	if d.Until.IsZero() {
+		// the batches and the watch passes stop first, in DrainWait at most
+		d.Until = s.drainSince.Add(s.DrainWait + callsWait)
+	}
+
+	for c := range s.waits {
+		// the status call that asks is in flight itself
+		if c.Name != statusCall {
+			d.Calls = append(d.Calls, *c)
+		}
+	}
+
+	slices.SortFunc(d.Calls, func(a, b PendingCall) int {
+		return cmp.Or(a.Since.Compare(b.Since), cmp.Compare(a.Name, b.Name))
+	})
+
+	return d
+}
+
+// begin counts one call in flight until the func it returns runs. call is
+// what a drain waits for, nil for a call it does not, and streams is 1 for a
+// stream whose client follows into the next daemon.
+func (s *Server) begin(call *PendingCall, streams int) func() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.last = time.Now()
+	s.calls++
+	s.streams += streams
+
+	if call != nil {
+		call.Since = s.last
+
+		if s.waits == nil {
+			s.waits = map[*PendingCall]struct{}{}
+		}
+
+		s.waits[call] = struct{}{}
+	}
+
+	return func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		s.last = time.Now()
+		s.calls--
+		s.streams -= streams
+
+		if call != nil {
+			delete(s.waits, call)
+		}
+	}
 }
 
 // backgroundWait is how long the daemon waits for cancelled work to kill
@@ -492,6 +574,10 @@ const callsWait = 10 * time.Minute
 // awaitCalls waits until no call that ends by itself is in flight, at most
 // limit, and no longer once a stop --now escalates the drain.
 func (s *Server) awaitCalls(limit time.Duration) {
+	s.mu.Lock()
+	s.callsBy = time.Now().Add(limit)
+	s.mu.Unlock()
+
 	deadline := time.NewTimer(limit)
 	defer deadline.Stop()
 
@@ -500,7 +586,7 @@ func (s *Server) awaitCalls(limit time.Duration) {
 
 	for {
 		s.mu.Lock()
-		n := s.unary
+		n := len(s.waits)
 		s.mu.Unlock()
 
 		if n == 0 {
@@ -509,7 +595,7 @@ func (s *Server) awaitCalls(limit time.Duration) {
 
 		select {
 		case <-deadline.C:
-			s.Log.Printf("%d calls still in flight after %s: closing them", n, limit)
+			s.Log.Printf("%d calls still in flight after %s: closing them: %s", n, limit, s.pendingNames())
 
 			return
 		case <-s.escalate:
@@ -517,6 +603,21 @@ func (s *Server) awaitCalls(limit time.Duration) {
 		case <-tick.C:
 		}
 	}
+}
+
+// pendingNames lists the calls in flight, for the log.
+func (s *Server) pendingNames() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	names := make([]string, 0, len(s.waits))
+	for c := range s.waits {
+		names = append(names, c.Name)
+	}
+
+	slices.Sort(names)
+
+	return strings.Join(names, ", ")
 }
 
 // grace keeps the socket a moment longer, unless a stop --now cut the drain
@@ -570,26 +671,55 @@ func (s *Server) handler() http.Handler {
 // daemon serving a long call, such as an event stream, never idles out.
 func (s *Server) stamp(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// a hello is not work in flight: a newer client's hello asks whether
-		// the daemon is idle enough to refresh at once
-		unary := 0
-		if r.URL.Path != f10v1connect.EventServiceWatchEventsProcedure &&
-			r.URL.Path != f10v1connect.DaemonServiceHelloProcedure {
-			unary = 1
+		var (
+			call    *PendingCall
+			streams int
+		)
+
+		switch path := r.URL.Path; {
+		case path == f10v1connect.DaemonServiceHelloProcedure:
+			// a hello is no work to wait for: a client waiting for this
+			// daemon to go sends one every moment
+		case isStream(path):
+			// a page's stream on the loopback listener ends for good with its
+			// session, and a tailnet one comes back by the listener's setting
+			if localAddr(r.RemoteAddr) {
+				streams = 1
+			}
+		default:
+			call = &PendingCall{Name: callName(path)}
 		}
 
-		s.mu.Lock()
-		s.last, s.calls, s.unary = time.Now(), s.calls+1, s.unary+unary
-		s.mu.Unlock()
-
-		defer func() {
-			s.mu.Lock()
-			s.last, s.calls, s.unary = time.Now(), s.calls-1, s.unary-unary
-			s.mu.Unlock()
-		}()
+		defer s.begin(call, streams)()
 
 		h.ServeHTTP(w, r)
 	})
+}
+
+// isStream reports an API method that streams, read from the services' own
+// descriptors so a new one needs no entry here. A stream ends only when its
+// client goes, so a drain never waits for one.
+func isStream(path string) bool {
+	name := protoreflect.FullName(strings.ReplaceAll(strings.TrimPrefix(path, "/"), "/", "."))
+
+	d, err := protoregistry.GlobalFiles.FindDescriptorByName(name)
+	if err != nil {
+		return false
+	}
+
+	m, ok := d.(protoreflect.MethodDescriptor)
+
+	return ok && (m.IsStreamingServer() || m.IsStreamingClient())
+}
+
+// statusCall is callName of GetDaemonStatus.
+var statusCall = callName(f10v1connect.DaemonServiceGetDaemonStatusProcedure)
+
+// callName is a procedure as people read it, such as RunService/Finish.
+func callName(path string) string {
+	service, method := filepath.Split(strings.TrimPrefix(path, "/"))
+
+	return service[strings.LastIndex(service, ".")+1:] + method
 }
 
 // run attaches to the drive already running this record, else starts it.
@@ -857,7 +987,7 @@ func FindLog(dir, root string, n int) string {
 // or past DrainWait, SIGTERM.
 func (s *Server) shutdown(mode stopMode) {
 	s.mu.Lock()
-	s.draining, s.upgrade = true, mode.upgrade
+	s.beginDrain(mode.upgrade)
 	runs := slices.Clone(s.runs)
 
 	if !mode.drain {

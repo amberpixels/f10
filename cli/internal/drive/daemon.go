@@ -32,11 +32,13 @@ import (
 // WriteDaemonStatus prints what the daemon runs and watches.
 func WriteDaemonStatus(ctx context.Context, w io.Writer, links *render.TaskLinks, rep daemon.Status) {
 	fmt.Fprintf(w, "pid      %d\nversion  %s\nsince    %s\nbatches  %d\nwatching %d\n", rep.PID, rep.Version,
-		rep.Started.Format(time.DateTime), len(rep.Runs), len(rep.Watches))
+		rep.Started.Local().Format(time.DateTime), len(rep.Runs), len(rep.Watches))
 
 	if r := rep.Refresh; r != nil {
 		fmt.Fprintf(w, "%s\n", r)
 	}
+
+	writeDrain(w, rep.Drain)
 
 	switch r := rep.Remote; {
 	case r.Addr != "":
@@ -47,7 +49,7 @@ func WriteDaemonStatus(ctx context.Context, w io.Writer, links *render.TaskLinks
 
 	for _, r := range rep.Runs {
 		fmt.Fprintf(w, "\n%s\n", driveTitle(r))
-		fmt.Fprintf(w, "  pid    %d, since %s\n  log    %s\n", r.PID, r.Since.Format(time.DateTime), r.Log)
+		fmt.Fprintf(w, "  pid    %d, since %s\n  log    %s\n", r.PID, r.Since.Local().Format(time.DateTime), r.Log)
 
 		if r.Drive == 0 {
 			continue
@@ -81,14 +83,30 @@ func WriteDaemonStatus(ctx context.Context, w io.Writer, links *render.TaskLinks
 		switch {
 		case !wt.Since.IsZero():
 			fmt.Fprintf(w, "  pass   running since %s (%s)\n",
-				wt.Since.Format(time.DateTime), time.Since(wt.Since).Round(time.Second))
+				wt.Since.Local().Format(time.DateTime), time.Since(wt.Since).Round(time.Second))
 		case wt.Last.IsZero():
 			fmt.Fprintln(w, "  pass   first one running")
 		default:
-			fmt.Fprintf(w, "  pass   last %s, exit %d\n", wt.Last.Format(time.DateTime), wt.Exit)
+			fmt.Fprintf(w, "  pass   last %s, exit %d\n", wt.Last.Local().Format(time.DateTime), wt.Exit)
 		}
 
 		fmt.Fprintf(w, "  log    %s\n", wt.Log)
+	}
+}
+
+// writeDrain prints what a stopping daemon waits for, and nothing for one
+// that runs on or is too old to say.
+func writeDrain(w io.Writer, d *daemon.Drain) {
+	if d == nil {
+		return
+	}
+
+	fmt.Fprintf(w, "stopping since %s, until %s at the latest\n",
+		d.Since.Local().Format(time.DateTime), d.Until.Local().Format(time.DateTime))
+
+	for _, c := range d.Calls {
+		fmt.Fprintf(w, "  waits for %s, since %s (%s)\n",
+			c.Name, c.Since.Local().Format(time.DateTime), time.Since(c.Since).Round(time.Second))
 	}
 }
 
@@ -306,7 +324,8 @@ func followDrive(
 	req daemon.DriveCall,
 	spawn func(context.Context) error,
 ) error {
-	follow := false
+	// handed is this command having said it waits for the newer daemon
+	follow, handed := false, false
 
 	for {
 		e := &daemon.Ensurer{
@@ -330,6 +349,11 @@ func followDrive(
 					ver,
 				)
 			},
+			Waiting: func(line string) {
+				if !handed {
+					fmt.Fprintln(w, line)
+				}
+			},
 		}
 
 		info, err := e.Ensure(ctx)
@@ -352,6 +376,8 @@ func followDrive(
 
 		if rep.Queued {
 			handingLine(w, info, ver)
+
+			handed = true
 
 			// a handover begun after the hello: with no key, asking again would
 			// start a second run, so this command stops following

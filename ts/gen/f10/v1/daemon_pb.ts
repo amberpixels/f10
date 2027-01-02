@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file f10/v1/daemon.proto.
  */
 export const file_f10_v1_daemon: GenFile = /*@__PURE__*/
-  fileDesc("ChNmMTAvdjEvZGFlbW9uLnByb3RvEgZmMTAudjEiSAoMSGVsbG9SZXF1ZXN0Eg8KB3ZlcnNpb24YASABKAkSEwoLYXBpX3ZlcnNpb24YAiABKAUSEgoKZXhlY3V0YWJsZRgDIAEoCSLtAQoNSGVsbG9SZXNwb25zZRIPCgd2ZXJzaW9uGAEgASgJEhMKC2FwaV92ZXJzaW9uGAIgASgFEgsKA3BpZBgDIAEoBRIuCgpzdGFydGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIQCghzdG9wcGluZxgFIAEoCBIeCgZjYWxsZXIYBiABKAsyDi5mMTAudjEuQ2FsbGVyEhEKCXJlZnJlc2hlcxgHIAEoCBIgCgdyZWZyZXNoGAggASgLMg8uZjEwLnYxLlJlZnJlc2gSEgoKaGFuZHNfb3ZlchgJIAEoCCI8CgdSZWZyZXNoEg8KB3ZlcnNpb24YASABKAkSDwoHYmF0Y2hlcxgCIAEoBRIPCgdyZWJ1aWx0GAMgASgIIkoKBkNhbGxlchINCgVsb2NhbBgBIAEoCBINCgV0b2tlbhgCIAEoCRIOCgZzY29wZXMYAyADKAkSEgoKcHJvY2VkdXJlcxgEIAMoCSKAAQoPU3VwZXJ2aXNlZERyaXZlEgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEg0KBWRyaXZlGAMgASgFEgsKA3BpZBgEIAEoBRIpCgVzaW5jZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASCwoDbG9nGAYgASgJIoABCg9TdXBlcnZpc2VkQmF0Y2gSDAoEcm9vdBgBIAEoCRILCgNkaXIYAiABKAkSDQoFYmF0Y2gYAyABKAUSCwoDcGlkGAQgASgFEikKBXNpbmNlGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBILCgNsb2cYBiABKAkiqAEKDldhdGNoZWRQcm9qZWN0EgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEjAKDGxhc3RfcGFzc19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEZXhpdBgEIAEoBRILCgNsb2cYBSABKAkSLgoKcGFzc19zaW5jZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiGAoWR2V0RGFlbW9uU3RhdHVzUmVxdWVzdCJxCg5SZW1vdGVMaXN0ZW5lchIPCgdlbmFibGVkGAEgASgIEgwKBGFkZHIYAiABKAkSDgoGcmVhc29uGAMgASgJEgsKA3VybBgEIAEoCRINCgVodHRwcxgFIAEoCBIUCgxodHRwc19yZWFzb24YBiABKAki4wEKF0dldERhZW1vblN0YXR1c1Jlc3BvbnNlEisKBmRyaXZlcxgBIAMoCzIXLmYxMC52MS5TdXBlcnZpc2VkRHJpdmVCAhgBEicKB3dhdGNoZXMYAiADKAsyFi5mMTAudjEuV2F0Y2hlZFByb2plY3QSJgoGcmVtb3RlGAMgASgLMhYuZjEwLnYxLlJlbW90ZUxpc3RlbmVyEigKB2JhdGNoZXMYBCADKAsyFy5mMTAudjEuU3VwZXJ2aXNlZEJhdGNoEiAKB3JlZnJlc2gYBSABKAsyDy5mMTAudjEuUmVmcmVzaCIzChFTdG9wRGFlbW9uUmVxdWVzdBINCgVkcmFpbhgBIAEoCBIPCgd1cGdyYWRlGAIgASgIIhQKElN0b3BEYWVtb25SZXNwb25zZSI9ChNXYXRjaFByb2plY3RSZXF1ZXN0EgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEgsKA2VudhgDIAMoCSIjChRXYXRjaFByb2plY3RSZXNwb25zZRILCgNsb2cYASABKAkiSwoMTnVkZ2VSZXF1ZXN0EgwKBHJvb3QYASABKAkSEAoId29ya3RyZWUYAiABKAkSDQoFZXZlbnQYAyABKAkSDAoEcGFzcxgEIAEoCCIPCg1OdWRnZVJlc3BvbnNlIhkKF1JldHJ5Q2VydGlmaWNhdGVSZXF1ZXN0IkIKGFJldHJ5Q2VydGlmaWNhdGVSZXNwb25zZRImCgZyZW1vdGUYASABKAsyFi5mMTAudjEuUmVtb3RlTGlzdGVuZXIiFgoUT3BlbkRhc2hib2FyZFJlcXVlc3QiWwoVT3BlbkRhc2hib2FyZFJlc3BvbnNlEgwKBGFkZHIYASABKAkSDAoEY29kZRgCIAEoCRIOCgZyZWFzb24YAyABKAkSFgoObmFtZXNfcHJvamVjdHMYBCABKAgiLAocRXhjaGFuZ2VEYXNoYm9hcmRDb2RlUmVxdWVzdBIMCgRjb2RlGAEgASgJIi4KHUV4Y2hhbmdlRGFzaGJvYXJkQ29kZVJlc3BvbnNlEg0KBXRva2VuGAEgASgJMuoECg1EYWVtb25TZXJ2aWNlEjQKBUhlbGxvEhQuZjEwLnYxLkhlbGxvUmVxdWVzdBoVLmYxMC52MS5IZWxsb1Jlc3BvbnNlElIKD0dldERhZW1vblN0YXR1cxIeLmYxMC52MS5HZXREYWVtb25TdGF0dXNSZXF1ZXN0Gh8uZjEwLnYxLkdldERhZW1vblN0YXR1c1Jlc3BvbnNlEkMKClN0b3BEYWVtb24SGS5mMTAudjEuU3RvcERhZW1vblJlcXVlc3QaGi5mMTAudjEuU3RvcERhZW1vblJlc3BvbnNlEkkKDFdhdGNoUHJvamVjdBIbLmYxMC52MS5XYXRjaFByb2plY3RSZXF1ZXN0GhwuZjEwLnYxLldhdGNoUHJvamVjdFJlc3BvbnNlEjQKBU51ZGdlEhQuZjEwLnYxLk51ZGdlUmVxdWVzdBoVLmYxMC52MS5OdWRnZVJlc3BvbnNlElUKEFJldHJ5Q2VydGlmaWNhdGUSHy5mMTAudjEuUmV0cnlDZXJ0aWZpY2F0ZVJlcXVlc3QaIC5mMTAudjEuUmV0cnlDZXJ0aWZpY2F0ZVJlc3BvbnNlEkwKDU9wZW5EYXNoYm9hcmQSHC5mMTAudjEuT3BlbkRhc2hib2FyZFJlcXVlc3QaHS5mMTAudjEuT3BlbkRhc2hib2FyZFJlc3BvbnNlEmQKFUV4Y2hhbmdlRGFzaGJvYXJkQ29kZRIkLmYxMC52MS5FeGNoYW5nZURhc2hib2FyZENvZGVSZXF1ZXN0GiUuZjEwLnYxLkV4Y2hhbmdlRGFzaGJvYXJkQ29kZVJlc3BvbnNlQoMBCgpjb20uZjEwLnYxQgtEYWVtb25Qcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChNmMTAvdjEvZGFlbW9uLnByb3RvEgZmMTAudjEiSAoMSGVsbG9SZXF1ZXN0Eg8KB3ZlcnNpb24YASABKAkSEwoLYXBpX3ZlcnNpb24YAiABKAUSEgoKZXhlY3V0YWJsZRgDIAEoCSLtAQoNSGVsbG9SZXNwb25zZRIPCgd2ZXJzaW9uGAEgASgJEhMKC2FwaV92ZXJzaW9uGAIgASgFEgsKA3BpZBgDIAEoBRIuCgpzdGFydGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIQCghzdG9wcGluZxgFIAEoCBIeCgZjYWxsZXIYBiABKAsyDi5mMTAudjEuQ2FsbGVyEhEKCXJlZnJlc2hlcxgHIAEoCBIgCgdyZWZyZXNoGAggASgLMg8uZjEwLnYxLlJlZnJlc2gSEgoKaGFuZHNfb3ZlchgJIAEoCCI8CgdSZWZyZXNoEg8KB3ZlcnNpb24YASABKAkSDwoHYmF0Y2hlcxgCIAEoBRIPCgdyZWJ1aWx0GAMgASgIIkoKBkNhbGxlchINCgVsb2NhbBgBIAEoCBINCgV0b2tlbhgCIAEoCRIOCgZzY29wZXMYAyADKAkSEgoKcHJvY2VkdXJlcxgEIAMoCSKAAQoPU3VwZXJ2aXNlZERyaXZlEgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEg0KBWRyaXZlGAMgASgFEgsKA3BpZBgEIAEoBRIpCgVzaW5jZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASCwoDbG9nGAYgASgJIoABCg9TdXBlcnZpc2VkQmF0Y2gSDAoEcm9vdBgBIAEoCRILCgNkaXIYAiABKAkSDQoFYmF0Y2gYAyABKAUSCwoDcGlkGAQgASgFEikKBXNpbmNlGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBILCgNsb2cYBiABKAkiqAEKDldhdGNoZWRQcm9qZWN0EgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEjAKDGxhc3RfcGFzc19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEZXhpdBgEIAEoBRILCgNsb2cYBSABKAkSLgoKcGFzc19zaW5jZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiGAoWR2V0RGFlbW9uU3RhdHVzUmVxdWVzdCJxCg5SZW1vdGVMaXN0ZW5lchIPCgdlbmFibGVkGAEgASgIEgwKBGFkZHIYAiABKAkSDgoGcmVhc29uGAMgASgJEgsKA3VybBgEIAEoCRINCgVodHRwcxgFIAEoCBIUCgxodHRwc19yZWFzb24YBiABKAkihwIKF0dldERhZW1vblN0YXR1c1Jlc3BvbnNlEisKBmRyaXZlcxgBIAMoCzIXLmYxMC52MS5TdXBlcnZpc2VkRHJpdmVCAhgBEicKB3dhdGNoZXMYAiADKAsyFi5mMTAudjEuV2F0Y2hlZFByb2plY3QSJgoGcmVtb3RlGAMgASgLMhYuZjEwLnYxLlJlbW90ZUxpc3RlbmVyEigKB2JhdGNoZXMYBCADKAsyFy5mMTAudjEuU3VwZXJ2aXNlZEJhdGNoEiAKB3JlZnJlc2gYBSABKAsyDy5mMTAudjEuUmVmcmVzaBIiCgVkcmFpbhgGIAEoCzITLmYxMC52MS5EYWVtb25EcmFpbiKHAQoLRGFlbW9uRHJhaW4SKQoFc2luY2UYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEikKBXVudGlsGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIiCgVjYWxscxgDIAMoCzITLmYxMC52MS5QZW5kaW5nQ2FsbCJGCgtQZW5kaW5nQ2FsbBIMCgRuYW1lGAEgASgJEikKBXNpbmNlGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIzChFTdG9wRGFlbW9uUmVxdWVzdBINCgVkcmFpbhgBIAEoCBIPCgd1cGdyYWRlGAIgASgIIhQKElN0b3BEYWVtb25SZXNwb25zZSI9ChNXYXRjaFByb2plY3RSZXF1ZXN0EgwKBHJvb3QYASABKAkSCwoDZGlyGAIgASgJEgsKA2VudhgDIAMoCSIjChRXYXRjaFByb2plY3RSZXNwb25zZRILCgNsb2cYASABKAkiSwoMTnVkZ2VSZXF1ZXN0EgwKBHJvb3QYASABKAkSEAoId29ya3RyZWUYAiABKAkSDQoFZXZlbnQYAyABKAkSDAoEcGFzcxgEIAEoCCIPCg1OdWRnZVJlc3BvbnNlIhkKF1JldHJ5Q2VydGlmaWNhdGVSZXF1ZXN0IkIKGFJldHJ5Q2VydGlmaWNhdGVSZXNwb25zZRImCgZyZW1vdGUYASABKAsyFi5mMTAudjEuUmVtb3RlTGlzdGVuZXIiFgoUT3BlbkRhc2hib2FyZFJlcXVlc3QiWwoVT3BlbkRhc2hib2FyZFJlc3BvbnNlEgwKBGFkZHIYASABKAkSDAoEY29kZRgCIAEoCRIOCgZyZWFzb24YAyABKAkSFgoObmFtZXNfcHJvamVjdHMYBCABKAgiLAocRXhjaGFuZ2VEYXNoYm9hcmRDb2RlUmVxdWVzdBIMCgRjb2RlGAEgASgJIi4KHUV4Y2hhbmdlRGFzaGJvYXJkQ29kZVJlc3BvbnNlEg0KBXRva2VuGAEgASgJMuoECg1EYWVtb25TZXJ2aWNlEjQKBUhlbGxvEhQuZjEwLnYxLkhlbGxvUmVxdWVzdBoVLmYxMC52MS5IZWxsb1Jlc3BvbnNlElIKD0dldERhZW1vblN0YXR1cxIeLmYxMC52MS5HZXREYWVtb25TdGF0dXNSZXF1ZXN0Gh8uZjEwLnYxLkdldERhZW1vblN0YXR1c1Jlc3BvbnNlEkMKClN0b3BEYWVtb24SGS5mMTAudjEuU3RvcERhZW1vblJlcXVlc3QaGi5mMTAudjEuU3RvcERhZW1vblJlc3BvbnNlEkkKDFdhdGNoUHJvamVjdBIbLmYxMC52MS5XYXRjaFByb2plY3RSZXF1ZXN0GhwuZjEwLnYxLldhdGNoUHJvamVjdFJlc3BvbnNlEjQKBU51ZGdlEhQuZjEwLnYxLk51ZGdlUmVxdWVzdBoVLmYxMC52MS5OdWRnZVJlc3BvbnNlElUKEFJldHJ5Q2VydGlmaWNhdGUSHy5mMTAudjEuUmV0cnlDZXJ0aWZpY2F0ZVJlcXVlc3QaIC5mMTAudjEuUmV0cnlDZXJ0aWZpY2F0ZVJlc3BvbnNlEkwKDU9wZW5EYXNoYm9hcmQSHC5mMTAudjEuT3BlbkRhc2hib2FyZFJlcXVlc3QaHS5mMTAudjEuT3BlbkRhc2hib2FyZFJlc3BvbnNlEmQKFUV4Y2hhbmdlRGFzaGJvYXJkQ29kZRIkLmYxMC52MS5FeGNoYW5nZURhc2hib2FyZENvZGVSZXF1ZXN0GiUuZjEwLnYxLkV4Y2hhbmdlRGFzaGJvYXJkQ29kZVJlc3BvbnNlQoMBCgpjb20uZjEwLnYxQgtEYWVtb25Qcm90b1ABWi9naXRodWIuY29tL2FtYmVycGl4ZWxzL2YxMC9jbGkvZ2VuL2YxMC92MTtmMTB2MaICA0ZYWKoCBkYxMC5WMcoCBkYxMFxWMeICEkYxMFxWMVxHUEJNZXRhZGF0YeoCB0YxMDo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message f10.v1.HelloRequest
@@ -453,6 +453,13 @@ export type GetDaemonStatusResponse = Message<"f10.v1.GetDaemonStatusResponse"> 
    * @generated from field: f10.v1.Refresh refresh = 5;
    */
   refresh?: Refresh | undefined;
+
+  /**
+   * drain is what a stopping daemon waits for, unset while it runs on.
+   *
+   * @generated from field: f10.v1.DaemonDrain drain = 6;
+   */
+  drain?: DaemonDrain | undefined;
 };
 
 /**
@@ -461,6 +468,68 @@ export type GetDaemonStatusResponse = Message<"f10.v1.GetDaemonStatusResponse"> 
  */
 export const GetDaemonStatusResponseSchema: GenMessage<GetDaemonStatusResponse> = /*@__PURE__*/
   messageDesc(file_f10_v1_daemon, 9);
+
+/**
+ * A DaemonDrain is a stopping daemon's wait. The batches and the watch
+ * passes it waits for are in the lists beside it.
+ *
+ * @generated from message f10.v1.DaemonDrain
+ */
+export type DaemonDrain = Message<"f10.v1.DaemonDrain"> & {
+  /**
+   * @generated from field: google.protobuf.Timestamp since = 1;
+   */
+  since?: Timestamp | undefined;
+
+  /**
+   * until is when the daemon stops waiting at the latest.
+   *
+   * @generated from field: google.protobuf.Timestamp until = 2;
+   */
+  until?: Timestamp | undefined;
+
+  /**
+   * calls are the calls in flight that end by themselves. A stream is never
+   * one.
+   *
+   * @generated from field: repeated f10.v1.PendingCall calls = 3;
+   */
+  calls: PendingCall[];
+};
+
+/**
+ * Describes the message f10.v1.DaemonDrain.
+ * Use `create(DaemonDrainSchema)` to create a new message.
+ */
+export const DaemonDrainSchema: GenMessage<DaemonDrain> = /*@__PURE__*/
+  messageDesc(file_f10_v1_daemon, 10);
+
+/**
+ * A PendingCall is one call, or work begun by one, that a stopping daemon
+ * lets end.
+ *
+ * @generated from message f10.v1.PendingCall
+ */
+export type PendingCall = Message<"f10.v1.PendingCall"> & {
+  /**
+   * name is the method, such as RunService/Finish, or the work in words.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp since = 2;
+   */
+  since?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message f10.v1.PendingCall.
+ * Use `create(PendingCallSchema)` to create a new message.
+ */
+export const PendingCallSchema: GenMessage<PendingCall> = /*@__PURE__*/
+  messageDesc(file_f10_v1_daemon, 11);
 
 /**
  * @generated from message f10.v1.StopDaemonRequest
@@ -486,7 +555,7 @@ export type StopDaemonRequest = Message<"f10.v1.StopDaemonRequest"> & {
  * Use `create(StopDaemonRequestSchema)` to create a new message.
  */
 export const StopDaemonRequestSchema: GenMessage<StopDaemonRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_daemon, 10);
+  messageDesc(file_f10_v1_daemon, 12);
 
 /**
  * @generated from message f10.v1.StopDaemonResponse
@@ -499,7 +568,7 @@ export type StopDaemonResponse = Message<"f10.v1.StopDaemonResponse"> & {
  * Use `create(StopDaemonResponseSchema)` to create a new message.
  */
 export const StopDaemonResponseSchema: GenMessage<StopDaemonResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_daemon, 11);
+  messageDesc(file_f10_v1_daemon, 13);
 
 /**
  * @generated from message f10.v1.WatchProjectRequest
@@ -531,7 +600,7 @@ export type WatchProjectRequest = Message<"f10.v1.WatchProjectRequest"> & {
  * Use `create(WatchProjectRequestSchema)` to create a new message.
  */
 export const WatchProjectRequestSchema: GenMessage<WatchProjectRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_daemon, 12);
+  messageDesc(file_f10_v1_daemon, 14);
 
 /**
  * @generated from message f10.v1.WatchProjectResponse
@@ -550,7 +619,7 @@ export type WatchProjectResponse = Message<"f10.v1.WatchProjectResponse"> & {
  * Use `create(WatchProjectResponseSchema)` to create a new message.
  */
 export const WatchProjectResponseSchema: GenMessage<WatchProjectResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_daemon, 13);
+  messageDesc(file_f10_v1_daemon, 15);
 
 /**
  * @generated from message f10.v1.NudgeRequest
@@ -589,7 +658,7 @@ export type NudgeRequest = Message<"f10.v1.NudgeRequest"> & {
  * Use `create(NudgeRequestSchema)` to create a new message.
  */
 export const NudgeRequestSchema: GenMessage<NudgeRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_daemon, 14);
+  messageDesc(file_f10_v1_daemon, 16);
 
 /**
  * @generated from message f10.v1.NudgeResponse
@@ -602,7 +671,7 @@ export type NudgeResponse = Message<"f10.v1.NudgeResponse"> & {
  * Use `create(NudgeResponseSchema)` to create a new message.
  */
 export const NudgeResponseSchema: GenMessage<NudgeResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_daemon, 15);
+  messageDesc(file_f10_v1_daemon, 17);
 
 /**
  * @generated from message f10.v1.RetryCertificateRequest
@@ -615,7 +684,7 @@ export type RetryCertificateRequest = Message<"f10.v1.RetryCertificateRequest"> 
  * Use `create(RetryCertificateRequestSchema)` to create a new message.
  */
 export const RetryCertificateRequestSchema: GenMessage<RetryCertificateRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_daemon, 16);
+  messageDesc(file_f10_v1_daemon, 18);
 
 /**
  * @generated from message f10.v1.RetryCertificateResponse
@@ -635,7 +704,7 @@ export type RetryCertificateResponse = Message<"f10.v1.RetryCertificateResponse"
  * Use `create(RetryCertificateResponseSchema)` to create a new message.
  */
 export const RetryCertificateResponseSchema: GenMessage<RetryCertificateResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_daemon, 17);
+  messageDesc(file_f10_v1_daemon, 19);
 
 /**
  * @generated from message f10.v1.OpenDashboardRequest
@@ -648,7 +717,7 @@ export type OpenDashboardRequest = Message<"f10.v1.OpenDashboardRequest"> & {
  * Use `create(OpenDashboardRequestSchema)` to create a new message.
  */
 export const OpenDashboardRequestSchema: GenMessage<OpenDashboardRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_daemon, 18);
+  messageDesc(file_f10_v1_daemon, 20);
 
 /**
  * @generated from message f10.v1.OpenDashboardResponse
@@ -690,7 +759,7 @@ export type OpenDashboardResponse = Message<"f10.v1.OpenDashboardResponse"> & {
  * Use `create(OpenDashboardResponseSchema)` to create a new message.
  */
 export const OpenDashboardResponseSchema: GenMessage<OpenDashboardResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_daemon, 19);
+  messageDesc(file_f10_v1_daemon, 21);
 
 /**
  * @generated from message f10.v1.ExchangeDashboardCodeRequest
@@ -707,7 +776,7 @@ export type ExchangeDashboardCodeRequest = Message<"f10.v1.ExchangeDashboardCode
  * Use `create(ExchangeDashboardCodeRequestSchema)` to create a new message.
  */
 export const ExchangeDashboardCodeRequestSchema: GenMessage<ExchangeDashboardCodeRequest> = /*@__PURE__*/
-  messageDesc(file_f10_v1_daemon, 20);
+  messageDesc(file_f10_v1_daemon, 22);
 
 /**
  * @generated from message f10.v1.ExchangeDashboardCodeResponse
@@ -727,7 +796,7 @@ export type ExchangeDashboardCodeResponse = Message<"f10.v1.ExchangeDashboardCod
  * Use `create(ExchangeDashboardCodeResponseSchema)` to create a new message.
  */
 export const ExchangeDashboardCodeResponseSchema: GenMessage<ExchangeDashboardCodeResponse> = /*@__PURE__*/
-  messageDesc(file_f10_v1_daemon, 21);
+  messageDesc(file_f10_v1_daemon, 23);
 
 /**
  * DaemonService is the per-user daemon's own lifecycle: the version

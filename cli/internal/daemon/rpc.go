@@ -93,6 +93,13 @@ func (d *daemonService) GetDaemonStatus(
 		out.Watches = append(out.Watches, wp)
 	}
 
+	if d := st.Drain; d != nil {
+		out.Drain = &f10v1.DaemonDrain{Since: timestamppb.New(d.Since), Until: timestamppb.New(d.Until)}
+		for _, c := range d.Calls {
+			out.Drain.Calls = append(out.Drain.Calls, &f10v1.PendingCall{Name: c.Name, Since: timestamppb.New(c.Since)})
+		}
+	}
+
 	if r := st.Remote; r != (RemoteState{}) {
 		out.Remote = remoteMsg(r)
 	}

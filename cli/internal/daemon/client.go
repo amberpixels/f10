@@ -180,6 +180,13 @@ func GetStatus(ctx context.Context, dir, version string) (Status, error) {
 		st.Watches = append(st.Watches, wt)
 	}
 
+	if d := res.Msg.GetDrain(); d != nil {
+		st.Drain = &Drain{Since: d.GetSince().AsTime(), Until: d.GetUntil().AsTime()}
+		for _, c := range d.GetCalls() {
+			st.Drain.Calls = append(st.Drain.Calls, PendingCall{Name: c.GetName(), Since: c.GetSince().AsTime()})
+		}
+	}
+
 	if r := res.Msg.GetRemote(); r != nil {
 		st.Remote = RemoteState{
 			Enabled: r.GetEnabled(), Addr: r.GetAddr(), Reason: r.GetReason(),
@@ -343,10 +350,10 @@ func LocalEnv(req connect.AnyRequest, env []string) []string {
 // IsLocal reports whether req came over the unix socket, or from this
 // process: a unix socket's peer has no network address.
 func IsLocal(req connect.AnyRequest) bool {
-	addr := req.Peer().Addr
-
-	return addr == "" || addr == "@"
+	return localAddr(req.Peer().Addr)
 }
+
+func localAddr(addr string) bool { return addr == "" || addr == "@" }
 
 // A Dashboard is the loopback listener as the daemon opened it: its address
 // and a code to sign a browser in, or why none is bound.
