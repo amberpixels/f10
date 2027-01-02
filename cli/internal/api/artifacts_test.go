@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
+	"github.com/amberpixels/f10/cli/internal/board"
 	"github.com/amberpixels/f10/cli/internal/fixcommit"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
@@ -227,6 +228,35 @@ func noSources(t *testing.T) cardSources {
 		saved:   func() (lookaround.Board, bool) { return lookaround.Board{}, false },
 		refs:    func([]string) map[string]ledger.TaskRef { return nil },
 		tracker: func(string) *f10v1.Task { return nil },
+	}
+}
+
+// The card says the priority and the status as the saved board has them, and
+// from the saved backlog for a task with no row there.
+func TestTaskCardPriorityAndStatus(t *testing.T) {
+	t.Parallel()
+
+	here := true
+	src := noSources(t)
+	src.saved = func() (lookaround.Board, bool) {
+		return lookaround.Board{Rows: []lookaround.Row{
+			{Key: "FT-1", Task: &lookaround.Task{ID: "FT-1", Priority: "high", Status: "Doing"}, AgentHere: &here},
+		}}, true
+	}
+	src.pool = func() (board.SavedPool, bool) {
+		return board.SavedPool{Tasks: []lookaround.PoolTask{{ID: "FT-2", Priority: "low", Status: "Backlog"}}}, true
+	}
+
+	root := storage.Root(t.TempDir())
+
+	for id, want := range map[string]string{"ft-1": "high Doing", "FT-2": "low Backlog", "FT-3": " "} {
+		if c := taskCard(root, id, src); c.GetPriority()+" "+c.GetStatus() != want {
+			t.Errorf("%s = %q %q, want %q", id, c.GetPriority(), c.GetStatus(), want)
+		}
+	}
+
+	if on, off := taskCard(root, "FT-1", src), taskCard(root, "FT-2", src); !on.GetAgentHere() || off.AgentHere != nil {
+		t.Errorf("agent here = %v, and with no row %v", on.AgentHere, off.AgentHere)
 	}
 }
 

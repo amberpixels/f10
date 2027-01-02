@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/agentwait"
 	"github.com/amberpixels/f10/cli/internal/branchmeta/branchmetatest"
 	"github.com/amberpixels/f10/cli/internal/daemon"
 	"github.com/amberpixels/f10/cli/internal/gitx"
@@ -73,9 +74,11 @@ func NewFakes(t *testing.T) *Fakes {
 		// no request merged into another branch until a test says so
 		GhMergedInto: "[]", GlabMergedInto: "[]",
 	}
-	// statuses read by an earlier test stay out of this one
+	// statuses and listings read by an earlier test stay out of this one
 	hostops.ForgetStatuses()
+	agentwait.Forget()
 	t.Cleanup(hostops.ForgetStatuses)
+	t.Cleanup(agentwait.Forget)
 	f.Absent = []string{
 		"git for-each-ref --format=%(refname) refs/remotes/origin/", "git diff --numstat ",
 		"git rev-list --ancestry-path --merges",

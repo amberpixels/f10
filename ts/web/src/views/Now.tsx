@@ -21,7 +21,7 @@ import { useFind, useKeys } from "../shell/keys";
 import { api, askProject, boardChanged, dayChanged, failing, hrefTo, openAsks, rememberRequests, rememberTitles, runs, sameProject, sourceOf } from "../store";
 import { Bundle, type BundleActions } from "../task/Bundle";
 import { TaskLink } from "../task/links";
-import { asksYou } from "../task/move";
+import { asksYou, waitsInPane } from "../task/move";
 import { sideOf } from "../task/progress";
 import { TaskList } from "../task/TaskList";
 import { TaskRow } from "../task/TaskRow";
@@ -342,7 +342,7 @@ export function ListingBody(props: {
       }
     }
     // the panel has a way on, except for a device that may only read and where the agent waits for an answer this page cannot give
-    if (t === next && Object.values(may).some(Boolean) && t.pr?.url && !asked(task) && !asksYou(fresh(t).progress))
+    if (t === next && Object.values(may).some(Boolean) && t.pr?.url && !asked(task) && !asksYou(fresh(t).progress) && !waitsInPane(fresh(t).progress))
       return (
         <KeyLink {...look} href={t.pr.url} out data-key="act">
           Open PR

@@ -239,6 +239,9 @@ type MemHost struct {
 	DropName bool
 	Gone     int
 	Statuses []string // ReportStatus calls, as "<slot> blocked" and "<slot> released"
+	// States and Sessions are what a listing says of each slot's agent
+	States   map[string]agentctl.Status
+	Sessions map[string]string
 
 	gone int
 }
@@ -259,6 +262,7 @@ func (m *MemHost) Agents(context.Context) ([]agentctl.AgentInfo, error) {
 	for _, slot := range slices.Sorted(maps.Keys(m.Slots)) {
 		out = append(out, agentctl.AgentInfo{
 			Name: cmp.Or(m.Slots[slot], slot), Slot: slot, Workspace: m.Homes[slot],
+			Status: m.States[slot], Session: m.Sessions[slot],
 		})
 	}
 

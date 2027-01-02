@@ -27,6 +27,9 @@ export function splitMove(move: string): { what: string; why: string } {
 /** asksYou says the move is an agent's question, whether or not the question itself is here. */
 export const asksYou = (p?: Progress) => p?.move === "answer the question";
 
+/** waitsInPane says the task's agent waits for a person in its own pane. It would take whatever is sent to it as the answer. */
+export const waitsInPane = (p?: Progress) => !!p?.agentWait;
+
 /** isReview says the move is to review the open request. The board gives no command for it once new commits came after a review. */
 export function isReview(card?: TaskCard | null): boolean {
   const pr = card?.pr;
@@ -49,7 +52,7 @@ export interface Keys {
  * keysOf is what the page offers for a card. With asking, an agent waits for
  * an answer and would take any command as one, so nothing is sent to it.
  * here says a run or a branch of the task is on this machine, undefined
- * while that is being read.
+ * while that is being read. The card's own word for an agent comes before it.
  */
 export function keysOf(card: TaskCard, may: Allowed, o: { asking: boolean; here?: boolean }): Keys {
   // f10 works on it: nothing is asked of a person, and a key would cut across that
@@ -67,26 +70,28 @@ export function keysOf(card: TaskCard, may: Allowed, o: { asking: boolean; here?
   if (has(CardActionKind.RESUME) && may.resume) keys.push({ kind: "resume", label: "Resume", command: `f10 resume ${task}` });
 
   // an agent at work gets nothing sent over it: the message box is there for that
-  const sends = may.forward && !o.asking && !asksYou(card.progress) && side !== "agent";
+  const waits = waitsInPane(card.progress);
+  const sends = may.forward && !o.asking && !asksYou(card.progress) && !waits && side !== "agent";
+  const nobody = card.agentHere === false;
   const settle = card.actions.find((a) => a.kind === CardActionKind.SETTLE)?.command;
   let review: TaskKey | undefined;
   // before the finish, which the board still offers when commits came after a clean review
   if (sends && isReview(card)) {
     review = keyOf(verbOf(next) === "review" ? next : `/f10:review ${task}`, words);
-    keys.push(review!);
+    if (!nobody) keys.push(review!);
   }
   if (has(CardActionKind.FINISH) && may.finish) keys.push(keyOf(`f10 finish ${task}`, words)!);
   if (has(CardActionKind.START) && may.start) keys.push(keyOf(`f10 start ${task}`)!);
-  if (sends) {
+  if (sends && !nobody) {
     for (const command of [settle ?? "", next]) {
       const k = keyOf(command, words);
       if (k?.kind === "forward" && !keys.some((x) => x.label === k.label)) keys.push(k);
     }
   }
 
-  const nowhere = !!review && o.here === false;
+  const nowhere = !!review && !(card.agentHere ?? o.here ?? true);
   const byHand = has(CardActionKind.OPEN_PR);
-  const idle = side === "you" && keys.length === 0 && !o.asking && !asksYou(card.progress);
+  const idle = side === "you" && keys.length === 0 && !o.asking && !asksYou(card.progress) && !waits;
   return {
     keys,
     review: nowhere ? undefined : review,

@@ -47,7 +47,7 @@ const (
 	stageAgent        = "agent"  // the agent, in a step the batch names
 	stageWaiting      = "waiting"
 	stageQueued       = "queued"
-	stageNotStarted   = "not started"
+	StageNotStarted   = "not started"
 )
 
 // A TaskRow is one task as `status <parent>` lists it, and the shape its
@@ -216,9 +216,9 @@ func stageOf(f lookaround.TaskFacts, baseDone bool) (string, string) {
 		return stageWaiting, "after " + f.Base
 	case r == nil && f.Base != "" && !baseDone:
 		// only a drive holds a task for its base; nothing holds this one yet
-		return stageNotStarted, "after " + f.Base
+		return StageNotStarted, "after " + f.Base
 	case r == nil:
-		return stageNotStarted, ""
+		return StageNotStarted, ""
 	}
 
 	switch r.Ship {
@@ -244,7 +244,7 @@ func stageOf(f lookaround.TaskFacts, baseDone bool) (string, string) {
 		return stagePlanned, "plan"
 	}
 
-	return stageNotStarted, ""
+	return StageNotStarted, ""
 }
 
 // doingStage is the stage and step of what a batch does with a task. The
@@ -485,7 +485,7 @@ type RowView struct {
 var stageOrder = []string{
 	StageDone, stageShipped, stageAsking, stageHalted, stageImplementing, stageReviewing,
 	stageResolving, stageJudging, stagePlanning, stagePlanned, stageDrive, stageAgent,
-	stageWaiting, stageQueued, stageNotStarted,
+	stageWaiting, stageQueued, StageNotStarted,
 }
 
 // RenderRows prints the rows as a task tree under the parent's heading.

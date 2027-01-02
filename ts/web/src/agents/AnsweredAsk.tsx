@@ -7,7 +7,7 @@ import "../kit/optiongroup.css";
 import { Tag } from "../kit/Tag";
 import { LinkedText } from "../task/Document";
 import "./answered.css";
-import { AskTask, optionsOf } from "./AskCard";
+import { AskTask, Background, optionsOf } from "./AskCard";
 import { answeredWhere, chosen } from "./words";
 
 /** Said is what the person typed, in the lines it was written in. */
@@ -60,6 +60,7 @@ export function AnsweredAsk({ ask }: { ask: Ask }) {
     <div class="f-answeredask">
       <AskTask ask={ask} />
       {stopped && <Notice tone="warn">Nobody answered this. It closed when its batch was stopped.</Notice>}
+      <Background ask={ask} />
       {ask.questions.length === 0 && (
         <p>
           <LinkedText text={ask.text} />

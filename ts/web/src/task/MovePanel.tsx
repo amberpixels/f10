@@ -13,7 +13,7 @@ import { CopyKey } from "./CopyKey";
 import { type FinishCalls, FinishPanel } from "./FinishPanel";
 import { MoveText, type TaskLike } from "./links";
 import { Age, Mark } from "./Mover";
-import { type Allowed, asksYou, keysOf, pageSide, splitMove } from "./move";
+import { type Allowed, asksYou, keysOf, pageSide, splitMove, waitsInPane } from "./move";
 import "./movepanel.css";
 import { cap, isSlow, moverWord } from "./progress";
 
@@ -58,7 +58,8 @@ export function MovePanel(props: {
   /** Something moved, so the page reads itself again. */
   changed: () => void;
 }) {
-  const { card, project, may, calls, run, here, asking, inbox, waits, handoff } = props;
+  const { card, project, may, calls, run, asking, inbox, waits, handoff } = props;
+  const here = card.agentHere ?? props.here;
   const p = card.progress;
   const move = p?.move || card.next?.text || "";
   // the board says so only while the inbox holds the question: the run keeps it after the answer
@@ -174,7 +175,8 @@ export function MovePanel(props: {
               </h2>
               {!question && why && (
                 <p>
-                  <MoveText text={cap(why)} project={project} />
+                  {/* a workspace's label can hold the task's own id, and is no link to it */}
+                  <MoveText text={cap(why)} project={project} only={waitsInPane(p) ? () => false : undefined} />
                 </p>
               )}
               {!question && p && isSlow(p) && p.look && (
@@ -191,6 +193,7 @@ export function MovePanel(props: {
                 </p>
               )}
               {question && run?.ask && <p>{run.ask}</p>}
+              {waitsInPane(p) && <p class="f-small f-muted">It cannot be answered from here.</p>}
               {notes.map((n) => (
                 <p key={n} class="f-small f-muted">
                   <MoveText text={n} project={project} />

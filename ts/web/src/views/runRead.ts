@@ -72,7 +72,7 @@ export function useRun(root: string, task: string, acted = 0): RunRead | null {
         // another task's page, or none, took the flight over
         if (flight.current !== f) return;
         rememberTitles(root, next.subtasks);
-        rememberRequests(next.subtasks.map((s) => ({ url: s.pr, state: s.prState, heldBy: s.prHeldBy, landedOn: s.prLandedOn })));
+        rememberRequests(next.subtasks.map((s) => ({ url: s.pr, state: s.prState, checks: s.checks, heldBy: s.prHeldBy, landedOn: s.prLandedOn })));
         last.current = next;
         setRead(next);
       } while (f.again);

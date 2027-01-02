@@ -9,6 +9,7 @@ import (
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/nextaction"
+	"github.com/amberpixels/f10/cli/internal/observe"
 	"github.com/amberpixels/f10/cli/internal/ref"
 )
 
@@ -40,6 +41,13 @@ func (r *row) next(ed edition.Edition) {
 	}
 
 	text := func(s string) Next { return Next{Text: s} }
+
+	// a command sent to it could be taken as the answer
+	if r.waits() {
+		r.Next = text(r.waitMove())
+
+		return
+	}
 
 	// what goes on now is nobody's to start
 	if r.under() && r.Stage != StageDone {
@@ -235,6 +243,8 @@ const (
 	moveTakes  = "takes your answer"
 	moveResume = "resume its batch: it stopped before it took your answer"
 	moveStart  = "start it"
+
+	moveTerminal = "answer its agent in the terminal"
 )
 
 // moverOf is whose move a step on record is.
@@ -249,6 +259,14 @@ func (r *row) move(p *Progress, behind int) {
 	person := func(text string) { p.Mover, p.Who, p.Move = MoverPerson, r.Who.Person, text }
 	agent := func(text string) { p.Mover, p.Move = MoverAgent, text }
 	blocked := func(text string) { p.Mover, p.Move = MoverBlocked, text }
+
+	// the agent runs on this machine, so the person at it is the reader
+	if r.waits() {
+		p.Mover, p.Who, p.Viewer, p.Move = MoverPerson, r.viewer, true, r.waitMove()
+		p.AgentWait = r.wait
+
+		return
+	}
 
 	if r.under() && r.Stage != StageDone {
 		p.Mover, p.Move = moverOf[r.Doing.By], r.Doing.Text
@@ -362,6 +380,33 @@ func (r *row) move(p *Progress, behind int) {
 			person("sanity check and merge")
 		}
 	}
+}
+
+// waitMove is the move of an agent that waits in its pane: what it waits
+// for where that is known, and where the pane is.
+func (r *row) waitMove() string {
+	var at []string
+
+	switch r.wait.Kind {
+	case observe.WaitQuestion:
+		at = append(at, "a question")
+	case observe.WaitPermission:
+		if r.wait.Tool != "" {
+			at = append(at, "a permission for "+r.wait.Tool)
+		} else {
+			at = append(at, "a permission")
+		}
+	}
+
+	if r.wait.Workspace != "" {
+		at = append(at, "in workspace "+r.wait.Workspace)
+	}
+
+	if len(at) == 0 {
+		return moveTerminal
+	}
+
+	return moveTerminal + ": " + strings.Join(at, ", ")
 }
 
 // reviewAsks is the move of review findings left for a person to decide,

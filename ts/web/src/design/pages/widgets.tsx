@@ -586,6 +586,7 @@ export const widgets: Page[] = [
     sheets: ["task/movepanel.css", "kit/panel.css"],
     samples: [
       { name: "Your move", draw: moving("you") },
+      { name: "Its agent waits in the terminal", draw: moving("waiting") },
       { name: "An agent's", draw: moving("agent") },
       { name: "f10's own", draw: moving("f10") },
       { name: "f10's own, slow", draw: moving("slow") },

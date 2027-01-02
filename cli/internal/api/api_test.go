@@ -20,6 +20,7 @@ import (
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/edition"
 	"github.com/amberpixels/f10/cli/internal/launch"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
@@ -248,11 +249,66 @@ func TestSubtasksSayWhereTheirRequestStands(t *testing.T) {
 		{},
 	}
 
-	standSubtasks(subs, saved)
+	standSubtasks(subs, saved, "github.com/o/r")
 
 	if subs[0].GetPrHeldBy() != "FT-9" || subs[1].GetPrLandedOn() != "main" ||
 		subs[2].GetPrHeldBy()+subs[2].GetPrLandedOn()+subs[3].GetPrHeldBy() != "" {
 		t.Errorf("subtasks = %v", subs)
+	}
+}
+
+// A subtask has the bar of its row on the saved board. The status is the
+// newer read, so one it calls done is done, and one not started needs no row.
+func TestSubtasksHaveTheirBar(t *testing.T) {
+	t.Parallel()
+
+	bar := func(step, mover string) *lookaround.Progress { return &lookaround.Progress{Step: step, Mover: mover} }
+	saved := lookaround.Board{Rows: []lookaround.Row{
+		{Key: "FT-1", Progress: bar(lookaround.StepBuilt, lookaround.MoverAgent)},
+		{Key: "FT-2", Progress: bar(lookaround.StepReady, lookaround.MoverPerson)},
+	}}
+	subs := []*f10v1.Subtask{
+		{Id: "ft-1", Stage: "implementing"},
+		{Id: "FT-2", Stage: "done"},
+		{Id: "FT-3", Stage: "done"},
+		{Id: "FT-4", Stage: "not started"},
+		{Id: "FT-5", Stage: "planning"},
+	}
+
+	standSubtasks(subs, saved, "github.com/o/r")
+
+	var got []string
+	for _, s := range subs {
+		got = append(got, s.GetProgress().GetStep()+" "+s.GetProgress().GetMover())
+	}
+
+	if want := []string{"built agent", "done ", "done ", "idea ", " "}; !slices.Equal(got, want) {
+		t.Errorf("bars = %q, want %q", got, want)
+	}
+}
+
+// Nothing is offered to send where no agent is, or where it waits in its
+// pane. A host that was not read leaves the offer as it was.
+func TestSettleNeedsAnAgentThatListens(t *testing.T) {
+	t.Parallel()
+
+	yes, no := true, false
+	settle := func(here *bool, wait *f10v1.AgentWait) string {
+		row := lookaround.Row{Key: "FT-1", Where: lookaround.Where{Worktree: "/c/r.FT-1"}, AgentHere: here}
+
+		return settleOf(
+			edition.Default,
+			row,
+			&f10v1.Progress{Holds: []string{lookaround.HoldChecksRed}, AgentWait: wait},
+		)
+	}
+
+	if settle(&yes, nil) == "" || settle(nil, nil) == "" {
+		t.Error("an agent that is there, or a host not read, is offered nothing")
+	}
+
+	if settle(&no, nil)+settle(&yes, &f10v1.AgentWait{}) != "" {
+		t.Error("a command is offered with nobody to take it")
 	}
 }
 

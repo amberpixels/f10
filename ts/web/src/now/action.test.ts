@@ -56,6 +56,18 @@ describe("a task's key", () => {
     expect(actionOf(t, {}, false)).toBeUndefined();
   });
 
+  it("sends nothing where no agent is, and to none that waits in its terminal", () => {
+    const sent = [task("/f10:review FT-2"), task("", { settle: "/f10:catchup" })];
+    for (const t of sent) {
+      expect(actionOf({ ...t, agentHere: true }, all, false)?.kind).toBe("send");
+      expect(actionOf({ ...t, agentHere: false }, all, false)).toBeUndefined();
+      expect(actionOf({ ...t, progress: you("answer its agent", { agentWait: {} }) }, all, false)).toBeUndefined();
+    }
+    // a start and a finish need no agent
+    expect(actionOf(task("f10 start FT-2", { agentHere: false }), all, false)?.kind).toBe("start");
+    expect(actionOf(task("f10 finish FT-2", { agentHere: false, settle: "" }), all, false)?.kind).toBe("finish");
+  });
+
   it("is Answer while a question is open, whatever else the task offers", () => {
     for (const o of [{ settle: "/f10:catchup" }, { pr: pr("open") }, { progress: you("at review", { mover: "agent" }) }]) {
       expect(actionOf(task("f10 finish FT-2", o), all, true)).toEqual({ kind: "answer", label: "Answer" });

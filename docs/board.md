@@ -61,7 +61,7 @@ With no map, or none claiming it, `person` is that identity as its source spelle
 | `task` | the tracker's row: `id`, `title`, `url`, `status`, `priority` (`urgent`, `high`, `medium`, `low`), `size` (the task's own: `small`, `medium`, `large`, `very large`), `assignee` (the first, where the tracker gives one), `after` (the base its body names), `created` (when the tracker created it, where it says); absent for a request naming no task |
 | `size` | how big the row's work is, in the same words; `very large` for a bundle, absent when not known |
 | `stage`, `stage_from` | below |
-| `who` | `agent` and `agent_status` (the Herdr agent in the task's worktree: `idle`, `working`, `done`), `model` (the one `f10 start --model` recorded on the branch), `author` (the request's), `assignees` (the tracker's first, then the request's), `reviewers` (requested and not yet heard from), `committers` (the distinct author emails on the row's commits, where they were read), `person` (below) |
+| `who` | `agent` and `agent_status` (the Herdr agent in the task's worktree: `idle`, `working`, `done`, or `blocked` while it waits for a person in its pane), `model` (the one `f10 start --model` recorded on the branch), `author` (the request's), `assignees` (the tracker's first, then the request's), `reviewers` (requested and not yet heard from), `committers` (the distinct author emails on the row's commits, where they were read), `person` (below) |
 | `where` | `pr` (`number`, `title`, `url`, `state` `open`, `merged` or `closed`, `draft`, `head`, `base`, `mergeable` `clean`, `conflicts`, `blocked` or `behind`, on an open request only, `checks` `green`, `red` or `pending`, `text` when the request's description is behind its head, such as `2 commits behind`, or `head moved` where this clone cannot count without a fetch, `held_by` or `landed_on` on a merged one ([Where a merged request stands](#bundles))), `branch`, `worktree`, `workspace`, `branch_left` (a merged row whose branch outlived its worktree) |
 | `review` | `step` (the step the state block names), `round`, `open` (findings awaiting a verdict), `asks` (questions waiting on a person), `approvals`, `changes_requested`, `remote_open` (the declared remote reviewer left one unhandled); absent with nothing to say |
 | `blocked_by` | the base task holding the row, when `stage` is `blocked` for that reason |
@@ -201,6 +201,7 @@ That happens in four cases:
 | the row | mover | move |
 |---|---|---|
 | a running batch has a step or a wait on record for it | `daemon`, `agent` or `blocked` | the step in words, such as `testing before the push` ([Steps the daemon takes](cli.md#steps-the-daemon-takes)) |
+| its agent waits for a person in its own pane | `person` | `answer its agent in the terminal: a permission for Bash, in workspace <label>`, with what is known of it |
 | a batch holds its finish | `agent` | `its batch finishes it`, or the batch's own word |
 | `merged-unfinished` | `person` | `clean up the worktree` |
 | `asks-waiting`, an ask in the inbox | `person` | `answer the question` |
@@ -220,6 +221,17 @@ That happens in four cases:
 
 A step on record comes before every other row but an open question and a finished task.
 Its row names no command, and the task's card offers no action while the mover is `daemon`.
+
+An agent that waits in its pane comes before a step on record that is the agent's or a wait, and after a step f10 takes itself.
+An open question, and one just answered, come before it, because f10 shows that pane blocked too.
+Such a row's `progress` has `agent_wait`: the `kind` (`permission` or `question`), the `tool` a permission is for, and the `workspace`. Its next action is the same sentence and no command, because the agent could take a command as the answer.
+
+- The agent host's word comes first: an agent it calls blocked waits, and one it calls working does not.
+- For any other word, a dialog the hooks recorded counts until the pane's screen shows an input box. That is how a dialog closed with Esc looks.
+- With no agent host to ask, the recorded dialog says it alone.
+
+A board read from its saved file asks the agent host again, and the listing is shared for a second.
+A row's `agent_here` says an agent is open in its worktree, so a command has somebody to go to. It is absent where the host was not read.
 
 A request waiting on a review is the reader's own move where they are among its requested reviewers.
 It is then `person` with `who` the reader, `viewer` true and the move `review it`.

@@ -229,6 +229,30 @@ const ghIssue7 = "gh issue view 7 --json number,title,state,labels,createdAt,url
 
 // A read prints the fields an issue carries on one line of their own, and
 // a field named After is never read as the task's After: line.
+// A repository with issue statuses gives an open issue's own one, asked for
+// with its fields. A closed issue keeps its state.
+func TestIssueDocStatus(t *testing.T) {
+	for state, want := range map[string]string{
+		"OPEN":   "OPEN · status: In progress · https://github.com/o/r/issues/7",
+		"CLOSED": "CLOSED · https://github.com/o/r/issues/7",
+	} {
+		f := testkit.NewFakes(t)
+		f.Script(testkit.GhStatuses, testkit.IssueStatuses)
+		f.Script(
+			ghIssue7,
+			`{"title":"Paint the gate","state":"`+state+`","url":"https://github.com/o/r/issues/7","body":"Two coats."}`,
+		)
+		f.Script(testkit.GhFacts+"7", `{"data":{"repository":{"issue":{
+			"status":{"name":"In progress","category":{"key":"started","state":"OPEN"}},
+			"issueFieldValues":{"nodes":[{"name":"Docks","field":{"name":"Area"}}]}}}}}`)
+
+		doc, _, err := hostops.NewHost("gh", "/code/repo").IssueDoc(t.Context(), "FT-7", "7", testkit.StaleOf(""), nil)
+		if err != nil || !strings.Contains(doc, want) || !strings.Contains(doc, "fields · Area: Docks") {
+			t.Errorf("%s doc = %q, %v; want %q", state, doc, err, want)
+		}
+	}
+}
+
 func TestIssueDocFields(t *testing.T) {
 	f := testkit.NewFakes(t)
 	f.Script(

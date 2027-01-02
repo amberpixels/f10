@@ -43,7 +43,7 @@ import {
   SubtaskSchema,
 } from "../../../gen/f10/v1/runs_pb";
 import { ServiceRunSchema, ServiceState } from "../../../gen/f10/v1/services_pb";
-import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
+import { TaskRefSchema, TaskSchema } from "../../../gen/f10/v1/tasks_pb";
 import { drafts } from "../agents/drafts";
 import { P as procs } from "../api";
 import { landing } from "../shell/pages";
@@ -742,6 +742,67 @@ describe("a task's page", () => {
     expect(items[1].textContent).toContain("Building, implement");
     // the subtask's request is on its own line only
     expect(root.querySelectorAll('a[href="https://example.com/pull/22"]').length).toBe(1);
+  });
+
+  it("draws a subtask's bar, whose move it is and its checks", async () => {
+    local();
+    vi.spyOn(api.runs, "getRunStatus").mockResolvedValue(
+      create(GetRunStatusResponseSchema, {
+        subtasks: [
+          create(SubtaskSchema, { id: "FT-8", title: "One", stage: "reviewing", step: "review:local", pr: "https://example.com/pull/22", prState: "open", checks: "red", progress: { step: "reviewed", mover: "agent", move: "at review:local" } }),
+          create(SubtaskSchema, { id: "FT-9", title: "Two", stage: "not started", step: "after FT-8", progress: { step: "idea" } }),
+          create(SubtaskSchema, { id: "FT-10", title: "Three", stage: "done", step: "finish", progress: { step: "done" } }),
+        ],
+      }),
+    );
+    cardOf("FT-6", "A parent of three");
+    const root = mount(<TaskView root={P} task="FT-6" />);
+    await tick();
+    await tick();
+    const items = [...root.querySelectorAll(".main .f-row")];
+    expect(items.map((li) => li.querySelector(".f-stepbox")!.getAttribute("aria-label"))).toEqual([
+      "Reviewed, step 4 of 6, an agent's move", "Idea, step 1 of 6", "Done, step 6 of 6",
+    ]);
+    expect(items[0].textContent).toContain("Agent: at review:local");
+    expect(items[0].textContent).not.toContain("Reviewing");
+    expect(items[0].querySelector("a[data-ref=pr]")!.getAttribute("aria-label")).toContain("checks red");
+    expect(items[1].textContent).toContain("Not started, after FT-8");
+    expect(items[2].textContent).not.toContain("finish");
+  });
+
+  it("says the priority and the tracker's status from the card, then as the tracker has them", async () => {
+    local();
+    let answer!: (v: unknown) => void;
+    vi.spyOn(api.tasks, "getTask").mockReturnValue(new Promise((r) => (answer = r)) as never);
+    vi.spyOn(api.runs, "getRunStatus").mockResolvedValue({ runs: [], subtasks: [] } as never);
+    vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({
+      card: create(TaskCardSchema, { task: { id: "FT-7", title: "Sort" }, priority: "low", status: "Backlog" }),
+    } as never);
+    const root = mount(<TaskView root={P} task="FT-7" />);
+    await tick();
+    await tick();
+    const facts = () => {
+      const part = [...root.querySelectorAll(".part")].find((p) => p.querySelector("h2")!.textContent!.startsWith("In "))!;
+      return [...part.querySelectorAll("dt")].map((dt) => `${dt.textContent}: ${dt.nextElementSibling!.textContent}`);
+    };
+    expect(facts()).toEqual(["Status: Backlog", "Priority: Low"]);
+    answer({ task: create(TaskSchema, { ref: { id: "FT-7" }, state: "OPEN", status: "In progress", priority: "high", properties: [{ name: "Priority", value: "High" }, { name: "Team", value: "Web" }] }) });
+    await tick();
+    await tick();
+    expect(facts()).toEqual(["Status: In progress", "Priority: High", "Team: Web"]);
+  });
+
+  it("shows no priority once the tracker says there is none", async () => {
+    local();
+    vi.spyOn(api.tasks, "getTask").mockResolvedValue({ task: create(TaskSchema, { ref: { id: "FT-7" }, state: "OPEN" }) } as never);
+    vi.spyOn(api.runs, "getRunStatus").mockResolvedValue({ runs: [], subtasks: [] } as never);
+    vi.spyOn(api.artifacts, "getTaskCard").mockResolvedValue({ card: create(TaskCardSchema, { task: { id: "FT-7", title: "Sort" }, priority: "low", status: "Backlog" }) } as never);
+    const root = mount(<TaskView root={P} task="FT-7" />);
+    await tick();
+    await tick();
+    const part = [...root.querySelectorAll(".part")].find((p) => p.querySelector("h2")!.textContent!.startsWith("In "))!;
+    expect(part.textContent).toContain("Open");
+    expect(part.textContent).not.toContain("Priority");
   });
 
   it("keeps a slow run status through a live event, and reads once more after it", async () => {

@@ -336,6 +336,8 @@ func taskOf(t *target.Target, r ref.Ref, doc string) *f10v1.Task {
 		Labels:   h.Labels,
 		Text:     h.Text,
 		Size:     h.Size,
+		Priority: hostops.PriorityOf(h, t.Effective.PriorityLabels),
+		Status:   cmp.Or(h.Status, h.State),
 	}
 
 	// a task kept in a file has a path, which no browser opens

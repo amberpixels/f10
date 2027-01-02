@@ -7,6 +7,7 @@ import (
 
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/agentwait"
 	"github.com/amberpixels/f10/cli/internal/state"
 )
 
@@ -28,7 +29,7 @@ const promptKey = 30
 // unsubmitted. A screen with no box found holds nothing, so no Enter is
 // pressed where f10 cannot see what it would submit.
 func HoldsPrompt(screen, text string) bool {
-	box, ok := inputBox(screen)
+	box, ok := agentwait.InputBox(screen)
 	if !ok {
 		return false
 	}
@@ -64,37 +65,9 @@ func InputReady(ctx context.Context, path, id, suffix string) (bool, error) {
 		return false, err
 	}
 
-	_, ok := inputBox(screen)
+	_, ok := agentwait.InputBox(screen)
 
 	return ok, nil
-}
-
-// inputBox is the text between the screen's last two horizontal rules,
-// which is where Claude draws its input box.
-func inputBox(screen string) (string, bool) {
-	lines := strings.Split(screen, "\n")
-
-	var rules []int
-
-	for i, l := range lines {
-		if isRule(l) {
-			rules = append(rules, i)
-		}
-	}
-
-	if len(rules) < 2 {
-		return "", false
-	}
-
-	top, bottom := rules[len(rules)-2], rules[len(rules)-1]
-
-	return strings.Join(lines[top+1:bottom], "\n"), true
-}
-
-func isRule(line string) bool {
-	l := strings.TrimSpace(line)
-
-	return len([]rune(l)) >= 10 && strings.Trim(l, "─") == ""
 }
 
 // RetryEnter presses Enter once when the agent's input box still holds

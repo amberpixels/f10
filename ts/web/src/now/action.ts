@@ -1,7 +1,7 @@
 import type { DayTask } from "../../../gen/f10/v1/day_pb";
 import { finished, planned } from "../day";
 import { keyOf } from "../task/action";
-import { asksYou } from "../task/move";
+import { asksYou, waitsInPane } from "../task/move";
 import { sideOf } from "../task/progress";
 
 /** What the person may do to a task from here. */
@@ -24,14 +24,16 @@ function reviewOf(t: DayTask): string {
 /**
  * actionOf is the key a task of Now gets, undefined for none. asked says
  * an open question about it is known. While its agent asks, nothing else is
- * offered: a command sent then would be taken as the answer.
+ * offered: a command sent then would be taken as the answer. The same holds
+ * for an agent that waits in its terminal, and with no agent nothing is sent.
  */
 export function actionOf(t: DayTask, may: May, asked: boolean): TaskAction | undefined {
   const p = t.progress;
   if (finished(t) || !planned(t)) return undefined;
   if (asked) return may.answer ? { kind: "answer", label: "Answer" } : undefined;
-  if (asksYou(p) || p?.mover === "agent" || p?.mover === "daemon") return undefined;
-  if (t.settle) return may.forward ? { kind: "send", label: "Let agent fix it", command: t.settle } : undefined;
+  if (asksYou(p) || waitsInPane(p) || p?.mover === "agent" || p?.mover === "daemon") return undefined;
+  const sends = may.forward && t.agentHere !== false;
+  if (t.settle && t.agentHere !== false) return may.forward ? { kind: "send", label: "Let agent fix it", command: t.settle } : undefined;
   if (sideOf(p, true) !== "you") return undefined;
 
   const command = t.next?.command || reviewOf(t);
@@ -44,7 +46,7 @@ export function actionOf(t: DayTask, may: May, asked: boolean): TaskAction | und
     case "start":
       return may.start ? { kind: "start", label: key.label } : undefined;
     case "forward":
-      return may.forward ? { kind: "send", label: key.label, command } : undefined;
+      return sends ? { kind: "send", label: key.label, command } : undefined;
     default:
       return undefined;
   }

@@ -244,6 +244,9 @@ message DayTask {
   // size is small, medium, large or very large, empty when not known. A
   // bundle is very large.
   string size = 29;
+  // agent_here says an agent is open on the task, so RunService.Forward has
+  // somebody to send to. It is unset where the agent host was not read.
+  optional bool agent_here = 30;
 }
 
 // DayCarried is where a carried task came from and how ready it was then.

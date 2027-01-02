@@ -112,7 +112,13 @@ type Task struct {
 	// text is markdown without its title and what the other fields say.
 	Text string `protobuf:"bytes,8,opt,name=text,proto3" json:"text,omitempty"`
 	// size is small, medium, large or very large, empty when not known.
-	Size          string `protobuf:"bytes,9,opt,name=size,proto3" json:"size,omitempty"`
+	Size string `protobuf:"bytes,9,opt,name=size,proto3" json:"size,omitempty"`
+	// priority is urgent, high, medium or low, or the tracker's own word where
+	// that is none of them; empty for none.
+	Priority string `protobuf:"bytes,10,opt,name=priority,proto3" json:"priority,omitempty"`
+	// status is the tracker's own status, such as In progress. It is state
+	// where the tracker keeps no other.
+	Status        string `protobuf:"bytes,11,opt,name=status,proto3" json:"status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -206,6 +212,20 @@ func (x *Task) GetText() string {
 func (x *Task) GetSize() string {
 	if x != nil {
 		return x.Size
+	}
+	return ""
+}
+
+func (x *Task) GetPriority() string {
+	if x != nil {
+		return x.Priority
+	}
+	return ""
+}
+
+func (x *Task) GetStatus() string {
+	if x != nil {
+		return x.Status
 	}
 	return ""
 }
@@ -903,7 +923,7 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x10\n" +
 	"\x03url\x18\x03 \x01(\tR\x03url\x12\x17\n" +
-	"\aapi_url\x18\x04 \x01(\tR\x06apiUrl\"\x9d\x02\n" +
+	"\aapi_url\x18\x04 \x01(\tR\x06apiUrl\"\xd1\x02\n" +
 	"\x04Task\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x03ref\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x124\n" +
@@ -915,7 +935,10 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"properties\x18\a \x03(\v2\x14.f10.v1.TaskPropertyR\n" +
 	"properties\x12\x12\n" +
 	"\x04text\x18\b \x01(\tR\x04text\x12\x12\n" +
-	"\x04size\x18\t \x01(\tR\x04size\"8\n" +
+	"\x04size\x18\t \x01(\tR\x04size\x12\x1a\n" +
+	"\bpriority\x18\n" +
+	" \x01(\tR\bpriority\x12\x16\n" +
+	"\x06status\x18\v \x01(\tR\x06status\"8\n" +
 	"\fTaskProperty\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value\"\xf2\x04\n" +

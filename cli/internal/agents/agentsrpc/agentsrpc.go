@@ -19,6 +19,7 @@ import (
 	"github.com/amberpixels/f10/cli/gen/agents/v1/agentsv1connect"
 	"github.com/amberpixels/f10/cli/internal/agentctl"
 	"github.com/amberpixels/f10/cli/internal/agents"
+	"github.com/amberpixels/f10/cli/internal/agentwait"
 	"github.com/amberpixels/f10/cli/internal/asks"
 	"github.com/amberpixels/f10/cli/internal/printed"
 )
@@ -35,6 +36,9 @@ type Options struct {
 	// Links are the task urls the owner knows for asks, by display project
 	// and task id, so a terminal's list links them; nil knows none
 	Links func(ctx context.Context, all []asks.Ask) map[string]map[string]string
+	// StateDir is where the hooks record the dialogs agents stop on; nil
+	// takes the host's word alone
+	StateDir func(ctx context.Context) string
 }
 
 // Mount adds AgentService and InboxService to mux.
@@ -49,6 +53,10 @@ func Mount(mux *http.ServeMux, o Options, opts ...connect.HandlerOption) {
 
 	if o.Session == nil {
 		o.Session = func(ctx context.Context, _ []string) context.Context { return ctx }
+	}
+
+	if o.StateDir == nil {
+		o.StateDir = func(context.Context) string { return "" }
 	}
 
 	mux.Handle(agentsv1connect.NewAgentServiceHandler(agentService{o: o}, opts...))
@@ -77,7 +85,7 @@ func backend() (agentctl.Backend, error) {
 	return b, nil
 }
 
-func (agentService) ListWorkspaces(
+func (s agentService) ListWorkspaces(
 	ctx context.Context,
 	_ *connect.Request[agentsv1.ListWorkspacesRequest],
 ) (*connect.Response[agentsv1.ListWorkspacesResponse], error) {
@@ -86,13 +94,21 @@ func (agentService) ListWorkspaces(
 		return nil, err
 	}
 
-	wss, err := b.Workspaces(ctx)
+	l, err := agentwait.List(ctx, b)
 	if err != nil {
 		return nil, err
 	}
 
+	waits := l.Waits(ctx, s.o.StateDir(ctx))
+
 	out := &agentsv1.ListWorkspacesResponse{}
-	for _, w := range wss {
+	for _, w := range l.Workspaces {
+		for _, a := range l.Agents {
+			if _, waiting := waits[a.Slot]; waiting && a.Workspace == w.ID {
+				w.Status = agentctl.StatusBlocked
+			}
+		}
+
 		out.Workspaces = append(out.Workspaces, &agentsv1.Workspace{
 			Id:          w.ID,
 			Label:       w.Label,
@@ -105,11 +121,11 @@ func (agentService) ListWorkspaces(
 	return connect.NewResponse(out), nil
 }
 
-func (agentService) ListAgents(
+func (s agentService) ListAgents(
 	ctx context.Context,
 	req *connect.Request[agentsv1.ListAgentsRequest],
 ) (*connect.Response[agentsv1.ListAgentsResponse], error) {
-	all, err := listAgents(ctx)
+	all, err := s.listAgents(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -124,11 +140,11 @@ func (agentService) ListAgents(
 	return connect.NewResponse(out), nil
 }
 
-func (agentService) GetAgentStatus(
+func (s agentService) GetAgentStatus(
 	ctx context.Context,
 	req *connect.Request[agentsv1.GetAgentStatusRequest],
 ) (*connect.Response[agentsv1.GetAgentStatusResponse], error) {
-	all, err := listAgents(ctx)
+	all, err := s.listAgents(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -207,20 +223,39 @@ func (s agentService) CloseWorkspace(
 	return connect.NewResponse(&agentsv1.CloseWorkspaceResponse{}), nil
 }
 
-func listAgents(ctx context.Context) ([]agentctl.AgentInfo, error) {
+// listAgents is the host's agents, each that waits in its pane as blocked.
+func (s agentService) listAgents(ctx context.Context) ([]agentctl.AgentInfo, error) {
 	b, err := backend()
 	if err != nil {
 		return nil, err
 	}
 
-	l, ok := b.(agentctl.Lister)
-	if !ok {
+	l, err := agentwait.List(ctx, b)
+	if err != nil {
+		return nil, err
+	}
+
+	if errors.Is(l.AgentsErr, agentwait.ErrNoListing) {
 		return nil, connect.NewError(connect.CodeUnimplemented, errors.New(b.Name()+" does not list its agents"))
 	}
 
-	return l.Agents(ctx)
+	if l.AgentsErr != nil {
+		return nil, l.AgentsErr
+	}
+
+	waits := l.Waits(ctx, s.o.StateDir(ctx))
+	out := slices.Clone(l.Agents) // the listing is shared
+
+	for i, a := range out {
+		if _, waiting := waits[a.Slot]; waiting {
+			out[i].Status = agentctl.StatusBlocked
+		}
+	}
+
+	return out, nil
 }
 
+//nolint:lostfield // Session only tells two agents of one checkout apart here
 func agentOf(a agentctl.AgentInfo) *agentsv1.Agent {
 	return &agentsv1.Agent{
 		Name:        a.Name,
@@ -235,6 +270,8 @@ func statusOf(s agentctl.Status) agentsv1.AgentStatus {
 	switch s {
 	case agentctl.StatusIdle:
 		return agentsv1.AgentStatus_AGENT_STATUS_IDLE
+	case agentctl.StatusBlocked:
+		return agentsv1.AgentStatus_AGENT_STATUS_WAITING
 	case agentctl.StatusWorking:
 		return agentsv1.AgentStatus_AGENT_STATUS_WORKING
 	case agentctl.StatusDone:

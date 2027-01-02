@@ -308,7 +308,7 @@ type Listed struct {
 	Label   string
 	Path    string
 	Focused bool
-	Agent   string // herdr's agent_status: idle, working, done, unknown
+	Agent   string // herdr's agent_status: idle, working, done, blocked, unknown
 }
 
 // Workspaces lists every workspace the session shows.
@@ -375,6 +375,7 @@ type Running struct {
 	Status    string
 	Pane      string
 	Workspace string
+	Session   string // the agent program's session id
 }
 
 // Agents lists every agent the session runs.
@@ -396,6 +397,7 @@ func Agents(ctx context.Context, dir string) ([]Running, error) {
 				Status:    field(obj, "agent_status"),
 				Pane:      field(obj, "pane_id"),
 				Workspace: field(obj, "workspace_id"),
+				Session:   field(obj, "agent_session", "value"),
 			})
 		}
 	}

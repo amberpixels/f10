@@ -75,8 +75,14 @@ export function opensFrom(el: typeof opener) {
 
 export const openedFrom = () => opener;
 
-export function openPanel(p: Panel) {
+/** What an address named for Start tasks: a flow and a pace. */
+type StartWith = { flow: string; pace: string };
+const NOTHING: StartWith = { flow: "", pace: "" };
+export const startWith = signal(NOTHING);
+
+export function openPanel(p: Panel, named = NOTHING) {
   if (!canOpen(p)) return;
+  startWith.value = named;
   opensFrom("own");
   panel.value = p;
 }
@@ -137,14 +143,16 @@ over.subscribe(() => {
 
 /** usePanelAddress opens the panel an old address names over Now, once the project is known. */
 export function usePanelAddress() {
-  const { place } = address.value;
+  const { place, q } = address.value;
   const proj = project.value;
   const { is } = opening.value;
   const wait = checking.value;
   useEffect(() => {
     if (place.page !== "panel" || !proj || checking.peek() || project.peek() !== proj || is !== "open") return;
+    // read before the address goes
+    const named = { flow: q.get("flow") ?? "", pace: q.get("pace") ?? "" };
     rename(pageHref(landing().page) + fragment());
-    openPanel(place.panel);
+    openPanel(place.panel, named);
   }, [place, proj, is, wait]);
 }
 

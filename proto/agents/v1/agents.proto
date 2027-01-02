@@ -30,6 +30,10 @@ enum AgentStatus {
   AGENT_STATUS_WORKING = 2;
   AGENT_STATUS_DONE = 3;
   AGENT_STATUS_UNKNOWN = 4;
+  // waits for a person in its own pane, such as at a permission prompt. An
+  // agent whose question is in the inbox reads so too: InboxService has the
+  // question, and nothing in this API answers the other kind.
+  AGENT_STATUS_WAITING = 5;
 }
 
 // A Workspace is one workspace the multiplexer shows.

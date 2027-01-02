@@ -23,6 +23,7 @@ import { keyOf, verbOf } from "../task/action";
 import { bodyOf } from "../task/Document";
 import { Findings, roundsOf } from "../task/Findings";
 import { doesLine, whyNot } from "../task/FinishPanel";
+import { Mover } from "../task/Mover";
 import { isReview, keysOf, splitMove } from "../task/move";
 import { type MoveCalls, MovePanel } from "../task/MovePanel";
 import { Verdicts } from "../task/Verdict";
@@ -56,13 +57,16 @@ type Init = {
   next?: string;
   actions?: CardActionKind[];
   pr?: string;
+  agentHere?: boolean;
+  waits?: boolean;
 };
 
 const card = (o: Init = {}) =>
   create(TaskCardSchema, {
     task: { id: "FT-2", title: "Sort the list" },
     pr: o.pr === "" ? undefined : create(PrRefSchema, { number: 34, url: "https://example.com/pull/34", state: o.pr ?? "open" }),
-    progress: o.move === undefined ? undefined : create(ProgressSchema, { step: o.step ?? "built", mover: o.mover ?? "person", who: o.who ?? "", viewer: o.viewer ?? false, move: o.move }),
+    progress: o.move === undefined ? undefined : create(ProgressSchema, { step: o.step ?? "built", mover: o.mover ?? "person", who: o.who ?? "", viewer: o.viewer ?? false, move: o.move, agentWait: o.waits ? { kind: "permission", tool: "Bash", workspace: "FT-2" } : undefined }),
+    agentHere: o.agentHere,
     next: o.next ? { command: o.next } : undefined,
     actions: (o.actions ?? []).map((kind) => create(CardActionSchema, { kind, command: kind === CardActionKind.SETTLE ? "/f10:resolve FT-2" : "" })),
   });
@@ -209,6 +213,30 @@ describe("whose move it is", () => {
     expect(keysOf(c, ALL, { asking: true, here: true })).toMatchObject({ keys: [{ kind: "resume" }], review: undefined });
     const q = card({ move: "answer the question", who: "ana", next: "/f10:resolve FT-2", actions: [CardActionKind.SETTLE] });
     expect(keys(mount(panel(q)))).toEqual(["Answer it in the Inbox"]);
+  });
+
+  it("says where an agent waits, and sends it nothing", () => {
+    const c = card({ move: "answer its agent in the terminal: a permission for Bash, in workspace FT-2", viewer: true, waits: true, next: "/f10:ship FT-2", actions: [CardActionKind.SETTLE] });
+    const root = mount(panel(c));
+    expect(keys(root)).toEqual([]);
+    expect(root.querySelector("h2")!.textContent).toBe("Answer its agent in the terminal");
+    expect(root.textContent).toContain("A permission for Bash, in workspace FT-2");
+    // the workspace is named after the task, and is no link to it
+    expect(root.querySelector("a")).toBeNull();
+    const line = mount(<Mover progress={c.progress!} project={P} />);
+    expect([line.querySelector("a"), line.textContent]).toEqual([null, "You: answer its agent in the terminal: a permission for Bash, in workspace FT-2"]);
+    expect(root.textContent).toContain("It cannot be answered from here.");
+  });
+
+  it("offers no key to send where no agent is, whatever the run says", () => {
+    const review = { move: "review it", viewer: true, who: "ana", next: "/f10:review FT-2" };
+    const none = mount(panel(card({ ...review, agentHere: false })));
+    expect(keys(none)).toEqual(["Open PR to review it"]);
+    expect(primary(none)).toEqual(["Open PR to review it"]);
+    // the run is not read yet, and the card knows already
+    expect(primary(mount(panel(card({ ...review, agentHere: true }), { here: undefined })))).toEqual(["Review"]);
+    const settle = card({ move: "settle 2 open findings", viewer: true, who: "ana", agentHere: false, actions: [CardActionKind.SETTLE, CardActionKind.FINISH] });
+    expect(keysOf(settle, ALL, { asking: false, here: true }).keys.map((k) => k.kind)).toEqual(["finish"]);
   });
 
   it("offers only what the token may call", () => {

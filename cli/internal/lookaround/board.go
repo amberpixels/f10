@@ -197,6 +197,9 @@ type Row struct {
 	// Size is how big the row's work is: its task's, and very large for a
 	// bundle, whatever its members are
 	Size string `json:"size,omitempty"`
+	// AgentHere says an agent is open in the row's worktree, so a command
+	// has somebody to go to. Nil is a host that was not read
+	AgentHere *bool `json:"agent_here,omitempty"`
 
 	// Own marks the reader's row and Theirs one known to be somebody else's.
 	// Neither is set where the board cannot tell. Off the JSON, as Viewer is
@@ -286,6 +289,16 @@ type Progress struct {
 	Since  time.Time `json:"since,omitzero"`
 	SlowAt time.Time `json:"slow_at,omitzero"`
 	Look   string    `json:"look,omitempty"`
+	// AgentWait is set while the task's agent waits for a person in its pane
+	AgentWait *AgentWait `json:"agent_wait,omitempty"`
+}
+
+// An AgentWait is what an agent waits for in its pane, and the workspace
+// that is in. Kind is permission or question, "" where only the host knows.
+type AgentWait struct {
+	Kind      string `json:"kind,omitempty"`
+	Tool      string `json:"tool,omitempty"`
+	Workspace string `json:"workspace,omitempty"`
 }
 
 // What can hold a part back. An agent settles the first group, the checks
@@ -366,7 +379,7 @@ type Task struct {
 // Who is working on the row, and who it waits on.
 type Who struct {
 	Agent       string   `json:"agent,omitempty"`        // the Herdr agent in its worktree
-	AgentStatus string   `json:"agent_status,omitempty"` // idle, working, done
+	AgentStatus string   `json:"agent_status,omitempty"` // idle, working, done, blocked
 	Model       string   `json:"model,omitempty"`
 	Author      string   `json:"author,omitempty"` // the request's author
 	Assignees   []string `json:"assignees,omitempty"`

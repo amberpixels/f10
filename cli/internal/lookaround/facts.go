@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/agentwait"
 	"github.com/amberpixels/f10/cli/internal/branchmeta"
 	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
@@ -163,6 +164,12 @@ type Local struct {
 	// bundle.Key
 	SignOffs   map[string]bundle.SignOff
 	Workspaces map[string]Workspace // worktree path to the Herdr workspace on it
+	// HostRead says the agent host listed its agents for this read, so a
+	// worktree with none has none
+	HostRead bool `json:",omitempty"`
+	// Dialogs are the dialogs the hooks hold open, by session, read only
+	// where the host gave no agents
+	Dialogs map[string]agentwait.Wait `json:",omitempty"`
 	// Doing is what goes on with each task of the running batches
 	Doing []drivestore.DoingOn `json:",omitempty"`
 	// Asks is what the inbox holds of each task's question, by the task's id
@@ -256,4 +263,15 @@ type Workspace struct {
 	ID          string
 	Label       string
 	AgentStatus string
+	Agents      []PaneAgent `json:",omitempty"`
+}
+
+// A PaneAgent is an agent in a workspace, with what it waits for in its
+// pane, nil for nothing.
+type PaneAgent struct {
+	Name      string
+	Status    string
+	Session   string          `json:",omitempty"` // the agent program's own, as Run.Session names it
+	Workspace string          // the one its pane is in, by its label
+	Wait      *agentwait.Wait `json:",omitempty"`
 }

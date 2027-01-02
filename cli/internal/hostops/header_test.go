@@ -9,6 +9,33 @@ import (
 	"github.com/amberpixels/f10/cli/internal/hostops"
 )
 
+// The priority is the tracker's own word, in the contract's vocabulary
+// where it can be, else the one the project's labels map to.
+func TestHeaderPriorityAndStatus(t *testing.T) {
+	t.Parallel()
+
+	labels := map[string]string{"p1": "high"}
+
+	for name, c := range map[string]struct {
+		doc              string
+		driver           bool
+		priority, status string
+	}{
+		"a host's label":    {"OPEN · P1, ui · created 2026-10-01", false, "high", ""},
+		"a host's field":    {"OPEN · created 2026-10-01\n\nfields · Priority: Urgent", false, "urgent", ""},
+		"an issue's status": {"OPEN · ui · status: In progress · created 2026-10-01", false, "", "In progress"},
+		"a task in a file":  {"OPEN · priority: low · created 2026-10-01", false, "low", ""},
+		"a driver's":        {"Status: Doing\nPriority: HIGH", true, "high", ""},
+		"a driver's own":    {"Status: Doing\nPriority: P0", true, "P0", ""},
+		"none":              {"OPEN · created 2026-10-01\n\nPriority: low is fine", false, "", ""},
+	} {
+		h := hostops.ReadHeader("# FT-1: Sort\n\n"+c.doc+"\n\nWords.", c.driver)
+		if got := hostops.PriorityOf(h, labels); got != c.priority || h.Status != c.status {
+			t.Errorf("%s: priority %q, status %q; want %q, %q", name, got, h.Status, c.priority, c.status)
+		}
+	}
+}
+
 func TestReadHeader(t *testing.T) {
 	t.Parallel()
 

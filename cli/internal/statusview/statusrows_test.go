@@ -64,14 +64,14 @@ func TestStageOf(t *testing.T) {
 		},
 		{"planning", facts{Run: run("skipped", "running", "upcoming", "")}, false, stagePlanning, "plan"},
 		{"planned", facts{Run: run("skipped", "done", "upcoming", "")}, false, stagePlanned, "plan"},
-		{"after, no drive", facts{Base: "FT-1"}, false, stageNotStarted, "after FT-1"},
+		{"after, no drive", facts{Base: "FT-1"}, false, StageNotStarted, "after FT-1"},
 		{"waiting", facts{Base: "FT-1", Driven: true}, false, stageWaiting, "after FT-1"},
 		{
 			"parked",
 			facts{Run: &state.Run{Capture: "prior", Plan: "done", Ship: "blocked", Leaf: "implement", Wait: "FT-1"}},
 			false, stageWaiting, "on FT-1",
 		},
-		{"base done", facts{Base: "FT-1"}, true, stageNotStarted, ""},
+		{"base done", facts{Base: "FT-1"}, true, StageNotStarted, ""},
 		{"queued", facts{Queued: true, Base: "FT-1"}, false, stageQueued, ""},
 		{
 			"a join waiting on its bases",
@@ -108,7 +108,7 @@ func TestStageOf(t *testing.T) {
 			},
 			false, stageWaiting, "for CI",
 		},
-		{"nothing", facts{}, false, stageNotStarted, ""},
+		{"nothing", facts{}, false, StageNotStarted, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if stage, step := stageOf(tc.f, tc.baseDone); stage != tc.stage || step != tc.step {
@@ -262,9 +262,9 @@ func TestRowsFromTheLedger(t *testing.T) {
 	check("FT-4", stageAsking, "judge")
 	check("FT-5", stageHalted, "pr")
 	check("FT-6", stageWaiting, "after FT-5")
-	check("FT-7", stageNotStarted, "")
+	check("FT-7", StageNotStarted, "")
 	check("FT-8", StageDone, "finish")
-	check("FT-10", stageNotStarted, "after FT-5")
+	check("FT-10", StageNotStarted, "after FT-5")
 
 	if r := got["FT-1"]; r.PR != "https://github.com/a/b/pull/128" {
 		t.Errorf("FT-1 PR = %q, want the ledger's url", r.PR)
@@ -352,7 +352,7 @@ func TestRenderRows(t *testing.T) {
 			ID: "FT-214", URL: gh("issues", 214), Title: "Let the daemon watch tasks no drive owns", Depth: 2,
 			After: "FT-212", Stage: stageAsking, Step: "judge", Ask: "1. Proceed? [yes | no]",
 		},
-		{ID: "FT-230", URL: gh("issues", 230), Title: "An unrelated task", Stage: stageNotStarted},
+		{ID: "FT-230", URL: gh("issues", 230), Title: "An unrelated task", Stage: StageNotStarted},
 	}
 
 	var out bytes.Buffer

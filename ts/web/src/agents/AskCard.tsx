@@ -44,6 +44,20 @@ export function optionsOf(all: string[]) {
   });
 }
 
+/** Background is what the agent told beside its questions, a line for each sentence. */
+export function Background({ ask }: { ask: Ask }) {
+  if (ask.context.length === 0) return null;
+  return (
+    <div class="f-background">
+      {ask.context.map((line, i) => (
+        <p key={i}>
+          <LinkedText text={line} />
+        </p>
+      ))}
+    </div>
+  );
+}
+
 /** AskCard is a question an agent stopped on, its defaults picked. Give it a key of askKey, never of the ask's id. */
 export function AskCard({ ask }: { ask: Ask }) {
   const canAnswer = can(caller.value, P.answerAsk);
@@ -72,6 +86,7 @@ export function AskCard({ ask }: { ask: Ask }) {
             {["Asked " + ago(ask.askedAt), batch && `batch ${batch}`].filter(Boolean).join(", ")}
           </span>
         </div>
+        <Background ask={ask} />
         {ask.questions.length === 0 && (
           <p>
             <LinkedText text={ask.text} />

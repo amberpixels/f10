@@ -63,6 +63,9 @@ message Ask {
   // labels is the owner's own context, such as the task, project and batch
   // f10 records, so this package never grows owner-specific fields.
   map<string, string> labels = 11;
+  // context is the background the agent gave beside the questions, a
+  // sentence each; empty for none.
+  repeated string context = 12;
 }
 
 // An Answer is the value given to one question, by its number.

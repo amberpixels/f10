@@ -29,6 +29,9 @@ const (
 	StatusWorking Status = "working"
 	StatusIdle    Status = "idle"
 	StatusDone    Status = "done" // idle since a turn nobody has looked at yet
+	// StatusBlocked waits for a person in its pane: at a dialog the host
+	// sees, or on an ask f10 reported there
+	StatusBlocked Status = "blocked"
 )
 
 // A Workspace is one as a listing reports it; Path is "" with no checkout.
@@ -48,11 +51,19 @@ type AgentInfo struct {
 	Slot      string
 	Kind      string
 	Status    Status
+	// Session is the agent program's own session id, "" where the host names none
+	Session string
 }
 
 // A Lister is a backend that lists its running agents.
 type Lister interface {
 	Agents(ctx context.Context) ([]AgentInfo, error)
+}
+
+// Sessioned is a backend whose listings can be shared: SessionKey names the
+// host session ctx's calls reach.
+type Sessioned interface {
+	SessionKey(ctx context.Context) string
 }
 
 // Opened is the workspace a checkout was opened or adopted in, and the

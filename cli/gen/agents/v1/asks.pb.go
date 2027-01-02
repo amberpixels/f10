@@ -184,7 +184,10 @@ type Ask struct {
 	DeliveredAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=delivered_at,json=deliveredAt,proto3" json:"delivered_at,omitempty"`
 	// labels is the owner's own context, such as the task, project and batch
 	// f10 records, so this package never grows owner-specific fields.
-	Labels        map[string]string `protobuf:"bytes,11,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Labels map[string]string `protobuf:"bytes,11,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// context is the background the agent gave beside the questions, a
+	// sentence each; empty for none.
+	Context       []string `protobuf:"bytes,12,rep,name=context,proto3" json:"context,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -292,6 +295,13 @@ func (x *Ask) GetDeliveredAt() *timestamppb.Timestamp {
 func (x *Ask) GetLabels() map[string]string {
 	if x != nil {
 		return x.Labels
+	}
+	return nil
+}
+
+func (x *Ask) GetContext() []string {
+	if x != nil {
+		return x.Context
 	}
 	return nil
 }
@@ -816,7 +826,7 @@ const file_agents_v1_asks_proto_rawDesc = "" +
 	"\x01n\x18\x01 \x01(\x05R\x01n\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
 	"\aoptions\x18\x03 \x03(\tR\aoptions\x12\x16\n" +
-	"\x06answer\x18\x04 \x01(\tR\x06answer\"\x89\x04\n" +
+	"\x06answer\x18\x04 \x01(\tR\x06answer\"\xa3\x04\n" +
 	"\x03Ask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05agent\x18\x02 \x01(\tR\x05agent\x12!\n" +
@@ -831,7 +841,8 @@ const file_agents_v1_asks_proto_rawDesc = "" +
 	"answeredAt\x12=\n" +
 	"\fdelivered_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\vdeliveredAt\x122\n" +
-	"\x06labels\x18\v \x03(\v2\x1a.agents.v1.Ask.LabelsEntryR\x06labels\x1a9\n" +
+	"\x06labels\x18\v \x03(\v2\x1a.agents.v1.Ask.LabelsEntryR\x06labels\x12\x18\n" +
+	"\acontext\x18\f \x03(\tR\acontext\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\",\n" +

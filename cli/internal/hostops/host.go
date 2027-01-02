@@ -132,11 +132,27 @@ func (h Host) IssueDoc(
 ) (string, forge.Issue, error) {
 	// read beside the issue, so the fields add no time to a read. A failed
 	// read leaves them out, since the task's text matters more
-	fields := make(chan string, 1)
+	type facts struct {
+		fields string
+		status forge.Issue
+	}
+
+	fields := make(chan facts, 1)
 
 	go func() {
-		values, _ := h.IssueFieldValues(ctx, number)
-		fields <- fieldsLine(values)
+		var (
+			values []forge.IssueFieldValue
+			f      facts
+		)
+
+		if h.HasStatuses(ctx) {
+			values, f.status, _ = h.IssueFacts(ctx, number)
+		} else {
+			values, _ = h.IssueFieldValues(ctx, number)
+		}
+
+		f.fields = fieldsLine(values)
+		fields <- f
 	}()
 
 	iss, err := h.IssueWithComments(ctx, number)
@@ -146,6 +162,9 @@ func (h Host) IssueDoc(
 
 		return "", forge.Issue{}, err
 	}
+
+	beside := <-fields
+	iss.Status, iss.StatusKey, iss.StatusOpen = beside.status.Status, beside.status.StatusKey, beside.status.StatusOpen
 
 	var b strings.Builder
 
@@ -166,7 +185,7 @@ func (h Host) IssueDoc(
 	meta := slices.DeleteFunc(
 		[]string{
 			iss.State, strings.Join(h.otherLabels(iss.Labels), ", "), KindShown(kindOf, iss.Type, iss.Labels),
-			SizeShown(h.SizeOf(iss.Labels)), created, iss.URL,
+			statusShown(iss), SizeShown(h.SizeOf(iss.Labels)), created, iss.URL,
 		},
 		func(s string) bool { return s == "" },
 	)
@@ -174,8 +193,8 @@ func (h Host) IssueDoc(
 		fmt.Fprintf(&b, "%s\n\n", strings.Join(meta, " · "))
 	}
 
-	if line := <-fields; line != "" {
-		fmt.Fprintf(&b, "%s\n\n", line)
+	if beside.fields != "" {
+		fmt.Fprintf(&b, "%s\n\n", beside.fields)
 	}
 
 	b.WriteString(strings.TrimSpace(iss.Body))
@@ -292,6 +311,16 @@ func statusWord(iss forge.Issue) string {
 	}
 
 	return iss.Status
+}
+
+// statusShown is the header item naming an issue's own status, "" where it
+// has none or its state is the word to trust.
+func statusShown(iss forge.Issue) string {
+	if word := statusWord(iss); word != iss.State {
+		return statusKey + ": " + word
+	}
+
+	return ""
 }
 
 func issueRows(h Host, found []forge.Issue, prefix string, priorities map[string]string) []Row {
@@ -799,6 +828,16 @@ func StaleAt(created time.Time, staleAfter facts.StaleAfter, now time.Time) bool
 
 // IssuePage is the first page `task open --print` and `task search` show.
 const IssuePage = 30
+
+// PriorityOf is a task's priority: the tracker's own word for it, in the
+// contract's vocabulary where it is in it, else the one its labels map to.
+func PriorityOf(h Header, priorities map[string]string) string {
+	if rank, ok := trackerdriver.PriorityRank(h.Priority); ok {
+		return trackerdriver.Priorities[rank]
+	}
+
+	return cmp.Or(h.Priority, priorityOf(h.Labels, priorities))
+}
 
 // priorityOf is the most urgent level the issue's labels map to, or "" when
 // none does. Labels compare case-insensitively, as the hosts treat them.

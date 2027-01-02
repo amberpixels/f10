@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package f10.v1;
 
+import "f10/v1/board.proto";
 import "f10/v1/caller.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
@@ -245,6 +246,11 @@ message Subtask {
   // saved board has them.
   string pr_held_by = 8;
   string pr_landed_on = 9;
+  // progress is the subtask's bar, as the saved board has it. It is unset
+  // for one that board does not hold and that is neither done nor to start.
+  Progress progress = 10;
+  // checks is green, red or pending for an open request, empty otherwise.
+  string checks = 11;
 }
 
 message DeclarePartRequest {

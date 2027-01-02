@@ -54,7 +54,7 @@ export function TaskBrief({ root, task }: { root: string; task: string }) {
           <Details card={card} project={root} waits={waitsOf(card)} readOnly />
         </Part>
       )}
-      {tracked && <TrackerFacts task={tracked} url={ref.url ?? ""} shown={[ref.url ?? "", tracked.ref?.url ?? "", tracked.ref?.apiUrl ?? "", card?.pr?.url ?? ""]} />}
+      {(tracked || card) && <TrackerFacts task={tracked} card={card} url={ref.url ?? ""} shown={[ref.url ?? "", tracked?.ref?.url ?? "", tracked?.ref?.apiUrl ?? "", card?.pr?.url ?? ""]} />}
       {tracker && !waiting && <TaskText read={tracker} open again={() => setAgain((n) => n + 1)} />}
       {hasFiles(card) && (
         <Part title="Files">

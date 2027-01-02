@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amberpixels/f10/cli/internal/agentctl"
+	"github.com/amberpixels/f10/cli/internal/agentwait"
 	"github.com/amberpixels/f10/cli/internal/bundle"
 	"github.com/amberpixels/f10/cli/internal/drivestore"
 	"github.com/amberpixels/f10/cli/internal/flow"
@@ -56,6 +58,7 @@ func Derive(f Facts, now, since time.Time) Board {
 
 		r.next(f.Edition)
 		r.Progress = r.progress()
+		r.AgentHere = agentHere(f.Local, r)
 	}
 
 	// after every bar is read, since a lead lists its members' own
@@ -108,7 +111,9 @@ type row struct {
 	// as the people map names them
 	place string
 	// Asked is what the inbox holds of the task's question, nil for none
-	Asked       *Asked
+	Asked *Asked
+	// wait is what its agent waits for in its own pane, nil for nothing
+	wait        *AgentWait
 	viewer      string
 	viewerLogin string
 }
@@ -389,6 +394,8 @@ func local(f Facts, find func(string) *row, all func() []*row) {
 			}
 		}
 
+		r.readAgent(l)
+
 		if r.Branch != nil {
 			r.Who.Model = r.Branch.Model
 		}
@@ -644,6 +651,85 @@ func (r *row) under() bool {
 	}
 
 	return r.Doing.Step != drivestore.StepSignOff || !r.ownSignOffs()
+}
+
+// readAgent reads what the row's agent waits for. With no agents listed, the
+// run's own recorded dialog says it.
+func (r *row) readAgent(l *Local) {
+	// with no worktree, only a run under way ties the row to a session
+	if r.Worktree == nil && !r.running() {
+		return
+	}
+
+	if !l.HostRead {
+		if r.Run == nil {
+			return
+		}
+
+		if w, ok := l.Dialogs[r.Run.Session]; ok {
+			r.waitFor(w, r.Where.Workspace)
+		}
+
+		return
+	}
+
+	for _, a := range r.agentsOf(l) {
+		if a.Wait != nil {
+			r.waitFor(*a.Wait, a.Workspace)
+
+			return
+		}
+	}
+}
+
+// agentsOf is the agents that can be the row's: the one named for the task,
+// else any in its worktree, since the host can drop a name for a while. A
+// task worked on in another checkout, such as one planned in the main one,
+// has the agent of its run's session, or the only one there.
+func (r *row) agentsOf(l *Local) []PaneAgent {
+	if r.Worktree != nil {
+		agents := l.Workspaces[r.Worktree.Path].Agents
+		if i := slices.IndexFunc(agents, func(a PaneAgent) bool { return a.Name == r.Who.Agent }); i >= 0 {
+			return agents[i : i+1]
+		}
+
+		return agents
+	}
+
+	agents := l.Workspaces[r.Run.Root].Agents
+	if i := slices.IndexFunc(agents, func(a PaneAgent) bool { return a.Session == r.Run.Session }); i >= 0 {
+		return agents[i : i+1]
+	}
+
+	if len(agents) == 1 && agents[0].Session == "" {
+		return agents
+	}
+
+	return nil
+}
+
+func (r *row) waitFor(w agentwait.Wait, workspace string) {
+	r.wait = &AgentWait{Kind: w.Kind, Tool: w.Tool, Workspace: workspace}
+	r.Who.AgentStatus = string(agentctl.StatusBlocked)
+}
+
+// agentHere reports an agent open in the row's worktree, which is who
+// Forward sends to, nil where the host was not read.
+func agentHere(l *Local, r *row) *bool {
+	if l == nil || !l.HostRead {
+		return nil
+	}
+
+	here := r.Worktree != nil && len(l.Workspaces[r.Worktree.Path].Agents) > 0
+
+	return &here
+}
+
+// waits reports an agent that waits for a person in its own pane. A question
+// of its own in the inbox comes first, answered or not: f10 shows that one
+// blocked in its pane too. So does a step f10 takes itself, which goes on.
+func (r *row) waits() bool {
+	return r.wait != nil && r.Stage != StageDone && !r.asks() && !r.answered() && !r.driveAt()
 }
 
 // driveAt reports a step the daemon takes itself.

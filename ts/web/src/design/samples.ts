@@ -327,6 +327,7 @@ export const ask = create(AskSchema, {
   agent: "claude-hb-198",
   askedAt: min(6),
   labels: { main: MAIN, worktree: worktree("HB-198"), task: "HB-198", batch: "12" },
+  context: ["A booking holds up to nine passengers, and 4 in 10 have one email for all of them.", "Plan: https://github.com/harbor/booking/issues/198"],
   questions: [
     create(QuestionSchema, {
       n: 1,
@@ -336,7 +337,7 @@ export const ask = create(AskSchema, {
     create(QuestionSchema, { n: 2, text: "What should the subject say?" }),
   ],
 });
-export const oneQuestion = create(AskSchema, { ...ask, id: "ask-2", agent: "claude-hb-207", labels: { main: MAIN, task: "HB-207" }, questions: [create(QuestionSchema, { n: 1, text: "Merge it now?", options: ["merge now - it deploys at once", "wait"] })] });
+export const oneQuestion = create(AskSchema, { ...ask, context: [], id: "ask-2", agent: "claude-hb-207", labels: { main: MAIN, task: "HB-207" }, questions: [create(QuestionSchema, { n: 1, text: "Merge it now?", options: ["merge now - it deploys at once", "wait"] })] });
 export const answered = create(AskSchema, {
   id: "ask-0",
   agent: "claude-hb-207",
@@ -372,7 +373,7 @@ export const answeredList = [answered, answeredTwo, answeredInWords, closedAsk];
 
 export const workspaces = [
   create(WorkspaceSchema, { id: "w0", label: "harbor", path: MAIN }),
-  ...["HB-198", "HB-219", "HB-236", "HB-201"].map((id) => create(WorkspaceSchema, { id, label: id, path: worktree(id) })),
+  ...["HB-198", "HB-219", "HB-236", "HB-201", "HB-225"].map((id) => create(WorkspaceSchema, { id, label: id, path: worktree(id) })),
 ];
 const agent = (id: string, status: AgentStatus) => create(AgentSchema, { name: `claude-${id.toLowerCase()}`, paneId: `p-${id}`, workspaceId: id, status });
 export const agents = [
@@ -381,6 +382,7 @@ export const agents = [
   agent("HB-219", AgentStatus.WORKING),
   agent("HB-236", AgentStatus.UNKNOWN),
   agent("HB-201", AgentStatus.DONE),
+  agent("HB-225", AgentStatus.WAITING),
 ];
 
 const gates = (at: number) =>
@@ -396,6 +398,7 @@ export const runs = [
   run("HB-219", T.dates, 2, PhaseStatus.RUNNING),
   run("HB-236", "Late arrivals are shown on the pier screens", 0, PhaseStatus.RUNNING),
   run("HB-201", "Boarding passes load in one request", 5, PhaseStatus.DONE),
+  run("HB-225", "The crew list exports as a spreadsheet", 0, PhaseStatus.RUNNING),
 ];
 
 const file = (kindName: string, name: string, o: MessageInitShape<typeof ArtifactSchema> = {}) =>
@@ -490,6 +493,14 @@ export const cards = {
   other: create(TaskCardSchema, { ...card, progress: progress({ step: "reviewed", mover: "person", who: "Mara", move: "approve it" }), actions: [] }),
   f10: create(TaskCardSchema, { ...card, progress: testing, actions: [] }),
   slow: create(TaskCardSchema, { ...card, progress: slowCi, actions: [] }),
+  waiting: create(TaskCardSchema, {
+    ...card,
+    progress: progress({
+      step: "built", mover: "person", viewer: true, move: "answer its agent in the terminal: a permission for Bash, in workspace HB-198",
+      agentWait: { kind: "permission", tool: "Bash", workspace: "HB-198" },
+    }),
+    actions: [],
+  }),
   blocked: create(TaskCardSchema, { ...card, progress: progress({ step: "planned", mover: "blocked", move: "waiting on HB-207" }), actions: [] }),
 };
 export const bareCard = create(TaskCardSchema, { task: card.task, progress: you("idea", "start it"), actions: [create(CardActionSchema, { kind: CardActionKind.START })] });

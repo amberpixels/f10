@@ -31,6 +31,15 @@
           "format": "date-time",
           "type": "string"
         },
+        "context": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "delivered_at": {
           "format": "date-time",
           "type": "string"
