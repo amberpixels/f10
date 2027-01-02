@@ -11,6 +11,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
+	"github.com/amberpixels/f10/cli/internal/auditreport"
 	"github.com/amberpixels/f10/cli/internal/explain"
 	"github.com/amberpixels/f10/cli/internal/gitx/gitxtest"
 	"github.com/amberpixels/f10/cli/internal/storage"
@@ -162,5 +163,14 @@ func TestRecordServiceOverTheWire(t *testing.T) {
 		GetTaskCard(t.Context(), connect.NewRequest(&f10v1.GetTaskCardRequest{Project: dir, Task: "FT-9"}))
 	if err != nil || len(card.Msg.GetCard().GetExplains()) != 1 {
 		t.Errorf("card = %v, %v, want its explain once, at its newest version", card, err)
+	}
+}
+
+func TestAnAuditsSectionsSayTheirPart(t *testing.T) {
+	t.Parallel()
+
+	got := sectionsOf(auditreport.Parse("## Verdict\nIt holds.\n## Bugs\n## Method\n"))
+	if len(got) != 3 || got[0].GetPart() != "verdict" || got[1].GetPart() != "findings" || got[2].GetPart() != "" {
+		t.Errorf("sections = %v", got)
 	}
 }

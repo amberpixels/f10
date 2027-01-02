@@ -313,3 +313,22 @@ func TestCreateTaskIsAssignedOrUnassigned(t *testing.T) {
 		t.Errorf("err = %v, calls %q; want it refused before anything runs", err, f.calls)
 	}
 }
+
+// A new task's warnings are its notes, and the id it prints is none.
+func TestACreatedTasksWarningsAreItsNotes(t *testing.T) {
+	f := finding(t, "tracker:\n  kind: github\n  id: AB-###\n", map[string]string{
+		"issue create": "https://github.com/acme/widgets/issues/9\n", "issue view": "FAIL no answer",
+	})
+
+	res, err := (&taskService{sup: &fakeSup{}}).CreateTask(t.Context(), connect.NewRequest(&f10v1.CreateTaskRequest{
+		Project: f.dir, Title: "A", Unassigned: true, Size: "small", SizeBy: "capture",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	m := res.Msg
+	if len(m.GetNotes()) == 0 || strings.Join(m.GetNotes(), "\n")+"\n" != m.GetPrinted().GetStderr() {
+		t.Errorf("notes = %q, printed %v", m.GetNotes(), m.GetPrinted())
+	}
+}

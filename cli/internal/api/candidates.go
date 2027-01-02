@@ -228,6 +228,19 @@ func marksOf(events []ledger.Event, _ error) []candidates.Mark {
 	return out
 }
 
+// listed is the candidates an answer holds and how many it leaves out: what
+// query finds, else the pool up to its limit, or whole with all.
+func (v poolView) listed(query string, all bool) ([]candidates.Candidate, int) {
+	switch {
+	case strings.TrimSpace(query) != "":
+		return v.pool.Find(query, v.title), 0
+	case all:
+		return v.pool.All, 0
+	}
+
+	return v.pool.Listed, v.pool.More
+}
+
 // title is the task's title as the board or the pool holds it, "" with none.
 func (v poolView) title(id string) string {
 	k := strings.ToUpper(id)
@@ -344,16 +357,8 @@ func (s *dayService) GetCandidates(
 		out.ReadAt = timestamppb.New(v.readAt)
 	}
 
-	listed := v.pool.Listed
-
-	switch {
-	case strings.TrimSpace(m.GetQuery()) != "":
-		listed = v.pool.Find(m.GetQuery(), v.title)
-	case m.GetAll():
-		listed = v.pool.All
-	default:
-		out.More = int32(v.pool.More) //nolint:gosec // a count of tasks
-	}
+	listed, more := v.listed(m.GetQuery(), m.GetAll())
+	out.More = int32(more) //nolint:gosec // a count of tasks
 
 	// a task put off or sent back can be on neither the board nor the pool
 	var ids []string

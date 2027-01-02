@@ -20,13 +20,17 @@ import (
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/gen/f10/v1/f10v1connect"
 	"github.com/amberpixels/f10/cli/internal/daemon"
+	"github.com/amberpixels/f10/cli/internal/drivectl"
 	"github.com/amberpixels/f10/cli/internal/edition"
+	"github.com/amberpixels/f10/cli/internal/facts"
 	"github.com/amberpixels/f10/cli/internal/launch"
+	"github.com/amberpixels/f10/cli/internal/layout"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 	"github.com/amberpixels/f10/cli/internal/seam"
 	"github.com/amberpixels/f10/cli/internal/start"
 	"github.com/amberpixels/f10/cli/internal/statusview"
+	"github.com/amberpixels/f10/cli/internal/storage"
 	"github.com/amberpixels/f10/cli/internal/target"
 )
 
@@ -680,5 +684,31 @@ func TestAStartsNotesStandApartFromItsReport(t *testing.T) {
 
 	if quiet := launchedReply(start.Launched{}, output(nil)); len(quiet.GetNotes()) != 0 {
 		t.Errorf("notes = %q with nothing to say", quiet.GetNotes())
+	}
+}
+
+// A batch start says beside its answer what was noted before it ran.
+func TestABatchStartCarriesItsNotes(t *testing.T) {
+	root := t.TempDir()
+	tg := &target.Target{
+		Dir:       root,
+		Layout:    &layout.Layout{StorageRoot: storage.InRepo(root)},
+		Effective: &facts.Effective{},
+	}
+
+	res, err := (&runService{sup: &fakeSup{}}).startDrive(
+		t.Context(),
+		tg,
+		nil,
+		[]string{"GH-1"},
+		drivectl.DriveArgs{Tasks: []string{"GH-1"}},
+		[]string{"f10: GH-1 was FT-T1"},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := res.Msg.GetNotes(); !slices.Equal(got, []string{"f10: GH-1 was FT-T1"}) {
+		t.Errorf("notes = %q", got)
 	}
 }

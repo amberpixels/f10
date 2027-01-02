@@ -92,7 +92,7 @@ export type DayDataV1 = {
     removed: boolean;
     reason: string;
     progress: ProgressV1 | null;
-    /** why is the reason the task is in the pool, such as "open PR" or "backlog". */
+    /** why says in words why the task is in the pool. It is for showing: the words can change, so no template should compare them. */
     why: string;
     /** priority is urgent, high, medium or low, and "" with none. status is the tracker's own word. */
     priority: string;
