@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BoardFreshness, BoardSchema, BoardTaskSchema, PrRefSchema, RowSchema, WhereSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
-import { DayTaskSchema, DayTaskState } from "../../../gen/f10/v1/day_pb";
+import { DaySchema, DayTaskSchema, DayTaskState } from "../../../gen/f10/v1/day_pb";
 import { EventSchema, FollowedSourceSchema } from "../../../gen/f10/v1/events_pb";
 import { TaskRefSchema } from "../../../gen/f10/v1/tasks_pb";
 import { clockTime } from "../format";
@@ -208,6 +208,32 @@ describe("a source that failed", () => {
     const root = mount(<SourceNotice />);
     expect(root.querySelectorAll(".f-notice").length).toBe(1);
     expect(root.textContent).toContain("rate limited");
+  });
+
+  it("says that a source which did not answer is read again", () => {
+    const slow = create(FollowedSourceSchema, { name: "host", answeredAt: anHourAgo(), error: "reading pull requests: gh did not answer in time" });
+    expect(sourceLine(slow)).toBe("The host was not read: reading pull requests: gh did not answer in time. Showing what it said 1 h ago. It is read again by itself.");
+  });
+
+  it("is said once on Now, and no longer once the source recovered", async () => {
+    caller.value = create(CallerSchema, { local: true });
+    const now = { ...nowOf(create(DaySchema, {})), checkError: "gh did not answer in time" };
+    vi.spyOn(api.now, "getNow").mockResolvedValue({ now } as never);
+
+    // with no followed source, the listing's own error is all there is
+    const root = mount(<NowView project={P} />);
+    await tick();
+    await tick();
+    const notices = () => [...root.querySelectorAll(".f-notice")].map((n) => n.textContent);
+    expect(notices()).toEqual(["The host was not read: gh did not answer in time. Reload the page to read it again."]);
+
+    sources.value = [create(FollowedSourceSchema, { name: "host", error: "gh did not answer in time" })];
+    await tick();
+    expect(notices()).toEqual(["The host was not read: gh did not answer in time. It has not been read yet. It is read again by itself."]);
+
+    sources.value = answering();
+    await tick();
+    expect(notices()).toEqual([]);
   });
 
   it("shows nothing while every source answers", () => {

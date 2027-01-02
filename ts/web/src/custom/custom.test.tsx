@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardSchema, BoardTaskSchema, BundleMemberSchema, PrRefSchema, ProgressSchema, RowSchema, SignOffSchema } from "../../../gen/f10/v1/board_pb";
 import { CallerSchema } from "../../../gen/f10/v1/daemon_pb";
 import { DayCandidateSchema, DayMovedSchema, DayOutSchema, DaySchema, DayTaskSchema, DayTaskState, type Day } from "../../../gen/f10/v1/day_pb";
-import { DayGroupSchema, DayWindowSchema } from "../../../gen/f10/v1/events_pb";
+import { DayGroupSchema, DayWindowSchema, FollowedSourceSchema } from "../../../gen/f10/v1/events_pb";
 import {
   DashboardPageSchema,
   DashboardSchema,
@@ -28,7 +28,7 @@ import { scheme } from "../scheme";
 import { caller } from "../session";
 import { nowOf } from "../nowOf";
 import { keysNow } from "../shell/keys";
-import { api, projects, runs, setProject } from "../store";
+import { api, projects, runs, setProject, sources } from "../store";
 import { ListingBody, NowView } from "../views/Now";
 import { CandidatesView } from "../views/Candidates";
 import { HomeList } from "../views/Home";
@@ -955,6 +955,30 @@ describe("the Now page with a template", () => {
     // what the call returned is what the template now has
     const tasks = (frame.of("data").at(-1)!.data as { tasks: { id: string }[] }).tasks.map((t) => t.id);
     expect(tasks).toEqual(["FT-1", "FT-2"]);
+  });
+
+  it("gives a template the host's state as it is now, not as the listing was read", async () => {
+    signIn([procs.now, procs.dashboard, procs.dashboardFile]);
+    dashboard.value = { project: P, value: dash({ template: "now.html" }) };
+    vi.spyOn(api.now, "getNow").mockResolvedValue({ now: { ...nowOf(day()), checkError: "gh did not answer in time" } } as never);
+    const read = example();
+    vi.spyOn(api.projects, "getDashboardFile").mockImplementation((async (req: { name: string }) => {
+      const f = await read(req.name);
+      return { name: req.name, contentType: f.type, content: f.bytes };
+    }) as never);
+
+    const frame = fakeLink();
+    mount(<NowView project={P} link={frame.link} />);
+    await settle();
+    frame.say({ kind: "ready" });
+    await settle();
+    const told = () => (frame.of("data").at(-1)!.data as { checkError: string }).checkError;
+    expect(told()).toBe("gh did not answer in time");
+
+    sources.value = [create(FollowedSourceSchema, { name: "host", answeredAt: timestampFromDate(seven) })];
+    await settle();
+    expect(told()).toBe("");
+    sources.value = [];
   });
 
   it("stands in for a template of another version with the field that adds a task", async () => {

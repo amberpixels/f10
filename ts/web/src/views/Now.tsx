@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { CardActionKind } from "../../../gen/f10/v1/artifacts_pb";
 import type { DayTask } from "../../../gen/f10/v1/day_pb";
@@ -18,7 +18,7 @@ import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
 import { caller, can } from "../session";
 import { useFind, useKeys } from "../shell/keys";
-import { api, askProject, boardChanged, dayChanged, failing, hrefTo, openAsks, rememberRequests, rememberTitles, runs, sameProject, sourceOf } from "../store";
+import { api, askProject, boardChanged, dayChanged, hrefTo, openAsks, rememberRequests, rememberTitles, runs, sameProject, sourceOf } from "../store";
 import { Bundle, type BundleActions } from "../task/Bundle";
 import { TaskLink } from "../task/links";
 import { asksYou } from "../task/move";
@@ -871,6 +871,12 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
   const builtin = listing && (
     <ListingBody listing={listing} project={project} now={now} actions={actions} work={work} onFinished={() => void read(true)} blocks={blocks} />
   );
+  // a listing keeps the host error of its own read, which outlives the
+  // failure: nothing reads Now again when a source only recovers
+  const host = sourceOf("host");
+  const checkError = host ? host.error : (listing?.checkError ?? "");
+  const current = useMemo(() => listing && { ...listing, checkError }, [listing, checkError]);
+
   const nav = [
     can(c, P.finished) && (
       <a key="finished" href={hrefTo(project, { page: "finished" })}>
@@ -906,7 +912,7 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
         {!template && tools}
       </header>
       <SourceNotice />
-      {listing?.checkError && !failing(sourceOf("host")) && <Notice tone="warn">The host was not read: {listing.checkError}</Notice>}
+      {!host && checkError && <Notice tone="warn">The host was not read: {checkError.replace(/\.$/, "")}. Reload the page to read it again.</Notice>}
       {error && <Notice tone="bad">Now was not read: {error}</Notice>}
       <PickLine />
       {!listing && !error && (
@@ -915,11 +921,11 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
           <Skeleton of="tasks" head quiet />
         </>
       )}
-      {listing && template ? (
+      {current && template ? (
         <NowTemplate
           project={project}
           template={template}
-          listing={listing}
+          listing={current}
           now={now}
           theme={dashboardOf(project)?.theme}
           read={fileReader(project)}

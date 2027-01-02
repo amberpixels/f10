@@ -66,7 +66,11 @@ var dayStates = func(ctx context.Context, t *target.Target, numbers []int) (map[
 		}
 	}
 
-	return states, errors.Join(failed...)
+	if err := forge.JoinOnce(failed...); err != nil {
+		return states, fmt.Errorf("reading pull requests: %w", err)
+	}
+
+	return states, nil
 }
 
 type dayService struct {

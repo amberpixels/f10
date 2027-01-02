@@ -1,6 +1,7 @@
 package forge
 
 import (
+	"context"
 	"errors"
 	"regexp"
 	"strings"
@@ -41,6 +42,44 @@ type Error struct {
 func (e *Error) Error() string { return e.Host + ": " + e.Stderr }
 
 func (e *Error) Unwrap() error { return e.kind }
+
+// A NoAnswerError is a host CLI ended before it finished. It unwraps to the
+// context's error, or to nothing when something else killed the command.
+type NoAnswerError struct {
+	Host string // "gh" or "glab"
+
+	cause error
+}
+
+func (e *NoAnswerError) Error() string {
+	switch {
+	case errors.Is(e.cause, context.DeadlineExceeded):
+		return e.Host + " did not answer in time"
+	case e.cause != nil:
+		return e.Host + " was stopped before it answered"
+	default:
+		return e.Host + " was ended by the system before it answered"
+	}
+}
+
+func (e *NoAnswerError) Unwrap() error { return e.cause }
+
+// JoinOnce is errors.Join with each text kept once, for calls made together
+// that fail for one reason.
+func JoinOnce(errs ...error) error {
+	seen := map[string]bool{}
+
+	var kept []error
+
+	for _, err := range errs {
+		if err != nil && !seen[err.Error()] {
+			seen[err.Error()] = true
+			kept = append(kept, err)
+		}
+	}
+
+	return errors.Join(kept...)
+}
 
 // notFound lists every phrase either CLI uses for a missing issue or request.
 var notFound = []string{

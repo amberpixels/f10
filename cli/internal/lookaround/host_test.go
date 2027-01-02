@@ -159,6 +159,21 @@ func TestCollectHostNotesAFailedBatchOnce(t *testing.T) {
 	}
 }
 
+// Two failures over four requests are two notes, each naming its own.
+func TestFailedNotesGroupByError(t *testing.T) {
+	t.Parallel()
+
+	slow, refused := errors.New("gh did not answer in time"), errors.New("HTTP 502")
+	errs := map[int]error{5: slow, 6: refused, 7: slow, 8: refused}
+
+	got := failedNotes(Inputs{Host: &forge.Host{Name: "gh"}}, []int{5, 6, 7, 8, 9}, errs, "commits not read")
+	if want := []string{
+		"#5, #7: commits not read: gh did not answer in time", "#6, #8: commits not read: HTTP 502",
+	}; !reflect.DeepEqual(got, want) {
+		t.Errorf("notes = %q, want %q", got, want)
+	}
+}
+
 // A failed commits batch is one note naming its requests.
 func TestCollectHostNotesFailedCommitsOnce(t *testing.T) {
 	answers := hostAnswers(openPulls)
