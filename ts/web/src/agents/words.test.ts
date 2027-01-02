@@ -6,7 +6,7 @@ import { AgentSchema, AgentStatus, WorkspaceSchema } from "../../../gen/agents/v
 import { AnswerSource, AskSchema, QuestionSchema } from "../../../gen/agents/v1/asks_pb";
 import { GateSchema, PhaseStatus, RunSchema, RunStatusSchema } from "../../../gen/f10/v1/runs_pb";
 import { type AgentRow, agentRows, groupsOf } from "./rows";
-import { answeredWhere, choice, chosen, countLine, firstQuestion, flowOf, nowOf, said, titleOf } from "./words";
+import { answeredWhere, chosen, countLine, firstQuestion, flowOf, nowOf, said, titleOf } from "./words";
 
 type RunInit = Partial<{
   task: string; root: string; at: number; plan: PhaseStatus; ship: PhaseStatus; capture: PhaseStatus;
@@ -244,15 +244,13 @@ describe("an ask in words", () => {
   });
 
   it("quotes the answer, a lone one without its number", () => {
-    expect(said(answered(AnswerSource.PANE, "1. merge now"))).toBe("You said: merge now");
+    const one = answered(AnswerSource.PANE, "1. merge now");
+    one.questions[0].answer = "merge now";
+    expect(said(one)).toBe("You said: merge now");
+    // the person's own words answer no question by number
+    expect(said(answered(AnswerSource.PANE, "1. and 2. both"))).toBe("You said: 1. and 2. both");
     expect(said(answered(AnswerSource.PANE, "1. yes 2. no", 2))).toBe("You said: 1. yes 2. no");
     expect(said(answered(AnswerSource.CANCELLED, ""))).toBe("Closed, its batch was stopped");
-  });
-
-  it("splits an option at its first dash", () => {
-    expect(choice("merge now - the app reads an empty volume - for a while")).toEqual({ label: "merge now", hint: "the app reads an empty volume - for a while" });
-    expect(choice("re-plan")).toEqual({ label: "re-plan", hint: "" });
-    expect(choice(" - odd")).toEqual({ label: " - odd", hint: "" });
   });
 });
 

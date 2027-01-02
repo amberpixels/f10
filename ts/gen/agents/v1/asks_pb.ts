@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file agents/v1/asks.proto.
  */
 export const file_agents_v1_asks: GenFile = /*@__PURE__*/
-  fileDesc("ChRhZ2VudHMvdjEvYXNrcy5wcm90bxIJYWdlbnRzLnYxIkQKCFF1ZXN0aW9uEgkKAW4YASABKAUSDAoEdGV4dBgCIAEoCRIPCgdvcHRpb25zGAMgAygJEg4KBmFuc3dlchgEIAEoCSKnAwoDQXNrEgoKAmlkGAEgASgJEg0KBWFnZW50GAIgASgJEhQKDHdvcmtzcGFjZV9pZBgDIAEoCRIMCgR0ZXh0GAQgASgJEiYKCXF1ZXN0aW9ucxgFIAMoCzITLmFnZW50cy52MS5RdWVzdGlvbhIsCghhc2tlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGYW5zd2VyGAcgASgJEiwKC2Fuc3dlcmVkX2J5GAggASgOMhcuYWdlbnRzLnYxLkFuc3dlclNvdXJjZRIvCgthbnN3ZXJlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMZGVsaXZlcmVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIqCgZsYWJlbHMYCyADKAsyGi5hZ2VudHMudjEuQXNrLkxhYmVsc0VudHJ5Eg8KB2NvbnRleHQYDCADKAkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIiCgZBbnN3ZXISCQoBbhgBIAEoBRINCgV2YWx1ZRgCIAEoCSKAAQoPTGlzdEFza3NSZXF1ZXN0EjIKDmFuc3dlcmVkX3NpbmNlGAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIoCgZjYWxsZXIYAiABKAsyGC5hZ2VudHMudjEuQ2FsbGVyQ29udGV4dBIPCgdwcm9qZWN0GAMgASgJImAKEExpc3RBc2tzUmVzcG9uc2USHAoEb3BlbhgBIAMoCzIOLmFnZW50cy52MS5Bc2sSIAoIYW5zd2VyZWQYAiADKAsyDi5hZ2VudHMudjEuQXNrEgwKBHZpZXcYAyABKAwioAEKEEFuc3dlckFza1JlcXVlc3QSCgoCaWQYASABKAkSIgoHYW5zd2VycxgCIAMoCzIRLmFnZW50cy52MS5BbnN3ZXISDQoFbWF0Y2gYAyABKAkSDgoGdmFsdWVzGAQgAygJEhMKC2Fuc3dlcmVkX2J5GAUgASgJEigKBmNhbGxlchgGIAEoCzIYLmFnZW50cy52MS5DYWxsZXJDb250ZXh0IlMKEUFuc3dlckFza1Jlc3BvbnNlEhsKA2FzaxgBIAEoCzIOLmFnZW50cy52MS5Bc2sSEQoJZGVsaXZlcmVkGAIgASgIEg4KBm91dHB1dBgDIAEoCSIuCg1DYWxsZXJDb250ZXh0EgsKA2VudhgBIAMoCRIQCgh0ZXJtaW5hbBgCIAEoCCIoCglBc2tSYWlzZWQSGwoDYXNrGAEgASgLMg4uYWdlbnRzLnYxLkFzayLNAQoLQXNrQW5zd2VyZWQSCgoCaWQYASABKAkSDgoGYW5zd2VyGAIgASgJEiwKC2Fuc3dlcmVkX2J5GAMgASgOMhcuYWdlbnRzLnYxLkFuc3dlclNvdXJjZRIRCglkZWxpdmVyZWQYBCABKAgSMgoGbGFiZWxzGAUgAygLMiIuYWdlbnRzLnYxLkFza0Fuc3dlcmVkLkxhYmVsc0VudHJ5Gi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEq2wEKDEFuc3dlclNvdXJjZRIdChlBTlNXRVJfU09VUkNFX1VOU1BFQ0lGSUVEEAASFgoSQU5TV0VSX1NPVVJDRV9QQU5FEAESFgoSQU5TV0VSX1NPVVJDRV9BU0tTEAISFwoTQU5TV0VSX1NPVVJDRV9TS0lMTBADEhcKE0FOU1dFUl9TT1VSQ0VfRFJJVkUQBBIbChdBTlNXRVJfU09VUkNFX0NBTkNFTExFRBAFEhUKEUFOU1dFUl9TT1VSQ0VfQVBJEAYSFgoSQU5TV0VSX1NPVVJDRV9HT05FEAcymwEKDEluYm94U2VydmljZRJDCghMaXN0QXNrcxIaLmFnZW50cy52MS5MaXN0QXNrc1JlcXVlc3QaGy5hZ2VudHMudjEuTGlzdEFza3NSZXNwb25zZRJGCglBbnN3ZXJBc2sSGy5hZ2VudHMudjEuQW5zd2VyQXNrUmVxdWVzdBocLmFnZW50cy52MS5BbnN3ZXJBc2tSZXNwb25zZUKWAQoNY29tLmFnZW50cy52MUIJQXNrc1Byb3RvUAFaNWdpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vYWdlbnRzL3YxO2FnZW50c3YxogIDQVhYqgIJQWdlbnRzLlYxygIJQWdlbnRzXFYx4gIVQWdlbnRzXFYxXEdQQk1ldGFkYXRh6gIKQWdlbnRzOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChRhZ2VudHMvdjEvYXNrcy5wcm90bxIJYWdlbnRzLnYxImgKCFF1ZXN0aW9uEgkKAW4YASABKAUSDAoEdGV4dBgCIAEoCRIPCgdvcHRpb25zGAMgAygJEg4KBmFuc3dlchgEIAEoCRIiCgdjaG9pY2VzGAUgAygLMhEuYWdlbnRzLnYxLkNob2ljZSI0CgZDaG9pY2USDQoFdmFsdWUYASABKAkSDQoFbGFiZWwYAiABKAkSDAoEaGludBgDIAEoCSKnAwoDQXNrEgoKAmlkGAEgASgJEg0KBWFnZW50GAIgASgJEhQKDHdvcmtzcGFjZV9pZBgDIAEoCRIMCgR0ZXh0GAQgASgJEiYKCXF1ZXN0aW9ucxgFIAMoCzITLmFnZW50cy52MS5RdWVzdGlvbhIsCghhc2tlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGYW5zd2VyGAcgASgJEiwKC2Fuc3dlcmVkX2J5GAggASgOMhcuYWdlbnRzLnYxLkFuc3dlclNvdXJjZRIvCgthbnN3ZXJlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMZGVsaXZlcmVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIqCgZsYWJlbHMYCyADKAsyGi5hZ2VudHMudjEuQXNrLkxhYmVsc0VudHJ5Eg8KB2NvbnRleHQYDCADKAkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIiCgZBbnN3ZXISCQoBbhgBIAEoBRINCgV2YWx1ZRgCIAEoCSKAAQoPTGlzdEFza3NSZXF1ZXN0EjIKDmFuc3dlcmVkX3NpbmNlGAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIoCgZjYWxsZXIYAiABKAsyGC5hZ2VudHMudjEuQ2FsbGVyQ29udGV4dBIPCgdwcm9qZWN0GAMgASgJImAKEExpc3RBc2tzUmVzcG9uc2USHAoEb3BlbhgBIAMoCzIOLmFnZW50cy52MS5Bc2sSIAoIYW5zd2VyZWQYAiADKAsyDi5hZ2VudHMudjEuQXNrEgwKBHZpZXcYAyABKAwioAEKEEFuc3dlckFza1JlcXVlc3QSCgoCaWQYASABKAkSIgoHYW5zd2VycxgCIAMoCzIRLmFnZW50cy52MS5BbnN3ZXISDQoFbWF0Y2gYAyABKAkSDgoGdmFsdWVzGAQgAygJEhMKC2Fuc3dlcmVkX2J5GAUgASgJEigKBmNhbGxlchgGIAEoCzIYLmFnZW50cy52MS5DYWxsZXJDb250ZXh0IlMKEUFuc3dlckFza1Jlc3BvbnNlEhsKA2FzaxgBIAEoCzIOLmFnZW50cy52MS5Bc2sSEQoJZGVsaXZlcmVkGAIgASgIEg4KBm91dHB1dBgDIAEoCSIuCg1DYWxsZXJDb250ZXh0EgsKA2VudhgBIAMoCRIQCgh0ZXJtaW5hbBgCIAEoCCIoCglBc2tSYWlzZWQSGwoDYXNrGAEgASgLMg4uYWdlbnRzLnYxLkFzayLNAQoLQXNrQW5zd2VyZWQSCgoCaWQYASABKAkSDgoGYW5zd2VyGAIgASgJEiwKC2Fuc3dlcmVkX2J5GAMgASgOMhcuYWdlbnRzLnYxLkFuc3dlclNvdXJjZRIRCglkZWxpdmVyZWQYBCABKAgSMgoGbGFiZWxzGAUgAygLMiIuYWdlbnRzLnYxLkFza0Fuc3dlcmVkLkxhYmVsc0VudHJ5Gi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEq2wEKDEFuc3dlclNvdXJjZRIdChlBTlNXRVJfU09VUkNFX1VOU1BFQ0lGSUVEEAASFgoSQU5TV0VSX1NPVVJDRV9QQU5FEAESFgoSQU5TV0VSX1NPVVJDRV9BU0tTEAISFwoTQU5TV0VSX1NPVVJDRV9TS0lMTBADEhcKE0FOU1dFUl9TT1VSQ0VfRFJJVkUQBBIbChdBTlNXRVJfU09VUkNFX0NBTkNFTExFRBAFEhUKEUFOU1dFUl9TT1VSQ0VfQVBJEAYSFgoSQU5TV0VSX1NPVVJDRV9HT05FEAcymwEKDEluYm94U2VydmljZRJDCghMaXN0QXNrcxIaLmFnZW50cy52MS5MaXN0QXNrc1JlcXVlc3QaGy5hZ2VudHMudjEuTGlzdEFza3NSZXNwb25zZRJGCglBbnN3ZXJBc2sSGy5hZ2VudHMudjEuQW5zd2VyQXNrUmVxdWVzdBocLmFnZW50cy52MS5BbnN3ZXJBc2tSZXNwb25zZUKWAQoNY29tLmFnZW50cy52MUIJQXNrc1Byb3RvUAFaNWdpdGh1Yi5jb20vYW1iZXJwaXhlbHMvZjEwL2NsaS9nZW4vYWdlbnRzL3YxO2FnZW50c3YxogIDQVhYqgIJQWdlbnRzLlYxygIJQWdlbnRzXFYx4gIVQWdlbnRzXFYxXEdQQk1ldGFkYXRh6gIKQWdlbnRzOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * A Question is one numbered question of an ask.
@@ -44,6 +44,15 @@ export type Question = Message<"agents.v1.Question"> & {
    * @generated from field: string answer = 4;
    */
   answer: string;
+
+  /**
+   * choices are the options as a client draws them, one for each and in their
+   * order. It is empty where no option has a hint, and for a question raised
+   * before hints were kept apart: options then hold all there is.
+   *
+   * @generated from field: repeated agents.v1.Choice choices = 5;
+   */
+  choices: Choice[];
 };
 
 /**
@@ -52,6 +61,40 @@ export type Question = Message<"agents.v1.Question"> & {
  */
 export const QuestionSchema: GenMessage<Question> = /*@__PURE__*/
   messageDesc(file_agents_v1_asks, 0);
+
+/**
+ * A Choice is one option of a question, cut into what it is and what follows
+ * from it.
+ *
+ * @generated from message agents.v1.Choice
+ */
+export type Choice = Message<"agents.v1.Choice"> & {
+  /**
+   * value is the whole option, which is what an answer sends.
+   *
+   * @generated from field: string value = 1;
+   */
+  value: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * hint says what happens when it is chosen, empty for none.
+   *
+   * @generated from field: string hint = 3;
+   */
+  hint: string;
+};
+
+/**
+ * Describes the message agents.v1.Choice.
+ * Use `create(ChoiceSchema)` to create a new message.
+ */
+export const ChoiceSchema: GenMessage<Choice> = /*@__PURE__*/
+  messageDesc(file_agents_v1_asks, 1);
 
 /**
  * An Ask is one set of questions an agent stopped on.
@@ -137,7 +180,7 @@ export type Ask = Message<"agents.v1.Ask"> & {
  * Use `create(AskSchema)` to create a new message.
  */
 export const AskSchema: GenMessage<Ask> = /*@__PURE__*/
-  messageDesc(file_agents_v1_asks, 1);
+  messageDesc(file_agents_v1_asks, 2);
 
 /**
  * An Answer is the value given to one question, by its number.
@@ -161,7 +204,7 @@ export type Answer = Message<"agents.v1.Answer"> & {
  * Use `create(AnswerSchema)` to create a new message.
  */
 export const AnswerSchema: GenMessage<Answer> = /*@__PURE__*/
-  messageDesc(file_agents_v1_asks, 2);
+  messageDesc(file_agents_v1_asks, 3);
 
 /**
  * @generated from message agents.v1.ListAsksRequest
@@ -196,7 +239,7 @@ export type ListAsksRequest = Message<"agents.v1.ListAsksRequest"> & {
  * Use `create(ListAsksRequestSchema)` to create a new message.
  */
 export const ListAsksRequestSchema: GenMessage<ListAsksRequest> = /*@__PURE__*/
-  messageDesc(file_agents_v1_asks, 3);
+  messageDesc(file_agents_v1_asks, 4);
 
 /**
  * @generated from message agents.v1.ListAsksResponse
@@ -226,7 +269,7 @@ export type ListAsksResponse = Message<"agents.v1.ListAsksResponse"> & {
  * Use `create(ListAsksResponseSchema)` to create a new message.
  */
 export const ListAsksResponseSchema: GenMessage<ListAsksResponse> = /*@__PURE__*/
-  messageDesc(file_agents_v1_asks, 4);
+  messageDesc(file_agents_v1_asks, 5);
 
 /**
  * @generated from message agents.v1.AnswerAskRequest
@@ -278,7 +321,7 @@ export type AnswerAskRequest = Message<"agents.v1.AnswerAskRequest"> & {
  * Use `create(AnswerAskRequestSchema)` to create a new message.
  */
 export const AnswerAskRequestSchema: GenMessage<AnswerAskRequest> = /*@__PURE__*/
-  messageDesc(file_agents_v1_asks, 5);
+  messageDesc(file_agents_v1_asks, 6);
 
 /**
  * @generated from message agents.v1.AnswerAskResponse
@@ -309,7 +352,7 @@ export type AnswerAskResponse = Message<"agents.v1.AnswerAskResponse"> & {
  * Use `create(AnswerAskResponseSchema)` to create a new message.
  */
 export const AnswerAskResponseSchema: GenMessage<AnswerAskResponse> = /*@__PURE__*/
-  messageDesc(file_agents_v1_asks, 6);
+  messageDesc(file_agents_v1_asks, 7);
 
 /**
  * A CallerContext is where a local command runs. The daemon honors it only
@@ -338,7 +381,7 @@ export type CallerContext = Message<"agents.v1.CallerContext"> & {
  * Use `create(CallerContextSchema)` to create a new message.
  */
 export const CallerContextSchema: GenMessage<CallerContext> = /*@__PURE__*/
-  messageDesc(file_agents_v1_asks, 7);
+  messageDesc(file_agents_v1_asks, 8);
 
 /**
  * AskRaised is the event of an agent stopping on an ask.
@@ -357,7 +400,7 @@ export type AskRaised = Message<"agents.v1.AskRaised"> & {
  * Use `create(AskRaisedSchema)` to create a new message.
  */
 export const AskRaisedSchema: GenMessage<AskRaised> = /*@__PURE__*/
-  messageDesc(file_agents_v1_asks, 8);
+  messageDesc(file_agents_v1_asks, 9);
 
 /**
  * AskAnswered is the event of an ask closed by its first answer.
@@ -398,7 +441,7 @@ export type AskAnswered = Message<"agents.v1.AskAnswered"> & {
  * Use `create(AskAnsweredSchema)` to create a new message.
  */
 export const AskAnsweredSchema: GenMessage<AskAnswered> = /*@__PURE__*/
-  messageDesc(file_agents_v1_asks, 9);
+  messageDesc(file_agents_v1_asks, 10);
 
 /**
  * AnswerSource is the way in an ask was answered by.

@@ -175,7 +175,7 @@ func TestWaitMoveSaysWhatIsKnown(t *testing.T) {
 		moveTerminal + ": a question, in workspace FT-1": {Kind: observe.WaitQuestion, Tool: "AskUserQuestion", Workspace: "FT-1"},
 		moveTerminal + ": a permission":                  {Kind: observe.WaitPermission},
 	} {
-		if got := (&row{wait: &w}).waitMove(); got != want {
+		if got := (&row{wait: &w}).waitMove().line(); got != want {
 			t.Errorf("move = %q, want %q", got, want)
 		}
 	}

@@ -10,28 +10,21 @@ import { FixCommit } from "./FixCommit";
 import { cap } from "./progress";
 import "./rows.css";
 
-/** How a finding was settled, by the first word of its verdict, with the word's colour. */
+/** How a finding stands, with the word's colour. */
 const WORDS: Record<string, [string, string]> = {
-  "": ["Open", "f-warn"],
+  open: ["Open", "f-warn"],
   fix: ["Fixed", "f-ok"],
-  fixed: ["Fixed", "f-ok"],
   skip: ["Skipped", "f-muted"],
-  skipped: ["Skipped", "f-muted"],
   ask: ["Asks you", "f-you"],
 };
 
-/** What a later round said of a finding that needs no verdict again. */
-const CLOSED: Record<string, string> = { fixed: "fix", "explanation accepted": "skip" };
-
-const first = (f: CardFinding) => f.verdict.trim().toLowerCase().split(/\W/)[0] || CLOSED[f.status] || "";
-
-/** settled is how a finding was settled in a word, one it does not know as written. */
+/** settled is how a finding was settled in a word, a verdict outside them as written. */
 export function settled(f: CardFinding): string {
-  return WORDS[first(f)]?.[0] ?? cap(f.verdict);
+  return WORDS[f.settled]?.[0] ?? cap(f.verdict);
 }
 
 /** waiting says a finding is not settled: it is open, or asks the person. */
-const waiting = (f: CardFinding) => ["Open", "Asks you"].includes(settled(f));
+const waiting = (f: CardFinding) => f.settled === "open" || f.settled === "ask";
 
 /** The rounds of a task: the last one, the ones before it for the same request, and those of finished requests. */
 type Rounds = { last?: FindingsRound; before: FindingsRound[]; old: FindingsRound[] };
@@ -67,10 +60,9 @@ const SURE: Record<string, string> = {
   plausible: "Plausible: the reviewer could not trace every step of it.",
 };
 
-const WHY: Record<string, string> = { skip: "Why it was skipped", skipped: "Why it was skipped" };
-
 function Whole({ f, readFix }: { f: CardFinding; readFix?: () => Promise<GetFindingFixResponse> }) {
-  const said = f.verdict.trim().toLowerCase().startsWith("fix");
+  // one a later round found fixed has its commit in the round before
+  const said = f.settled === "fix" && !!f.verdict;
   return (
     <div class="more">
       <p class="f-muted">{[cap(f.severity), f.category, f.source && `from the ${f.source} review`].filter(Boolean).join(", ")}</p>
@@ -81,7 +73,7 @@ function Whole({ f, readFix }: { f: CardFinding; readFix?: () => Promise<GetFind
       <Said title="The question" text={f.question} />
       <Said title="The answer" text={f.answer} />
       <Said title="What was changed" text={cap(f.changed)} />
-      <Said title={WHY[first(f)] ?? "Why"} text={cap(f.reason)} />
+      <Said title={f.settled === "skip" ? "Why it was skipped" : "Why"} text={cap(f.reason)} />
       {said && <FixCommit commit={f.commit} read={readFix} />}
     </div>
   );
@@ -96,7 +88,7 @@ function Finding({ f, readFix }: { f: CardFinding; readFix?: () => Promise<GetFi
       <details onToggle={(e) => e.currentTarget.open && setOpened(true)}>
         <summary>
           <Icon name="down" size={14} />
-          <span class={`word ${WORDS[first(f)]?.[1] ?? "f-muted"}`}>{settled(f)}</span>
+          <span class={`word ${WORDS[f.settled]?.[1] ?? "f-muted"}`}>{settled(f)}</span>
           <div class="grow">
             <b>{f.title}</b>
             {more && <p class="f-muted brief">{more}</p>}

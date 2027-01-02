@@ -26,21 +26,3 @@ export function startReply(r: Reply, typed: string): string {
 export function upperIds(typed: string): string {
   return typed.replace(/(^|[\s,+@])([a-z][a-z0-9]*-t?\d+)/gi, (_, before: string, id: string) => before + id.toUpperCase());
 }
-
-const lines = (s = "") =>
-  s
-    .split("\n")
-    .map((l) => l.trimEnd())
-    .filter(Boolean);
-
-/** A row of the report a discussion prints. A long value goes on in indented lines. */
-const ROW = /^(\s|(task|title|url|pr|branch|after|plan|agent|path|workspace):)/;
-
-/**
- * notesOf is what the daemon said beside its answer: its warnings, and the
- * notes under the report of a task opened alone. The reply has no field for
- * either, so they are read off what a terminal would print.
- */
-export function notesOf(printed: { stdout: string; stderr: string } | undefined, alone = false): string[] {
-  return [...lines(printed?.stderr), ...(alone ? lines(printed?.stdout).filter((l) => !ROW.test(l)) : [])];
-}

@@ -67,7 +67,10 @@
       "progress": {
         "step": "built",
         "mover": "agent",
-        "move": "takes your answer"
+        "move": "takes your answer",
+        "about": {
+          "what": "takes your answer"
+        }
       }
     }
   ]

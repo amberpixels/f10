@@ -110,6 +110,10 @@ const (
 	// SETTLE is RunService.Forward of command to the task's agent, which
 	// settles the open review findings.
 	CardActionKind_CARD_ACTION_KIND_SETTLE CardActionKind = 6
+	// REVIEW is RunService.Forward of command to the task's agent, which
+	// reviews the open request. It is there with no agent too, since a person
+	// can review the request on its host.
+	CardActionKind_CARD_ACTION_KIND_REVIEW CardActionKind = 7
 )
 
 // Enum value maps for CardActionKind.
@@ -122,6 +126,7 @@ var (
 		4: "CARD_ACTION_KIND_RESUME",
 		5: "CARD_ACTION_KIND_ANSWER",
 		6: "CARD_ACTION_KIND_SETTLE",
+		7: "CARD_ACTION_KIND_REVIEW",
 	}
 	CardActionKind_value = map[string]int32{
 		"CARD_ACTION_KIND_UNSPECIFIED": 0,
@@ -131,6 +136,7 @@ var (
 		"CARD_ACTION_KIND_RESUME":      4,
 		"CARD_ACTION_KIND_ANSWER":      5,
 		"CARD_ACTION_KIND_SETTLE":      6,
+		"CARD_ACTION_KIND_REVIEW":      7,
 	}
 )
 
@@ -1084,7 +1090,8 @@ func (x *CardFile) GetUrl() string {
 type CardAction struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Kind  CardActionKind         `protobuf:"varint,1,opt,name=kind,proto3,enum=f10.v1.CardActionKind" json:"kind,omitempty"`
-	// command is the text a SETTLE forwards, empty for every other kind.
+	// command is the text a SETTLE or a REVIEW forwards, empty for every other
+	// kind.
 	Command       string `protobuf:"bytes,2,opt,name=command,proto3" json:"command,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1517,8 +1524,11 @@ type CardFinding struct {
 	// prior marks a finding of the round before, which this round looked at
 	// again, and status is what it found: fixed, still open, fix introduced a
 	// problem, explanation accepted or explanation disputed.
-	Prior         bool   `protobuf:"varint,18,opt,name=prior,proto3" json:"prior,omitempty"`
-	Status        string `protobuf:"bytes,19,opt,name=status,proto3" json:"status,omitempty"`
+	Prior  bool   `protobuf:"varint,18,opt,name=prior,proto3" json:"prior,omitempty"`
+	Status string `protobuf:"bytes,19,opt,name=status,proto3" json:"status,omitempty"`
+	// settled is how it stands by verdict and status: open, fix, skip or ask.
+	// It is empty for a verdict that is none of these, to show as written.
+	Settled       string `protobuf:"bytes,20,opt,name=settled,proto3" json:"settled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1682,6 +1692,13 @@ func (x *CardFinding) GetPrior() bool {
 func (x *CardFinding) GetStatus() string {
 	if x != nil {
 		return x.Status
+	}
+	return ""
+}
+
+func (x *CardFinding) GetSettled() string {
+	if x != nil {
+		return x.Settled
 	}
 	return ""
 }
@@ -2045,7 +2062,7 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\x04note\x18\x03 \x01(\tR\x04note\"8\n" +
 	"\fRoundSection\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\"\xea\x03\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"\x84\x04\n" +
 	"\vCardFinding\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1a\n" +
@@ -2068,7 +2085,8 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\x06commit\x18\x10 \x01(\tR\x06commit\x12\x16\n" +
 	"\x06source\x18\x11 \x01(\tR\x06source\x12\x14\n" +
 	"\x05prior\x18\x12 \x01(\bR\x05prior\x12\x16\n" +
-	"\x06status\x18\x13 \x01(\tR\x06status\"t\n" +
+	"\x06status\x18\x13 \x01(\tR\x06status\x12\x18\n" +
+	"\asettled\x18\x14 \x01(\tR\asettled\"t\n" +
 	"\x14GetFindingFixRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x14\n" +
@@ -2095,7 +2113,7 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\x15ARTIFACT_KIND_HANDOFF\x10\x03\x12\x16\n" +
 	"\x12ARTIFACT_KIND_DEMO\x10\x04\x12\x19\n" +
 	"\x15ARTIFACT_KIND_VERDICT\x10\x05\x12\x1a\n" +
-	"\x16ARTIFACT_KIND_FINDINGS\x10\x06*\xe0\x01\n" +
+	"\x16ARTIFACT_KIND_FINDINGS\x10\x06*\xfd\x01\n" +
 	"\x0eCardActionKind\x12 \n" +
 	"\x1cCARD_ACTION_KIND_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17CARD_ACTION_KIND_FINISH\x10\x01\x12\x1c\n" +
@@ -2103,7 +2121,8 @@ const file_f10_v1_artifacts_proto_rawDesc = "" +
 	"\x16CARD_ACTION_KIND_START\x10\x03\x12\x1b\n" +
 	"\x17CARD_ACTION_KIND_RESUME\x10\x04\x12\x1b\n" +
 	"\x17CARD_ACTION_KIND_ANSWER\x10\x05\x12\x1b\n" +
-	"\x17CARD_ACTION_KIND_SETTLE\x10\x06*\x85\x01\n" +
+	"\x17CARD_ACTION_KIND_SETTLE\x10\x06\x12\x1b\n" +
+	"\x17CARD_ACTION_KIND_REVIEW\x10\a*\x85\x01\n" +
 	"\bFixPlace\x12\x19\n" +
 	"\x15FIX_PLACE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12FIX_PLACE_RECORDED\x10\x01\x12\x17\n" +

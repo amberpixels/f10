@@ -17,6 +17,7 @@ import { answeredAsks, api, agents, boardChanged, onEvent, openAsks, projectsRea
 import { known, knowing } from "../testing";
 import { Inbox } from "../views/Inbox";
 import { TaskView } from "../views/Task";
+import { optionsOf } from "./AskCard";
 
 const MAIN = "/code/f10";
 const at = (minute: number) => timestampFromDate(new Date(Date.UTC(2026, 11, 29, 10, minute)));
@@ -29,7 +30,7 @@ const answered = (minute: number, text: string, answer: string, o: MessageInitSh
     deliveredAt: at(minute + 1),
     answeredBy: AnswerSource.API,
     labels: { main: MAIN, task: "FT-7" },
-    questions: [create(QuestionSchema, { n: 1, text, options: ["merge now - it deploys", "wait"], answer })],
+    questions: [create(QuestionSchema, { n: 1, text, options: ["merge now - it deploys", "wait"], choices: [{ value: "merge now - it deploys", label: "merge now", hint: "it deploys" }, { value: "wait", label: "wait" }], answer })],
     answer: `1. ${answer}`,
     ...o,
   });
@@ -226,4 +227,12 @@ describe("a question the run still holds", () => {
     await refreshAgents();
     await vi.waitFor(() => expect(read.mock.calls.length).toBe(before + 1), 3000);
   });
+});
+
+it("shows an option whole where its parts were not kept, as in a question from before", () => {
+  const q = create(QuestionSchema, { n: 1, text: "Merge?", options: ["merge now - it deploys", "wait"] });
+  expect(optionsOf(q)).toEqual([
+    { value: "merge now - it deploys", label: "merge now - it deploys", hint: "Default" },
+    { value: "wait", label: "wait", hint: undefined },
+  ]);
 });

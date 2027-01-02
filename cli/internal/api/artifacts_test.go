@@ -521,7 +521,7 @@ commit: abc1234
 				Where:  "cmd/run.go:12",
 				Body:   "One parse now.",
 				Prior:  true,
-				Status: "fixed",
+				Status: "fixed", Settled: "fix",
 			},
 			{
 				Id:          "2.1",
@@ -538,6 +538,7 @@ commit: abc1234
 				Question:    "keep both?",
 				Answer:      "no",
 				Commit:      "abc1234",
+				Settled:     "fix",
 			},
 		},
 	}

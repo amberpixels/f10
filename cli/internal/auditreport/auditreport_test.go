@@ -253,3 +253,16 @@ func TestTasksOfAnUnknownFinding(t *testing.T) {
 		t.Errorf("c-1 = %+v, %v, want its task beside a name nothing has", f, err)
 	}
 }
+
+func TestPartsOfAReport(t *testing.T) {
+	t.Parallel()
+
+	var got []string
+	for _, s := range auditreport.Parse("window: all\n## Verdict\nIt holds.\n## bugs\n## Phases\n## Method\n").Sections {
+		got = append(got, s.Title+"="+s.Part)
+	}
+
+	if want := "= Verdict=verdict bugs=findings Phases=findings Method="; strings.Join(got, " ") != want {
+		t.Errorf("parts = %q, want %q", strings.Join(got, " "), want)
+	}
+}

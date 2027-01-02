@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { PrRefSchema, ProgressSchema } from "../../../gen/f10/v1/board_pb";
 import { DayCandidateSchema } from "../../../gen/f10/v1/day_pb";
-import { type Filter, filtered, groupsOf, idOf, keep, keeps, reasonOf, withKept, wordsFor } from "./pool";
+import { type Filter, filtered, groupsOf, idOf, keep, keeps, reasonOf, wantsAll, withKept } from "./pool";
 
 type Init = Exclude<MessageInitShape<typeof DayCandidateSchema>, { $typeName: string }>;
 
@@ -15,8 +15,8 @@ describe("the filters", () => {
   const open = c("A-1", "open request", "open PR", { pr: create(PrRefSchema, { number: 1, state: "open" }) });
   // its earlier part merged, and nothing is open now
   const merged = c("A-2", "started", "in progress", { priority: "high", pr: create(PrRefSchema, { number: 2, state: "merged" }) });
-  const follow = c("A-3", "related", "follow-up of High tide", { priority: "urgent" });
-  const waits = c("A-4", "related", "waits for High tide", { priority: "low" });
+  const follow = c("A-3", "related", "comes after High tide", { priority: "urgent", why: { rule: "related", text: "comes after High tide", relation: "follow-up of" } });
+  const waits = c("A-4", "related", "follow-up of High tide", { priority: "low", why: { rule: "related", text: "follow-up of High tide", relation: "waits for" } });
 
   it("keep what their names say", () => {
     const by = (f: Filter) => ids([open, merged, follow, waits].filter((x) => keeps(f, x)));
@@ -27,13 +27,10 @@ describe("the filters", () => {
   });
 
   it("ask the server only past the pool's limit, and never beside a search", () => {
-    expect(wordsFor("high", "", 0)).toEqual([]);
-    expect(wordsFor("high", "tide", 4)).toEqual([]);
-    expect(wordsFor("all", "", 4)).toEqual([]);
-    // the server's rules hold these words in candidates_test.go
-    expect(wordsFor("pr", "", 4)).toEqual(["open PR"]);
-    expect(wordsFor("high", "", 4)).toEqual(["urgent", "high"]);
-    expect(wordsFor("follow", "", 4)).toEqual(["follow-up of"]);
+    expect(wantsAll("high", "", 0)).toBe(false);
+    expect(wantsAll("high", "tide", 4)).toBe(false);
+    expect(wantsAll("all", "", 4)).toBe(false);
+    for (const f of ["pr", "high", "follow"] as const) expect(wantsAll(f, "", 4)).toBe(true);
   });
 
   it("list the pool's rows, then what lies past the limit, with no hidden task and none twice", () => {
@@ -64,9 +61,9 @@ describe("the groups", () => {
 
 describe("a reason", () => {
   it("is left out where the row says it already", () => {
-    for (const said of ["open PR", "in progress", "backlog", "sent back"]) expect(reasonOf(c("A-1", "", said))).toBe("");
-    expect(reasonOf(c("A-1", "open request", "open PR, taken over"))).toBe("taken over");
-    expect(reasonOf(c("A-1", "related", "waits for High tide", { why: { text: "waits for High tide", related: { id: "A-2" } } }))).toBe("waits for");
+    for (const rule of ["open request", "started", "backlog", "removed", "put off"]) expect(reasonOf(c("A-1", rule, "any words"))).toBe("");
+    expect(reasonOf(c("A-1", "", "", { why: { rule: "open request", text: "any words", takenOver: true } }))).toBe("taken over");
+    expect(reasonOf(c("A-1", "related", "waits for High tide", { why: { rule: "related", text: "any words", relation: "waits for", related: { id: "A-2" } } }))).toBe("waits for");
     // a newer server's reason is shown as it came
     expect(reasonOf(c("A-1", "new", "due this week"))).toBe("due this week");
   });

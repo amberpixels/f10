@@ -13,7 +13,7 @@ import { CopyKey } from "./CopyKey";
 import { type FinishCalls, FinishPanel } from "./FinishPanel";
 import { MoveText, type TaskLike } from "./links";
 import { Age, Mark } from "./Mover";
-import { type Allowed, asksYou, keysOf, pageSide, splitMove, waitsInPane } from "./move";
+import { type Allowed, asksYou, keysOf, pageSide, waitsInPane } from "./move";
 import "./movepanel.css";
 import { cap, isSlow, moverWord } from "./progress";
 
@@ -113,7 +113,8 @@ export function MovePanel(props: {
   const side = pageSide(p);
   const yours = side === "you";
   const theirs = p && !yours && !question ? moverWord(p, true) : "";
-  const { what, why } = splitMove(move);
+  const what = p?.about?.what || move;
+  const why = p?.about?.why ?? "";
   // what the run stopped on is being settled by the step under way
   const notes = p?.since ? [] : stopped(run, move);
   // while the branch is looked for, nobody knows whether there is an agent to send to

@@ -93,6 +93,9 @@ type Task struct {
 	// Held is why the skill in flight is not sent yet, such as a draft in
 	// the agent's input box. It is "" once the prompt goes out
 	Held string `yaml:"held,omitempty"`
+	// HeldWhat and HeldWhy are Held's two parts, "" in a record from before
+	HeldWhat string `yaml:"held_what,omitempty"`
+	HeldWhy  string `yaml:"held_why,omitempty"`
 	// Resent says the skill in flight went again after a turn that ended
 	// without its report, and how many such attempts the task has made
 	Resent string `yaml:"resent,omitempty"`

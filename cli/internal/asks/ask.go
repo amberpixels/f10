@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -71,6 +72,35 @@ type Question struct {
 	N       int      `json:"n"                 yaml:"n"`
 	Text    string   `json:"text"              yaml:"text"`
 	Options []string `json:"options,omitempty" yaml:"options,omitempty"`
+	// Choices are Options cut into label and hint, one for each. They are
+	// set when the ask is parsed and only where one has a hint, so a question
+	// stored before them shows its options whole
+	Choices []Choice `json:"choices,omitempty" yaml:"choices,omitempty"`
+}
+
+// A Choice is one option as it is drawn: what it is, and what happens then.
+type Choice struct {
+	Label string `json:"label"          yaml:"label"`
+	Hint  string `json:"hint,omitempty" yaml:"hint,omitempty"`
+}
+
+// Choice is option i as it is drawn, whole where no parts were kept.
+func (q Question) Choice(i int) Choice {
+	if i < len(q.Choices) {
+		return q.Choices[i]
+	}
+
+	return Choice{Label: q.Options[i]}
+}
+
+// choiceOf cuts an option written as "merge now - the app restarts", the form
+// modes/driven.md gives to agents, at its first spaced hyphen.
+func choiceOf(option string) Choice {
+	if label, hint, ok := strings.Cut(option, " - "); ok && label != "" {
+		return Choice{Label: label, Hint: hint}
+	}
+
+	return Choice{Label: option}
 }
 
 // Default is the answer the question takes when none is given.
@@ -194,7 +224,12 @@ func question(n int, body string) Question {
 	for o := range strings.SplitSeq(body[m[2]:m[3]], "|") {
 		if o = strings.TrimSpace(o); o != "" {
 			q.Options = append(q.Options, o)
+			q.Choices = append(q.Choices, choiceOf(o))
 		}
+	}
+
+	if !slices.ContainsFunc(q.Choices, func(c Choice) bool { return c.Hint != "" }) {
+		q.Choices = nil
 	}
 
 	q.Text = strings.TrimSpace(body[:m[0]])

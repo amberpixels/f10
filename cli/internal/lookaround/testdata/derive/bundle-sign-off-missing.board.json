@@ -73,7 +73,10 @@
         "move": "waiting for Bo to sign off FT-4",
         "holds": [
           "sign-off"
-        ]
+        ],
+        "about": {
+          "what": "waiting for Bo to sign off FT-4"
+        }
       },
       "bundle": {
         "members": [
@@ -99,7 +102,11 @@
             },
             "progress": {
               "step": "ready",
-              "move": "ships with FT-1"
+              "move": "ships with FT-1",
+              "about": {
+                "what": "ships with FT-1",
+                "ships_with": "FT-1"
+              }
             },
             "sign_off": {
               "who": "Ann",
@@ -131,7 +138,10 @@
               "move": "waiting for Bo to sign off FT-4",
               "holds": [
                 "sign-off"
-              ]
+              ],
+              "about": {
+                "what": "waiting for Bo to sign off FT-4"
+              }
             },
             "sign_off": {
               "who": "Bo"
@@ -180,7 +190,11 @@
       },
       "progress": {
         "step": "ready",
-        "move": "ships with FT-1"
+        "move": "ships with FT-1",
+        "about": {
+          "what": "ships with FT-1",
+          "ships_with": "FT-1"
+        }
       },
       "in": "FT-1",
       "sign_off": {
@@ -226,7 +240,10 @@
         "move": "waiting for Bo to sign off FT-4",
         "holds": [
           "sign-off"
-        ]
+        ],
+        "about": {
+          "what": "waiting for Bo to sign off FT-4"
+        }
       },
       "in": "FT-1",
       "sign_off": {

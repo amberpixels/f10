@@ -70,6 +70,16 @@ func TestEachRuleAdmitsItsTasks(t *testing.T) {
 		}
 	}
 
+	for id, want := range map[string]string{"A-8": RelationWaits, "A-9": RelationSubtask, "A-10": RelationFollowUp, "A-1": ""} {
+		if c, _ := p.Holds(id); c.Relation != want || c.TakenOver {
+			t.Errorf("%s: relation %q, taken over %v", id, c.Relation, c.TakenOver)
+		}
+	}
+
+	if c, _ := p.Holds("A-2"); !c.TakenOver {
+		t.Error("a teammate's request taken over does not say so")
+	}
+
 	if c, _ := p.Holds("a-6"); !c.Removed || c.Reason != "later" {
 		t.Errorf("a removed backlog task = %+v", c)
 	}

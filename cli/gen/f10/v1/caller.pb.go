@@ -174,6 +174,62 @@ func (x *Printed) GetStderr() string {
 	return ""
 }
 
+// Refusal is an error's message in its two parts. An error whose message
+// names a fix on a line of its own carries it as a detail, so a client does
+// not cut the message.
+type Refusal struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Reason string                 `protobuf:"bytes,1,opt,name=reason,proto3" json:"reason,omitempty"`
+	// fix is what to do or run instead.
+	Fix           string `protobuf:"bytes,2,opt,name=fix,proto3" json:"fix,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Refusal) Reset() {
+	*x = Refusal{}
+	mi := &file_f10_v1_caller_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Refusal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Refusal) ProtoMessage() {}
+
+func (x *Refusal) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_caller_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Refusal.ProtoReflect.Descriptor instead.
+func (*Refusal) Descriptor() ([]byte, []int) {
+	return file_f10_v1_caller_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *Refusal) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *Refusal) GetFix() string {
+	if x != nil {
+		return x.Fix
+	}
+	return ""
+}
+
 var File_f10_v1_caller_proto protoreflect.FileDescriptor
 
 const file_f10_v1_caller_proto_rawDesc = "" +
@@ -188,7 +244,10 @@ const file_f10_v1_caller_proto_rawDesc = "" +
 	"\bterminal\x18\x06 \x01(\bR\bterminal\"9\n" +
 	"\aPrinted\x12\x16\n" +
 	"\x06stdout\x18\x01 \x01(\tR\x06stdout\x12\x16\n" +
-	"\x06stderr\x18\x02 \x01(\tR\x06stderrB\x83\x01\n" +
+	"\x06stderr\x18\x02 \x01(\tR\x06stderr\"3\n" +
+	"\aRefusal\x12\x16\n" +
+	"\x06reason\x18\x01 \x01(\tR\x06reason\x12\x10\n" +
+	"\x03fix\x18\x02 \x01(\tR\x03fixB\x83\x01\n" +
 	"\n" +
 	"com.f10.v1B\vCallerProtoP\x01Z/github.com/amberpixels/f10/cli/gen/f10/v1;f10v1\xa2\x02\x03FXX\xaa\x02\x06F10.V1\xca\x02\x06F10\\V1\xe2\x02\x12F10\\V1\\GPBMetadata\xea\x02\aF10::V1b\x06proto3"
 
@@ -204,10 +263,11 @@ func file_f10_v1_caller_proto_rawDescGZIP() []byte {
 	return file_f10_v1_caller_proto_rawDescData
 }
 
-var file_f10_v1_caller_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_f10_v1_caller_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_f10_v1_caller_proto_goTypes = []any{
 	(*CallerContext)(nil), // 0: f10.v1.CallerContext
 	(*Printed)(nil),       // 1: f10.v1.Printed
+	(*Refusal)(nil),       // 2: f10.v1.Refusal
 }
 var file_f10_v1_caller_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -228,7 +288,7 @@ func file_f10_v1_caller_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_caller_proto_rawDesc), len(file_f10_v1_caller_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -228,6 +228,19 @@ func marksOf(events []ledger.Event, _ error) []candidates.Mark {
 	return out
 }
 
+// listed is the candidates an answer holds and how many it leaves out: what
+// query finds, else the pool up to its limit, or whole with all.
+func (v poolView) listed(query string, all bool) ([]candidates.Candidate, int) {
+	switch {
+	case strings.TrimSpace(query) != "":
+		return v.pool.Find(query, v.title), 0
+	case all:
+		return v.pool.All, 0
+	}
+
+	return v.pool.Listed, v.pool.More
+}
+
 // title is the task's title as the board or the pool holds it, "" with none.
 func (v poolView) title(id string) string {
 	k := strings.ToUpper(id)
@@ -264,7 +277,7 @@ func (src daySources) message(
 	out := &f10v1.DayCandidate{
 		Task: v.ref(c.ID, other), Removed: c.Removed, Reason: c.Reason, Hidden: c.Hidden,
 		Priority: c.Priority, Status: c.Status,
-		Why:      &f10v1.CandidateWhy{Rule: c.Rule, Text: c.Why},
+		Why:      &f10v1.CandidateWhy{Rule: c.Rule, Text: c.Why, Relation: c.Relation, TakenOver: c.TakenOver},
 		Progress: progressOf(row, src.place.Project),
 		PutOff:   c.PutOff,
 		Size:     src.sizeOf(c.ID, cmp.Or(row.Size, v.tasks[strings.ToUpper(c.ID)].Size)),
@@ -344,12 +357,8 @@ func (s *dayService) GetCandidates(
 		out.ReadAt = timestamppb.New(v.readAt)
 	}
 
-	listed := v.pool.Listed
-	if strings.TrimSpace(m.GetQuery()) != "" {
-		listed = v.pool.Find(m.GetQuery(), v.title)
-	} else {
-		out.More = int32(v.pool.More) //nolint:gosec // a count of tasks
-	}
+	listed, more := v.listed(m.GetQuery(), m.GetAll())
+	out.More = int32(more) //nolint:gosec // a count of tasks
 
 	// a task put off or sent back can be on neither the board nor the pool
 	var ids []string

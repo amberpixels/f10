@@ -47,12 +47,21 @@ func Message(a Ask) *agentsv1.Ask {
 	given := Given(a)
 
 	for _, q := range a.Questions {
-		out.Questions = append(out.Questions, &agentsv1.Question{
+		m := &agentsv1.Question{
 			N:       int32(q.N), //nolint:gosec // a question number
 			Text:    q.Text,
 			Options: q.Options,
 			Answer:  given[q.N],
-		})
+		}
+
+		if len(q.Choices) > 0 {
+			for i, o := range q.Options {
+				c := q.Choice(i)
+				m.Choices = append(m.Choices, &agentsv1.Choice{Value: o, Label: c.Label, Hint: c.Hint})
+			}
+		}
+
+		out.Questions = append(out.Questions, m)
 	}
 
 	if !a.AnsweredAt.IsZero() {

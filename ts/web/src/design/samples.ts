@@ -67,6 +67,8 @@ export const pr = (number: number, checks = "", state = "open") => create(PrRefS
 export const mergedPr = (number: number, heldBy = "") => create(PrRefSchema, { number, state: "merged", url: hub(number), heldBy, landedOn: heldBy ? "" : "main" });
 export const progress = (o: MessageInitShape<typeof ProgressSchema>) => create(ProgressSchema, o);
 export const you = (step: string, move: string, o: MessageInitShape<typeof ProgressSchema> = {}) => progress({ step, mover: "person", viewer: true, move, ...o });
+/** again is the move to review a request that got commits since its last review. */
+const again: MessageInitShape<typeof ProgressSchema> = { about: { what: "review it again", why: "1 commit came after the review", kind: "review-again" } };
 
 const T = {
   delays: "Timetable tab that shows the delays of each sailing",
@@ -100,7 +102,7 @@ export const offices = ["Athens", "Berlin", "Cairo", "Dublin", "Kyiv", "Lisbon",
 export const log = Array.from({ length: 40 }, (_, i) => `GET /timetable?week=${i} 200 in ${10 + i}ms`).join("\n");
 
 export const items: TaskItem[] = [
-  { task: ref("HB-221", T.delays), pr: pr(386, "green"), progress: you("built", "review it again: 1 commit came after the review") },
+  { task: ref("HB-221", T.delays), pr: pr(386, "green"), progress: you("built", "review it again: 1 commit came after the review", again) },
   {
     task: ref("HARBOR-12345", "A long id, and a title long enough to need a second line in every width but the widest of them all"),
     pr: pr(352, "red"),
@@ -121,7 +123,7 @@ export const members = [
   }),
   create(BundleMemberSchema, {
     task: ref("HB-219", T.dates),
-    progress: progress({ step: "built", move: "ships with HB-198" }),
+    progress: progress({ step: "built", move: "ships with HB-198", about: { what: "ships with HB-198", shipsWith: "HB-198" } }),
     signOff: create(SignOffSchema, { who: "You", viewer: true }),
     pr: mergedPr(361, "HB-198"),
   }),
@@ -181,13 +183,14 @@ export const day = create(DaySchema, {
       progress: you("ready", "sanity check and merge"),
       next: next("f10 finish HB-214"),
       group: "read closely",
+      groupNamed: true,
       note: "After the deploy, set up the short domain and its certificate, check one text on a real phone, and only then turn the switch on.",
       additions: 346,
       deletions: 31,
     }),
     dayTask("HB-221", T.delays, {
       pr: pr(386, "green"),
-      progress: you("built", "review it again: 1 commit after the review"),
+      progress: you("built", "review it again: 1 commit came after the review", again),
       next: next("/f10:review HB-221"),
       after: [ref("HB-207", T.mask)],
       window: create(DayWindowSchema, { end: min(-25), zone: ZONE }),
@@ -195,10 +198,11 @@ export const day = create(DaySchema, {
     }),
     dayTask("HB-198", T.fares, {
       pr: pr(360, "red"),
-      progress: you("built", "review it", { holds: ["checks-red"] }),
+      progress: you("built", "review it", { holds: ["checks-red"], about: { what: "review it", kind: "review" } }),
       settle: "/f10:ci HB-198",
       carried: create(DayCarriedSchema, { from: yesterday, reason: "users were on" }),
       group: "read closely",
+      groupNamed: true,
       note: "Tell support before it ships",
       members,
     }),
@@ -314,14 +318,19 @@ export const finishings: [string, Finishing][] = [
 const candidate = (id: string, title: string, o: MessageInitShape<typeof DayCandidateSchema> = {}) => create(DayCandidateSchema, { task: ref(id, title), ...o });
 export const candidates = [
   candidate("HB-240", "Crew rosters by port", { pr: pr(377, "green"), progress: you("ready", "merge it"), putOff: true, putOffAt: min(180), reason: "deploys alone", why: create(CandidateWhySchema, { rule: "put off", text: "put off" }) }),
-  candidate("HB-233", "Cabin plans open on the right deck", { pr: pr(391, "green"), progress: you("reviewed", "merge it"), priority: "high", why: create(CandidateWhySchema, { rule: "open", text: "open PR" }) }),
+  candidate("HB-233", "Cabin plans open on the right deck", { pr: pr(391, "green"), progress: you("reviewed", "merge it"), priority: "high", why: create(CandidateWhySchema, { rule: "open request", text: "open PR" }) }),
   candidate("HB-236", "Late arrivals are shown on the pier screens", { progress: progress({ step: "planned", mover: "agent", move: "building it" }), priority: "medium" }),
-  candidate("HB-250", "Rename the port field", { priority: "low", why: create(CandidateWhySchema, { rule: "followup", text: "follow-up of", related: ref("HB-221", T.delays) }) }),
+  candidate("HB-250", "Rename the port field", { priority: "low", why: create(CandidateWhySchema, { rule: "related", text: `follow-up of ${T.delays}`, relation: "follow-up of", related: ref("HB-221", T.delays) }) }),
   candidate("HB-252", "Refund emails name the sailing", { removed: true, reason: "waits for the new texts" }),
 ];
 export const hiddenCandidates = [candidate("HB-190", "Dark mode for the printed tickets", { hidden: true })];
 
 const worktree = (id: string) => `${MAIN}.${id}-slug`;
+/** offers is a question's options, each with its hint where it has one, as the daemon sends them. */
+const offers = (...all: [label: string, hint?: string][]) => {
+  const choices = all.map(([label, hint = ""]) => ({ value: hint ? `${label} - ${hint}` : label, label, hint }));
+  return { options: choices.map((c) => c.value), choices };
+};
 export const ask = create(AskSchema, {
   id: "ask-1",
   agent: "claude-hb-198",
@@ -332,18 +341,18 @@ export const ask = create(AskSchema, {
     create(QuestionSchema, {
       n: 1,
       text: "Who should get a reminder?",
-      options: ["the person who booked - one message per booking", "every passenger with an email - up to 9 messages for one booking", "nobody"],
+      ...offers(["the person who booked", "one message per booking"], ["every passenger with an email", "up to 9 messages for one booking"], ["nobody"]),
     }),
     create(QuestionSchema, { n: 2, text: "What should the subject say?" }),
   ],
 });
-export const oneQuestion = create(AskSchema, { ...ask, context: [], id: "ask-2", agent: "claude-hb-207", labels: { main: MAIN, task: "HB-207" }, questions: [create(QuestionSchema, { n: 1, text: "Merge it now?", options: ["merge now - it deploys at once", "wait"] })] });
+export const oneQuestion = create(AskSchema, { ...ask, context: [], id: "ask-2", agent: "claude-hb-207", labels: { main: MAIN, task: "HB-207" }, questions: [create(QuestionSchema, { n: 1, text: "Merge it now?", ...offers(["merge now", "it deploys at once"], ["wait"]) })] });
 export const answered = create(AskSchema, {
   id: "ask-0",
   agent: "claude-hb-207",
   labels: { main: MAIN, task: "HB-207" },
   askedAt: min(58),
-  questions: [create(QuestionSchema, { n: 1, text: "Mask the notes too?", options: ["yes - a note can name a passenger", "no"], answer: "yes - a note can name a passenger" })],
+  questions: [create(QuestionSchema, { n: 1, text: "Mask the notes too?", ...offers(["yes", "a note can name a passenger"], ["no"]), answer: "yes - a note can name a passenger" })],
   answer: "1. yes - a note can name a passenger",
   answeredBy: AnswerSource.API,
   answeredAt: min(50),
@@ -362,7 +371,7 @@ export const answeredInWords = create(AskSchema, {
   ...answered,
   id: "ask-4",
   askedAt: min(130),
-  questions: [create(QuestionSchema, { n: 1, text: "Merge it now?", options: ["merge now - it deploys at once", "wait"] })],
+  questions: [create(QuestionSchema, { n: 1, text: "Merge it now?", ...offers(["merge now", "it deploys at once"], ["wait"]) })],
   answer: "Merge it after the evening sailing, and tell the harbour office first.",
   answeredBy: AnswerSource.PANE,
   answeredAt: min(120),
@@ -412,17 +421,17 @@ export const rounds = [
     file: file("findings", "round-1.md"),
     round: 1,
     reviewer: "local",
-    findings: [create(CardFindingSchema, { id: "1", title: "A cancelled sailing shows as on time", severity: "major", verdict: "fixed", where: "timetable/delays.go:41" })],
+    findings: [create(CardFindingSchema, { id: "1", title: "A cancelled sailing shows as on time", severity: "major", verdict: "fixed", settled: "fix", where: "timetable/delays.go:41" })],
   }),
   create(FindingsRoundSchema, {
     file: file("findings", "round-2.md"),
     round: 2,
     reviewer: "local",
     findings: [
-      create(CardFindingSchema, { id: "1", title: "The tab reads the whole season on every open", severity: "major", verdict: "fixed", where: "timetable/tab.go:88" }),
-      create(CardFindingSchema, { id: "2", title: "The empty week has no words of its own", severity: "minor", verdict: "skipped", reason: "the page above says it" }),
-      create(CardFindingSchema, { id: "3", title: "Delays under a minute are hidden", severity: "minor", verdict: "ask", reason: "nothing says from when a delay counts" }),
-      create(CardFindingSchema, { id: "4", title: "A port with no pier fails to load", severity: "minor" }),
+      create(CardFindingSchema, { id: "1", title: "The tab reads the whole season on every open", severity: "major", verdict: "fixed", settled: "fix", where: "timetable/tab.go:88" }),
+      create(CardFindingSchema, { id: "2", title: "The empty week has no words of its own", severity: "minor", verdict: "skipped", settled: "skip", reason: "the page above says it" }),
+      create(CardFindingSchema, { id: "3", title: "Delays under a minute are hidden", severity: "minor", verdict: "ask", settled: "ask", reason: "nothing says from when a delay counts" }),
+      create(CardFindingSchema, { id: "4", title: "A port with no pier fails to load", severity: "minor", settled: "open" }),
     ],
   }),
 ];
@@ -434,14 +443,14 @@ export const wholeRound = create(FindingsRoundSchema, {
   verdict: "findings",
   findings: [
     {
-      id: "1.1", title: "A page past the end shows an empty table", severity: "major", where: "fares/list.go:44-50, fares/list_test.go:12", verdict: "fix",
+      id: "1.1", title: "A page past the end shows an empty table", severity: "major", where: "fares/list.go:44-50, fares/list_test.go:12", verdict: "fix", settled: "fix",
       summary: "the page number is never checked", body: "The handler takes `page` as sent, so a client that kept an old link asks for rows that are gone.",
       failure: "page 9 of 2 answers 200 with no rows", confidence: "confirmed", proposedFix: "answer with the last page, and test it",
       changed: "a page past the end is answered with the last one", commit: "4ff1d34aa0",
     },
-    { id: "1.2", title: "The newest fare should come first", severity: "minor", where: "fares/list.go:61", verdict: "skip", question: "Newest first, or by route?", answer: "by route, as it is", reason: "the dispatchers read the list by route" },
-    { id: "1.3", title: "The export has no limit", severity: "minor", where: "fares/export.go:20", verdict: "ask", question: "Cut the export at 10,000 rows?", confidence: "plausible" },
-    { id: "1.4", title: "A test name says nothing", severity: "nit", where: "fares/list_test.go:3" },
+    { id: "1.2", title: "The newest fare should come first", severity: "minor", where: "fares/list.go:61", verdict: "skip", settled: "skip", question: "Newest first, or by route?", answer: "by route, as it is", reason: "the dispatchers read the list by route" },
+    { id: "1.3", title: "The export has no limit", severity: "minor", where: "fares/export.go:20", verdict: "ask", settled: "ask", question: "Cut the export at 10,000 rows?", confidence: "plausible" },
+    { id: "1.4", title: "A test name says nothing", severity: "nit", where: "fares/list_test.go:3", settled: "open" },
   ],
   rules: [
     { text: "the list answers within a second", state: "held", note: "a run over 20,000 fares" },
@@ -463,7 +472,7 @@ export const card = create(TaskCardSchema, {
   questions: [answered, answeredInWords],
   task: ref("HB-221", T.delays),
   pr: pr(386, "green"),
-  progress: you("built", "review it again: 1 commit came after the review"),
+  progress: you("built", "review it again: 1 commit came after the review", again),
   plan: file("plan", "HB-221.md", { title: "Plan" }),
   handoff: file("handoff", "HB-221.md"),
   files: [
@@ -481,7 +490,7 @@ export const card = create(TaskCardSchema, {
   after: ref("HB-207", T.mask),
   services: servers.slice(0, 2),
   signOff: create(SignOffSchema, { who: "You", viewer: true }),
-  actions: [create(CardActionSchema, { kind: CardActionKind.FINISH })],
+  actions: [create(CardActionSchema, { kind: CardActionKind.FINISH }), create(CardActionSchema, { kind: CardActionKind.REVIEW, command: "/f10:review HB-221" })],
 });
 /** A step f10 takes itself, and one that takes longer than usual. */
 export const testing = progress({ step: "reviewed", mover: "daemon", move: "testing before the push", since: min(2), slowAt: min(-13) });
@@ -497,6 +506,7 @@ export const cards = {
     ...card,
     progress: progress({
       step: "built", mover: "person", viewer: true, move: "answer its agent in the terminal: a permission for Bash, in workspace HB-198",
+      about: { what: "answer its agent in the terminal", why: "a permission for Bash, in workspace HB-198" },
       agentWait: { kind: "permission", tool: "Bash", workspace: "HB-198" },
     }),
     actions: [],
@@ -579,9 +589,9 @@ export const audit = create(GetRecordResponseSchema, {
   text: "",
   sections: [
     { blocks: [{ text: "window: since HB-198, the fare editor\nbase: v41\n" }] },
-    { title: "Verdict", blocks: [{ text: "The booking side holds. The timetable works out a delay in two places." }] },
+    { title: "Verdict", part: "verdict", blocks: [{ text: "The booking side holds. The timetable works out a delay in two places." }] },
     {
-      title: "Bugs",
+      title: "Bugs", part: "findings",
       blocks: [
         {
           text: "### B1 - a cancelled sailing counts as on time - verified\n- where: delays.go:88\n- Its delay is empty, and empty reads as none.\n",
@@ -590,7 +600,7 @@ export const audit = create(GetRecordResponseSchema, {
       ],
     },
     {
-      title: "Phases",
+      title: "Phases", part: "findings",
       blocks: [
         { text: "#### Cluster A - one delay (minor)\n" },
         { text: "- **timetable-1** (B1) - say cancelled\n", finding: { number: "B1", ids: ["timetable-1"], title: "say cancelled", severity: "high", sameAs: 1 } },

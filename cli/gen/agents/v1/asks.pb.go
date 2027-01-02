@@ -103,7 +103,11 @@ type Question struct {
 	Options []string `protobuf:"bytes,3,rep,name=options,proto3" json:"options,omitempty"`
 	// answer is what was given to this question. It is empty while the ask is
 	// open, and for a reply in the person's own words, which Ask.answer holds.
-	Answer        string `protobuf:"bytes,4,opt,name=answer,proto3" json:"answer,omitempty"`
+	Answer string `protobuf:"bytes,4,opt,name=answer,proto3" json:"answer,omitempty"`
+	// choices are the options as a client draws them, one for each and in their
+	// order. It is empty where no option has a hint, and for a question raised
+	// before hints were kept apart: options then hold all there is.
+	Choices       []*Choice `protobuf:"bytes,5,rep,name=choices,proto3" json:"choices,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -166,6 +170,77 @@ func (x *Question) GetAnswer() string {
 	return ""
 }
 
+func (x *Question) GetChoices() []*Choice {
+	if x != nil {
+		return x.Choices
+	}
+	return nil
+}
+
+// A Choice is one option of a question, cut into what it is and what follows
+// from it.
+type Choice struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// value is the whole option, which is what an answer sends.
+	Value string `protobuf:"bytes,1,opt,name=value,proto3" json:"value,omitempty"`
+	Label string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	// hint says what happens when it is chosen, empty for none.
+	Hint          string `protobuf:"bytes,3,opt,name=hint,proto3" json:"hint,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Choice) Reset() {
+	*x = Choice{}
+	mi := &file_agents_v1_asks_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Choice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Choice) ProtoMessage() {}
+
+func (x *Choice) ProtoReflect() protoreflect.Message {
+	mi := &file_agents_v1_asks_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Choice.ProtoReflect.Descriptor instead.
+func (*Choice) Descriptor() ([]byte, []int) {
+	return file_agents_v1_asks_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Choice) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *Choice) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *Choice) GetHint() string {
+	if x != nil {
+		return x.Hint
+	}
+	return ""
+}
+
 // An Ask is one set of questions an agent stopped on.
 type Ask struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -194,7 +269,7 @@ type Ask struct {
 
 func (x *Ask) Reset() {
 	*x = Ask{}
-	mi := &file_agents_v1_asks_proto_msgTypes[1]
+	mi := &file_agents_v1_asks_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -206,7 +281,7 @@ func (x *Ask) String() string {
 func (*Ask) ProtoMessage() {}
 
 func (x *Ask) ProtoReflect() protoreflect.Message {
-	mi := &file_agents_v1_asks_proto_msgTypes[1]
+	mi := &file_agents_v1_asks_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -219,7 +294,7 @@ func (x *Ask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Ask.ProtoReflect.Descriptor instead.
 func (*Ask) Descriptor() ([]byte, []int) {
-	return file_agents_v1_asks_proto_rawDescGZIP(), []int{1}
+	return file_agents_v1_asks_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Ask) GetId() string {
@@ -317,7 +392,7 @@ type Answer struct {
 
 func (x *Answer) Reset() {
 	*x = Answer{}
-	mi := &file_agents_v1_asks_proto_msgTypes[2]
+	mi := &file_agents_v1_asks_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -329,7 +404,7 @@ func (x *Answer) String() string {
 func (*Answer) ProtoMessage() {}
 
 func (x *Answer) ProtoReflect() protoreflect.Message {
-	mi := &file_agents_v1_asks_proto_msgTypes[2]
+	mi := &file_agents_v1_asks_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -342,7 +417,7 @@ func (x *Answer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Answer.ProtoReflect.Descriptor instead.
 func (*Answer) Descriptor() ([]byte, []int) {
-	return file_agents_v1_asks_proto_rawDescGZIP(), []int{2}
+	return file_agents_v1_asks_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Answer) GetN() int32 {
@@ -375,7 +450,7 @@ type ListAsksRequest struct {
 
 func (x *ListAsksRequest) Reset() {
 	*x = ListAsksRequest{}
-	mi := &file_agents_v1_asks_proto_msgTypes[3]
+	mi := &file_agents_v1_asks_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -387,7 +462,7 @@ func (x *ListAsksRequest) String() string {
 func (*ListAsksRequest) ProtoMessage() {}
 
 func (x *ListAsksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agents_v1_asks_proto_msgTypes[3]
+	mi := &file_agents_v1_asks_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -400,7 +475,7 @@ func (x *ListAsksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAsksRequest.ProtoReflect.Descriptor instead.
 func (*ListAsksRequest) Descriptor() ([]byte, []int) {
-	return file_agents_v1_asks_proto_rawDescGZIP(), []int{3}
+	return file_agents_v1_asks_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListAsksRequest) GetAnsweredSince() *timestamppb.Timestamp {
@@ -437,7 +512,7 @@ type ListAsksResponse struct {
 
 func (x *ListAsksResponse) Reset() {
 	*x = ListAsksResponse{}
-	mi := &file_agents_v1_asks_proto_msgTypes[4]
+	mi := &file_agents_v1_asks_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -449,7 +524,7 @@ func (x *ListAsksResponse) String() string {
 func (*ListAsksResponse) ProtoMessage() {}
 
 func (x *ListAsksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agents_v1_asks_proto_msgTypes[4]
+	mi := &file_agents_v1_asks_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -462,7 +537,7 @@ func (x *ListAsksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAsksResponse.ProtoReflect.Descriptor instead.
 func (*ListAsksResponse) Descriptor() ([]byte, []int) {
-	return file_agents_v1_asks_proto_rawDescGZIP(), []int{4}
+	return file_agents_v1_asks_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListAsksResponse) GetOpen() []*Ask {
@@ -506,7 +581,7 @@ type AnswerAskRequest struct {
 
 func (x *AnswerAskRequest) Reset() {
 	*x = AnswerAskRequest{}
-	mi := &file_agents_v1_asks_proto_msgTypes[5]
+	mi := &file_agents_v1_asks_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -518,7 +593,7 @@ func (x *AnswerAskRequest) String() string {
 func (*AnswerAskRequest) ProtoMessage() {}
 
 func (x *AnswerAskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agents_v1_asks_proto_msgTypes[5]
+	mi := &file_agents_v1_asks_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -531,7 +606,7 @@ func (x *AnswerAskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerAskRequest.ProtoReflect.Descriptor instead.
 func (*AnswerAskRequest) Descriptor() ([]byte, []int) {
-	return file_agents_v1_asks_proto_rawDescGZIP(), []int{5}
+	return file_agents_v1_asks_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *AnswerAskRequest) GetId() string {
@@ -589,7 +664,7 @@ type AnswerAskResponse struct {
 
 func (x *AnswerAskResponse) Reset() {
 	*x = AnswerAskResponse{}
-	mi := &file_agents_v1_asks_proto_msgTypes[6]
+	mi := &file_agents_v1_asks_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -601,7 +676,7 @@ func (x *AnswerAskResponse) String() string {
 func (*AnswerAskResponse) ProtoMessage() {}
 
 func (x *AnswerAskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agents_v1_asks_proto_msgTypes[6]
+	mi := &file_agents_v1_asks_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -614,7 +689,7 @@ func (x *AnswerAskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerAskResponse.ProtoReflect.Descriptor instead.
 func (*AnswerAskResponse) Descriptor() ([]byte, []int) {
-	return file_agents_v1_asks_proto_rawDescGZIP(), []int{6}
+	return file_agents_v1_asks_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *AnswerAskResponse) GetAsk() *Ask {
@@ -652,7 +727,7 @@ type CallerContext struct {
 
 func (x *CallerContext) Reset() {
 	*x = CallerContext{}
-	mi := &file_agents_v1_asks_proto_msgTypes[7]
+	mi := &file_agents_v1_asks_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -664,7 +739,7 @@ func (x *CallerContext) String() string {
 func (*CallerContext) ProtoMessage() {}
 
 func (x *CallerContext) ProtoReflect() protoreflect.Message {
-	mi := &file_agents_v1_asks_proto_msgTypes[7]
+	mi := &file_agents_v1_asks_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -677,7 +752,7 @@ func (x *CallerContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallerContext.ProtoReflect.Descriptor instead.
 func (*CallerContext) Descriptor() ([]byte, []int) {
-	return file_agents_v1_asks_proto_rawDescGZIP(), []int{7}
+	return file_agents_v1_asks_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CallerContext) GetEnv() []string {
@@ -704,7 +779,7 @@ type AskRaised struct {
 
 func (x *AskRaised) Reset() {
 	*x = AskRaised{}
-	mi := &file_agents_v1_asks_proto_msgTypes[8]
+	mi := &file_agents_v1_asks_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -716,7 +791,7 @@ func (x *AskRaised) String() string {
 func (*AskRaised) ProtoMessage() {}
 
 func (x *AskRaised) ProtoReflect() protoreflect.Message {
-	mi := &file_agents_v1_asks_proto_msgTypes[8]
+	mi := &file_agents_v1_asks_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -729,7 +804,7 @@ func (x *AskRaised) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AskRaised.ProtoReflect.Descriptor instead.
 func (*AskRaised) Descriptor() ([]byte, []int) {
-	return file_agents_v1_asks_proto_rawDescGZIP(), []int{8}
+	return file_agents_v1_asks_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *AskRaised) GetAsk() *Ask {
@@ -754,7 +829,7 @@ type AskAnswered struct {
 
 func (x *AskAnswered) Reset() {
 	*x = AskAnswered{}
-	mi := &file_agents_v1_asks_proto_msgTypes[9]
+	mi := &file_agents_v1_asks_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -766,7 +841,7 @@ func (x *AskAnswered) String() string {
 func (*AskAnswered) ProtoMessage() {}
 
 func (x *AskAnswered) ProtoReflect() protoreflect.Message {
-	mi := &file_agents_v1_asks_proto_msgTypes[9]
+	mi := &file_agents_v1_asks_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -779,7 +854,7 @@ func (x *AskAnswered) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AskAnswered.ProtoReflect.Descriptor instead.
 func (*AskAnswered) Descriptor() ([]byte, []int) {
-	return file_agents_v1_asks_proto_rawDescGZIP(), []int{9}
+	return file_agents_v1_asks_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *AskAnswered) GetId() string {
@@ -821,12 +896,17 @@ var File_agents_v1_asks_proto protoreflect.FileDescriptor
 
 const file_agents_v1_asks_proto_rawDesc = "" +
 	"\n" +
-	"\x14agents/v1/asks.proto\x12\tagents.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"^\n" +
+	"\x14agents/v1/asks.proto\x12\tagents.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8b\x01\n" +
 	"\bQuestion\x12\f\n" +
 	"\x01n\x18\x01 \x01(\x05R\x01n\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
 	"\aoptions\x18\x03 \x03(\tR\aoptions\x12\x16\n" +
-	"\x06answer\x18\x04 \x01(\tR\x06answer\"\xa3\x04\n" +
+	"\x06answer\x18\x04 \x01(\tR\x06answer\x12+\n" +
+	"\achoices\x18\x05 \x03(\v2\x11.agents.v1.ChoiceR\achoices\"H\n" +
+	"\x06Choice\x12\x14\n" +
+	"\x05value\x18\x01 \x01(\tR\x05value\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x12\n" +
+	"\x04hint\x18\x03 \x01(\tR\x04hint\"\xa3\x04\n" +
 	"\x03Ask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05agent\x18\x02 \x01(\tR\x05agent\x12!\n" +
@@ -912,49 +992,51 @@ func file_agents_v1_asks_proto_rawDescGZIP() []byte {
 }
 
 var file_agents_v1_asks_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_agents_v1_asks_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_agents_v1_asks_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_agents_v1_asks_proto_goTypes = []any{
 	(AnswerSource)(0),             // 0: agents.v1.AnswerSource
 	(*Question)(nil),              // 1: agents.v1.Question
-	(*Ask)(nil),                   // 2: agents.v1.Ask
-	(*Answer)(nil),                // 3: agents.v1.Answer
-	(*ListAsksRequest)(nil),       // 4: agents.v1.ListAsksRequest
-	(*ListAsksResponse)(nil),      // 5: agents.v1.ListAsksResponse
-	(*AnswerAskRequest)(nil),      // 6: agents.v1.AnswerAskRequest
-	(*AnswerAskResponse)(nil),     // 7: agents.v1.AnswerAskResponse
-	(*CallerContext)(nil),         // 8: agents.v1.CallerContext
-	(*AskRaised)(nil),             // 9: agents.v1.AskRaised
-	(*AskAnswered)(nil),           // 10: agents.v1.AskAnswered
-	nil,                           // 11: agents.v1.Ask.LabelsEntry
-	nil,                           // 12: agents.v1.AskAnswered.LabelsEntry
-	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
+	(*Choice)(nil),                // 2: agents.v1.Choice
+	(*Ask)(nil),                   // 3: agents.v1.Ask
+	(*Answer)(nil),                // 4: agents.v1.Answer
+	(*ListAsksRequest)(nil),       // 5: agents.v1.ListAsksRequest
+	(*ListAsksResponse)(nil),      // 6: agents.v1.ListAsksResponse
+	(*AnswerAskRequest)(nil),      // 7: agents.v1.AnswerAskRequest
+	(*AnswerAskResponse)(nil),     // 8: agents.v1.AnswerAskResponse
+	(*CallerContext)(nil),         // 9: agents.v1.CallerContext
+	(*AskRaised)(nil),             // 10: agents.v1.AskRaised
+	(*AskAnswered)(nil),           // 11: agents.v1.AskAnswered
+	nil,                           // 12: agents.v1.Ask.LabelsEntry
+	nil,                           // 13: agents.v1.AskAnswered.LabelsEntry
+	(*timestamppb.Timestamp)(nil), // 14: google.protobuf.Timestamp
 }
 var file_agents_v1_asks_proto_depIdxs = []int32{
-	1,  // 0: agents.v1.Ask.questions:type_name -> agents.v1.Question
-	13, // 1: agents.v1.Ask.asked_at:type_name -> google.protobuf.Timestamp
-	0,  // 2: agents.v1.Ask.answered_by:type_name -> agents.v1.AnswerSource
-	13, // 3: agents.v1.Ask.answered_at:type_name -> google.protobuf.Timestamp
-	13, // 4: agents.v1.Ask.delivered_at:type_name -> google.protobuf.Timestamp
-	11, // 5: agents.v1.Ask.labels:type_name -> agents.v1.Ask.LabelsEntry
-	13, // 6: agents.v1.ListAsksRequest.answered_since:type_name -> google.protobuf.Timestamp
-	8,  // 7: agents.v1.ListAsksRequest.caller:type_name -> agents.v1.CallerContext
-	2,  // 8: agents.v1.ListAsksResponse.open:type_name -> agents.v1.Ask
-	2,  // 9: agents.v1.ListAsksResponse.answered:type_name -> agents.v1.Ask
-	3,  // 10: agents.v1.AnswerAskRequest.answers:type_name -> agents.v1.Answer
-	8,  // 11: agents.v1.AnswerAskRequest.caller:type_name -> agents.v1.CallerContext
-	2,  // 12: agents.v1.AnswerAskResponse.ask:type_name -> agents.v1.Ask
-	2,  // 13: agents.v1.AskRaised.ask:type_name -> agents.v1.Ask
-	0,  // 14: agents.v1.AskAnswered.answered_by:type_name -> agents.v1.AnswerSource
-	12, // 15: agents.v1.AskAnswered.labels:type_name -> agents.v1.AskAnswered.LabelsEntry
-	4,  // 16: agents.v1.InboxService.ListAsks:input_type -> agents.v1.ListAsksRequest
-	6,  // 17: agents.v1.InboxService.AnswerAsk:input_type -> agents.v1.AnswerAskRequest
-	5,  // 18: agents.v1.InboxService.ListAsks:output_type -> agents.v1.ListAsksResponse
-	7,  // 19: agents.v1.InboxService.AnswerAsk:output_type -> agents.v1.AnswerAskResponse
-	18, // [18:20] is the sub-list for method output_type
-	16, // [16:18] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	2,  // 0: agents.v1.Question.choices:type_name -> agents.v1.Choice
+	1,  // 1: agents.v1.Ask.questions:type_name -> agents.v1.Question
+	14, // 2: agents.v1.Ask.asked_at:type_name -> google.protobuf.Timestamp
+	0,  // 3: agents.v1.Ask.answered_by:type_name -> agents.v1.AnswerSource
+	14, // 4: agents.v1.Ask.answered_at:type_name -> google.protobuf.Timestamp
+	14, // 5: agents.v1.Ask.delivered_at:type_name -> google.protobuf.Timestamp
+	12, // 6: agents.v1.Ask.labels:type_name -> agents.v1.Ask.LabelsEntry
+	14, // 7: agents.v1.ListAsksRequest.answered_since:type_name -> google.protobuf.Timestamp
+	9,  // 8: agents.v1.ListAsksRequest.caller:type_name -> agents.v1.CallerContext
+	3,  // 9: agents.v1.ListAsksResponse.open:type_name -> agents.v1.Ask
+	3,  // 10: agents.v1.ListAsksResponse.answered:type_name -> agents.v1.Ask
+	4,  // 11: agents.v1.AnswerAskRequest.answers:type_name -> agents.v1.Answer
+	9,  // 12: agents.v1.AnswerAskRequest.caller:type_name -> agents.v1.CallerContext
+	3,  // 13: agents.v1.AnswerAskResponse.ask:type_name -> agents.v1.Ask
+	3,  // 14: agents.v1.AskRaised.ask:type_name -> agents.v1.Ask
+	0,  // 15: agents.v1.AskAnswered.answered_by:type_name -> agents.v1.AnswerSource
+	13, // 16: agents.v1.AskAnswered.labels:type_name -> agents.v1.AskAnswered.LabelsEntry
+	5,  // 17: agents.v1.InboxService.ListAsks:input_type -> agents.v1.ListAsksRequest
+	7,  // 18: agents.v1.InboxService.AnswerAsk:input_type -> agents.v1.AnswerAskRequest
+	6,  // 19: agents.v1.InboxService.ListAsks:output_type -> agents.v1.ListAsksResponse
+	8,  // 20: agents.v1.InboxService.AnswerAsk:output_type -> agents.v1.AnswerAskResponse
+	19, // [19:21] is the sub-list for method output_type
+	17, // [17:19] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_agents_v1_asks_proto_init() }
@@ -968,7 +1050,7 @@ func file_agents_v1_asks_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agents_v1_asks_proto_rawDesc), len(file_agents_v1_asks_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   12,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

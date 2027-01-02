@@ -64,7 +64,10 @@
       "progress": {
         "step": "reviewed",
         "mover": "agent",
-        "move": "at judge (6 of 7)"
+        "move": "at judge (6 of 7)",
+        "about": {
+          "what": "at judge (6 of 7)"
+        }
       }
     },
     {
@@ -101,7 +104,10 @@
       "progress": {
         "step": "reviewed",
         "mover": "agent",
-        "move": "at review:local (5 of 7)"
+        "move": "at review:local (5 of 7)",
+        "about": {
+          "what": "at review:local (5 of 7)"
+        }
       }
     },
     {
@@ -128,7 +134,10 @@
       "progress": {
         "step": "planned",
         "mover": "agent",
-        "move": "at judge"
+        "move": "at judge",
+        "about": {
+          "what": "at judge"
+        }
       }
     },
     {
@@ -155,7 +164,10 @@
       "progress": {
         "step": "planned",
         "mover": "agent",
-        "move": "at judge (1 of 7)"
+        "move": "at judge (1 of 7)",
+        "about": {
+          "what": "at judge (1 of 7)"
+        }
       }
     }
   ]

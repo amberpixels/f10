@@ -54,7 +54,11 @@
       "progress": {
         "step": "built",
         "mover": "person",
-        "move": "ship failed at implement: verify red: TestX fails"
+        "move": "ship failed at implement: verify red: TestX fails",
+        "about": {
+          "what": "ship failed at implement",
+          "why": "verify red: TestX fails"
+        }
       }
     }
   ]

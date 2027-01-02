@@ -8,6 +8,7 @@ import (
 
 	f10v1 "github.com/amberpixels/f10/cli/gen/f10/v1"
 	"github.com/amberpixels/f10/cli/internal/board"
+	"github.com/amberpixels/f10/cli/internal/candidates"
 	"github.com/amberpixels/f10/cli/internal/ledger"
 	"github.com/amberpixels/f10/cli/internal/lookaround"
 )
@@ -71,7 +72,8 @@ func TestABacklogTaskJoinsNowAndStays(t *testing.T) {
 		t.Fatalf("pool = %s", poolIDs(v))
 	}
 
-	if c, _ := v.pool.Holds("FT-41"); c.Why != "follow-up of Task FT-1" || c.Related != "FT-1" {
+	if c, _ := v.pool.Holds("FT-41"); c.Why != "follow-up of Task FT-1" ||
+		c.Relation != "follow-up of" || c.Related != "FT-1" {
 		t.Errorf("the deeper task = %+v", c)
 	}
 
@@ -95,7 +97,8 @@ func TestABacklogTaskJoinsNowAndStays(t *testing.T) {
 		t.Errorf("candidates = %s", got)
 	}
 
-	if why := d.GetCandidates()[0].GetWhy(); why.GetRule() != "related" || why.GetRelated().GetId() != "FT-1" {
+	if why := d.GetCandidates()[0].GetWhy(); why.GetRule() != "related" || why.GetRelated().GetId() != "FT-1" ||
+		why.GetRelation() != "follow-up of" {
 		t.Errorf("why = %v", why)
 	}
 }
@@ -248,5 +251,41 @@ func TestBacklogByAssigneeDoesNotDependOnTheBoardsPage(t *testing.T) {
 
 	if v := mustPool(t, &dayService{}, src); poolIDs(v) != "FT-61" {
 		t.Errorf("pool = %s", poolIDs(v))
+	}
+}
+
+// With all the whole pool is listed and nothing is left to count, while a
+// query finds past the limit by itself.
+func TestTheWholePoolIsListedOnDemand(t *testing.T) {
+	t.Parallel()
+
+	all := []candidates.Candidate{{ID: "FT-1"}, {ID: "FT-2"}, {ID: "FT-3"}}
+	v := poolView{pool: candidates.Pool{All: all, Listed: all[:1], More: 2}}
+
+	for _, c := range []struct {
+		query      string
+		all        bool
+		want, more int
+	}{{"", false, 1, 2}, {"", true, 3, 0}, {"FT-3", false, 1, 0}, {"FT-3", true, 1, 0}} {
+		if got, more := v.listed(c.query, c.all); len(got) != c.want || more != c.more {
+			t.Errorf(
+				"query %q, all %v: %d listed and %d more, want %d and %d",
+				c.query,
+				c.all,
+				len(got),
+				more,
+				c.want,
+				c.more,
+			)
+		}
+	}
+}
+
+func TestATakenOverRequestSaysSo(t *testing.T) {
+	t.Parallel()
+
+	c := candidates.Candidate{ID: "FT-1", Rule: candidates.RuleOpenRequest, TakenOver: true}
+	if why := (daySources{}).message(poolView{}, c, nil).GetWhy(); !why.GetTakenOver() || why.GetRelation() != "" {
+		t.Errorf("why = %v", why)
 	}
 }

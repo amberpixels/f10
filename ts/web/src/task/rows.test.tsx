@@ -118,12 +118,12 @@ describe("TaskRow", () => {
 });
 
 describe("Bundle", () => {
-  const member = (id: string, move = "") => create(BundleMemberSchema, { task: { id }, progress: { step: "built", move } });
+  const member = (id: string, move: string, shipsWith = "") => create(BundleMemberSchema, { task: { id }, progress: { step: "built", move, about: { what: move, shipsWith } } });
 
   it("leaves out that its tasks ship together, and keeps any other move", () => {
-    const members = [member("FT-1", "review it"), member("FT-2", "ships with FT-1"), member("FT-3", "ships with FT-9")];
+    const members = [member("FT-1", "review it"), member("FT-2", "goes out with FT-1", "FT-1"), member("FT-3", "goes out with FT-9", "FT-9")];
     const root = mount(<Bundle members={members} project={P} open />);
-    expect([...root.querySelectorAll(".f-row")].map((r) => r.querySelector(".f-moveline")?.textContent ?? "")).toEqual(["Review it", "", "Ships with FT-9"]);
+    expect([...root.querySelectorAll(".f-row")].map((r) => r.querySelector(".f-moveline")?.textContent ?? "")).toEqual(["Review it", "", "Goes out with FT-9"]);
     // nobody signs off and nothing can be done, so there is no column for it
     expect(root.querySelector(".keys, button")).toBeNull();
   });

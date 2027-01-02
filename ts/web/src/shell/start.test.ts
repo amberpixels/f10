@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { notesOf, startReply, taskList, upperIds } from "./start";
+import { startReply, taskList, upperIds } from "./start";
 
 describe("taskList", () => {
   it("reads entries and a range", () => {
@@ -34,25 +34,4 @@ describe("upperIds", () => {
     ["ft-1-again", "FT-1-again"],
     ["#12 https://example.com/pull/7", "#12 https://example.com/pull/7"],
   ])("writes %s as %s", (typed, said) => expect(upperIds(typed)).toBe(said));
-});
-
-describe("notesOf", () => {
-  // as `f10 start --discuss` prints it: the rows, a long title going on, then the notes
-  const stdout = `task:       FT-1
-title:      Load the board
-            at once
-url:      \u2197 https://example.com/issues/1
-branch:     FT-1/load
-path:       /code/widgets.FT-1-load
-workspace:  w1
-FT-1 is closed: opened a discussion instead
-`;
-
-  it("takes the warnings, and the notes under a lone task's report", () => {
-    expect(notesOf({ stdout, stderr: "f10: no kind\n" }, true)).toEqual(["f10: no kind", "FT-1 is closed: opened a discussion instead"]);
-  });
-  it("leaves a batch's own lines out, which the answer says already", () => {
-    expect(notesOf({ stdout: "batch 4 started: f10 start FT-1\nlog: /x\n", stderr: "" })).toEqual([]);
-    expect(notesOf(undefined, true)).toEqual([]);
-  });
 });

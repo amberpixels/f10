@@ -112,6 +112,8 @@ message CreateTaskResponse {
   TaskRef task = 1;
   // printed is the id f10 task create prints, and its warnings.
   Printed printed = 2;
+  // notes are the warnings alone, a line each.
+  repeated string notes = 3;
 }
 
 message GetNewTaskDefaultsRequest {

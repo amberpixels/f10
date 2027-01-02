@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
-import { Code, ConnectError } from "@connectrpc/connect";
+import { Code } from "@connectrpc/connect";
 import { render } from "preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,10 +24,11 @@ import { bodyOf } from "../task/Document";
 import { Findings, roundsOf } from "../task/Findings";
 import { doesLine, whyNot } from "../task/FinishPanel";
 import { Mover } from "../task/Mover";
-import { isReview, keysOf, splitMove } from "../task/move";
+import { keysOf } from "../task/move";
 import { type MoveCalls, MovePanel } from "../task/MovePanel";
 import { Verdicts } from "../task/Verdict";
 import { known, knowing } from "../testing";
+import { refused } from "../refused";
 
 const P = "/code/widgets";
 
@@ -50,6 +51,8 @@ const NONE = { finish: false, start: false, resume: false, forward: false };
 
 type Init = {
   move?: string;
+  /** What the move is about. Its words alone never decide, so the moves here are not the daemon's. */
+  kind?: string;
   mover?: string;
   who?: string;
   viewer?: boolean;
@@ -61,14 +64,23 @@ type Init = {
   waits?: boolean;
 };
 
+/** about is a move in its two parts, as the daemon sends them. */
+const about = (move: string, kind = "") => {
+  const [what, ...why] = move.split(": ");
+  return { what, why: why.join(": "), kind };
+};
+
+const REVIEW = { kind: CardActionKind.REVIEW, command: "/acme:review FT-2" };
+const reviews = (o: Init) => !!o.kind?.startsWith("review") && (o.pr ?? "open") === "open";
+
 const card = (o: Init = {}) =>
   create(TaskCardSchema, {
     task: { id: "FT-2", title: "Sort the list" },
     pr: o.pr === "" ? undefined : create(PrRefSchema, { number: 34, url: "https://example.com/pull/34", state: o.pr ?? "open" }),
-    progress: o.move === undefined ? undefined : create(ProgressSchema, { step: o.step ?? "built", mover: o.mover ?? "person", who: o.who ?? "", viewer: o.viewer ?? false, move: o.move, agentWait: o.waits ? { kind: "permission", tool: "Bash", workspace: "FT-2" } : undefined }),
+    progress: o.move === undefined ? undefined : create(ProgressSchema, { step: o.step ?? "built", mover: o.mover ?? "person", who: o.who ?? "", viewer: o.viewer ?? false, move: o.move, about: o.move ? about(o.move, o.kind) : undefined, agentWait: o.waits ? { kind: "permission", tool: "Bash", workspace: "FT-2" } : undefined }),
     agentHere: o.agentHere,
     next: o.next ? { command: o.next } : undefined,
-    actions: (o.actions ?? []).map((kind) => create(CardActionSchema, { kind, command: kind === CardActionKind.SETTLE ? "/f10:resolve FT-2" : "" })),
+    actions: (o.actions ?? []).map((kind) => create(CardActionSchema, { kind, command: kind === CardActionKind.SETTLE ? "/f10:resolve FT-2" : "" })).concat(reviews(o) ? [create(CardActionSchema, REVIEW)] : []),
   });
 
 const calls = (o: Partial<MoveCalls> = {}): MoveCalls => ({
@@ -154,23 +166,17 @@ describe("a next command's key", () => {
 });
 
 describe("whose move it is", () => {
-  it("splits a move at a colon and a space alone", () => {
-    expect(splitMove("review it again: 1 commit after the review")).toEqual({ what: "review it again", why: "1 commit after the review" });
-    expect(splitMove("ship blocked at review:local: tests are red")).toEqual({ what: "ship blocked at review:local", why: "tests are red" });
-    expect(splitMove("start it")).toEqual({ what: "start it", why: "" });
-  });
-
   it("gives each move its tab, its words and its keys", () => {
     const { FINISH, OPEN_PR, START, RESUME, SETTLE } = CardActionKind;
     const table: [string, Init, string, string, string[], string[]][] = [
-      ["yours", { move: "review it", viewer: true, who: "ana", next: "/f10:review FT-2" }, "Your move", "Review it", ["Review"], ["Review"]],
-      ["yours, with no command from the board", { move: "review it again: 2 commits after the review", viewer: true, who: "ana" }, "Your move", "Review it again", ["Review again"], ["Review again"]],
+      ["yours", { move: "look it over", kind: "review", viewer: true, who: "ana", next: "/acme:review FT-2" }, "Your move", "Look it over", ["Review"], ["Review"]],
+      ["yours, with no command from the board", { move: "look it over: 2 commits came in", kind: "review-again", viewer: true, who: "ana" }, "Your move", "Look it over", ["Review again"], ["Review again"]],
       ["nobody's by name", { move: "start it", step: "idea", next: "f10 start FT-2", actions: [START], pr: "" }, "Your move", "Start it", ["Start"], ["Start"]],
       ["a teammate's", { move: "sanity check and merge", who: "ben", step: "ready", next: "f10 finish FT-2", actions: [FINISH] }, "", "ben: sanity check and merge", ["Merge and finish"], []],
-      ["an agent's", { move: "at review:local (5 of 9)", mover: "agent", next: "/f10:review FT-2", actions: [SETTLE] }, "", "Agent: at review:local (5 of 9)", [], []],
+      ["an agent's", { move: "at review:local (5 of 9)", mover: "agent", next: "/acme:review FT-2", actions: [SETTLE] }, "", "Agent: at review:local (5 of 9)", [], []],
       ["blocked", { move: "waiting on FT-9", mover: "blocked", pr: "" }, "", "Blocked: waiting on FT-9", [], []],
-      ["findings after new commits", { move: "review it again: 1 commit after the review", viewer: true, who: "ana", next: "/f10:resolve FT-2", actions: [SETTLE] }, "Your move", "Review it again", ["Review again", "Let agent fix it"], ["Review again"]],
-      ["new commits after a clean review, still ready on the board", { move: "review it again: 2 commits after the review", viewer: true, who: "ana", next: "f10 finish FT-2", actions: [FINISH] }, "Your move", "Review it again", ["Review again", "Merge and finish"], ["Review again"]],
+      ["findings after new commits", { move: "look it over: 1 commit came in", kind: "review-again", viewer: true, who: "ana", next: "/f10:resolve FT-2", actions: [SETTLE] }, "Your move", "Look it over", ["Review again", "Let agent fix it"], ["Review again"]],
+      ["new commits after a clean review, still ready on the board", { move: "look it over: 2 commits came in", kind: "review-again", viewer: true, who: "ana", next: "f10 finish FT-2", actions: [FINISH] }, "Your move", "Look it over", ["Review again", "Merge and finish"], ["Review again"]],
       ["a stopped batch first", { move: "ship halted", viewer: true, who: "ana", next: "/f10:ship FT-2", actions: [RESUME] }, "Your move", "Ship halted", ["Resume", "Go on with the build"], ["Resume"]],
       ["merged by hand", { move: "sanity check and merge", viewer: true, who: "ana", step: "ready", actions: [OPEN_PR] }, "Your move", "Sanity check and merge", ["Open PR to merge it"], ["Open PR to merge it"]],
       ["with no key of its own", { move: "take it out of draft", viewer: true, who: "ana", step: "reviewed" }, "Your move", "Take it out of draft", ["Open PR"], ["Open PR"]],
@@ -192,7 +198,7 @@ describe("whose move it is", () => {
   });
 
   it("opens a teammate's request where no branch of it is here to send to", () => {
-    const theirs = card({ move: "review it", viewer: true, who: "ana", next: "/f10:review FT-2" });
+    const theirs = card({ move: "look it over", kind: "review", viewer: true, who: "ana", next: "/acme:review FT-2" });
     const away = mount(panel(theirs, { here: false }));
     expect(keys(away)).toEqual(["Open PR to review it", "Review"]);
     expect(primary(away)).toEqual(["Open PR to review it"]);
@@ -201,17 +207,21 @@ describe("whose move it is", () => {
     expect(primary(mount(panel(theirs, { here: undefined })))).toEqual([]);
   });
 
-  it("takes no draft, closed or missing request for one to review", () => {
-    const at = (pr: string) => isReview(card({ move: "review it", pr }));
-    expect([at("open"), at("merged"), at("closed"), at("")]).toEqual([true, false, false, false]);
-    expect(isReview(card({ move: "read the review" }))).toBe(false);
-    expect(isReview(null)).toBe(false);
+  it("decides nothing by a move's words", () => {
+    for (const move of ["answer the question", "review it", "review it again: 1 commit after the review"]) {
+      const c = card({ move, viewer: true, who: "ana" });
+      expect(keys(mount(panel(c))), move).toEqual(["Open PR"]);
+    }
+    // a colon inside a part is no break
+    const left = card({ move: "x", viewer: true });
+    Object.assign(left.progress!, { move: "the CLI: its help", about: { ...left.progress!.about!, what: "the CLI: its help" } });
+    expect(mount(panel(left)).querySelector("h2")!.textContent).toBe("The CLI: its help");
   });
 
   it("sends nothing while an agent waits for an answer", () => {
-    const c = card({ move: "review it", viewer: true, who: "ana", actions: [CardActionKind.SETTLE, CardActionKind.RESUME] });
+    const c = card({ move: "look it over", kind: "review", viewer: true, who: "ana", actions: [CardActionKind.SETTLE, CardActionKind.RESUME] });
     expect(keysOf(c, ALL, { asking: true, here: true })).toMatchObject({ keys: [{ kind: "resume" }], review: undefined });
-    const q = card({ move: "answer the question", who: "ana", next: "/f10:resolve FT-2", actions: [CardActionKind.SETTLE] });
+    const q = card({ move: "pick one", kind: "answer", who: "ana", next: "/f10:resolve FT-2", actions: [CardActionKind.SETTLE] });
     expect(keys(mount(panel(q)))).toEqual(["Answer it in the Inbox"]);
   });
 
@@ -229,7 +239,7 @@ describe("whose move it is", () => {
   });
 
   it("offers no key to send where no agent is, whatever the run says", () => {
-    const review = { move: "review it", viewer: true, who: "ana", next: "/f10:review FT-2" };
+    const review = { move: "look it over", kind: "review", viewer: true, who: "ana", next: "/acme:review FT-2" };
     const none = mount(panel(card({ ...review, agentHere: false })));
     expect(keys(none)).toEqual(["Open PR to review it"]);
     expect(primary(none)).toEqual(["Open PR to review it"]);
@@ -240,7 +250,7 @@ describe("whose move it is", () => {
   });
 
   it("offers only what the token may call", () => {
-    const c = card({ move: "review it", viewer: true, who: "ana", actions: [CardActionKind.FINISH, CardActionKind.START, CardActionKind.RESUME, CardActionKind.SETTLE] });
+    const c = card({ move: "look it over", kind: "review", viewer: true, who: "ana", actions: [CardActionKind.FINISH, CardActionKind.START, CardActionKind.RESUME, CardActionKind.SETTLE] });
     const kinds = (may: Partial<typeof ALL>) => keysOf(c, { ...NONE, ...may }, { asking: false, here: true }).keys.map((k) => k.kind);
     expect(kinds({})).toEqual([]);
     expect(kinds({ start: true, resume: true })).toEqual(["resume", "start"]);
@@ -258,7 +268,7 @@ describe("whose move it is", () => {
 });
 
 describe("the panel's keys", () => {
-  const review = card({ move: "review it again: 1 commit after the review", viewer: true, who: "ana" });
+  const review = card({ move: "look it over: 1 commit came in", kind: "review-again", viewer: true, who: "ana" });
   const press = () => keysNow().find((k) => k.key === "R")?.run();
 
   it("sends the review once from R, and not again until the move has changed", async () => {
@@ -271,7 +281,7 @@ describe("the panel's keys", () => {
     press();
     await tick();
     press();
-    expect(send.mock.calls).toEqual([["/f10:review FT-2"]]);
+    expect(send.mock.calls).toEqual([["/acme:review FT-2"]]);
     answer("Sent to the agent.");
     await tick();
     expect(root.textContent).toContain("Sent to the agent.");
@@ -317,10 +327,10 @@ describe("the panel's keys", () => {
   });
 
   it("draws a refusal under the keys with its fix", async () => {
-    const refused = new ConnectError("f10: only a person merges in this project\nfix: merge the PR on the forge", Code.FailedPrecondition);
-    expect(refusal(refused)).toEqual({ reason: "f10: only a person merges in this project", fix: "merge the PR on the forge" });
+    const no = refused("f10: only a person merges in this project", "merge the PR on the forge", Code.FailedPrecondition);
+    expect(refusal(no)).toEqual({ reason: "f10: only a person merges in this project", fix: "merge the PR on the forge" });
     expect(refusal(new Error("the daemon is stopping")).fix).toBe("");
-    const root = mount(panel(review, { calls: calls({ send: () => Promise.reject(refused) }) }));
+    const root = mount(panel(review, { calls: calls({ send: () => Promise.reject(no) }) }));
     button(root, "Review again")!.click();
     await tick();
     expect(root.querySelector("[role=alert]")!.textContent).toBe("f10: only a person merges in this project merge the PR on the forge");
@@ -437,12 +447,13 @@ describe("a finish", () => {
 });
 
 describe("what was said about a task", () => {
+  const settledBy: Record<string, string> = { "": "open", "fix in abc123": "fix", fix: "fix", skip: "skip", ask: "ask" };
   const round = (n: number, series: string, ...verdicts: string[]) =>
     create(FindingsRoundSchema, {
       file: create(ArtifactSchema, { name: `${series}/${n}`, series }),
       round: n,
       verdict: verdicts.length ? "findings" : "clean",
-      findings: verdicts.map((verdict, i) => create(CardFindingSchema, { id: `${n}.${i}`, title: `finding ${n}.${i}`, severity: "major", verdict, reason: "why", where: "a.go:1" })),
+      findings: verdicts.map((verdict, i) => create(CardFindingSchema, { id: `${n}.${i}`, title: `finding ${n}.${i}`, severity: "major", verdict, settled: settledBy[verdict] ?? "", reason: "why", where: "a.go:1" })),
     });
 
   it("puts the last round on top, though the card lists the first one first", () => {

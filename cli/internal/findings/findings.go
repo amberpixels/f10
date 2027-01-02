@@ -346,6 +346,36 @@ func (f *File) Remote(fd Finding) bool {
 	return remote && !local
 }
 
+// Settled is how the finding stands: open, fix, skip or ask. It is "" for a
+// verdict outside these. A person may write more than the word, or its past
+// form. A finding with no verdict goes by what a later round said.
+func (fd Finding) Settled() string {
+	word := strings.ToLower(strings.TrimSpace(fd.Verdict))
+	if end := strings.IndexFunc(word, func(r rune) bool { return !unicode.IsLetter(r) }); end >= 0 {
+		word = word[:end]
+	}
+
+	switch word {
+	case "fix", "fixed":
+		return "fix"
+	case "skip", "skipped":
+		return "skip"
+	case "ask":
+		return "ask"
+	case "":
+		switch fd.Status {
+		case "fixed":
+			return "fix"
+		case "explanation accepted":
+			return "skip"
+		}
+
+		return "open"
+	}
+
+	return ""
+}
+
 // Reopens reports whether a prior finding's status awaits a verdict.
 func Reopens(status string) bool {
 	switch status {

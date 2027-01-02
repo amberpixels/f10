@@ -68,7 +68,10 @@
         "move": "waiting on a review by bob",
         "holds": [
           "review"
-        ]
+        ],
+        "about": {
+          "what": "waiting on a review by bob"
+        }
       }
     },
     {
@@ -104,7 +107,11 @@
         "step": "built",
         "mover": "person",
         "who": "bob",
-        "move": "review it"
+        "move": "review it",
+        "about": {
+          "what": "review it",
+          "kind": "review"
+        }
       }
     },
     {

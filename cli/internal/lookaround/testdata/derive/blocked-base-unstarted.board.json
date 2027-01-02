@@ -59,7 +59,10 @@
         "move": "waiting on FT-1",
         "holds": [
           "base"
-        ]
+        ],
+        "about": {
+          "what": "waiting on FT-1"
+        }
       }
     },
     {
@@ -86,7 +89,10 @@
       "progress": {
         "step": "built",
         "mover": "agent",
-        "move": "at implement"
+        "move": "at implement",
+        "about": {
+          "what": "at implement"
+        }
       }
     },
     {
@@ -107,7 +113,10 @@
       "progress": {
         "step": "idea",
         "mover": "person",
-        "move": "start it"
+        "move": "start it",
+        "about": {
+          "what": "start it"
+        }
       }
     },
     {
@@ -135,7 +144,10 @@
         "move": "waiting on FT-1",
         "holds": [
           "base"
-        ]
+        ],
+        "about": {
+          "what": "waiting on FT-1"
+        }
       }
     }
   ]

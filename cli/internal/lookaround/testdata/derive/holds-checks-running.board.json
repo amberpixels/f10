@@ -71,7 +71,10 @@
         "move": "sanity check and merge",
         "holds": [
           "checks-running"
-        ]
+        ],
+        "about": {
+          "what": "sanity check and merge"
+        }
       }
     }
   ]

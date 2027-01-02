@@ -1,12 +1,13 @@
 import { create } from "@bufbuild/protobuf";
 import { render } from "preact";
-import { ConnectError, Code } from "@connectrpc/connect";
+import { Code } from "@connectrpc/connect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SignOffSchema } from "../../../gen/f10/v1/board_pb";
 import { leave, mount, press, q, settled, type, unmountAll } from "../kit/testing";
 import { api } from "../store";
 import { SignOff } from "./SignOff";
+import { refused } from "../refused";
 
 const ann = (o = {}) => create(SignOffSchema, { who: "Ann", ...o });
 const calls = () => ({ give: vi.fn(async () => {}), needs: vi.fn(async () => {}) });
@@ -129,7 +130,7 @@ describe("SignOff", () => {
   });
 
   it("keeps the form and says why when the name is refused", async () => {
-    const a = { ...calls(), needs: vi.fn(async () => Promise.reject(new ConnectError("nobody is called Cy\nfix: name a person", Code.InvalidArgument))) };
+    const a = { ...calls(), needs: vi.fn(async () => Promise.reject(refused("nobody is called Cy", "name a person", Code.InvalidArgument))) };
     mount(<SignOff task="FT-1" actions={a} />);
     key("Wait for someone's OK: FT-1").click();
     await settled();

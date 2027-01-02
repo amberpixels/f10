@@ -62,7 +62,11 @@
       },
       "progress": {
         "step": "ready",
-        "move": "ships with FT-1"
+        "move": "ships with FT-1",
+        "about": {
+          "what": "ships with FT-1",
+          "ships_with": "FT-1"
+        }
       },
       "in": "FT-1"
     },
@@ -89,7 +93,10 @@
       "progress": {
         "step": "built",
         "mover": "person",
-        "move": "go on with the build"
+        "move": "go on with the build",
+        "about": {
+          "what": "go on with the build"
+        }
       },
       "bundle": {
         "members": [
@@ -104,7 +111,10 @@
             "progress": {
               "step": "built",
               "mover": "person",
-              "move": "go on with the build"
+              "move": "go on with the build",
+              "about": {
+                "what": "go on with the build"
+              }
             }
           },
           {
@@ -126,7 +136,11 @@
             },
             "progress": {
               "step": "ready",
-              "move": "ships with FT-1"
+              "move": "ships with FT-1",
+              "about": {
+                "what": "ships with FT-1",
+                "ships_with": "FT-1"
+              }
             }
           }
         ]

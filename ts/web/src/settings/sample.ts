@@ -13,7 +13,7 @@ import schema from "./testdata/settings.json";
 export const fresh = (): Settings => fromJson(SettingsSchema, schema as unknown as JsonValue);
 
 type Change = Parameters<Calls["change"]>[0];
-const byDefault = { $typeName: "f10.v1.SettingOrigin" as const, text: "default", set: false, layer: "", file: "" };
+const byDefault = { $typeName: "f10.v1.SettingOrigin" as const, text: "default", set: false, layer: "", file: "", builtIn: false };
 
 const refused = (text: string, code: Code, detail?: Record<string, unknown>) =>
   new ConnectError(text, code, undefined, detail && [{ desc: SettingRefusedSchema, value: detail }]);

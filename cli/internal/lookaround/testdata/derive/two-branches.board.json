@@ -54,7 +54,10 @@
       "progress": {
         "step": "built",
         "mover": "person",
-        "move": "go on with the build"
+        "move": "go on with the build",
+        "about": {
+          "what": "go on with the build"
+        }
       }
     }
   ]

@@ -15,7 +15,7 @@ Every question the steps call for goes into one ask, which the procedure prints 
 
 - Number the questions, and put each one's options in brackets with the default first: `1. Reuse the saved plan? [reuse | re-plan]`.
   The inbox offers only bracketed options as choices.
-- Each option says what happens when it is chosen, such as `merge now - the app reads an empty volume until the copy runs`.
+- After ` - `, each option says what follows, such as `merge now - the app reads an empty volume until the copy runs`.
 - Keep the one fact the answer turns on in the question, because the inbox asks each question on its own.
   Other background, such as what failed or a log url, goes in the second argument.
 - Name things as the user knows them, never by a shorthand coined during the run.

@@ -61,7 +61,10 @@
         "step": "done",
         "mover": "person",
         "who": "ann",
-        "move": "clean up the worktree"
+        "move": "clean up the worktree",
+        "about": {
+          "what": "clean up the worktree"
+        }
       }
     }
   ]

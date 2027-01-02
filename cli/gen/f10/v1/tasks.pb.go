@@ -498,7 +498,9 @@ type CreateTaskResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Task  *TaskRef               `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
 	// printed is the id f10 task create prints, and its warnings.
-	Printed       *Printed `protobuf:"bytes,2,opt,name=printed,proto3" json:"printed,omitempty"`
+	Printed *Printed `protobuf:"bytes,2,opt,name=printed,proto3" json:"printed,omitempty"`
+	// notes are the warnings alone, a line each.
+	Notes         []string `protobuf:"bytes,3,rep,name=notes,proto3" json:"notes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -543,6 +545,13 @@ func (x *CreateTaskResponse) GetTask() *TaskRef {
 func (x *CreateTaskResponse) GetPrinted() *Printed {
 	if x != nil {
 		return x.Printed
+	}
+	return nil
+}
+
+func (x *CreateTaskResponse) GetNotes() []string {
+	if x != nil {
+		return x.Notes
 	}
 	return nil
 }
@@ -969,10 +978,11 @@ const file_f10_v1_tasks_proto_rawDesc = "" +
 	"\bsize_why\x18\x13 \x01(\tR\asizeWhy\x1a=\n" +
 	"\x0fPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"d\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"z\n" +
 	"\x12CreateTaskResponse\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12)\n" +
-	"\aprinted\x18\x02 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\"5\n" +
+	"\aprinted\x18\x02 \x01(\v2\x0f.f10.v1.PrintedR\aprinted\x12\x14\n" +
+	"\x05notes\x18\x03 \x03(\tR\x05notes\"5\n" +
 	"\x19GetNewTaskDefaultsRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\"R\n" +
 	"\x1aGetNewTaskDefaultsResponse\x12\x1a\n" +

@@ -75,11 +75,36 @@
       "required": [],
       "type": "object"
     },
+    "agents.v1.Choice": {
+      "additionalProperties": false,
+      "properties": {
+        "hint": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "agents.v1.Question": {
       "additionalProperties": false,
       "properties": {
         "answer": {
           "type": "string"
+        },
+        "choices": {
+          "items": {
+            "$ref": "#/$defs/agents.v1.Choice"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "n": {
           "type": "integer"

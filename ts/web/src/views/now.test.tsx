@@ -20,13 +20,13 @@ import { bundleSummary, type BundleActions } from "../task/Bundle";
 import { FinishPreviewSchema, FinishResponseSchema, HeadChecksSchema } from "../../../gen/f10/v1/runs_pb";
 import { CardActionKind, CardActionSchema, TaskCardSchema } from "../../../gen/f10/v1/artifacts_pb";
 import { AskSchema } from "../../../gen/agents/v1/asks_pb";
-import { ConnectError } from "@connectrpc/connect";
 import { leave, press, settled, type as typeIn } from "../kit/testing";
 import { keysNow } from "../shell/keys";
 import { offered } from "../now/AddTask";
 import { listView, timelineView } from "../now/view";
 import { known, knowing } from "../testing";
 import { countLine, ListingBody, NowView, type NowActions, type TaskWork } from "./Now";
+import { refused } from "../refused";
 
 const P = "/code/widgets";
 
@@ -83,7 +83,7 @@ const day = (o: MessageInitShape<typeof DaySchema> = {}): Day =>
         stage: "in review",
       }),
       task("FT-3", "A home page per project", { group: "waiting", additions: 300, deletions: 100, after: [ref("FT-2", "Three quick repairs")] }),
-      task("FT-4", "Tidy the picker", { state: DayTaskState.CLOSED, group: "read closely" }),
+      task("FT-4", "Tidy the picker", { state: DayTaskState.CLOSED, group: "read closely", groupNamed: true }),
     ],
     moved: [create(DayMovedSchema, { task: ref("FT-5", "Split the store"), to: "2026-12-30", reason: "deploy alone", window: before7 })],
     leftOut: [create(DayOutSchema, { task: ref("FT-7", "Old idea"), reason: "", yours: true })],
@@ -239,7 +239,7 @@ describe("the task on your move", () => {
       tasks: [
         task("FT-2", "Three quick repairs", { progress: agents(), additions: 1 }),
         task("FT-3", "A home page per project", { progress: mine(), group: "merge now", note: "touches billing", additions: 300, deletions: 100 }),
-        task("FT-4", "Tidy the picker", { progress: mine(), group: "read closely" }),
+        task("FT-4", "Tidy the picker", { progress: mine(), group: "read closely", groupNamed: true }),
       ],
       ...o,
     });
@@ -294,7 +294,7 @@ describe("the task on your move", () => {
 describe("a task's row", () => {
   it("says in a saved Day what it waited for, its window, where it came from, its note and its marks", () => {
     const d = day({ editable: false });
-    Object.assign(d.tasks[1], { must: true, alone: true, takenOver: true, group: "read closely" });
+    Object.assign(d.tasks[1], { must: true, alone: true, takenOver: true, group: "read closely", groupNamed: true });
     mount(<ListingBody listing={L(d)} project={P} now={seven.getTime() - 25 * 60_000} />);
     // what it waited for in the Day has landed, and the one outside it has not
     expect(linesOf("FT-2")).toEqual([
@@ -313,7 +313,7 @@ describe("a task's row", () => {
 
   it("says nothing in Now that needs a date, and when nothing has happened to it since", () => {
     const d = day();
-    Object.assign(d.tasks[1], { must: true, alone: true, group: "read closely", untouched: true, movedAt: timestampFromDate(new Date(Date.UTC(2026, 11, 18, 12))) });
+    Object.assign(d.tasks[1], { must: true, alone: true, group: "read closely", groupNamed: true, untouched: true, movedAt: timestampFromDate(new Date(Date.UTC(2026, 11, 18, 12))) });
     mount(<ListingBody listing={L(d)} project={P} now={mid} />);
     expect(linesOf("FT-2")).toEqual(["After FT-77 Elsewhere", "Deploys alone", "In review", "Nothing happened since 18 Dec", "Read closely. touches billing"]);
   });
@@ -330,7 +330,7 @@ describe("a task's row", () => {
 
   it("gives the reason of a group somebody named, on a past day too", () => {
     const groups = [create(DayGroupSchema, { name: "read closely", reason: "it touches sign-in" }), create(DayGroupSchema, { name: "merge now", reason: "green" })];
-    const tasks = [task("FT-2", "One", { group: "read closely", note: "ask Ann" }), task("FT-3", "Two", { group: "merge now" })];
+    const tasks = [task("FT-2", "One", { group: "read closely", groupNamed: true, note: "ask Ann" }), task("FT-3", "Two", { group: "merge now" })];
     mount(<ListingBody listing={L(day({ editable: false, groups, tasks }))} project={P} now={mid} />);
     expect(linesOf("FT-2")).toContain("Read closely: it touches sign-in. ask Ann");
     expect(rowOf("FT-3").textContent).not.toContain("green");
@@ -454,7 +454,7 @@ describe("a task's key in the page", () => {
 
   it("says under the key why a command was refused", async () => {
     const forward = vi.fn(async () => {
-      throw new ConnectError("FT-2 has no worktree\nfix: start it");
+      throw refused("FT-2 has no worktree", "start it");
     });
     mount(<ListingBody listing={L(day({ tasks: [task("FT-2", "a", { progress: mine(), settle: "/f10:catchup" })] }))} project={P} now={mid} work={{ forward }} />);
     key("FT-2").click();
@@ -467,7 +467,7 @@ describe("a task's key in the page", () => {
 
   it("is Answer for an ask of this project, and nothing for one of another", () => {
     const ask = (main: string) => create(AskSchema, { id: main, labels: { task: "ft-2", main } });
-    const d = day({ tasks: [ready("FT-2", { progress: mine("answer the question"), settle: "/f10:catchup" })] });
+    const d = day({ tasks: [ready("FT-2", { progress: mine("pick one", { about: { kind: "answer" } }), settle: "/f10:catchup" })] });
     openAsks.value = [ask("/code/gadgets")];
     mount(<ListingBody listing={L(d)} project={P} now={mid} work={{ ...can, forward: async () => "" }} />);
     expect(key("FT-2")).toBeNull();
@@ -527,7 +527,7 @@ describe("a task's key in the page", () => {
     mount(<ListingBody listing={L(day({ tasks: [ready()] }))} project={P} now={mid} work={can} />);
     key("FT-2").click();
     await settled();
-    finish.mockRejectedValueOnce(new ConnectError("the head moved\nfix: look again"));
+    finish.mockRejectedValueOnce(refused("the head moved", "look again"));
     button("Confirm and merge").click();
     await settled();
     expect(document.querySelector('.f-finish [role="alert"]')!.textContent).toContain("the head moved");
@@ -574,7 +574,7 @@ describe("a task's key in the page", () => {
     button("Finishing…").click();
     expect(finish).toHaveBeenCalledTimes(2);
 
-    refuse(new ConnectError("merged, but its remote branch is still there\nfix: delete it"));
+    refuse(refused("merged, but its remote branch is still there", "delete it"));
     await settled();
     expect(document.querySelector(".f-finish")).toBeNull();
     expect(document.querySelector("#now-finished #day-task-FT-2")).not.toBeNull();

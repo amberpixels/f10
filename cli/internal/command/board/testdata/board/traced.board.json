@@ -74,7 +74,10 @@
         "move": "waiting on FT-7",
         "holds": [
           "base"
-        ]
+        ],
+        "about": {
+          "what": "waiting on FT-7"
+        }
       }
     },
     {
@@ -115,7 +118,10 @@
         "step": "ready",
         "mover": "person",
         "who": "ann",
-        "move": "sanity check and merge"
+        "move": "sanity check and merge",
+        "about": {
+          "what": "sanity check and merge"
+        }
       }
     },
     {
@@ -165,7 +171,11 @@
         "move": "settle 2 open findings",
         "holds": [
           "findings"
-        ]
+        ],
+        "about": {
+          "what": "settle 2 open findings",
+          "hold": "findings"
+        }
       }
     }
   ]

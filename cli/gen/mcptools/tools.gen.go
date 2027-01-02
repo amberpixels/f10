@@ -621,7 +621,7 @@ var Tools = []Tool{
 		Name:        "get_candidates",
 		Procedure:   "/f10.v1.DayService/GetCandidates",
 		Description: "GetCandidates reads the pool of tasks that could join Now, from saved data alone: no host and no tracker is asked.",
-		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"project\":{\"description\":\"project is the main checkout's path.\",\"type\":\"string\"},\"query\":{\"description\":\"query narrows the answer to the tasks it matches by id, title, status, priority or reason. It also reaches the tasks past the pool's limit and the hidden ones.\",\"type\":\"string\"}},\"type\":\"object\"}",
+		InputSchema: "{\"additionalProperties\":false,\"properties\":{\"all\":{\"description\":\"all lifts the pool's limit, so a client can pick from the whole pool. A query has no limit and ignores it.\",\"type\":\"boolean\"},\"project\":{\"description\":\"project is the main checkout's path.\",\"type\":\"string\"},\"query\":{\"description\":\"query narrows the answer to the tasks it matches by id, title, status, priority or reason. It also reaches the tasks past the pool's limit and the hidden ones.\",\"type\":\"string\"}},\"type\":\"object\"}",
 		NewRequest:  func() proto.Message { return &v11.GetCandidatesRequest{} },
 		Call: func(ctx context.Context, hc connect.HTTPClient, baseURL string, req proto.Message, opts ...connect.ClientOption) (proto.Message, error) {
 			res, err := f10v1connect.NewDayServiceClient(hc, baseURL, opts...).GetCandidates(ctx, connect.NewRequest(req.(*v11.GetCandidatesRequest)))

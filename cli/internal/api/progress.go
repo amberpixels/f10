@@ -41,6 +41,10 @@ func progressMsg(p lookaround.Progress, project string) *f10v1.Progress {
 		out.AgentWait = &f10v1.AgentWait{Kind: w.Kind, Tool: w.Tool, Workspace: w.Workspace}
 	}
 
+	if a := p.About; a != nil {
+		out.About = &f10v1.MoveAbout{What: a.What, Why: a.Why, Kind: a.Kind, Hold: a.Hold, ShipsWith: a.ShipsWith}
+	}
+
 	for _, part := range p.Parts {
 		m := &f10v1.Part{Number: prNumber(part.Number), Url: part.URL}
 		if m.GetUrl() == "" {

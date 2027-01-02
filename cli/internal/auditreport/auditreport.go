@@ -24,7 +24,10 @@ type Report struct {
 
 // A Section is one `## ` part.
 type Section struct {
-	Title  string
+	Title string
+	// Part is what the section holds, PartVerdict or PartFindings, "" for
+	// any other
+	Part   string
 	Blocks []Block
 
 	heading string // the line as written
@@ -63,6 +66,12 @@ func (f *Finding) Name() string {
 
 const tasksTitle = "tasks"
 
+// The parts of a report a page draws in a way of its own.
+const (
+	PartVerdict  = "verdict"
+	PartFindings = "findings"
+)
+
 // Parse cuts text into sections and reads its findings. It never fails: a
 // text it knows nothing of is one block.
 func Parse(text string) *Report {
@@ -74,13 +83,17 @@ func Parse(text string) *Report {
 		s := &r.Sections[i]
 
 		switch strings.ToLower(s.Title) {
+		case "verdict":
+			s.Part = PartVerdict
 		case "bugs":
+			s.Part = PartFindings
 			s.read(true)
 
 			if bugs == nil {
 				bugs = s
 			}
 		case "phases":
+			s.Part = PartFindings
 			s.read(false)
 
 			if phases == nil {

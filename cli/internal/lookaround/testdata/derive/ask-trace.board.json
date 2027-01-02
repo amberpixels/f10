@@ -72,7 +72,10 @@
         "move": "answer the review's question",
         "holds": [
           "findings"
-        ]
+        ],
+        "about": {
+          "what": "answer the review's question"
+        }
       }
     }
   ]

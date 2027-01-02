@@ -17,6 +17,7 @@ import { agents, api, dayChanged, openAsks, project, projects, projectsRead, ser
 import { leave, leaving } from "../unsent";
 import { known, resolving } from "../testing";
 import { closePanel, panel, selected, useSelected } from "./panels";
+import { refused } from "../refused";
 
 const A = "/code/widgets";
 const B = "/code/gadgets";
@@ -40,7 +41,7 @@ let editNow: ReturnType<typeof vi.spyOn>;
 
 const listing = (...dirs: string[]) => ({ projects: dirs.map((d) => known(d.split("/").pop()!)) });
 const task = { id: "FT-9", title: "Name the sailing", url: "https://github.com/acme/widgets/issues/9" };
-const batch = (o: object = {}) => ({ batch: 4, attached: false, task: "", branch: "", printed: { stdout: "batch 4 started\n", stderr: "" }, ...o });
+const batch = (o: object = {}) => ({ batch: 4, attached: false, task: "", branch: "", notes: [], ...o });
 
 beforeEach(() => {
   caller.value = create(CallerSchema, { local: true });
@@ -74,7 +75,7 @@ beforeEach(() => {
   vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf({}) } as never);
   vi.spyOn(api.day, "getCandidates").mockResolvedValue({ candidates: [], hidden: [], notes: [], more: 0 } as never);
   vi.spyOn(api.board, "getBoard").mockResolvedValue({} as never);
-  createTask = vi.spyOn(api.tasks, "createTask").mockResolvedValue({ task, printed: { stdout: "FT-9\n", stderr: "" } } as never) as never;
+  createTask = vi.spyOn(api.tasks, "createTask").mockResolvedValue({ task, notes: [] } as never) as never;
   defaults = vi.spyOn(api.tasks, "getNewTaskDefaults").mockResolvedValue({ assignee: "", problem: "" } as never) as never;
   start = vi.spyOn(api.runs, "start").mockResolvedValue(batch() as never) as never;
   editNow = vi.spyOn(api.now, "editNow").mockResolvedValue({} as never) as never;
@@ -407,7 +408,7 @@ describe("New task", () => {
   const toNow = () => drawer().querySelector<HTMLInputElement>("input[type=checkbox]")!;
 
   it("makes a task and shows it, with its links and what the daemon said", async () => {
-    createTask.mockResolvedValue({ task, printed: { stdout: "FT-9\n", stderr: "f10: FT-9 has no kind\n" } });
+    createTask.mockResolvedValue({ task, notes: ["f10: FT-9 has no kind"] });
     await fill();
     await click("Create task");
     expect(createTask).toHaveBeenCalledWith({ project: A, title: "Name the sailing", body: "Refund emails" });
@@ -439,7 +440,7 @@ describe("New task", () => {
   });
 
   it("keeps the text of a refused create, and says the fix", async () => {
-    createTask.mockRejectedValue(new ConnectError("no tracker here\nfix: declare one", Code.FailedPrecondition));
+    createTask.mockRejectedValue(refused("no tracker here", "declare one", Code.FailedPrecondition));
     await fill();
     await click("Create and start");
     expect(said()).toEqual(["no tracker here declare one"]);
@@ -492,7 +493,7 @@ describe("New task", () => {
     await press("Escape");
     expect(question()).toBe("Still working. Closing hides the answer.");
     await press("Escape");
-    made.give({ task });
+    made.give({ task, notes: [] });
     await settled();
     // made, and not started yet
     expect(said()).toEqual(["Created FT-9 Name the sailing"]);
@@ -655,14 +656,14 @@ describe("Start tasks", () => {
   });
 
   it("names a batch's tasks as links, and a joined one's too", async () => {
-    start.mockResolvedValue(batch({ attached: true, printed: { stdout: "", stderr: "f10: FT-3 is on the tracker now\n" } }));
+    start.mockResolvedValue(batch({ attached: true, notes: ["f10: FT-3 is on the tracker now"] }));
     await begin("ft-1,ft-2 #12");
     expect(said()).toEqual(["Joined batch 4: FT-1,FT-2 #12", "f10: FT-3 is on the tracker now"]);
     expect([...drawer().querySelectorAll(".f-answer a")].map((a) => a.textContent)).toEqual(["FT-1", "FT-2", "FT-3"]);
   });
 
   it("names a discussion's task and branch, with the notes under its report", async () => {
-    start.mockResolvedValue(batch({ batch: 0, task: "FT-1", branch: "FT-1/load", printed: { stdout: "task:    FT-1\npath:    /x\nFT-1 is closed\n", stderr: "" } }));
+    start.mockResolvedValue(batch({ batch: 0, task: "FT-1", branch: "FT-1/load", notes: ["FT-1 is closed"] }));
     await begin("FT-1");
     expect(said()).toEqual(["Started FT-1 on FT-1/load", "FT-1 is closed"]);
   });
@@ -681,7 +682,7 @@ describe("Start tasks", () => {
   });
 
   it("says a refusal with its fix, and asks for a task", async () => {
-    start.mockRejectedValue(new ConnectError("no such flow\nfix: f10 flow lists them", Code.InvalidArgument));
+    start.mockRejectedValue(refused("no such flow", "f10 flow lists them", Code.InvalidArgument));
     await begin("FT-1");
     expect(said()).toEqual(["no such flow f10 flow lists them"]);
     await type(field("Tasks"), "");

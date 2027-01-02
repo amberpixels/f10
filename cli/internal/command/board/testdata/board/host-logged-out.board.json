@@ -59,7 +59,10 @@
       "progress": {
         "step": "reviewed",
         "mover": "agent",
-        "move": "at cleanup"
+        "move": "at cleanup",
+        "about": {
+          "what": "at cleanup"
+        }
       }
     },
     {
@@ -80,7 +83,10 @@
       "progress": {
         "step": "planned",
         "mover": "person",
-        "move": "start it"
+        "move": "start it",
+        "about": {
+          "what": "start it"
+        }
       }
     },
     {
@@ -102,7 +108,10 @@
       "progress": {
         "step": "idea",
         "mover": "person",
-        "move": "start it"
+        "move": "start it",
+        "about": {
+          "what": "start it"
+        }
       }
     }
   ]

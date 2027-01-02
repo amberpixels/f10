@@ -786,7 +786,8 @@ func dayTask(
 	src daySources, t day.Task, row lookaround.Row, states map[int]forge.PullState, ref func(string) *f10v1.TaskRef,
 ) *f10v1.DayTask {
 	out := &f10v1.DayTask{
-		Task: ref(t.ID), Label: t.Label, Group: t.Group, Note: t.Note, Window: t.Window, Yours: t.Yours,
+		Task: ref(t.ID), Label: t.Label, Group: t.Group, GroupNamed: day.NamedGroup(t.Group),
+		Note: t.Note, Window: t.Window, Yours: t.Yours,
 		Must: t.MustToday, Alone: t.Alone, NoteOutdated: t.NoteOutdated,
 		LeftOverSince: t.LeftOver, MustSince: t.MustSince, WindowMissed: t.WindowMissed,
 		Additions: int32(t.Additions), Deletions: int32(t.Deletions), //nolint:gosec // line counts
@@ -854,6 +855,7 @@ func dayTask(
 
 	if out.GetState() == f10v1.DayTaskState_DAY_TASK_STATE_PLANNED {
 		out.Settle = settleOf(src.ed, row, out.GetProgress())
+		out.Review = reviewCommand(src.ed, row)
 	}
 
 	if out.GetState() != f10v1.DayTaskState_DAY_TASK_STATE_PLANNED {

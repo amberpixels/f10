@@ -14,7 +14,8 @@ import { P as procs } from "../api";
 import { q, settled } from "../kit/testing";
 import { known, knowing } from "../testing";
 import { CandidateGroups, CandidatesView, type CandidateActions } from "./Candidates";
-import { filtered, groupsOf, outside, POOL_STALE_MS, relationOf, stale } from "./pool";
+import { filtered, groupsOf, outside, POOL_STALE_MS, stale } from "./pool";
+import { refused } from "../refused";
 
 const P = "/code/widgets";
 
@@ -48,7 +49,7 @@ const pool = (o: MessageInitShape<typeof GetCandidatesResponseSchema> = {}) =>
       candidate("FT-40", "Rename the flag", "backlog", "backlog", { priority: "high", status: "Todo" }),
       candidate("FT-41", "Tidy the repairs", "related", "follow-up of Three quick repairs", {
         status: "Backlog",
-        why: create(CandidateWhySchema, { rule: "related", text: "follow-up of Three quick repairs", related: ref("FT-2", "Three quick repairs") }),
+        why: create(CandidateWhySchema, { rule: "related", text: "comes after Three quick repairs", relation: "follow-up of", related: ref("FT-2", "Three quick repairs") }),
       }),
       candidate("FT-7", "Old idea", "removed", "sent back", { removed: true, reason: "not this week" }),
     ],
@@ -129,9 +130,6 @@ describe("the candidates", () => {
   it("tells a found task the pool lists from one it does not", () => {
     expect(outside([ref("FT-2"), ref("ft-50"), ref("FT-9")], pool()).map((t) => t.id)).toEqual(["FT-9"]);
     expect(outside([ref("FT-9")], null).map((t) => t.id)).toEqual(["FT-9"]);
-    expect(relationOf("follow-up of Three quick repairs")).toBe("follow-up of");
-    expect(relationOf("waits for A subtask of sorts")).toBe("waits for");
-    expect(relationOf("backlog")).toBe("backlog");
   });
 });
 
@@ -160,7 +158,7 @@ describe("the Candidates page", () => {
 
   it("keeps an added task in its place as In Now, with the focus on it", async () => {
     const { root, get, editNow, gone } = await open();
-    expect(get).toHaveBeenCalledWith({ project: P, query: "" });
+    expect(get).toHaveBeenCalledWith({ project: P, query: "", all: false });
     expect(root.querySelector("h1")!.textContent).toBe("Candidates");
 
     const add = labelled(root, "Add FT-40 to Now");
@@ -214,7 +212,7 @@ describe("the Candidates page", () => {
 
   it("says under its row why a task was refused, and the row stays", async () => {
     const { root, get, editNow } = await open();
-    editNow.mockRejectedValueOnce(new Error("the Day is past\nfix: reload"));
+    editNow.mockRejectedValueOnce(refused("the Day is past", "reload"));
     labelled(root, "Add FT-40 to Now").click();
     await settled();
     expect(rowOf(root, "FT-40").querySelector('[role="alert"]')!.textContent).toBe("the Day is past reload");
@@ -296,17 +294,17 @@ describe("the Candidates page", () => {
     ]);
   });
 
-  it("asks for a filter's own word past the limit, and shows no hidden task there", async () => {
+  it("reads the whole pool for a filter past the limit, and shows no hidden task there", async () => {
     const { root, get } = await open({ more: 12 });
     expect(root.textContent).toContain("and 12 more: search to find them");
-    get.mockImplementation((async ({ query }: { query: string }) => {
-      if (query === "urgent") return pool({ candidates: [candidate("FT-60", "Past the limit", "backlog", "backlog", { priority: "urgent" })], hidden: [] });
-      if (query === "high") return pool({ candidates: [candidate("FT-50", "Someday", "backlog", "backlog", { priority: "high", hidden: true })], hidden: [] });
-      return pool({ more: 12 });
+    get.mockImplementation((async ({ all }: { all: boolean }) => {
+      if (!all) return pool({ more: 12 });
+      const past = candidate("FT-60", "Past the limit", "backlog", "backlog", { priority: "urgent" });
+      return pool({ candidates: [...pool().candidates, past, candidate("FT-61", "Of no priority", "backlog", "backlog")], more: 0 });
     }) as never);
     button(root, "High priority").click();
     await settled();
-    expect(get.mock.calls.slice(1).map((c) => c[0].query)).toEqual(["", "urgent", "high"]);
+    expect(get.mock.calls.slice(1).map((c) => c[0].all)).toEqual([false, true]);
     expect(tasks(root)).toEqual(["FT-40", "FT-60"]);
     expect(root.textContent).not.toContain("12 more");
     expect(q('[data-block="hidden"] summary', root).textContent).toBe("1 not candidates");
@@ -343,7 +341,7 @@ describe("the Candidates page", () => {
     input.value = "flag";
     input.dispatchEvent(new Event("input", { bubbles: true }));
     // the search waits for the typing to pause
-    await vi.waitFor(() => expect(get).toHaveBeenLastCalledWith({ project: P, query: "flag" }), LONG);
+    await vi.waitFor(() => expect(get).toHaveBeenLastCalledWith({ project: P, query: "flag", all: false }), LONG);
     await settled();
     expect(find).not.toHaveBeenCalled();
 
@@ -367,7 +365,7 @@ describe("the Candidates page", () => {
     input.value = "FT-99";
     input.dispatchEvent(new Event("input", { bubbles: true }));
     // the pool's own search first, whose answer draws the page anew
-    await vi.waitFor(() => expect(get).toHaveBeenLastCalledWith({ project: P, query: "FT-99" }), LONG);
+    await vi.waitFor(() => expect(get).toHaveBeenLastCalledWith({ project: P, query: "FT-99", all: false }), LONG);
     await settled();
     const ask = async () => {
       (root.querySelector("form") as HTMLFormElement).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));

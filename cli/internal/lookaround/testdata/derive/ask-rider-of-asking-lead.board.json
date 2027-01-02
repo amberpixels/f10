@@ -68,7 +68,11 @@
         "step": "built",
         "mover": "person",
         "who": "ann",
-        "move": "answer the question"
+        "move": "answer the question",
+        "about": {
+          "what": "answer the question",
+          "kind": "answer"
+        }
       },
       "bundle": {
         "members": [
@@ -84,7 +88,11 @@
               "step": "built",
               "mover": "person",
               "who": "ann",
-              "move": "answer the question"
+              "move": "answer the question",
+              "about": {
+                "what": "answer the question",
+                "kind": "answer"
+              }
             }
           },
           {
@@ -99,7 +107,11 @@
               "step": "built",
               "mover": "person",
               "who": "ann",
-              "move": "answer the question"
+              "move": "answer the question",
+              "about": {
+                "what": "answer the question",
+                "kind": "answer"
+              }
             }
           }
         ]
@@ -144,7 +156,11 @@
         "step": "built",
         "mover": "person",
         "who": "ann",
-        "move": "answer the question"
+        "move": "answer the question",
+        "about": {
+          "what": "answer the question",
+          "kind": "answer"
+        }
       },
       "in": "FT-1"
     }

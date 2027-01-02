@@ -211,3 +211,39 @@ func TestListDaysIsGone(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+// A task of Now carries the command for its review, and says whether
+// somebody named its group.
+func TestATaskOfNowCarriesItsReviewAndWhoNamedItsGroup(t *testing.T) {
+	rows := []lookaround.Row{
+		factRow("FT-1", 11, lookaround.StepBuilt), factRow("FT-2", 12, lookaround.StepReviewed),
+	}
+	rows[0].Progress.About = &lookaround.About{What: "review it", Kind: lookaround.KindReview}
+
+	src, _ := daySrc(t, monday, rows...)
+	src.ed = edition.Of("acme")
+
+	p := proposal("FT-1", "FT-2")
+	p.Tasks[0].Group = "read closely"
+
+	if err := propose(src, p); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, d := range mustNow(t, &dayService{}, src).GetTasks() {
+		review, named := "", false
+		if d.GetTask().GetId() == "FT-1" {
+			review, named = "/acme:review FT-1", true
+		}
+
+		if d.GetReview() != review || d.GetGroupNamed() != named {
+			t.Errorf(
+				"%s: review %q, group %q named %v",
+				d.GetTask().GetId(),
+				d.GetReview(),
+				d.GetGroup(),
+				d.GetGroupNamed(),
+			)
+		}
+	}
+}

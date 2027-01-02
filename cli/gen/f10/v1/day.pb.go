@@ -593,7 +593,12 @@ type CandidateWhy struct {
 	// "follow-up of Three quick repairs".
 	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	// related is the open task a related one is tied to, unset otherwise.
-	Related       *TaskRef `protobuf:"bytes,3,opt,name=related,proto3" json:"related,omitempty"`
+	Related *TaskRef `protobuf:"bytes,3,opt,name=related,proto3" json:"related,omitempty"`
+	// relation is how it is tied to that task: waits for, subtask of or
+	// follow-up of. It is empty for any other rule.
+	Relation string `protobuf:"bytes,4,opt,name=relation,proto3" json:"relation,omitempty"`
+	// taken_over says the open request is a teammate's the reader took over.
+	TakenOver     bool `protobuf:"varint,5,opt,name=taken_over,json=takenOver,proto3" json:"taken_over,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -649,6 +654,20 @@ func (x *CandidateWhy) GetRelated() *TaskRef {
 	return nil
 }
 
+func (x *CandidateWhy) GetRelation() string {
+	if x != nil {
+		return x.Relation
+	}
+	return ""
+}
+
+func (x *CandidateWhy) GetTakenOver() bool {
+	if x != nil {
+		return x.TakenOver
+	}
+	return false
+}
+
 type GetCandidatesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// project is the main checkout's path.
@@ -660,8 +679,11 @@ type GetCandidatesRequest struct {
 	// query narrows the answer to the tasks it matches by id, title, status,
 	// priority or reason. It also reaches the tasks past the pool's limit
 	// and the hidden ones.
-	Query         string         `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
-	Caller        *CallerContext `protobuf:"bytes,4,opt,name=caller,proto3" json:"caller,omitempty"`
+	Query  string         `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
+	Caller *CallerContext `protobuf:"bytes,4,opt,name=caller,proto3" json:"caller,omitempty"`
+	// all lifts the pool's limit, so a client can pick from the whole pool. A
+	// query has no limit and ignores it.
+	All           bool `protobuf:"varint,5,opt,name=all,proto3" json:"all,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -723,6 +745,13 @@ func (x *GetCandidatesRequest) GetCaller() *CallerContext {
 		return x.Caller
 	}
 	return nil
+}
+
+func (x *GetCandidatesRequest) GetAll() bool {
+	if x != nil {
+		return x.All
+	}
+	return false
 }
 
 type GetCandidatesResponse struct {
@@ -984,7 +1013,13 @@ type DayTask struct {
 	Size string `protobuf:"bytes,29,opt,name=size,proto3" json:"size,omitempty"`
 	// agent_here says an agent is open on the task, so RunService.Forward has
 	// somebody to send to. It is unset where the agent host was not read.
-	AgentHere     *bool `protobuf:"varint,30,opt,name=agent_here,json=agentHere,proto3,oneof" json:"agent_here,omitempty"`
+	AgentHere *bool `protobuf:"varint,30,opt,name=agent_here,json=agentHere,proto3,oneof" json:"agent_here,omitempty"`
+	// review is the command RunService.Forward sends the task's agent to review
+	// the open request, empty where that is not the move.
+	Review string `protobuf:"bytes,31,opt,name=review,proto3" json:"review,omitempty"`
+	// group_named says somebody named the group. Any other group is read from
+	// the task's facts.
+	GroupNamed    bool `protobuf:"varint,32,opt,name=group_named,json=groupNamed,proto3" json:"group_named,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1225,6 +1260,20 @@ func (x *DayTask) GetSize() string {
 func (x *DayTask) GetAgentHere() bool {
 	if x != nil && x.AgentHere != nil {
 		return *x.AgentHere
+	}
+	return false
+}
+
+func (x *DayTask) GetReview() string {
+	if x != nil {
+		return x.Review
+	}
+	return ""
+}
+
+func (x *DayTask) GetGroupNamed() bool {
+	if x != nil {
+		return x.GroupNamed
 	}
 	return false
 }
@@ -3266,16 +3315,20 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"put_off_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\bputOffAt\x12\x17\n" +
 	"\aback_on\x18\f \x01(\tR\x06backOn\x12\x1b\n" +
 	"\tday_named\x18\r \x01(\bR\bdayNamed\x12\x12\n" +
-	"\x04size\x18\x0e \x01(\tR\x04size\"a\n" +
+	"\x04size\x18\x0e \x01(\tR\x04size\"\x9c\x01\n" +
 	"\fCandidateWhy\x12\x12\n" +
 	"\x04rule\x18\x01 \x01(\tR\x04rule\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12)\n" +
-	"\arelated\x18\x03 \x01(\v2\x0f.f10.v1.TaskRefR\arelated\"\x8d\x01\n" +
+	"\arelated\x18\x03 \x01(\v2\x0f.f10.v1.TaskRefR\arelated\x12\x1a\n" +
+	"\brelation\x18\x04 \x01(\tR\brelation\x12\x1d\n" +
+	"\n" +
+	"taken_over\x18\x05 \x01(\bR\ttakenOver\"\x9f\x01\n" +
 	"\x14GetCandidatesRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x16\n" +
 	"\x04date\x18\x02 \x01(\tB\x02\x18\x01R\x04date\x12\x14\n" +
 	"\x05query\x18\x03 \x01(\tR\x05query\x12-\n" +
-	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\xee\x01\n" +
+	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\x12\x10\n" +
+	"\x03all\x18\x05 \x01(\bR\x03all\"\xee\x01\n" +
 	"\x15GetCandidatesResponse\x12\x12\n" +
 	"\x04date\x18\x01 \x01(\tR\x04date\x124\n" +
 	"\n" +
@@ -3290,7 +3343,7 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\x04task\x18\x02 \x01(\tR\x04task\x12\x16\n" +
 	"\x06hidden\x18\x03 \x01(\bR\x06hidden\x12-\n" +
 	"\x06caller\x18\x04 \x01(\v2\x15.f10.v1.CallerContextR\x06caller\"\x17\n" +
-	"\x15MarkCandidateResponse\"\xa1\b\n" +
+	"\x15MarkCandidateResponse\"\xda\b\n" +
 	"\aDayTask\x12#\n" +
 	"\x04task\x18\x01 \x01(\v2\x0f.f10.v1.TaskRefR\x04task\x12\x1d\n" +
 	"\x02pr\x18\x02 \x01(\v2\r.f10.v1.PrRefR\x02pr\x12\x14\n" +
@@ -3325,7 +3378,10 @@ const file_f10_v1_day_proto_rawDesc = "" +
 	"\rwindow_missed\x18\x1c \x01(\bR\fwindowMissed\x12\x12\n" +
 	"\x04size\x18\x1d \x01(\tR\x04size\x12\"\n" +
 	"\n" +
-	"agent_here\x18\x1e \x01(\bH\x00R\tagentHere\x88\x01\x01B\r\n" +
+	"agent_here\x18\x1e \x01(\bH\x00R\tagentHere\x88\x01\x01\x12\x16\n" +
+	"\x06review\x18\x1f \x01(\tR\x06review\x12\x1f\n" +
+	"\vgroup_named\x18  \x01(\bR\n" +
+	"groupNamedB\r\n" +
 	"\v_agent_here\"b\n" +
 	"\n" +
 	"DayCarried\x12\x12\n" +

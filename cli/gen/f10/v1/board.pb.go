@@ -1342,7 +1342,10 @@ type Progress struct {
 	// agent_wait is set while the task's agent waits for a person in its own
 	// pane. f10 cannot answer there, and a text sent to the agent could be
 	// taken as the answer, so a client sends none.
-	AgentWait     *AgentWait `protobuf:"bytes,16,opt,name=agent_wait,json=agentWait,proto3" json:"agent_wait,omitempty"`
+	AgentWait *AgentWait `protobuf:"bytes,16,opt,name=agent_wait,json=agentWait,proto3" json:"agent_wait,omitempty"`
+	// about is move as facts, unset with no move. A client that acts on what a
+	// move is reads it here, since the words of move can change.
+	About         *MoveAbout `protobuf:"bytes,17,opt,name=about,proto3" json:"about,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1489,6 +1492,99 @@ func (x *Progress) GetAgentWait() *AgentWait {
 	return nil
 }
 
+func (x *Progress) GetAbout() *MoveAbout {
+	if x != nil {
+		return x.About
+	}
+	return nil
+}
+
+// A MoveAbout is what a move is about.
+type MoveAbout struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// what is the move and why its reason, empty for none. move is the two
+	// joined by a colon.
+	What string `protobuf:"bytes,1,opt,name=what,proto3" json:"what,omitempty"`
+	Why  string `protobuf:"bytes,2,opt,name=why,proto3" json:"why,omitempty"`
+	// kind is answer for the agent's question in the inbox, review for the open
+	// request to review, review-again for the same after commits that came
+	// since the last review, and empty for any other move.
+	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	// hold is the word of Progress.holds the move settles or waits for:
+	// findings, changes-requested, conflict, behind, checks-red, checks-running
+	// or merge-rules. It is empty for any other move, a stopped run's included.
+	Hold string `protobuf:"bytes,4,opt,name=hold,proto3" json:"hold,omitempty"`
+	// ships_with is the lead of the bundle while shipping with it is the move.
+	ShipsWith     string `protobuf:"bytes,5,opt,name=ships_with,json=shipsWith,proto3" json:"ships_with,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveAbout) Reset() {
+	*x = MoveAbout{}
+	mi := &file_f10_v1_board_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveAbout) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveAbout) ProtoMessage() {}
+
+func (x *MoveAbout) ProtoReflect() protoreflect.Message {
+	mi := &file_f10_v1_board_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveAbout.ProtoReflect.Descriptor instead.
+func (*MoveAbout) Descriptor() ([]byte, []int) {
+	return file_f10_v1_board_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *MoveAbout) GetWhat() string {
+	if x != nil {
+		return x.What
+	}
+	return ""
+}
+
+func (x *MoveAbout) GetWhy() string {
+	if x != nil {
+		return x.Why
+	}
+	return ""
+}
+
+func (x *MoveAbout) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *MoveAbout) GetHold() string {
+	if x != nil {
+		return x.Hold
+	}
+	return ""
+}
+
+func (x *MoveAbout) GetShipsWith() string {
+	if x != nil {
+		return x.ShipsWith
+	}
+	return ""
+}
+
 // An AgentWait is what an agent waits for in its pane, and where that is.
 type AgentWait struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1504,7 +1600,7 @@ type AgentWait struct {
 
 func (x *AgentWait) Reset() {
 	*x = AgentWait{}
-	mi := &file_f10_v1_board_proto_msgTypes[14]
+	mi := &file_f10_v1_board_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1516,7 +1612,7 @@ func (x *AgentWait) String() string {
 func (*AgentWait) ProtoMessage() {}
 
 func (x *AgentWait) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_board_proto_msgTypes[14]
+	mi := &file_f10_v1_board_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1529,7 +1625,7 @@ func (x *AgentWait) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentWait.ProtoReflect.Descriptor instead.
 func (*AgentWait) Descriptor() ([]byte, []int) {
-	return file_f10_v1_board_proto_rawDescGZIP(), []int{14}
+	return file_f10_v1_board_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *AgentWait) GetKind() string {
@@ -1592,7 +1688,7 @@ type Row struct {
 
 func (x *Row) Reset() {
 	*x = Row{}
-	mi := &file_f10_v1_board_proto_msgTypes[15]
+	mi := &file_f10_v1_board_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1604,7 +1700,7 @@ func (x *Row) String() string {
 func (*Row) ProtoMessage() {}
 
 func (x *Row) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_board_proto_msgTypes[15]
+	mi := &file_f10_v1_board_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1617,7 +1713,7 @@ func (x *Row) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Row.ProtoReflect.Descriptor instead.
 func (*Row) Descriptor() ([]byte, []int) {
-	return file_f10_v1_board_proto_rawDescGZIP(), []int{15}
+	return file_f10_v1_board_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Row) GetKey() string {
@@ -1756,7 +1852,7 @@ type SignOff struct {
 
 func (x *SignOff) Reset() {
 	*x = SignOff{}
-	mi := &file_f10_v1_board_proto_msgTypes[16]
+	mi := &file_f10_v1_board_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1768,7 +1864,7 @@ func (x *SignOff) String() string {
 func (*SignOff) ProtoMessage() {}
 
 func (x *SignOff) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_board_proto_msgTypes[16]
+	mi := &file_f10_v1_board_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1781,7 +1877,7 @@ func (x *SignOff) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignOff.ProtoReflect.Descriptor instead.
 func (*SignOff) Descriptor() ([]byte, []int) {
-	return file_f10_v1_board_proto_rawDescGZIP(), []int{16}
+	return file_f10_v1_board_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SignOff) GetWho() string {
@@ -1836,7 +1932,7 @@ type BundleMember struct {
 
 func (x *BundleMember) Reset() {
 	*x = BundleMember{}
-	mi := &file_f10_v1_board_proto_msgTypes[17]
+	mi := &file_f10_v1_board_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1848,7 +1944,7 @@ func (x *BundleMember) String() string {
 func (*BundleMember) ProtoMessage() {}
 
 func (x *BundleMember) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_board_proto_msgTypes[17]
+	mi := &file_f10_v1_board_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1861,7 +1957,7 @@ func (x *BundleMember) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BundleMember.ProtoReflect.Descriptor instead.
 func (*BundleMember) Descriptor() ([]byte, []int) {
-	return file_f10_v1_board_proto_rawDescGZIP(), []int{17}
+	return file_f10_v1_board_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *BundleMember) GetTask() *TaskRef {
@@ -1902,7 +1998,7 @@ type Bundle struct {
 
 func (x *Bundle) Reset() {
 	*x = Bundle{}
-	mi := &file_f10_v1_board_proto_msgTypes[18]
+	mi := &file_f10_v1_board_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1914,7 +2010,7 @@ func (x *Bundle) String() string {
 func (*Bundle) ProtoMessage() {}
 
 func (x *Bundle) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_board_proto_msgTypes[18]
+	mi := &file_f10_v1_board_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1927,7 +2023,7 @@ func (x *Bundle) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Bundle.ProtoReflect.Descriptor instead.
 func (*Bundle) Descriptor() ([]byte, []int) {
-	return file_f10_v1_board_proto_rawDescGZIP(), []int{18}
+	return file_f10_v1_board_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Bundle) GetMembers() []*BundleMember {
@@ -1949,7 +2045,7 @@ type RelatedPr struct {
 
 func (x *RelatedPr) Reset() {
 	*x = RelatedPr{}
-	mi := &file_f10_v1_board_proto_msgTypes[19]
+	mi := &file_f10_v1_board_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1961,7 +2057,7 @@ func (x *RelatedPr) String() string {
 func (*RelatedPr) ProtoMessage() {}
 
 func (x *RelatedPr) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_board_proto_msgTypes[19]
+	mi := &file_f10_v1_board_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1974,7 +2070,7 @@ func (x *RelatedPr) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelatedPr.ProtoReflect.Descriptor instead.
 func (*RelatedPr) Descriptor() ([]byte, []int) {
-	return file_f10_v1_board_proto_rawDescGZIP(), []int{19}
+	return file_f10_v1_board_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *RelatedPr) GetNumber() int32 {
@@ -2029,7 +2125,7 @@ type FeedRow struct {
 
 func (x *FeedRow) Reset() {
 	*x = FeedRow{}
-	mi := &file_f10_v1_board_proto_msgTypes[20]
+	mi := &file_f10_v1_board_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2041,7 +2137,7 @@ func (x *FeedRow) String() string {
 func (*FeedRow) ProtoMessage() {}
 
 func (x *FeedRow) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_board_proto_msgTypes[20]
+	mi := &file_f10_v1_board_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2054,7 +2150,7 @@ func (x *FeedRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedRow.ProtoReflect.Descriptor instead.
 func (*FeedRow) Descriptor() ([]byte, []int) {
-	return file_f10_v1_board_proto_rawDescGZIP(), []int{20}
+	return file_f10_v1_board_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *FeedRow) GetGroup() string {
@@ -2152,7 +2248,7 @@ type Quiet struct {
 
 func (x *Quiet) Reset() {
 	*x = Quiet{}
-	mi := &file_f10_v1_board_proto_msgTypes[21]
+	mi := &file_f10_v1_board_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2164,7 +2260,7 @@ func (x *Quiet) String() string {
 func (*Quiet) ProtoMessage() {}
 
 func (x *Quiet) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_board_proto_msgTypes[21]
+	mi := &file_f10_v1_board_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2177,7 +2273,7 @@ func (x *Quiet) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Quiet.ProtoReflect.Descriptor instead.
 func (*Quiet) Descriptor() ([]byte, []int) {
-	return file_f10_v1_board_proto_rawDescGZIP(), []int{21}
+	return file_f10_v1_board_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *Quiet) GetCount() int32 {
@@ -2204,7 +2300,7 @@ type Feed struct {
 
 func (x *Feed) Reset() {
 	*x = Feed{}
-	mi := &file_f10_v1_board_proto_msgTypes[22]
+	mi := &file_f10_v1_board_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2216,7 +2312,7 @@ func (x *Feed) String() string {
 func (*Feed) ProtoMessage() {}
 
 func (x *Feed) ProtoReflect() protoreflect.Message {
-	mi := &file_f10_v1_board_proto_msgTypes[22]
+	mi := &file_f10_v1_board_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2229,7 +2325,7 @@ func (x *Feed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Feed.ProtoReflect.Descriptor instead.
 func (*Feed) Descriptor() ([]byte, []int) {
-	return file_f10_v1_board_proto_rawDescGZIP(), []int{22}
+	return file_f10_v1_board_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Feed) GetRows() []*FeedRow {
@@ -2354,7 +2450,7 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\x04Part\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x127\n" +
-	"\tmerged_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmergedAt\"\xcd\x03\n" +
+	"\tmerged_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmergedAt\"\xf6\x03\n" +
 	"\bProgress\x12\x12\n" +
 	"\x04step\x18\x01 \x01(\tR\x04step\x12\x18\n" +
 	"\aguessed\x18\x02 \x01(\bR\aguessed\x12\x14\n" +
@@ -2373,7 +2469,15 @@ const file_f10_v1_board_proto_rawDesc = "" +
 	"\aslow_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\x06slowAt\x12\x12\n" +
 	"\x04look\x18\x0f \x01(\tR\x04look\x120\n" +
 	"\n" +
-	"agent_wait\x18\x10 \x01(\v2\x11.f10.v1.AgentWaitR\tagentWait\"Q\n" +
+	"agent_wait\x18\x10 \x01(\v2\x11.f10.v1.AgentWaitR\tagentWait\x12'\n" +
+	"\x05about\x18\x11 \x01(\v2\x11.f10.v1.MoveAboutR\x05about\"x\n" +
+	"\tMoveAbout\x12\x12\n" +
+	"\x04what\x18\x01 \x01(\tR\x04what\x12\x10\n" +
+	"\x03why\x18\x02 \x01(\tR\x03why\x12\x12\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x12\n" +
+	"\x04hold\x18\x04 \x01(\tR\x04hold\x12\x1d\n" +
+	"\n" +
+	"ships_with\x18\x05 \x01(\tR\tshipsWith\"Q\n" +
 	"\tAgentWait\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
 	"\x04tool\x18\x02 \x01(\tR\x04tool\x12\x1c\n" +
@@ -2465,7 +2569,7 @@ func file_f10_v1_board_proto_rawDescGZIP() []byte {
 }
 
 var file_f10_v1_board_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_f10_v1_board_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_f10_v1_board_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_f10_v1_board_proto_goTypes = []any{
 	(BoardView)(0),                // 0: f10.v1.BoardView
 	(BoardFreshness)(0),           // 1: f10.v1.BoardFreshness
@@ -2483,75 +2587,77 @@ var file_f10_v1_board_proto_goTypes = []any{
 	(*Next)(nil),                  // 13: f10.v1.Next
 	(*Part)(nil),                  // 14: f10.v1.Part
 	(*Progress)(nil),              // 15: f10.v1.Progress
-	(*AgentWait)(nil),             // 16: f10.v1.AgentWait
-	(*Row)(nil),                   // 17: f10.v1.Row
-	(*SignOff)(nil),               // 18: f10.v1.SignOff
-	(*BundleMember)(nil),          // 19: f10.v1.BundleMember
-	(*Bundle)(nil),                // 20: f10.v1.Bundle
-	(*RelatedPr)(nil),             // 21: f10.v1.RelatedPr
-	(*FeedRow)(nil),               // 22: f10.v1.FeedRow
-	(*Quiet)(nil),                 // 23: f10.v1.Quiet
-	(*Feed)(nil),                  // 24: f10.v1.Feed
-	(*timestamppb.Timestamp)(nil), // 25: google.protobuf.Timestamp
-	(*CallerContext)(nil),         // 26: f10.v1.CallerContext
-	(*Printed)(nil),               // 27: f10.v1.Printed
-	(*TaskRef)(nil),               // 28: f10.v1.TaskRef
+	(*MoveAbout)(nil),             // 16: f10.v1.MoveAbout
+	(*AgentWait)(nil),             // 17: f10.v1.AgentWait
+	(*Row)(nil),                   // 18: f10.v1.Row
+	(*SignOff)(nil),               // 19: f10.v1.SignOff
+	(*BundleMember)(nil),          // 20: f10.v1.BundleMember
+	(*Bundle)(nil),                // 21: f10.v1.Bundle
+	(*RelatedPr)(nil),             // 22: f10.v1.RelatedPr
+	(*FeedRow)(nil),               // 23: f10.v1.FeedRow
+	(*Quiet)(nil),                 // 24: f10.v1.Quiet
+	(*Feed)(nil),                  // 25: f10.v1.Feed
+	(*timestamppb.Timestamp)(nil), // 26: google.protobuf.Timestamp
+	(*CallerContext)(nil),         // 27: f10.v1.CallerContext
+	(*Printed)(nil),               // 28: f10.v1.Printed
+	(*TaskRef)(nil),               // 29: f10.v1.TaskRef
 }
 var file_f10_v1_board_proto_depIdxs = []int32{
 	0,  // 0: f10.v1.GetBoardRequest.view:type_name -> f10.v1.BoardView
-	25, // 1: f10.v1.GetBoardRequest.since:type_name -> google.protobuf.Timestamp
-	26, // 2: f10.v1.GetBoardRequest.caller:type_name -> f10.v1.CallerContext
+	26, // 1: f10.v1.GetBoardRequest.since:type_name -> google.protobuf.Timestamp
+	27, // 2: f10.v1.GetBoardRequest.caller:type_name -> f10.v1.CallerContext
 	1,  // 3: f10.v1.GetBoardRequest.freshness:type_name -> f10.v1.BoardFreshness
 	4,  // 4: f10.v1.GetBoardResponse.board:type_name -> f10.v1.Board
-	27, // 5: f10.v1.GetBoardResponse.printed:type_name -> f10.v1.Printed
-	25, // 6: f10.v1.Board.generated_at:type_name -> google.protobuf.Timestamp
+	28, // 5: f10.v1.GetBoardResponse.printed:type_name -> f10.v1.Printed
+	26, // 6: f10.v1.Board.generated_at:type_name -> google.protobuf.Timestamp
 	0,  // 7: f10.v1.Board.view:type_name -> f10.v1.BoardView
 	5,  // 8: f10.v1.Board.project:type_name -> f10.v1.Project
 	6,  // 9: f10.v1.Board.window:type_name -> f10.v1.Window
 	7,  // 10: f10.v1.Board.sources:type_name -> f10.v1.Source
-	17, // 11: f10.v1.Board.rows:type_name -> f10.v1.Row
-	24, // 12: f10.v1.Board.feed:type_name -> f10.v1.Feed
-	25, // 13: f10.v1.Window.since:type_name -> google.protobuf.Timestamp
-	25, // 14: f10.v1.Window.end:type_name -> google.protobuf.Timestamp
-	25, // 15: f10.v1.Source.read_at:type_name -> google.protobuf.Timestamp
-	28, // 16: f10.v1.BoardTask.ref:type_name -> f10.v1.TaskRef
-	25, // 17: f10.v1.BoardTask.created:type_name -> google.protobuf.Timestamp
+	18, // 11: f10.v1.Board.rows:type_name -> f10.v1.Row
+	25, // 12: f10.v1.Board.feed:type_name -> f10.v1.Feed
+	26, // 13: f10.v1.Window.since:type_name -> google.protobuf.Timestamp
+	26, // 14: f10.v1.Window.end:type_name -> google.protobuf.Timestamp
+	26, // 15: f10.v1.Source.read_at:type_name -> google.protobuf.Timestamp
+	29, // 16: f10.v1.BoardTask.ref:type_name -> f10.v1.TaskRef
+	26, // 17: f10.v1.BoardTask.created:type_name -> google.protobuf.Timestamp
 	10, // 18: f10.v1.Where.pr:type_name -> f10.v1.PrRef
-	25, // 19: f10.v1.Part.merged_at:type_name -> google.protobuf.Timestamp
+	26, // 19: f10.v1.Part.merged_at:type_name -> google.protobuf.Timestamp
 	14, // 20: f10.v1.Progress.parts:type_name -> f10.v1.Part
-	25, // 21: f10.v1.Progress.since:type_name -> google.protobuf.Timestamp
-	25, // 22: f10.v1.Progress.slow_at:type_name -> google.protobuf.Timestamp
-	16, // 23: f10.v1.Progress.agent_wait:type_name -> f10.v1.AgentWait
-	8,  // 24: f10.v1.Row.task:type_name -> f10.v1.BoardTask
-	9,  // 25: f10.v1.Row.who:type_name -> f10.v1.Who
-	11, // 26: f10.v1.Row.where:type_name -> f10.v1.Where
-	12, // 27: f10.v1.Row.review:type_name -> f10.v1.ReviewFacts
-	25, // 28: f10.v1.Row.last_activity:type_name -> google.protobuf.Timestamp
-	13, // 29: f10.v1.Row.next:type_name -> f10.v1.Next
-	15, // 30: f10.v1.Row.progress:type_name -> f10.v1.Progress
-	20, // 31: f10.v1.Row.bundle:type_name -> f10.v1.Bundle
-	18, // 32: f10.v1.Row.sign_off:type_name -> f10.v1.SignOff
-	25, // 33: f10.v1.SignOff.at:type_name -> google.protobuf.Timestamp
-	28, // 34: f10.v1.BundleMember.task:type_name -> f10.v1.TaskRef
-	10, // 35: f10.v1.BundleMember.pr:type_name -> f10.v1.PrRef
-	15, // 36: f10.v1.BundleMember.progress:type_name -> f10.v1.Progress
-	18, // 37: f10.v1.BundleMember.sign_off:type_name -> f10.v1.SignOff
-	19, // 38: f10.v1.Bundle.members:type_name -> f10.v1.BundleMember
-	8,  // 39: f10.v1.FeedRow.task:type_name -> f10.v1.BoardTask
-	10, // 40: f10.v1.FeedRow.pr:type_name -> f10.v1.PrRef
-	9,  // 41: f10.v1.FeedRow.who:type_name -> f10.v1.Who
-	21, // 42: f10.v1.FeedRow.related:type_name -> f10.v1.RelatedPr
-	25, // 43: f10.v1.FeedRow.at:type_name -> google.protobuf.Timestamp
-	25, // 44: f10.v1.Quiet.oldest:type_name -> google.protobuf.Timestamp
-	22, // 45: f10.v1.Feed.rows:type_name -> f10.v1.FeedRow
-	23, // 46: f10.v1.Feed.quiet:type_name -> f10.v1.Quiet
-	2,  // 47: f10.v1.BoardService.GetBoard:input_type -> f10.v1.GetBoardRequest
-	3,  // 48: f10.v1.BoardService.GetBoard:output_type -> f10.v1.GetBoardResponse
-	48, // [48:49] is the sub-list for method output_type
-	47, // [47:48] is the sub-list for method input_type
-	47, // [47:47] is the sub-list for extension type_name
-	47, // [47:47] is the sub-list for extension extendee
-	0,  // [0:47] is the sub-list for field type_name
+	26, // 21: f10.v1.Progress.since:type_name -> google.protobuf.Timestamp
+	26, // 22: f10.v1.Progress.slow_at:type_name -> google.protobuf.Timestamp
+	17, // 23: f10.v1.Progress.agent_wait:type_name -> f10.v1.AgentWait
+	16, // 24: f10.v1.Progress.about:type_name -> f10.v1.MoveAbout
+	8,  // 25: f10.v1.Row.task:type_name -> f10.v1.BoardTask
+	9,  // 26: f10.v1.Row.who:type_name -> f10.v1.Who
+	11, // 27: f10.v1.Row.where:type_name -> f10.v1.Where
+	12, // 28: f10.v1.Row.review:type_name -> f10.v1.ReviewFacts
+	26, // 29: f10.v1.Row.last_activity:type_name -> google.protobuf.Timestamp
+	13, // 30: f10.v1.Row.next:type_name -> f10.v1.Next
+	15, // 31: f10.v1.Row.progress:type_name -> f10.v1.Progress
+	21, // 32: f10.v1.Row.bundle:type_name -> f10.v1.Bundle
+	19, // 33: f10.v1.Row.sign_off:type_name -> f10.v1.SignOff
+	26, // 34: f10.v1.SignOff.at:type_name -> google.protobuf.Timestamp
+	29, // 35: f10.v1.BundleMember.task:type_name -> f10.v1.TaskRef
+	10, // 36: f10.v1.BundleMember.pr:type_name -> f10.v1.PrRef
+	15, // 37: f10.v1.BundleMember.progress:type_name -> f10.v1.Progress
+	19, // 38: f10.v1.BundleMember.sign_off:type_name -> f10.v1.SignOff
+	20, // 39: f10.v1.Bundle.members:type_name -> f10.v1.BundleMember
+	8,  // 40: f10.v1.FeedRow.task:type_name -> f10.v1.BoardTask
+	10, // 41: f10.v1.FeedRow.pr:type_name -> f10.v1.PrRef
+	9,  // 42: f10.v1.FeedRow.who:type_name -> f10.v1.Who
+	22, // 43: f10.v1.FeedRow.related:type_name -> f10.v1.RelatedPr
+	26, // 44: f10.v1.FeedRow.at:type_name -> google.protobuf.Timestamp
+	26, // 45: f10.v1.Quiet.oldest:type_name -> google.protobuf.Timestamp
+	23, // 46: f10.v1.Feed.rows:type_name -> f10.v1.FeedRow
+	24, // 47: f10.v1.Feed.quiet:type_name -> f10.v1.Quiet
+	2,  // 48: f10.v1.BoardService.GetBoard:input_type -> f10.v1.GetBoardRequest
+	3,  // 49: f10.v1.BoardService.GetBoard:output_type -> f10.v1.GetBoardResponse
+	49, // [49:50] is the sub-list for method output_type
+	48, // [48:49] is the sub-list for method input_type
+	48, // [48:48] is the sub-list for extension type_name
+	48, // [48:48] is the sub-list for extension extendee
+	0,  // [0:48] is the sub-list for field type_name
 }
 
 func init() { file_f10_v1_board_proto_init() }
@@ -2561,14 +2667,14 @@ func file_f10_v1_board_proto_init() {
 	}
 	file_f10_v1_caller_proto_init()
 	file_f10_v1_tasks_proto_init()
-	file_f10_v1_board_proto_msgTypes[15].OneofWrappers = []any{}
+	file_f10_v1_board_proto_msgTypes[16].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_f10_v1_board_proto_rawDesc), len(file_f10_v1_board_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   23,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

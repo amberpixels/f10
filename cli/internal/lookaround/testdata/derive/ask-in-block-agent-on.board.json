@@ -76,7 +76,10 @@
         "move": "at cleanup",
         "holds": [
           "findings"
-        ]
+        ],
+        "about": {
+          "what": "at cleanup"
+        }
       }
     }
   ]

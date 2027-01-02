@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 
-import type { Ask } from "../../../gen/agents/v1/asks_pb";
+import type { Ask, Question } from "../../../gen/agents/v1/asks_pb";
 import { P } from "../api";
 import { ago } from "../format";
 import { Button } from "../kit/Button";
@@ -16,7 +16,6 @@ import { MentionField } from "../task/MentionField";
 import { cap } from "../task/progress";
 import "./askcard.css";
 import { draftOf, sendAnswer, setAnswer } from "./drafts";
-import { choice } from "./words";
 
 /** AskTask names the task an ask is about, or the skill a run with no task was started for, else the agent that raised it. */
 export function AskTask({ ask, children }: { ask: Ask; children?: preact.ComponentChildren }) {
@@ -35,11 +34,11 @@ export function AskTask({ ask, children }: { ask: Ask; children?: preact.Compone
   );
 }
 
-/** optionsOf is a question's choices with the hint the agent wrote into each. The whole text is what is sent. */
-export function optionsOf(all: string[]) {
-  return all.map((value, i) => {
-    const { label, hint } = choice(value);
-    const start = i === 0 && all.length > 1 ? "Default" : "";
+/** optionsOf is a question's options with the hint of each. The whole text is what is sent, and what is drawn where no parts were kept. */
+export function optionsOf({ options, choices }: Pick<Question, "options" | "choices">) {
+  return options.map((value, i) => {
+    const { label, hint } = choices[i] ?? { label: value, hint: "" };
+    const start = i === 0 && options.length > 1 ? "Default" : "";
     return { value, label, hint: [start, hint].filter(Boolean).join(": ") || undefined };
   });
 }
@@ -99,7 +98,7 @@ export function AskCard({ ask }: { ask: Ask }) {
             <OptionGroup
               key={q.n}
               legend={<LinkedText text={text} />}
-              options={optionsOf(q.options)}
+              options={optionsOf(q)}
               value={values[q.n]}
               disabled={off}
               onChange={(v) => setAnswer(ask, q.n, v)}

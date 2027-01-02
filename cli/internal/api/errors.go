@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 
 	"connectrpc.com/connect"
 	"github.com/urfave/cli/v3"
@@ -42,6 +43,13 @@ func codeOf(err error) error {
 
 	if agents.IsOutside(err) {
 		ce.Meta().Set(printed.KindHeader, printed.KindOutside)
+	}
+
+	// every refusal that names a fix writes it on this line
+	if reason, fix, ok := strings.Cut(ce.Message(), "\nfix: "); ok {
+		if d, derr := connect.NewErrorDetail(&f10v1.Refusal{Reason: reason, Fix: fix}); derr == nil {
+			ce.AddDetail(d)
+		}
 	}
 
 	if pe, ok := printed.Of(err); ok {

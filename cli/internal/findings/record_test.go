@@ -191,3 +191,24 @@ func TestWithCommitReplacesTheMark(t *testing.T) {
 		t.Errorf("a block not named changed:\n%s", got)
 	}
 }
+
+func TestSettled(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct{ verdict, status, want string }{
+		{"", "", "open"},
+		{"fix", "", "fix"},
+		{"Fixed, in abc1234", "", "fix"},
+		{"skip +reply", "", "skip"},
+		{"skipped", "", "skip"},
+		{"ask", "still open", "ask"},
+		{"later", "", ""},
+		{"", "fixed", "fix"},
+		{"", "explanation accepted", "skip"},
+		{"", "still open", "open"},
+	} {
+		if got := (Finding{Verdict: c.verdict, Status: c.status}).Settled(); got != c.want {
+			t.Errorf("%q, %q: %q, want %q", c.verdict, c.status, got, c.want)
+		}
+	}
+}

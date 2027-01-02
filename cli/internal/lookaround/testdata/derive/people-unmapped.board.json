@@ -60,7 +60,11 @@
         "step": "built",
         "mover": "person",
         "who": "someone",
-        "move": "review it"
+        "move": "review it",
+        "about": {
+          "what": "review it",
+          "kind": "review"
+        }
       }
     },
     {
@@ -100,7 +104,11 @@
         "step": "built",
         "mover": "person",
         "who": "Bob Ray",
-        "move": "review it"
+        "move": "review it",
+        "about": {
+          "what": "review it",
+          "kind": "review"
+        }
       }
     },
     {
@@ -128,7 +136,10 @@
         "step": "idea",
         "mover": "person",
         "who": "Ann Lee",
-        "move": "start it"
+        "move": "start it",
+        "about": {
+          "what": "start it"
+        }
       }
     },
     {
@@ -149,7 +160,10 @@
       "progress": {
         "step": "idea",
         "mover": "person",
-        "move": "start it"
+        "move": "start it",
+        "about": {
+          "what": "start it"
+        }
       }
     }
   ]

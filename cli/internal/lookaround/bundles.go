@@ -331,7 +331,7 @@ func (r *row) memberWait(p *Progress) bool {
 	}
 
 	p.Mover, p.Who, p.Viewer = MoverBlocked, "", false
-	p.Move = "waiting for the open " + word + " of " + list
+	p.say(About{What: "waiting for the open " + word + " of " + list})
 
 	return true
 }
@@ -420,13 +420,13 @@ func (r *row) signMove(p *Progress) bool {
 
 	switch one := r.owed[0]; {
 	case mine && len(r.owed) == 1:
-		p.Move = "sign off " + one.key
+		p.say(About{What: "sign off " + one.key})
 	case mine:
-		p.Move = "sign off " + Plural(len(r.owed), "task") + ": " + list
+		p.say(About{What: "sign off " + Plural(len(r.owed), "task"), Why: list})
 	case len(r.owed) == 1:
-		p.Move = "waiting for " + one.who + " to sign off " + one.key
+		p.say(About{What: "waiting for " + one.who + " to sign off " + one.key})
 	default:
-		p.Move = "waiting for " + Plural(len(r.owed), "sign-off") + ": " + list
+		p.say(About{What: "waiting for " + Plural(len(r.owed), "sign-off"), Why: list})
 	}
 
 	if mine {
@@ -444,13 +444,14 @@ func (r *row) signMove(p *Progress) bool {
 // memberMove is the move of a task its bundle's merge lands: its own
 // sign-off where one is owed, else nothing of its own.
 func (r *row) memberMove(p *Progress) {
-	p.Mover, p.Who, p.Viewer, p.Move = "", "", false, ""
+	p.Mover, p.Who, p.Viewer = "", "", false
+	p.say(About{})
 
 	if r.memberWait(p) || r.signMove(p) {
 		return
 	}
 
 	if r.In != "" {
-		p.Move = "ships with " + r.In
+		p.say(About{What: "ships with " + r.In, ShipsWith: r.In})
 	}
 }

@@ -43,9 +43,8 @@ function AuditPage({ project, name }: { project: string; name: string }) {
   );
 }
 
-const is = (...titles: string[]) => (s: AuditSection) => titles.includes(s.title.toLowerCase());
-const verdicts = is("verdict");
-const found = is("bugs", "phases");
+const verdicts = (s: AuditSection) => s.part === "verdict";
+const found = (s: AuditSection) => s.part === "findings";
 
 /** Report is the verdict, the findings, then every other part in the report's order. */
 function Report({ sections, text, project }: { sections: AuditSection[]; text: string; project: string }) {

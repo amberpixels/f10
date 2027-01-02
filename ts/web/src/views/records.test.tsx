@@ -299,7 +299,7 @@ describe("an explain", () => {
 
 describe("an audit", () => {
   type Block = MessageInitShape<typeof AuditBlockSchema>;
-  const open = async (sections: { title?: string; blocks?: Block[] }[], text = "") => {
+  const open = async (sections: { title?: string; part?: string; blocks?: Block[] }[], text = "") => {
     vi.spyOn(api.records, "getRecord").mockResolvedValue(
       create(GetRecordResponseSchema, { record: record("a", { kind: AUDIT, subject: "since v1", findings: 2 }), text, sections }),
     );
@@ -313,16 +313,17 @@ describe("an audit", () => {
     const root = await open([
       { blocks: [{ text: "window: v1\nodd: line\n\n" }] },
       { title: "Pain map", blocks: [{ text: "- cart: 2 halts\n" }] },
-      { title: "Bugs", blocks: [bug, { text: "\nA line in no known shape.\n" }] },
+      { title: "Bugs", part: "findings", blocks: [bug, { text: "\nA line in no known shape.\n" }] },
       {
         title: "Phases",
+        part: "findings",
         blocks: [
           { text: "#### Cluster A - holds\n" },
           { text: "- cart-1 (B1) - high\n  target: one hold", finding: { number: "B1", ids: ["cart-1"], title: "one hold", severity: "high", sameAs: 1 } },
           { text: "- cart-2 - low\n  target: one clock", finding: { ids: ["cart-2"], title: "one clock", severity: "low" } },
         ],
       },
-      { title: "Verdict", blocks: [{ text: "It is sound.\n" }] },
+      { title: "Verdict", part: "verdict", blocks: [{ text: "It is sound.\n" }] },
       { title: "Probes" },
     ]);
     expect(all("h2", root)).toEqual(["Verdict", "Bugs", "Phases"]);
@@ -350,7 +351,7 @@ describe("an audit", () => {
   });
 
   it("keeps the case of a title that opens with code", async () => {
-    const root = await open([{ title: "Bugs", blocks: [{ text: "x", finding: { number: "B1", title: "`shop start` hangs" } }] }]);
+    const root = await open([{ title: "Bugs", part: "findings", blocks: [{ text: "x", finding: { number: "B1", title: "`shop start` hangs" } }] }]);
     expect(q("summary b", root).textContent).toBe("shop start hangs");
   });
 

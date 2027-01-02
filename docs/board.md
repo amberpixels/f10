@@ -233,6 +233,15 @@ Such a row's `progress` has `agent_wait`: the `kind` (`permission` or `question`
 A board read from its saved file asks the agent host again, and the listing is shared for a second.
 A row's `agent_here` says an agent is open in its worktree, so a command has somebody to go to. It is absent where the host was not read.
 
+**What a move is about** is in `progress.about`, for a reader that acts on it. The sentence in `move` can be worded anew at any time, so nothing should match on it.
+
+| field | meaning |
+|---|---|
+| `what`, `why` | the move and its reason. `move` is the two joined by a colon, or `what` alone |
+| `kind` | `answer` for a question the inbox holds, `review` for the open request to review, `review-again` once commits came after a review. Absent for any other move |
+| `hold` | the word of `holds` the move settles or waits for, for a hold of the review, the base, the checks or the merge rules. Absent for any other move, and for a stopped run whatever its note says |
+| `ships_with` | the lead, while `ships with <lead>` is the move |
+
 A request waiting on a review is the reader's own move where they are among its requested reviewers.
 It is then `person` with `who` the reader, `viewer` true and the move `review it`.
 Where only others are asked, it is `blocked` with `waiting on a review by <logins>`.

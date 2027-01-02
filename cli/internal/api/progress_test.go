@@ -148,3 +148,26 @@ func TestNowReopensATaskItsFollowUpContinues(t *testing.T) {
 		t.Errorf("after the follow-up opened: %v", again)
 	}
 }
+
+// Every fact of a move reaches the message. The pages read these alone, and
+// their tests cannot notice one that is not sent.
+func TestAMovesFactsAreAllSent(t *testing.T) {
+	t.Parallel()
+
+	a := lookaround.About{
+		What:      "review it",
+		Why:       "2 commits",
+		Kind:      lookaround.KindReview,
+		Hold:      lookaround.HoldConflict,
+		ShipsWith: "FT-2",
+	}
+	want := &f10v1.MoveAbout{What: "review it", Why: "2 commits", Kind: "review", Hold: "conflict", ShipsWith: "FT-2"}
+
+	if got := progressMsg(lookaround.Progress{About: &a}, "").GetAbout(); !proto.Equal(got, want) {
+		t.Errorf("about = %v, want %v", got, want)
+	}
+
+	if got := progressMsg(lookaround.Progress{}, "").GetAbout(); got != nil {
+		t.Errorf("about = %v with no move", got)
+	}
+}

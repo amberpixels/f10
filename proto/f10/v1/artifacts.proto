@@ -217,12 +217,17 @@ enum CardActionKind {
   // SETTLE is RunService.Forward of command to the task's agent, which
   // settles the open review findings.
   CARD_ACTION_KIND_SETTLE = 6;
+  // REVIEW is RunService.Forward of command to the task's agent, which
+  // reviews the open request. It is there with no agent too, since a person
+  // can review the request on its host.
+  CARD_ACTION_KIND_REVIEW = 7;
 }
 
 // A CardAction is one thing a card offers to do with its task.
 message CardAction {
   CardActionKind kind = 1;
-  // command is the text a SETTLE forwards, empty for every other kind.
+  // command is the text a SETTLE or a REVIEW forwards, empty for every other
+  // kind.
   string command = 2;
 }
 
@@ -312,6 +317,9 @@ message CardFinding {
   // problem, explanation accepted or explanation disputed.
   bool prior = 18;
   string status = 19;
+  // settled is how it stands by verdict and status: open, fix, skip or ask.
+  // It is empty for a verdict that is none of these, to show as written.
+  string settled = 20;
 }
 
 message GetFindingFixRequest {

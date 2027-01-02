@@ -72,7 +72,11 @@
         "move": "settle the conflicts with the base",
         "holds": [
           "conflict"
-        ]
+        ],
+        "about": {
+          "what": "settle the conflicts with the base",
+          "hold": "conflict"
+        }
       }
     }
   ]

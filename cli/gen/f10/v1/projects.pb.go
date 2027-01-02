@@ -2302,7 +2302,9 @@ type SettingOrigin struct {
 	Layer string `protobuf:"bytes,3,opt,name=layer,proto3" json:"layer,omitempty"`
 	// file is where to change it: a path on this machine, a file's name for
 	// another device, and empty where no file sets it.
-	File          string `protobuf:"bytes,4,opt,name=file,proto3" json:"file,omitempty"`
+	File string `protobuf:"bytes,4,opt,name=file,proto3" json:"file,omitempty"`
+	// built_in says it ships with f10.
+	BuiltIn       bool `protobuf:"varint,5,opt,name=built_in,json=builtIn,proto3" json:"built_in,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2363,6 +2365,13 @@ func (x *SettingOrigin) GetFile() string {
 		return x.File
 	}
 	return ""
+}
+
+func (x *SettingOrigin) GetBuiltIn() bool {
+	if x != nil {
+		return x.BuiltIn
+	}
+	return false
 }
 
 type SettingsFlow struct {
@@ -2912,12 +2921,13 @@ const file_f10_v1_projects_proto_rawDesc = "" +
 	"overridden\x18\x06 \x01(\bR\n" +
 	"overridden\x12\x1a\n" +
 	"\bwithheld\x18\a \x01(\bR\bwithheld\x12\x14\n" +
-	"\x05count\x18\b \x01(\x05R\x05count\"_\n" +
+	"\x05count\x18\b \x01(\x05R\x05count\"z\n" +
 	"\rSettingOrigin\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x10\n" +
 	"\x03set\x18\x02 \x01(\bR\x03set\x12\x14\n" +
 	"\x05layer\x18\x03 \x01(\tR\x05layer\x12\x12\n" +
-	"\x04file\x18\x04 \x01(\tR\x04file\"\x85\x01\n" +
+	"\x04file\x18\x04 \x01(\tR\x04file\x12\x19\n" +
+	"\bbuilt_in\x18\x05 \x01(\bR\abuiltIn\"\x85\x01\n" +
 	"\fSettingsFlow\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05steps\x18\x02 \x03(\tR\x05steps\x12\x14\n" +

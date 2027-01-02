@@ -73,7 +73,11 @@
         "move": "waiting for 3 sign-offs: FT-1 (Cy), FT-2 (Ann) and 1 more",
         "holds": [
           "sign-off"
-        ]
+        ],
+        "about": {
+          "what": "waiting for 3 sign-offs",
+          "why": "FT-1 (Cy), FT-2 (Ann) and 1 more"
+        }
       },
       "bundle": {
         "members": [
@@ -91,7 +95,10 @@
               "move": "waiting for Cy to sign off FT-1",
               "holds": [
                 "sign-off"
-              ]
+              ],
+              "about": {
+                "what": "waiting for Cy to sign off FT-1"
+              }
             },
             "sign_off": {
               "who": "Cy"
@@ -111,7 +118,10 @@
               "move": "waiting for Ann to sign off FT-2",
               "holds": [
                 "sign-off"
-              ]
+              ],
+              "about": {
+                "what": "waiting for Ann to sign off FT-2"
+              }
             },
             "sign_off": {
               "who": "Ann"
@@ -140,7 +150,10 @@
               "move": "waiting for Bo to sign off FT-4",
               "holds": [
                 "sign-off"
-              ]
+              ],
+              "about": {
+                "what": "waiting for Bo to sign off FT-4"
+              }
             },
             "sign_off": {
               "who": "Bo"
@@ -165,7 +178,11 @@
             },
             "progress": {
               "step": "ready",
-              "move": "ships with FT-1"
+              "move": "ships with FT-1",
+              "about": {
+                "what": "ships with FT-1",
+                "ships_with": "FT-1"
+              }
             }
           }
         ]
@@ -218,7 +235,10 @@
         "move": "waiting for Ann to sign off FT-2",
         "holds": [
           "sign-off"
-        ]
+        ],
+        "about": {
+          "what": "waiting for Ann to sign off FT-2"
+        }
       },
       "in": "FT-1",
       "sign_off": {
@@ -257,7 +277,11 @@
       },
       "progress": {
         "step": "ready",
-        "move": "ships with FT-1"
+        "move": "ships with FT-1",
+        "about": {
+          "what": "ships with FT-1",
+          "ships_with": "FT-1"
+        }
       },
       "in": "FT-1"
     },
@@ -297,7 +321,10 @@
         "move": "waiting for Bo to sign off FT-4",
         "holds": [
           "sign-off"
-        ]
+        ],
+        "about": {
+          "what": "waiting for Bo to sign off FT-4"
+        }
       },
       "in": "FT-1",
       "sign_off": {

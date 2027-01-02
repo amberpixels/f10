@@ -74,7 +74,11 @@
         "move": "settle 1 open finding",
         "holds": [
           "findings"
-        ]
+        ],
+        "about": {
+          "what": "settle 1 open finding",
+          "hold": "findings"
+        }
       }
     }
   ]

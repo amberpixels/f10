@@ -291,7 +291,50 @@ type Progress struct {
 	Look   string    `json:"look,omitempty"`
 	// AgentWait is set while the task's agent waits for a person in its pane
 	AgentWait *AgentWait `json:"agent_wait,omitempty"`
+	// About is Move as facts, nil with no move. A client reads these, never
+	// the sentence
+	About *About `json:"about,omitempty"`
 }
+
+// say writes the move from its parts, so the sentence and the facts a client
+// reads never part.
+func (p *Progress) say(a About) {
+	p.Move, p.About = a.line(), nil
+	if p.Move != "" {
+		p.About = &a
+	}
+}
+
+// An About is what a move is about. What and Why are its two parts: the move
+// itself and the reason, "" for none.
+type About struct {
+	What string `json:"what"`
+	Why  string `json:"why,omitempty"`
+	// Kind is a Kind word for a move a client treats in its own way
+	Kind string `json:"kind,omitempty"`
+	// Hold is the Hold word of what the move settles or waits for
+	Hold string `json:"hold,omitempty"`
+	// ShipsWith is the lead, while shipping with it is the move
+	ShipsWith string `json:"ships_with,omitempty"`
+}
+
+func (a About) line() string {
+	if a.Why == "" {
+		return a.What
+	}
+
+	return a.What + ": " + a.Why
+}
+
+// The kinds of move a client tells from the others.
+const (
+	// KindAnswer is the agent's question, held by the inbox
+	KindAnswer = "answer"
+	// KindReview is the open request to review, and KindReviewAgain the same
+	// after commits that came since the last review
+	KindReview      = "review"
+	KindReviewAgain = "review-again"
+)
 
 // An AgentWait is what an agent waits for in its pane, and the workspace
 // that is in. Kind is permission or question, "" where only the host knows.

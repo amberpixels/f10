@@ -69,7 +69,11 @@
         "move": "review it",
         "holds": [
           "conflict"
-        ]
+        ],
+        "about": {
+          "what": "review it",
+          "kind": "review"
+        }
       }
     }
   ]

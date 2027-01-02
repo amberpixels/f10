@@ -53,7 +53,10 @@
       "progress": {
         "step": "built",
         "mover": "person",
-        "move": "go on with the build"
+        "move": "go on with the build",
+        "about": {
+          "what": "go on with the build"
+        }
       }
     },
     {
@@ -100,7 +103,10 @@
             "url": "https://github.com/acme/widgets/pull/10",
             "merged_at": "2026-10-20T10:00:00Z"
           }
-        ]
+        ],
+        "about": {
+          "what": "part 2 is not started"
+        }
       }
     }
   ]

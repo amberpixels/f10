@@ -67,7 +67,11 @@
       "progress": {
         "step": "ready",
         "mover": "agent",
-        "move": "batch: merging #10"
+        "move": "batch: merging #10",
+        "about": {
+          "what": "batch",
+          "why": "merging #10"
+        }
       }
     }
   ]

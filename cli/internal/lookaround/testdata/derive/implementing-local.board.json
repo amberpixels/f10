@@ -57,7 +57,10 @@
       "progress": {
         "step": "built",
         "mover": "agent",
-        "move": "at implement"
+        "move": "at implement",
+        "about": {
+          "what": "at implement"
+        }
       }
     }
   ]

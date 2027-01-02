@@ -48,7 +48,11 @@
       "progress": {
         "step": "ready",
         "mover": "person",
-        "move": "finish it: every subtask is done"
+        "move": "finish it: every subtask is done",
+        "about": {
+          "what": "finish it",
+          "why": "every subtask is done"
+        }
       }
     },
     {
@@ -69,7 +73,10 @@
       "progress": {
         "step": "idea",
         "mover": "person",
-        "move": "start it"
+        "move": "start it",
+        "about": {
+          "what": "start it"
+        }
       }
     },
     {
@@ -90,7 +97,10 @@
       "progress": {
         "step": "idea",
         "mover": "person",
-        "move": "start it"
+        "move": "start it",
+        "about": {
+          "what": "start it"
+        }
       }
     }
   ]

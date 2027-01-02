@@ -341,6 +341,9 @@ message StartResponse {
   // batch is the number of the batch a flow start runs in, 0 for a
   // discussion or a pickup.
   int32 batch = 10;
+  // notes are what printed says beside the report, a line each: the
+  // warnings, then the notes on a task opened alone.
+  repeated string notes = 11;
 }
 
 // A DriveTask is one task of DriveRequest's field form, with its own agent

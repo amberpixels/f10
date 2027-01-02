@@ -73,7 +73,10 @@
         "move": "waiting for the open request of FT-4",
         "holds": [
           "member"
-        ]
+        ],
+        "about": {
+          "what": "waiting for the open request of FT-4"
+        }
       },
       "bundle": {
         "members": [
@@ -104,7 +107,11 @@
               "move": "review it",
               "holds": [
                 "checks-red"
-              ]
+              ],
+              "about": {
+                "what": "review it",
+                "kind": "review"
+              }
             }
           }
         ]
@@ -150,7 +157,11 @@
         "move": "review it",
         "holds": [
           "checks-red"
-        ]
+        ],
+        "about": {
+          "what": "review it",
+          "kind": "review"
+        }
       },
       "in": "FT-1"
     }
