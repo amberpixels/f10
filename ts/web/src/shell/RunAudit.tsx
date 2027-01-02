@@ -183,7 +183,7 @@ export function RunAudit({ project }: { project: string }) {
       {started && (
         <Answer>
           <Notice tone="ok">
-            The audit has started: {windowWords(started.window)}. What it asks comes to the <a href={hrefTo(project, { page: "inbox" })}>Inbox</a>.
+            The audit has started: {windowWords(started.window)}. What it asks comes to <a href={hrefTo(project, { page: "notifications" })}>Notifications</a>.
           </Notice>
           <Notes list={started.notes} project={project} />
         </Answer>

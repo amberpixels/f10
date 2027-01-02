@@ -18,6 +18,13 @@ const STROKE = {
   more: "M3.5 8h.01M8 8h.01M12.5 8h.01",
   calendar: "M2.5 4h11v9.5h-11zM2.5 7h11M5.5 2v3M10.5 2v3",
   file: "M4 2h5l3 3v9H4zM9 2v3h3",
+  home: "M2.5 7.5L8 2.5l5.5 5M4 6.5v7h8v-7",
+  tasks: "M2.5 4l1 1 2-2M2.5 11l1 1 2-2M8 4.5h5.5M8 11.5h5.5",
+  agent: "M3 5.5h10V13H3zM8 5.5V3M6 9v.5M10 9v.5",
+  app: "M2 3h12v10H2zM2 6h12M4 4.5h.01M6 4.5h.01",
+  settings: "M10.2 8a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0M8 2v1.8M8 12.2V14M2 8h1.8M12.2 8H14M3.8 3.8L5 5M11 11l1.2 1.2M12.2 3.8L11 5M5 11l-1.2 1.2",
+  bell: "M4 11V7a4 4 0 0 1 8 0v4l1 1H3zM7 14h2",
+  person: "M10.5 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M3 13.5c.5-3 2.5-4 5-4s4.5 1 5 4",
   server: "M2 3.5h12v9H2zM2 6.5h12",
   // a branch that joins another, and one that went into something
   merge: "M4.5 5.5a1.5 1.5 0 1 1 .01 0v5M4.5 13.5a1.5 1.5 0 1 1 .01 0M4.5 5.5c0 3 2.5 3.5 5.5 3.5M11.5 10.5a1.5 1.5 0 1 1 .01 0",

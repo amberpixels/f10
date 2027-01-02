@@ -38,7 +38,7 @@ function serve(tasks: FinishedTask[], day?: Day) {
     day: vi.spyOn(api.day, "getDay").mockResolvedValue({ day: day ?? create(DaySchema, { date: "2026-12-20" }) } as never),
   };
 }
-const links = (root: Element) => [...root.querySelectorAll(".f-finished-nav a")].map((a) => [a.textContent, a.getAttribute("href")!.replace("/widgets/now", "")]);
+const links = (root: Element) => [...root.querySelectorAll(".f-finished-nav a")].map((a) => [a.textContent, a.getAttribute("href")!.replace(/^\/widgets\/(home|tasks)/, "")]);
 
 describe("what was finished", () => {
   it("is grouped by the date it landed on in the zone, across midnight, the newest first", () => {
@@ -98,7 +98,7 @@ describe("what was finished", () => {
     expect(root.querySelector("[data-saved-day]")!.textContent).toContain("Must be done this day");
     expect([...root.querySelectorAll(".f-btn")].map((b) => b.textContent)).toEqual(["View"]);
     expect(links(root)).toEqual([
-      ["Back to Now", ""],
+      ["Back to Home", ""],
       ["All dates", "/finished?until=2026-12-20"],
       ["Earlier plan: 19 Dec", "/finished/2026-12-19"],
     ]);

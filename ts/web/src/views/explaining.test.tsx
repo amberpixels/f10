@@ -99,7 +99,7 @@ describe("starting an explain", () => {
       again: false,
     });
     // over the page, which stays
-    expect(over.value).toBe("/widgets/records/explains/run/r1");
+    expect(over.value).toBe("/widgets/artifacts/explains/run/r1");
   });
 
   it("keeps what was typed when the start is refused", async () => {
@@ -117,7 +117,7 @@ describe("starting an explain", () => {
     await type(await taskPage(), "why?");
     await click("Explain this");
     expect(page()).toContain("It was explained just now, and nothing has changed since.");
-    expect(q(".f-notice a").getAttribute("href")).toBe("/widgets/records/explains/old");
+    expect(q(".f-notice a").getAttribute("href")).toBe("/widgets/artifacts/explains/old");
     await click("Explain it again");
     expect(start).toHaveBeenLastCalledWith(expect.objectContaining({ again: true, asked: "why?", subject: { case: "task", value: "FT-1" } }));
   });
@@ -172,7 +172,7 @@ describe("starting an explain", () => {
     expect(document.querySelector(".f-explain-form")).toBeNull();
     expect(q("[data-run]").textContent).toContain("Running since");
     unmountAll();
-    navigate(`/widgets/records/explains/n`);
+    navigate(`/widgets/artifacts/explains/n`);
     mount(<View />);
     await settled();
     expect(button("Ask about this")).toBeUndefined();
@@ -183,21 +183,21 @@ describe("starting an explain", () => {
 describe("a run's page", () => {
   it("says since when it runs, and becomes the record once another device sees it end", async () => {
     runs = [run()];
-    navigate(`/widgets/records/explains/run/r1`);
+    navigate(`/widgets/artifacts/explains/run/r1`);
     mount(<View />);
     await settled();
     expect(page()).toMatch(/Running since \d\d:\d\d/);
     const entries = history.length;
     runs = [run({ state: DONE, record: "n" })];
     await moved();
-    expect(route.value.path).toBe("/widgets/records/explains/n");
+    expect(route.value.path).toBe("/widgets/artifacts/explains/n");
     expect(history.length).toBe(entries);
     expect(page()).toContain("two");
   });
 
   it("stops one, and leaving stops nothing", async () => {
     runs = [run()];
-    navigate(`/widgets/records/explains/run/r1`);
+    navigate(`/widgets/artifacts/explains/run/r1`);
     mount(<View />);
     await settled();
     unmountAll();
@@ -211,7 +211,7 @@ describe("a run's page", () => {
 
   it("says why one failed and tries the same subject again", async () => {
     runs = [run({ state: FAILED, reason: "Claude Code is not signed in on this machine: run claude there and sign in" })];
-    navigate(`/widgets/records/explains/run/r1`);
+    navigate(`/widgets/artifacts/explains/run/r1`);
     mount(<View />);
     await settled();
     expect(q("[role=alert]").textContent).toContain("not signed in on this machine");
@@ -256,7 +256,7 @@ describe("asking about an explain", () => {
       runs = [made];
       return { run: made };
     }) as never);
-    navigate(`/widgets/records/explains/n`);
+    navigate(`/widgets/artifacts/explains/n`);
   });
 
   const send = async (box: Element, text: string) => {

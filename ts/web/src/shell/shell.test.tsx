@@ -16,11 +16,12 @@ import { notifyState } from "../notify";
 import { guardMoves, navigate, rename, route } from "../router";
 import { nowOf } from "../nowOf";
 import { caller, token } from "../session";
-import { agents, api, openAsks, openProject, project, projects, projectsRead, servers, setProject, workspaces } from "../store";
+import { agents, api, live, openAsks, openProject, project, projects, projectsRead, servers, setProject, sources, workspaces } from "../store";
 import { leaving, mayLeave } from "../unsent";
 import { known, resolving } from "../testing";
-import { readLine } from "./KeyBar";
+import { readLine } from "./PersonMenu";
 import { keyOf, mac } from "../chord";
+import { closeFinder } from "./finder";
 import { allKeysOpen, keysNow, useKeys } from "./keys";
 import { closePanel } from "./panels";
 import { switcherOpen } from "./ProjectSwitcher";
@@ -91,14 +92,16 @@ function daemon() {
   vi.spyOn(api.board, "getBoard").mockResolvedValue({} as never);
 }
 
-async function open(address = "/inbox") {
+async function open(address = "/notifications") {
   navigate(address);
   const root = mount(<Shell />);
   await settled(120);
   return root;
 }
 
-const tabsShown = () => [...document.querySelectorAll(".f-pages nav a")].map((a) => a.textContent);
+const rowsShown = () => [...document.querySelectorAll(".f-side a")].map((a) => a.textContent);
+/** What a screen reader is told is the page that is up. */
+const current = () => [...document.querySelectorAll(".f-top [aria-current=page], .f-side [aria-current=page]")].map((a) => a.textContent);
 const rows = () => [...document.querySelectorAll<HTMLAnchorElement>(".f-projects li a")];
 const byText = (text: string, sel = "button") => [...document.querySelectorAll<HTMLElement>(sel)].find((b) => b.textContent === text)!;
 const at = () => location.pathname + location.search;
@@ -133,79 +136,132 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe("the band", () => {
+describe("the sidebar and the top bar", () => {
   it("lists the project's pages with their numbers", async () => {
     answers.services = { [A]: [ServiceState.READY, ServiceState.EXITED] };
     answers.asks = [ask("a", "/code/widgets"), ask("b", "/code/gadgets"), ask("c", "/code/stray")];
     await open();
-    expect(tabsShown()).toEqual([
-      "Now2 open tasks",
-      // an ask and an agent of no listed project are counted, because the page lists them
-      "Inbox2 waiting for your answer",
+    expect(rowsShown()).toEqual([
+      "Home",
+      "Tasks11 candidates",
+      "Artifacts",
+      // an agent of no listed project is counted, and an ask on the bell, because their pages list them
       "Agents2 agents",
-      "Candidates11 candidates",
-      "Changes",
-      "Records",
-      "Servers1 up",
+      "Apps1 up",
       "Settings",
     ]);
+    expect(q(".f-top .bell").textContent).toBe("Notifications 2 waiting for your answer");
     expect(document.querySelectorAll("form.f-ask").length).toBe(2);
-    expect(q(".f-pages nav a[aria-current=page]").textContent).toContain("Inbox");
+    // the page behind the bell has no row, and the bell is marked
+    expect(current()).toEqual(["Notifications 2 waiting for your answer"]);
   });
 
   it("carries no number over a switch, nor from a late answer or a failed read", async () => {
     await open();
     let answer = (_: unknown) => {};
-    vi.mocked(api.now.getNow).mockImplementation((() => new Promise((r) => (answer = r))) as never);
     vi.mocked(api.day.getCandidates).mockRejectedValue(new Error("offline"));
-    navigate(to("/inbox", B));
+    navigate(to("/notifications", B));
     await settled();
-    expect(tabsShown().slice(0, 4)).toEqual(["Now", "Inbox", "Agents2 agents", "Candidates"]);
+    expect(rowsShown().slice(0, 2)).toEqual(["Home", "Tasks"]);
 
-    navigate(to("/inbox", A));
-    const late = answer;
+    vi.mocked(api.day.getCandidates).mockImplementation((() => new Promise((r) => (answer = r))) as never);
+    navigate(to("/notifications", A));
     await settled();
-    late({ now: nowOf({ tasks: [create(DayTaskSchema, { state: DayTaskState.PLANNED })] }) });
+    const late = answer;
+    navigate(to("/notifications", B));
+    await settled();
+    late({ candidates: [], hidden: [], notes: [], more: 7 });
     await settled();
     // the first project's number is not taken for this one's
-    expect(tabsShown()[0]).not.toContain("1 open");
+    expect(rowsShown()[1]).toBe("Tasks");
   });
 
   it("hides what the token cannot use", async () => {
-    caller.value = create(CallerSchema, { token: "phone", procedures: [P.listAsks, P.board, P.projects] });
+    caller.value = create(CallerSchema, { token: "phone", procedures: [P.listAsks, P.board, P.candidates, P.projects] });
     await open();
-    expect(tabsShown().map((t) => t!.replace(/\d.*/, ""))).toEqual(["Inbox", "Changes"]);
-    expect(keysNow().map((k) => k.key)).toEqual(["P", "?"]);
-    expect(q(".f-pages .new")).toBeNull();
+    expect(rowsShown()).toEqual(["Tasks11 candidates"]);
+    // a line with nothing under it is not drawn
+    expect(q(".f-side hr")).toBeNull();
+    expect([q(".f-top .new"), q(".f-top .find")]).toEqual([null, null]);
+    expect(q(".f-top .bell")).not.toBeNull();
+    expect(keysNow().map((k) => k.key)).toEqual(["P", "/", "?"]);
   });
 
-  it("keeps notifications and the way out behind the live state", async () => {
+  it.each([
+    [[P.listAsks, P.board], "notifications"],
+    [[P.board], "changes"],
+  ])("lets a token with no row land on what it can read", async (procedures, page) => {
+    caller.value = create(CallerSchema, { token: "phone", procedures: [...procedures, P.projects] });
+    await open("/");
+    expect(at()).toBe(to(`/${page}`, A));
+    expect(rowsShown()).toEqual([]);
+  });
+
+  it("names the page that is up, and none on a page with no row", async () => {
+    await open("/widgets/tasks/finished");
+    expect(current()).toEqual(["Tasks11 candidates"]);
+    navigate("/widgets/artifacts/audits");
+    await settled();
+    expect(current()).toEqual(["Artifacts"]);
+    for (const none of ["/widgets/changes", "/widgets/tasks/FT-1", "/pick/p1"]) {
+      navigate(none);
+      await settled();
+      expect(current(), none).toEqual([]);
+    }
+  });
+
+  it("opens the finder from what looks like a field", async () => {
+    await open();
+    q(".f-top .find").click();
+    await settled();
+    expect(q(".f-finder")).not.toBeNull();
+    closeFinder();
+  });
+
+  it("keeps the sources, notifications, the shortcuts and the way out behind the person", async () => {
     notifyState.value = "default";
     await open();
-    q(".f-live").click();
+    sources.value = [create(FollowedSourceSchema, { name: "host", answeredAt: timestampFromDate(new Date(Date.now() - 70_000)) })];
+    const key = q(".f-top .person");
+    key.click();
     await settled();
-    expect(q(".f-live").textContent).toBe("Live");
-    const panel = q(".f-pages .end .f-popover");
+    const panel = q(".f-top .end .f-popover");
     expect(panel.hidden).toBe(false);
-    expect(panel.textContent).toContain("Signed in on this machine");
-    expect(panel.textContent).toContain("Notify me");
-    byText("Sign out", ".f-pages .end button").click();
+    for (const said of ["Live. This page changes by itself.", "Host read 1 min ago.", "Signed in on this machine", "Notify me"]) expect(panel.textContent).toContain(said);
+
+    byText("All shortcuts", ".f-top button").click();
+    await settled();
+    expect(panel.hidden).toBe(true);
+    expect(q(".f-drawer h2").textContent).toBe("All keys");
+    allKeysOpen.value = false;
+    await settled();
+    expect(document.activeElement).toBe(key);
+
+    byText("Sign out", ".f-top .end button").click();
     expect(token.value).toBeNull();
   });
 
-  it("says a token that may not follow changes is not live", async () => {
+  it("says that the page is not live, and nothing while it is", async () => {
+    await open();
+    expect(q(".f-top .notlive")).toBeNull();
+    live.value = "down";
+    await settled();
+    expect(q(".f-top .notlive").textContent).toBe("Not live");
+    unmountAll();
+
+    // a token that may not follow changes
     caller.value = create(CallerSchema, { token: "phone", procedures: [P.listAsks] });
     await open();
-    expect(q(".f-live").textContent).toBe("Not live");
+    expect(q(".f-top .notlive").textContent).toBe("Not live");
   });
 });
 
 describe("the address", () => {
   it("names the project once it is known, so Back returns to it", async () => {
     await open("/");
-    expect(at()).toBe(to("/now", A));
+    expect(at()).toBe(to("/home", A));
 
-    navigate(to("/now", B));
+    navigate(to("/home", B));
     await settled();
     expect(project.value).toBe(B);
     history.back();
@@ -214,8 +270,8 @@ describe("the address", () => {
   });
 
   it("keeps what the page is shown by, and names the project on a task's page too", async () => {
-    await open("/now?builtin=1#day-task-FT-1");
-    expect(at() + location.hash).toBe("/widgets/now?builtin=1#day-task-FT-1");
+    await open("/home?builtin=1#day-task-FT-1");
+    expect(at() + location.hash).toBe("/widgets/home?builtin=1#day-task-FT-1");
 
     navigate("/task?t=FT-1");
     await settled();
@@ -227,13 +283,26 @@ describe("an address of another form", () => {
   it.each([
     [`/task?p=${encodeURIComponent("/code/gadgets.FT-2-x")}&t=FT-2`, "/gadgets/tasks/FT-2"],
     ["/board?p=github.com%2Facme%2Fgadgets", "/gadgets/changes"],
-    ["/project", "/widgets/candidates"],
-    ["/widgets", "/widgets/now"],
-    ["/widgets/nowhere", "/widgets/now"],
-    ["/widgets/records", "/widgets/records/explains"],
+    ["/project", "/widgets/tasks"],
+    ["/widgets", "/widgets/home"],
+    ["/widgets/nowhere", "/widgets/home"],
+    ["/widgets/artifacts", "/widgets/artifacts/explains"],
     ["/pick?id=p1", "/pick/p1"],
+    ["/now?p=widgets&builtin=1", "/widgets/home?builtin=1"],
+    ["/inbox", "/widgets/notifications"],
+    ["/candidates?q=port", "/widgets/tasks?q=port"],
+    ["/servers?s=web&t=FT-1", "/widgets/apps?s=web&t=FT-1"],
+    ["/gadgets/now", "/gadgets/home"],
+    ["/widgets/now?builtin=1", "/widgets/home?builtin=1"],
+    ["/widgets/now/finished/2026-12-29?builtin=1", "/widgets/tasks/finished/2026-12-29?builtin=1"],
+    ["/widgets/inbox?q=1", "/widgets/notifications?q=1"],
+    ["/widgets/candidates?q=port", "/widgets/tasks?q=port"],
+    ["/widgets/servers?s=web&t=FT-1", "/widgets/apps?s=web&t=FT-1"],
+    ["/widgets/records/audits?q=autumn", "/widgets/artifacts/audits?q=autumn"],
+    ["/widgets/records/explains/grace", "/widgets/artifacts/explains/grace"],
+    ["/widgets/artifacts", "/widgets/artifacts/explains"],
   ])("%s leads to %s, and Back does not come to it again", async (old, now) => {
-    await open("/widgets/inbox");
+    await open("/widgets/notifications");
     const entries = history.length;
     navigate(old);
     await settled(120);
@@ -241,14 +310,20 @@ describe("an address of another form", () => {
     expect(history.length).toBe(entries + 1);
     history.back();
     await settled();
-    expect(at()).toBe("/widgets/inbox");
+    expect(at()).toBe("/widgets/notifications");
+  });
+
+  it("holds an old address over the page too", async () => {
+    await open("/widgets/candidates?q=port&over=records/explains/grace");
+    expect(at()).toBe("/widgets/tasks?q=port&over=records/explains/grace");
+    expect(q(".f-drawer .links a").getAttribute("href")).toBe("/widgets/records/explains/grace");
   });
 
   it("takes the name the project has now", async () => {
-    await open("/widgets/inbox?q=1");
+    await open("/widgets/notifications?q=1");
     projects.value = [{ ...known("widgets"), slug: "acme-widgets" }, known("widgets", "north")];
     await settled();
-    expect(at()).toBe("/acme-widgets/inbox?q=1");
+    expect(at()).toBe("/acme-widgets/notifications?q=1");
   });
 });
 
@@ -265,14 +340,14 @@ describe("a name that does not say which project", () => {
   });
 
   it("says that nobody has it, and leaves the address", async () => {
-    await open("/quay/now");
+    await open("/quay/home");
     expect(q(".f-main").textContent).toContain("No project is called quay");
-    expect(at()).toBe("/quay/now");
+    expect(at()).toBe("/quay/home");
   });
 
   it("can be tried again when it could not be asked", async () => {
     vi.mocked(api.projects.resolveProject).mockRejectedValueOnce(new Error("restarting")).mockRejectedValueOnce(new Error("restarting"));
-    await open("/fresh/now");
+    await open("/fresh/home");
     expect(q(".f-main").textContent).toContain("The project was not opened: restarting");
     byText("Try again").click();
     await settled(120);
@@ -289,9 +364,9 @@ describe("a project a tab took from the last one", () => {
       await new Promise((done) => setTimeout(done, 30));
       return resolving(() => shared)(r);
     }) as never);
-    await open("/widgets/now");
+    await open("/widgets/home");
     expect(q(".f-main").textContent).toContain("Which widgets?");
-    expect(at()).toBe("/widgets/now");
+    expect(at()).toBe("/widgets/home");
   });
 
   it("is found again where its folder moved to, and else gives way to the first one listed", async () => {
@@ -300,28 +375,28 @@ describe("a project a tab took from the last one", () => {
     vi.mocked(api.projects.listProjects).mockResolvedValue({ projects: [known("gadgets"), moved] } as never);
     vi.mocked(api.projects.resolveProject).mockImplementation(resolving(() => [known("gadgets"), moved]) as never);
     await open("/");
-    expect([project.value, at()]).toEqual(["/new/widgets", "/widgets/now"]);
+    expect([project.value, at()]).toEqual(["/new/widgets", "/widgets/home"]);
 
     unmountAll();
     openProject(known("lost"));
     await open("/");
-    expect([project.value, at()]).toEqual(["/code/gadgets", "/gadgets/now"]);
+    expect([project.value, at()]).toEqual(["/code/gadgets", "/gadgets/home"]);
   });
 });
 
 describe("a task's page", () => {
   const back = () => [q(".f-taskhead .f-back").getAttribute("href"), q(".f-taskhead .f-back").textContent];
-  const lit = () => document.querySelectorAll(".f-pages nav a[aria-current=page]").length;
+  const lit = () => document.querySelectorAll(".f-side a[aria-current=page]").length;
 
-  it("lights no tab, and leads back to where the person came from, after a reload too", async () => {
-    await open("/widgets/candidates?q=port");
+  it("lights no row, and leads back to where the person came from, after a reload too", async () => {
+    await open("/widgets/tasks?q=port");
     expect(lit()).toBe(1);
     navigate("/widgets/tasks/FT-1");
     await settled();
-    expect(back()).toEqual(["/widgets/candidates?q=port", "Back to Candidates"]);
+    expect(back()).toEqual(["/widgets/tasks?q=port", "Back to Tasks"]);
     expect(lit()).toBe(0);
-    expect(q(".f-tabs > button").className).toBe("");
-    expect(history.state).toEqual({ from: "/widgets/candidates?q=port" });
+    expect(q(".f-tabs > button").getAttribute("aria-current")).toBeNull();
+    expect(history.state).toEqual({ from: "/widgets/tasks?q=port" });
 
     // its files and its demo are the same task's, so the way back stays the first one
     navigate("/widgets/tasks/FT-1/demo");
@@ -329,7 +404,7 @@ describe("a task's page", () => {
     expect(lit()).toBe(0);
     navigate("/widgets/tasks/FT-1");
     await settled();
-    expect(back()[1]).toBe("Back to Candidates");
+    expect(back()[1]).toBe("Back to Tasks");
 
     navigate("/widgets/tasks/FT-2");
     await settled();
@@ -337,8 +412,8 @@ describe("a task's page", () => {
   });
 
   it.each([
-    ["/widgets/now/finished", "Back to What was finished"],
-    ["/widgets/records/audits/a", "Back to Records"],
+    ["/widgets/tasks/finished", "Back to What was finished"],
+    ["/widgets/artifacts/audits/a", "Back to Artifacts"],
     ["/pick/p1", "Back to the standup's pick"],
   ])("names %s in the way back", async (from, label) => {
     await open(from);
@@ -347,17 +422,17 @@ describe("a task's page", () => {
     expect(back()).toEqual([from, label]);
   });
 
-  it("leads to Now when it was opened directly", async () => {
+  it("leads to Home when it was opened directly", async () => {
     // as a new tab does: the entry says nothing of where it came from
     history.pushState(null, "", "/widgets/tasks/FT-1");
     dispatchEvent(new PopStateEvent("popstate"));
     mount(<Shell />);
     await settled(120);
-    expect(back()).toEqual(["/widgets/now", "Back to Now"]);
+    expect(back()).toEqual(["/widgets/home", "Back to Home"]);
   });
 
   it("keeps the way back when Back closes a panel or is refused", async () => {
-    await open("/widgets/candidates");
+    await open("/widgets/tasks");
     navigate("/widgets/tasks/FT-1");
     await settled();
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "n", code: "KeyN", bubbles: true, cancelable: true }));
@@ -365,13 +440,13 @@ describe("a task's page", () => {
     history.back();
     await settled();
     expect(q(".f-drawer")).toBeNull();
-    expect([at(), ...back()]).toEqual(["/widgets/tasks/FT-1", "/widgets/candidates", "Back to Candidates"]);
+    expect([at(), ...back()]).toEqual(["/widgets/tasks/FT-1", "/widgets/tasks", "Back to Tasks"]);
 
     guardMoves(() => false);
     history.back();
     await settled();
-    expect([at(), ...back()]).toEqual(["/widgets/tasks/FT-1", "/widgets/candidates", "Back to Candidates"]);
-    expect(history.state).toEqual({ from: "/widgets/candidates" });
+    expect([at(), ...back()]).toEqual(["/widgets/tasks/FT-1", "/widgets/tasks", "Back to Tasks"]);
+    expect(history.state).toEqual({ from: "/widgets/tasks" });
     guardMoves(mayLeave);
   });
 });
@@ -408,31 +483,31 @@ describe("the project switcher", () => {
     const before = q("form.f-ask");
     rows()[1].click();
     await settled();
-    expect(at()).toBe(to("/inbox", B));
+    expect(at()).toBe(to("/notifications", B));
     expect(document.querySelectorAll("form.f-ask").length).toBe(1);
     expect(q("form.f-ask")).not.toBe(before);
   });
 
   it("moves on from Servers only when the new project has none", async () => {
     answers.services = { [A]: [ServiceState.READY] };
-    await open(to("/servers", A));
+    await open(to("/apps", A));
     rows()[1].click();
-    await vi.waitFor(() => expect(at()).toBe(to("/now", B)), WAIT);
+    await vi.waitFor(() => expect(at()).toBe(to("/home", B)), WAIT);
 
     // opened by hand, the page says what the project lacks
-    navigate(to("/servers", B));
+    navigate(to("/apps", B));
     await vi.waitFor(() => expect(document.body.textContent).toContain("declares no server"), WAIT);
-    expect(at()).toBe(to("/servers", B));
+    expect(at()).toBe(to("/apps", B));
   });
 
   it("stays on Servers when the new project has some, or could not be read", async () => {
     answers.services = { [A]: [ServiceState.READY], [B]: new Error("offline") };
-    await open(to("/servers", A));
+    await open(to("/apps", A));
     rows()[1].click();
     await vi.waitFor(() => expect(document.body.textContent).toContain("offline"), WAIT);
-    expect(at()).toBe(to("/servers", B));
+    expect(at()).toBe(to("/apps", B));
     rows()[0].click();
-    await vi.waitFor(() => expect(at()).toBe(to("/servers", A)), WAIT);
+    await vi.waitFor(() => expect(at()).toBe(to("/apps", A)), WAIT);
   });
 
   it("searches past seven projects", async () => {
@@ -454,14 +529,14 @@ describe("the project switcher", () => {
   });
 
   it("gives a project opened by its path a row", async () => {
-    await open(to("/inbox", "/code/fresh"));
+    await open(to("/notifications", "/code/fresh"));
     expect(rows().map((a) => a.querySelector("small")!.textContent)).toEqual(["github.com/acme/fresh", "github.com/acme/widgets", "github.com/acme/gadgets"]);
     expect(rows()[0].getAttribute("aria-current")).toBe("true");
   });
 
   it("has its key wherever it opens", async () => {
     answers.projects = [A];
-    await open(to("/inbox", "/code/fresh"));
+    await open(to("/notifications", "/code/fresh"));
     expect(q(".f-switch")).not.toBeNull();
     expect(keysNow().map((k) => k.key)).toContain("P");
   });
@@ -480,7 +555,7 @@ describe("the project switcher", () => {
   it("asks for a project when none is open or listed", async () => {
     setProject("");
     answers.projects = [];
-    await open("/now");
+    await open("/home");
     expect(q(".f-main").textContent).toContain("No project is open");
     await type(q<HTMLInputElement>(".f-main .f-typed input"), B);
     q<HTMLFormElement>(".f-main .f-typed").requestSubmit();
@@ -510,31 +585,31 @@ describe("text not sent", () => {
     await settled();
     byText("Leave anyway").click();
     await settled();
-    expect(at()).toBe(to("/inbox", B));
+    expect(at()).toBe(to("/notifications", B));
     expect(q("[role=alertdialog]")).toBeNull();
   });
 
   it("is asked about by Back and by the band's links, and the page keeps its address", async () => {
     answers.asks = [ask("a", "/code/widgets"), ask("b", "/code/gadgets")];
-    await open(to("/inbox", B));
-    navigate(to("/inbox", A));
+    await open(to("/notifications", B));
+    navigate(to("/notifications", A));
     await settled();
     q<HTMLInputElement>("input[value=re-plan]").click();
     await settled();
     history.back();
     await settled();
     expect(project.value).toBe(A);
-    expect(at()).toBe(to("/inbox", A));
-    expect(leaving.value).toBe(to("/inbox", B));
+    expect(at()).toBe(to("/notifications", A));
+    expect(leaving.value).toBe(to("/notifications", B));
     expect(q<HTMLInputElement>("input[value=re-plan]").checked).toBe(true);
     byText("Stay").click();
 
-    q(`.f-pages nav a[href="${to("/candidates", A)}"]`).click();
+    q(`.f-side a[href="${to("/tasks", A)}"]`).click();
     await settled();
-    expect(route.value.path).toBe("/widgets/inbox");
+    expect(route.value.path).toBe("/widgets/notifications");
     byText("Leave anyway").click();
     await settled();
-    expect(route.value.path).toBe("/widgets/candidates");
+    expect(route.value.path).toBe("/widgets/tasks");
     expect(leaving.value).toBe("");
   });
 
@@ -549,12 +624,12 @@ describe("text not sent", () => {
 
 describe("the address", () => {
   it("keeps a page opened before the project was written into the last one", async () => {
-    navigate("/inbox");
+    navigate("/notifications");
     mount(<Shell />);
     // the frame's effects have not run yet, as on a slow device
-    navigate(to("/candidates", A));
+    navigate(to("/tasks", A));
     await settled(120);
-    expect(at()).toBe(to("/candidates", A));
+    expect(at()).toBe(to("/tasks", A));
   });
 });
 
@@ -566,20 +641,21 @@ describe("the keys", () => {
     return e.defaultPrevented;
   };
 
-  it("are buttons too, a page's own aside", async () => {
+  it("are buttons in their list too", async () => {
     await open();
-    expect([...document.querySelectorAll(".f-keys button")].map((b) => b.textContent)).toEqual([
+    allKeysOpen.value = true;
+    await settled();
+    expect([...document.querySelectorAll(".f-allkeys button")].map((b) => b.textContent)).toEqual([
       "NNew task",
       "SStart tasks",
       "PProject",
       `${mac() ? "⌘K" : "Ctrl K"}Find a task`,
       "/Search",
-      "?All keys",
     ]);
     byText("SStart tasks").click();
     await settled();
     expect(q(".f-drawer h2").textContent).toBe("Start tasks");
-    expect(at()).toBe(to("/inbox", A));
+    expect(at()).toBe(to("/notifications", A));
   });
 
   it("open their pages and panels", async () => {
@@ -593,13 +669,13 @@ describe("the keys", () => {
     expect(q(".f-drawer").textContent).toContain("New task");
     // the panel is a list to read, so no key acts behind it
     await press_({ key: "n", code: "KeyN" });
-    expect(route.value.path).toBe("/widgets/inbox");
+    expect(route.value.path).toBe("/widgets/notifications");
     allKeysOpen.value = false;
     await settled();
 
     await press_({ key: "n", code: "KeyN" });
     expect(q(".f-drawer h2").textContent).toBe("New task");
-    expect(at()).toBe(to("/inbox", A));
+    expect(at()).toBe(to("/notifications", A));
   });
 
   it("end their list with a way to the stylebook, a document of its own", async () => {
@@ -608,11 +684,11 @@ describe("the keys", () => {
     await press_({ key: "?", code: "Slash", shiftKey: true });
     q<HTMLAnchorElement>('.f-drawer a[href="/design"]').click();
     expect(load).toHaveBeenCalledWith("/design");
-    expect(at()).toBe(to("/inbox", A));
+    expect(at()).toBe(to("/notifications", A));
   });
 
   it("do nothing in a field, with a modifier or on a repeat", async () => {
-    await open("/candidates");
+    await open("/tasks");
     const picker = document.createElement("select");
     q(".f-main").append(picker);
     for (const el of [q(".f-main input"), picker]) expect(await press_({ key: "n", code: "KeyN" }, el)).toBe(false);
@@ -620,14 +696,14 @@ describe("the keys", () => {
     expect(q(".f-drawer")).toBeNull();
   });
 
-  it("find puts the focus in the page's search, else opens the candidates' with it", async () => {
+  it("find puts the focus in the page's search, else opens that of Tasks with it", async () => {
     await open();
     expect(await press_({ key: "/", code: "Slash" })).toBe(true);
     await settled();
-    expect(at()).toBe(to("/candidates", A));
+    expect(at()).toBe(to("/tasks", A));
     expect(document.activeElement?.getAttribute("role")).toBe("searchbox");
 
-    navigate(to("/now", A));
+    navigate(to("/home", A));
     await settled(120);
     await press_({ key: "/", code: "Slash" });
     expect(document.activeElement).toBe(q(".f-now-add input"));
@@ -651,7 +727,7 @@ describe("the keys", () => {
     const pageUp = signal("Merge");
     mount(<Page />);
     pageUp.value = "Merge the next one";
-    await vi.waitFor(() => expect(document.querySelector(".f-keys button")?.textContent).toBe("MMerge the next one"));
+    await vi.waitFor(() => expect(keysNow()[0].label).toBe("Merge the next one"));
     await press_({ key: "m", code: "KeyM" });
     expect(run.mock.calls).toEqual([["Merge the next one"]]);
 
@@ -678,19 +754,21 @@ describe("the keys", () => {
 describe("the phone's bar", () => {
   it("has three pages and More, which holds the rest and the session", async () => {
     answers.services = { [A]: [ServiceState.READY] };
-    await open("/candidates");
-    expect([...document.querySelectorAll(".f-tabs > nav a")].map((a) => a.textContent)).toEqual(["Now", "Inbox1 waiting for your answer", "Agents"]);
+    await open("/apps");
+    expect([...document.querySelectorAll(".f-tabs > nav a")].map((a) => a.textContent)).toEqual(["Home", "Tasks", "Artifacts"]);
     const more = q<HTMLButtonElement>(".f-tabs > button");
-    expect(more.className).toBe("on");
+    // the page that is up is behind it
+    expect(more.getAttribute("aria-current")).toBe("true");
     more.click();
     await settled();
     const panel = q<HTMLElement>(".f-more");
-    expect([...panel.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/candidates", "/changes", "/records/explains", "/servers", "/settings"].map((p) => to(p, A)));
-    expect(panel.textContent).toContain("Sign out");
+    expect([...panel.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/agents", "/apps", "/settings"].map((p) => to(p, A)));
+    expect(panel.querySelector("[aria-current=page]")!.textContent).toBe("Apps1 up");
+    for (const said of ["Start tasks", "All shortcuts", "Sign out"]) expect(panel.textContent).toContain(said);
 
     panel.querySelector("a")!.click();
     await settled();
-    expect(route.value.path).toBe("/widgets/candidates");
+    expect(route.value.path).toBe("/widgets/agents");
     expect(panel.hidden).toBe(true);
   });
 

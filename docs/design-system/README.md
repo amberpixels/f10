@@ -10,16 +10,16 @@ Every f10 screen answers one question first: whose move is it?
 
 ## Look
 
-A calm 90s desktop. Buttons are keys, pages are folder tabs, progress is blocks, lists are striped.
+A calm 90s desktop. Buttons are keys, progress is blocks, lists are striped. The page is a sheet, and its row in the sidebar runs into it, like a folder tab turned on its side.
 No pills, no gradients, no cards in cards, no pixel fonts.
 
 ## Colour
 
-- `accent`, yellow, is **you**: your move's mark, the tab of the panel that needs you, the one primary key, the inbox count. Always a fill under `accent-text`, never the colour of words.
+- `accent`, yellow, is **you**: your move's mark, the tab of the panel that needs you, the one primary key, the number on the bell. Always a fill under `accent-text`, never the colour of words.
 - `agent`, blue in light and cyan in dark, is **an agent**.
 - An empty, dashed block in `muted` is **anyone or anything else**.
 - `ok`, `warn` and `bad` are states, always with a word or an icon.
-- `frame` is the band of tabs and the key bar. `bg` is the page. `surface` is panels, keys and inputs.
+- `frame` is the top bar and the sidebar. `bg` is the page. `surface` is panels, keys and inputs.
 - Titles and links are `text`. Ids and second lines are `muted`.
 
 ## Links
@@ -53,7 +53,7 @@ No text shows a bare address: a link without words of its own gets the short nam
 ## Shape and space
 
 - `space-2` pads a row, `space-5` a panel, `space-6` separates sections.
-- `radius-m` on keys and inputs, `radius-l` on tabs and panels, `radius-s` on blocks.
+- `radius-m` on keys and inputs, `radius-l` on panels, the sheet and the row that runs into it, `radius-s` on blocks.
 - Rows alternate with `stripe` under a head in `raised`, with no lines between them.
 - `shadow-key` is a key's lower edge, gone while pressed. Only what floats has `shadow-menu`.
 - Every control is 36px tall, 44px on a phone: keys, inputs, a Select, a Segmented. Two in one row then line up. Only the `large` key is taller.
@@ -62,7 +62,7 @@ No text shows a bare address: a link without words of its own gets the short nam
 
 ## Alignment
 
-- What is read together in one row shares a baseline, such as the project's name and the page tabs.
+- What is read together in one row shares a baseline, such as an id and its title. In the bars everything is centred.
 - In a row of a list, what is read across stands on the title's line: checkbox, id, title, priority, links.
 - Only the key and its menu are centred, on the row's first two lines. They stay there however long the row gets.
 - Two lines is a row's least height. It grows for a long title or an extra fact, and those are never cut.
@@ -86,5 +86,5 @@ No text shows a bare address: a link without words of its own gets the short nam
 
 ## Mark
 
-A white F10 key, at the start of PageTabs and on the app icon.
+A white F10 key, at the start of TopBar and on the app icon.
 The marks of GitHub, GitLab, Notion and Linear are simplified, in one colour, and only show where a link goes.

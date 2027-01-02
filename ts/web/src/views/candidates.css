@@ -22,7 +22,7 @@
   font: var(--text-small);
 }
 
-/* above the tab bar on a phone. The key bar of a wide screen does not stick, so there the foot is the window's */
+/* above the bar at the foot of a phone */
 .f-candidates-foot {
   position: sticky;
   bottom: var(--space-3);
@@ -31,7 +31,7 @@
   gap: var(--space-2);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1083px) {
   .f-candidate > .priority {
     width: auto;
     margin-left: 76px;
@@ -58,6 +58,6 @@
   }
 
   .f-candidates-foot {
-    bottom: calc(56px + env(safe-area-inset-bottom) + var(--space-2));
+    bottom: calc(var(--bar-foot, 0px) + var(--space-2));
   }
 }

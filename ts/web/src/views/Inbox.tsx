@@ -17,7 +17,7 @@ export function Inbox() {
   const answered = [...(ourAsks(answeredAsks.value) ?? [])].reverse();
   return (
     <div class="f-inbox">
-      <PageHead title="Inbox" line={open?.length ? line(open.length) : undefined} />
+      <PageHead title="Notifications" line={open?.length ? line(open.length) : undefined} />
       {asksError.value && <Notice tone="bad">The questions were not read: {asksError.value}</Notice>}
       {open === null && !asksError.value && <Skeleton of="panel" />}
       <AskCards of={(a) => ours(askProject(a))} />

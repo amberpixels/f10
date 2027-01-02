@@ -185,6 +185,12 @@
   grid-template-columns: repeat(auto-fill, min(100%, 392px));
 }
 
+/* a window wider than the page: its start is seen, and the rest by scrolling */
+.d-frames.wide {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: auto;
+}
+
 .d-frames iframe {
   width: 100%;
   height: 80vh;

@@ -117,7 +117,7 @@ const key = async (k: string, on: Element = document.body) => {
   on.dispatchEvent(new KeyboardEvent("keydown", { key: k, code: `Key${k.toUpperCase()}`, bubbles: true, cancelable: true }));
   await settled();
 };
-async function open(address = to("/inbox")) {
+async function open(address = to("/notifications")) {
   navigate(address);
   const root = mount(<Shell />);
   await settled(120);
@@ -127,7 +127,7 @@ async function open(address = to("/inbox")) {
 describe("a panel", () => {
   it("opens over any page and leaves it as it is", async () => {
     await open();
-    for (const path of ["/inbox", "/agents", "/candidates", "/changes", "/now"]) {
+    for (const path of ["/notifications", "/agents", "/tasks", "/changes", "/home"]) {
       navigate(to(path));
       await settled(120);
       const page = q(".f-main").firstElementChild;
@@ -150,7 +150,7 @@ describe("a panel", () => {
 
   it("gives the focus back to its button, and to More on a phone", async () => {
     await open();
-    const add = q<HTMLButtonElement>(".f-pages .new");
+    const add = q<HTMLButtonElement>(".f-top .new");
     add.focus();
     add.click();
     await settled();
@@ -189,7 +189,7 @@ describe("a panel", () => {
     await open();
     await key("n");
     expect(drawer()).toBeNull();
-    expect(q(".f-pages .new")).toBeNull();
+    expect(q(".f-top .new")).toBeNull();
     setProject("");
     await settled();
     await key("s");
@@ -199,7 +199,7 @@ describe("a panel", () => {
   it("closes on a move, and not when the page rewrites its own address", async () => {
     await open();
     await key("n");
-    rename(`${to("/inbox")}?a=1`);
+    rename(`${to("/notifications")}?a=1`);
     await settled();
     expect(title()).toBe("New task");
     navigate(to("/agents"));
@@ -210,23 +210,23 @@ describe("a panel", () => {
 
 describe("an old address", () => {
   it.each([["/capture", "New task"], ["/start", "Start tasks"]])("%s opens its panel over Now", async (path, name) => {
-    await open("/inbox");
+    await open("/notifications");
     navigate(path);
     await settled(120);
     expect(title()).toBe(name);
-    expect(at()).toBe(to("/now"));
+    expect(at()).toBe(to("/home"));
     // the first Back closes the panel, the second leaves the page
     history.back();
     await settled();
     expect(drawer()).toBeNull();
-    expect(at()).toBe(to("/now"));
+    expect(at()).toBe(to("/home"));
   });
 
   it("opens Now alone for a token that may not", async () => {
     caller.value = create(CallerSchema, { procedures: [P.now, P.listAsks] });
     await open(`/start?p=${encodeURIComponent(A)}`);
     // it reads no projects' names either, and the path does not stay in the address
-    expect(at()).toBe("/now");
+    expect(at()).toBe("/home");
     expect(drawer()).toBeNull();
   });
 
@@ -239,7 +239,7 @@ describe("an old address", () => {
     list.give(listing(B));
     await settled(120);
     expect(title()).toBe("Start tasks");
-    expect(at()).toBe(to("/now", B));
+    expect(at()).toBe(to("/home", B));
   });
 
   it("waits for a project typed by hand", async () => {
@@ -254,7 +254,7 @@ describe("an old address", () => {
     await settled(120);
     expect(project.value).toBe(B);
     expect(title()).toBe("New task");
-    expect(at()).toBe(to("/now", B));
+    expect(at()).toBe(to("/home", B));
   });
 });
 
@@ -301,19 +301,19 @@ describe("closing with text not sent", () => {
 
   it("closes by Back alone, which keeps the page and asks the same", async () => {
     await open(to("/agents"));
-    navigate(to("/inbox"));
+    navigate(to("/notifications"));
     await settled();
     await key("n");
     history.back();
     await settled();
     expect(drawer()).toBeNull();
-    expect(at()).toBe(to("/inbox"));
+    expect(at()).toBe(to("/notifications"));
     await key("n");
     await type(field("Title"), "Refund");
     history.back();
     await settled();
     expect(question()).toBe("Your text is not sent. Closing loses it.");
-    expect(at()).toBe(to("/inbox"));
+    expect(at()).toBe(to("/notifications"));
     await click("Close anyway");
     history.back();
     await settled();
@@ -371,7 +371,7 @@ describe("closing with text not sent", () => {
     await press("Escape");
     expect(drawer()).toBeNull();
     expect(q<HTMLInputElement>("input[value=re-plan]").checked).toBe(true);
-    q<HTMLAnchorElement>(`.f-pages nav a[href="${to("/agents")}"]`).click();
+    q<HTMLAnchorElement>(`.f-side a[href="${to("/agents")}"]`).click();
     await settled();
     expect(question()).toContain("Leaving this page");
   });
@@ -654,7 +654,7 @@ describe("Start tasks", () => {
     expect(said()).toEqual(["Batch 4 runs FT-1"]);
   });
 
-  it("starts with the tasks ticked on Candidates and on the screen, in their order", async () => {
+  it("starts with the tasks ticked on Tasks and on the screen, in their order", async () => {
     const row = (id: string, title: string, priority = "") => create(DayCandidateSchema, { task: { id, title }, priority });
     vi.spyOn(api.day, "getCandidates").mockResolvedValue({
       candidates: [row("FT-1", "Load the board", "high"), row("FT-2", "Tidy the repairs"), row("FT-3", "Rename the flag", "high")],
@@ -662,7 +662,7 @@ describe("Start tasks", () => {
       notes: [],
       more: 0,
     } as never);
-    await open(to("/candidates"));
+    await open(to("/tasks"));
     const box = (id: string) => q<HTMLInputElement>(`[data-task="${id}"] input[type=checkbox]`);
     for (const id of ["FT-3", "FT-2"]) {
       box(id).click();
@@ -684,7 +684,7 @@ describe("Start tasks", () => {
     expect(field("Tasks").value).toBe("FT-1 FT-3");
     await press("Escape");
 
-    navigate(to("/inbox"));
+    navigate(to("/notifications"));
     await settled(120);
     await key("s");
     expect(field("Tasks").value).toBe("");

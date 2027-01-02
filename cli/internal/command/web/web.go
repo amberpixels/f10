@@ -1,5 +1,5 @@
 // Package web is the f10 web command: it opens f10's web UI
-// in the browser at the project's Candidates page, signed in as this machine's user.
+// in the browser at the project's Tasks page, signed in as this machine's user.
 package web
 
 import (
@@ -25,7 +25,7 @@ var nameOf = daemon.NameOf
 func Command() *cli.Command {
 	return &cli.Command{
 		Name:  "web",
-		Usage: "open " + edition.CLI() + " web in the browser at the project's Candidates page: its tasks, each with its plan, verdicts, findings, demo and PR",
+		Usage: "open " + edition.CLI() + " web in the browser at the project's Tasks page: its tasks, each with its plan, verdicts, findings, demo and PR",
 		Description: "The daemon serves it on 127.0.0.1, from the first run of this command until it stops, " +
 			"whether " + edition.CLI() + " remote is on or off. The link signs the browser in with a code that works " +
 			"once and for a minute; the session ends when the daemon restarts, and running the command again " +
@@ -34,7 +34,7 @@ func Command() *cli.Command {
 			&cli.BoolFlag{Name: "link", Usage: "print the link and open nothing"},
 			&cli.BoolFlag{
 				Name:  "now",
-				Usage: "open at Now, the tasks on the project's table, instead of Candidates",
+				Usage: "open at Home, with the tasks on the project's table, instead of Tasks",
 			},
 		},
 		Action: run,
@@ -96,19 +96,19 @@ func home(ctx context.Context, cmd *cli.Command) (string, error) {
 	return cmp.Or(t.Layout.MainRoot, t.Layout.CheckoutRoot), nil
 }
 
-// link is the page's address for a project's main checkout: its Candidates
-// page, or Now with now. With no project it is the page's own landing.
+// link is the page's address for a project's main checkout: its Tasks
+// page, or Home with now. With no project it is the page's own landing.
 func link(ctx context.Context, runDir string, d daemon.Dashboard, main string, now bool) (string, error) {
-	page := webui.CandidatesPage
+	page, old := webui.TasksPage, webui.OldTasksPage
 	if now {
-		page = webui.NowPage
+		page, old = webui.HomePage, webui.OldHomePage
 	}
 
 	switch {
 	case main == "":
 		return webui.Link(d.Addr, d.Code), nil
 	case !d.NamesProjects:
-		return webui.OldLink(d.Addr, d.Code, "/"+page, url.Values{"p": {main}}), nil
+		return webui.OldLink(d.Addr, d.Code, "/"+old, url.Values{"p": {main}}), nil
 	}
 
 	name, err := nameOf(ctx, runDir, main)

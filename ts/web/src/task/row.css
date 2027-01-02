@@ -83,7 +83,7 @@
 }
 
 /* wide enough for columns, which stay in line where a row lacks a link or a key */
-@media (min-width: 1024px) {
+@media (min-width: 1084px) {
   /* the columns have widths of their own, so the title takes what is left and never pushes one down */
   .f-row > .f-task {
     flex: 1 1 0;
@@ -153,7 +153,7 @@
 }
 
 /* narrower, what does not fit beside the title stands under it, and a link that is not there leaves no gap */
-@media (max-width: 1023px) {
+@media (max-width: 1083px) {
   .f-row {
     gap: 6px 10px;
   }

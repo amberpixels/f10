@@ -197,7 +197,7 @@ A row is written once per change, never once per read, so a request that stands 
   `f10 standup` reads the same rows for the tasks put off in its period.
 - `f10 now` reads the newest row of any kind that names a task, `watch_reported` apart, for how long nothing happened to it.
 - The pool of candidates reads `candidate_marked`, the newest row for each task, whatever its age.
-- f10 web's Servers page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
+- f10 web's Apps page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
 - A batch reads the `ok` rows of `batch_step` to tell when a step takes longer than it usually does ([cli.md](cli.md#steps-the-daemon-takes)).
   f10 web reads the kind as the sign to read a task again.
 - f10 web's Explains pages read `explain_changed` as the sign to list the runs again, which is how an explain started on one device shows on another.
@@ -205,7 +205,7 @@ A row is written once per change, never once per read, so a request that stands 
 - The saved board reads `request_changed`, `task_status_changed` and `task_size_set`.
 - The board and `f10 finish` read `task_signoff`, whatever its age: a sign-off stands until someone changes it.
   The rows recorded after the board's file was read are laid over that file.
-  So `f10 now`, a task card and f10 web's Candidates page show a recorded change with no call to the host.
+  So `f10 now`, a task card and f10 web's Tasks page show a recorded change with no call to the host.
 - The API's `WatchEvents` streams every row in insertion order.
   Ask rows (`ask_raised`, `ask_answered`) have no project column, so the stream matches them to a project by their `main` label.
   `watch_reported` rows carry the project the watcher ran in.

@@ -26,7 +26,7 @@
 | Ask | the agent's question | AskCard, AnsweredAsk |
 | Batch | tasks started together | StartForm, Table |
 | Service | a server | ServerList, Log |
-| Source | GitHub, the tracker | KeyBar, Notice |
+| Source | GitHub, the tracker | TopBar, Notice |
 | Standup | What comes next | StandupPick |
 | Change | what happened | ChangeList |
 | Setting | what it does, in words | SettingRow, SectionNav |

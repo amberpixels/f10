@@ -7,8 +7,14 @@ import (
 
 // The app's pages a command links to.
 const (
-	CandidatesPage = "candidates"
-	NowPage        = "now"
+	TasksPage = "tasks"
+	HomePage  = "home"
+)
+
+// What those pages were called while addresses named no project, for OldLink.
+const (
+	OldTasksPage = "candidates"
+	OldHomePage  = "now"
 )
 
 // Link is the address on addr of the page at parts, each one part of the

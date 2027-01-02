@@ -310,7 +310,7 @@ describe("a pick that is no longer open", () => {
     expect(root.textContent).toContain("The standup has the answer");
     expect(root.querySelector(".f-notice .f-warn")).toBeNull();
     const day = root.querySelector(".days a")!;
-    expect(day.getAttribute("href")).toBe("/widgets/now");
+    expect(day.getAttribute("href")).toBe("/widgets/home");
     expect(day.textContent).toBe("Now in widgets");
   });
 
@@ -371,11 +371,11 @@ describe("a text being edited", () => {
 
   it("is asked about before a move loses it, and only while it is unsent", async () => {
     const { show } = await editing();
-    leave("/inbox");
-    expect(leaving.value).toBe("/inbox");
+    leave("/notifications");
+    expect(leaving.value).toBe("/notifications");
     leaving.value = "";
     await show(answered(PickWay.CHAT));
-    leave("/inbox");
+    leave("/notifications");
     expect(leaving.value).toBe("");
   });
 
@@ -385,7 +385,7 @@ describe("a text being edited", () => {
     await settle();
     button(root, "Write the report").click();
     await settle();
-    leave("/inbox");
+    leave("/notifications");
     expect(leaving.value).toBe("");
   });
 });

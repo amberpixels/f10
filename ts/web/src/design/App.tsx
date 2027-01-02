@@ -135,16 +135,16 @@ function Switches({ view }: { view: View }) {
 }
 
 /** Frames is one address in a frame per theme that is looked at. */
-function Frames({ view, title, height, phone }: { view: View; title: string; height?: number; phone?: boolean }) {
+function Frames({ view, title, height, width, phone }: { view: View; title: string; height?: number; width?: number; phone?: boolean }) {
   const themes: ("light" | "dark")[] = view.theme === "both" ? ["light", "dark"] : [view.theme || scheme.value];
   const narrow = view.phone || phone;
   return (
-    <div class={narrow ? "d-frames phone" : "d-frames"}>
+    <div class={narrow ? "d-frames phone" : width ? "d-frames wide" : "d-frames"}>
       {themes.map((theme) => {
         const src = addressOf({ ...view, theme, phone: false, bare: true });
         const name = themes.length > 1 ? `${title}, ${theme}` : title;
         // keyed, because a frame whose address is changed adds a step to the browser's Back
-        return <iframe key={src} src={src} title={name} style={height ? { height: `${height}px` } : undefined} loading="lazy" />;
+        return <iframe key={src} src={src} title={name} style={{ height: height && `${height}px`, width: width && !narrow ? `${width}px` : undefined }} loading="lazy" />;
       })}
     </div>
   );
@@ -202,7 +202,7 @@ export function Content({ page, view }: { page: Page; view: View }) {
   const [use] = Object.entries(page.use ?? {});
   const samples: Sample[] = [...(use && !page.frames ? [{ name: "In use", draw: use[1] }] : []), ...(page.samples ?? [])];
   const picked = samples.find((s) => s.name === view.sample) ?? samples[0];
-  const frame = (s: Sample) => <Frames view={{ ...view, sample: s.name, at: "" }} title={`${page.title}: ${s.name}`} height={s.height} phone={page.phoneOnly} />;
+  const frame = (s: Sample) => <Frames view={{ ...view, sample: s.name, at: "" }} title={`${page.title}: ${s.name}`} height={s.height} width={s.width} phone={page.phoneOnly} />;
   return (
     <div class="d-content">
       {text && (

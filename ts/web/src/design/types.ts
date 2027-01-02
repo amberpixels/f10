@@ -10,6 +10,8 @@ export type Sample = {
   mood?: Mood;
   at?: string;
   height?: number;
+  /** The window it needs, for a part whose look goes by it. The frame then scrolls sideways. */
+  width?: number;
 };
 
 export type Page = {

@@ -134,7 +134,7 @@ function Closed({ pick }: { pick: Pick }) {
       {repos.size > 0 && (
         <p class="days">
           {[...repos].map((d) => (
-            <a key={d} href={hrefTo(d, { page: "now" })}>
+            <a key={d} href={hrefTo(d, { page: "home" })}>
               Now in {nameOf(d)}
             </a>
           ))}

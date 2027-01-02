@@ -13,9 +13,8 @@ import { ExplainLinks } from "../records/ExplainLinks";
 import { countWords, movedWords, rangeWords } from "../records/words";
 import { navigate, route } from "../router";
 import { caller } from "../session";
-import { KeyBar } from "../shell/KeyBar";
-import { useShortcuts } from "../shell/keys";
-import { tabs } from "../shell/pages";
+import { keysNow, useShortcuts } from "../shell/keys";
+import { rows } from "../shell/pages";
 import { api, rememberTitles, setProject } from "../store";
 import { known, knowing } from "../testing";
 import { AuditView } from "./Audit";
@@ -48,13 +47,13 @@ afterEach(() => {
 });
 
 describe("where the records stand", () => {
-  it("have one tab, by the first of their lists", () => {
-    expect(tabs().map((t) => t.label)).toContain("Records");
+  it("have one row, by the first of their lists", () => {
+    expect(rows().more.map((r) => r.label)).toContain("Artifacts");
   });
 
-  it("has no tab for a token that may read no record", () => {
+  it("has no row for a token that may read no record", () => {
     caller.value = create(CallerSchema, { procedures: [] });
-    expect(tabs().map((t) => t.label)).not.toContain("Records");
+    expect(rows().more.map((r) => r.label)).not.toContain("Artifacts");
   });
 });
 
@@ -93,7 +92,7 @@ describe("a list", () => {
     } as never);
     mount(<RecordsView project={P} kind={EXPLAIN} query="" />);
     await settled();
-    expect(q(".f-rows a").getAttribute("href")).toBe("/widgets/records/explains/archive/FT-1");
+    expect(q(".f-rows a").getAttribute("href")).toBe("/widgets/artifacts/explains/archive/FT-1");
     expect(q(".f-rows").textContent).toMatch(/Asked: very short.*FT-1just now$/);
   });
 
@@ -130,14 +129,14 @@ describe("a list", () => {
     mount(<RecordsView project={P} kind={AUDIT} query="" />);
     await settled();
     expect(q(".f-rows").textContent).toContain("12 findings");
-    expect(q(".f-rows a").getAttribute("href")).toBe("/widgets/records/audits/a");
+    expect(q(".f-rows a").getAttribute("href")).toBe("/widgets/artifacts/audits/a");
   });
 
   it("drops a late answer to an older search, and keeps the search in the address", async () => {
     let late = (_: unknown) => {};
     vi.spyOn(api.records, "listRecords").mockImplementation(((req: { subject: string }) =>
       req.subject === "gr" ? new Promise((r) => (late = r)) : Promise.resolve({ records: [record(req.subject || "all")], total: 1 })) as never);
-    navigate(`/widgets/records/explains`);
+    navigate(`/widgets/artifacts/explains`);
     mount(<RecordsView project={P} kind={EXPLAIN} query="" />);
     await settled();
     const field = q<HTMLInputElement>("[role=searchbox]");
@@ -198,7 +197,6 @@ function Page() {
   return (
     <>
       <ExplainView project={P} name="grace" />
-      <KeyBar />
     </>
   );
 }
@@ -226,8 +224,8 @@ describe("an explain", () => {
     expect(beats()).toEqual(["Beat one."]);
     expect(document.body.textContent).toContain("Because.");
     expect(q(".f-paces .at").textContent).toBe("1 of 3");
-    expect(all(".f-keys kbd")).toContain("Enter or →");
-    expect(all(".f-keys").join()).not.toContain("ARROW");
+    expect(keysNow().filter((k) => !k.unlisted).map((k) => k.shown ?? k.key)).toContain("Enter or →");
+    expect(keysNow().filter((k) => !k.unlisted).map((k) => k.shown ?? k.key).join()).not.toContain("ARROW");
     await press("ArrowLeft");
     expect(beats().length).toBe(1);
     await press("Enter");
@@ -278,14 +276,14 @@ describe("an explain", () => {
     const versions = [record("grace", { written: at(15) }), record("old", { written: at(9), read: 3, beats: 7 })];
     await open(create(GetRecordResponseSchema, { ...paced, versions }));
     expect(q(".f-fold > summary").textContent).toBe("1 earlier version");
-    expect(q(".f-fold a").getAttribute("href")).toBe("/widgets/records/explains/old");
+    expect(q(".f-fold a").getAttribute("href")).toBe("/widgets/artifacts/explains/old");
     expect(q(".f-fold a").textContent).toMatch(/^5 Jan.*, 09:30, read 3 of 7$/);
     expect(q(".f-notice")).toBeNull();
     unmountAll();
 
     await open(create(GetRecordResponseSchema, { ...paced, record: versions[1], versions }));
     expect(q(".f-notice").textContent).toContain("This is an earlier version");
-    expect(q(".f-notice a").getAttribute("href")).toBe("/widgets/records/explains/grace");
+    expect(q(".f-notice a").getAttribute("href")).toBe("/widgets/artifacts/explains/grace");
     expect(q(".f-fold a")).toBeNull();
   });
 
@@ -374,6 +372,6 @@ describe("a task's explains", () => {
       unmountAll();
     }
     const root = mount(<ExplainLinks records={[record("grace")]} project={P} />);
-    expect(q("a", root).getAttribute("href")).toBe("/widgets/records/explains/grace");
+    expect(q("a", root).getAttribute("href")).toBe("/widgets/artifacts/explains/grace");
   });
 });

@@ -140,7 +140,7 @@ describe("an f10 web link", () => {
   it("signs in and takes the code out of the address", async () => {
     exchange().mockResolvedValue({ token: "f10_session" } as never);
     const asked = hello().mockResolvedValue({ caller: phone } as never);
-    const root = await open("/inbox?p=x#code=abc");
+    const root = await open("/notifications?p=x#code=abc");
     expect(root.querySelector(".f-shell")).not.toBeNull();
     expect(token.value).toBe("f10_session");
     expect(asked.mock.calls[0][1]).toEqual({ headers: { Authorization: "Bearer f10_session" } });

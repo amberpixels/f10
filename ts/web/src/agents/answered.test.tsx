@@ -151,7 +151,7 @@ describe("a question the run still holds", () => {
     mount(<TaskView root={MAIN} task="FT-7" />);
     await settled(20);
     expect(q(".f-move").textContent).toContain("akes your answer");
-    expect(document.body.textContent).not.toContain("Answer it in the Inbox");
+    expect(document.body.textContent).not.toContain("Answer it in Notifications");
   });
 
   it("moves the board when a run or an ask did with no event, and only then", async () => {

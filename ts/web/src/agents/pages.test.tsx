@@ -132,7 +132,7 @@ describe("the inbox", () => {
     expect(notices()).toEqual([]);
     expect(drafts.value.size).toBe(0);
     expect(q(".f-empty b").textContent).toBe("No agent waits for you");
-    expect(document.activeElement?.textContent).toBe("Inbox");
+    expect(document.activeElement?.textContent).toBe("Notifications");
   });
 
   it("keeps what is written through live updates, and starts the task's next question clean", async () => {

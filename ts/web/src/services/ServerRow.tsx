@@ -12,7 +12,7 @@ import { ExternalLink, TaskLink } from "../task/links";
 import { cap } from "../task/progress";
 import "./serverrow.css";
 
-/** Where a row's log opens: beside the list, or on the Servers page. */
+/** Where a row's log opens: beside the list, or on the Apps page. */
 type LogKey = { open: boolean; toggle: () => void } | { href: string };
 
 const ACTS = {

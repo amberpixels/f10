@@ -411,9 +411,9 @@ A project whose flow has no git step still ships.
 A **task card** is one task with everything that hangs on it.
 It holds the task's tracker entry, its PR, its demo report and its plan.
 It also holds its verdicts, its findings with how each was settled, its handoff and the tasks it depends on.
-f10 web draws one page per card and reaches it from **Candidates**, whose foot lists the project's tasks with the person's own first.
+f10 web draws one page per card and reaches it from **Tasks**, whose foot lists the project's tasks with the person's own first.
 A card leaves out a part that does not exist, and still finds the files of a finished task in the archive.
-`f10 web` opens it at Candidates ([web.md](web.md)).
+`f10 web` opens it at Tasks ([web.md](web.md)).
 
 ### Service
 
@@ -421,7 +421,7 @@ A **service** is a command a project declares to run while a task is worked on, 
 One started through f10 is a **run**, which has a state, a port, an address and a log.
 A run belongs to a task, or to the project when its service is shared.
 A **server started outside** is one f10 did not start, found by its listening port and its folder, and listed with an address and no log.
-`f10 service` and f10 web's Servers page show both ([cli.md](cli.md#services)).
+`f10 service` and f10 web's Apps page show both ([cli.md](cli.md#services)).
 
 ### Now
 

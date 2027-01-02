@@ -140,7 +140,7 @@ export function FinishedView(props: { project: string; date: string; until: stri
       end={hasDay && !template && view}
     >
       <nav class="f-finished-nav" aria-label="Other dates">
-        <a href={hrefTo(project, { page: "now" })}>Back to Now</a>
+        <a href={hrefTo(project, { page: "home" })}>Back to Home</a>
         {date ? (
           <>
             <a href={at("", { until: date })}>All dates</a>

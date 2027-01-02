@@ -549,10 +549,10 @@ export function CandidatesView({ project }: { project: string }) {
   return (
     <div ref={page}>
       <PageFrame
-        title="Candidates"
+        title="Tasks"
         lead={
           <>
-            Tasks that could join <a href={hrefTo(project, { page: "now" })}>Now</a>: what you put off, then the rest, closest to done first.
+            Tasks that could join <a href={hrefTo(project, { page: "home" })}>Now</a>: what you put off, then the rest, closest to done first.
           </>
         }
       >
@@ -611,7 +611,7 @@ export function CandidatesView({ project }: { project: string }) {
                         Bring back
                       </Button>
                     ) : (
-                      <a href={hrefTo(project, { page: "now" })}>Open Now</a>
+                      <a href={hrefTo(project, { page: "home" })}>Open Now</a>
                     )
                   }
                 >

@@ -40,7 +40,7 @@ afterEach(() => {
 const text = () => document.querySelector(".f-main")!.textContent!;
 const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent!.trim() === name || b.getAttribute("aria-label") === name)!;
 
-const PAGES = ["now", "finished", "candidates", "agents", "inbox", "servers", "explains", "audits", "standup"];
+const PAGES = ["home", "finished", "tasks", "agents", "notifications", "apps", "explains", "audits", "standup"];
 
 describe("a screen", () => {
   it("asks which project a shared name means, and says that nobody has one", async () => {
@@ -57,7 +57,7 @@ describe("a screen", () => {
     expect(text()).toContain("Loading");
   });
 
-  it.each(PAGES.filter((p) => p !== "now" && p !== "candidates"))("%s has an EmptyState with nothing in it", async (slug) => {
+  it.each(PAGES.filter((p) => p !== "home" && p !== "tasks"))("%s has an EmptyState with nothing in it", async (slug) => {
     await open(slug, "Empty");
     expect(document.querySelector(".f-main .f-empty")).not.toBeNull();
     expect(text()).not.toContain("Loading");
@@ -85,7 +85,7 @@ describe("a screen", () => {
   });
 
   it.each(["Full", "Empty", "Failed", "Read-only", "Loading"])("now says nothing of a day: %s", async (name) => {
-    await open("now", name);
+    await open("home", name);
     document.querySelectorAll<HTMLElement>('.f-main [data-key="edit"]').forEach((b) => b.click());
     await settled(20);
     const page = document.querySelector(".f-shell")!;
@@ -96,14 +96,14 @@ describe("a screen", () => {
 
   // a task that heads a row of a list of tasks opens its page, and one that is only mentioned opens over the page
   it.each([
-    ["now", ".f-main .f-row > .f-task > a", "page"],
-    ["now", ".f-main .f-row a.f-ref[data-ref=task]", "over"],
-    ["candidates", ".f-candidate > .f-task > a", "page"],
+    ["home", ".f-main .f-row > .f-task > a", "page"],
+    ["home", ".f-main .f-row a.f-ref[data-ref=task]", "over"],
+    ["tasks", ".f-candidate > .f-task > a", "page"],
     ["changes", ".f-change .f-task > a", "page"],
     ["finished", ".f-main .f-task > a", "page"],
     ["agents", ".f-agentpanel h2 a", "over"],
-    ["inbox", ".f-ask .head a", "over"],
-    ["servers", ".f-main .f-group > h3 a", "over"],
+    ["notifications", ".f-ask .head a", "over"],
+    ["apps", ".f-main .f-group > h3 a", "over"],
     ["standup", ".f-offer a[data-ref=task]", "over"],
     ["task", ".f-main .part > .f-rows a[data-ref=task]", "over"],
     ["file", ".f-doc-head a", "page"],
@@ -121,7 +121,7 @@ describe("a screen", () => {
     vi.stubGlobal("matchMedia", (q: string) => Object.assign(new EventTarget(), { matches: q.includes("max-width") }));
     const moves = ["back", "pushState", "replaceState"].map((m) => vi.spyOn(history, m as "back"));
 
-    await open("servers", "Full");
+    await open("apps", "Full");
     const at = route.value.q.toString();
     button("Log of web, HB-221").click();
     await settled(100);

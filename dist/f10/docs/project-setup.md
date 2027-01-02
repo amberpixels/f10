@@ -896,7 +896,7 @@ Plans always land in the worktree that ran.
 
 ## Candidates
 
-The **candidates** are the tasks that could join Now, which f10 web's Candidates page lists.
+The **candidates** are the tasks that could join Now, which f10 web's Tasks page lists.
 They come from four places.
 The first two are your open requests and the work you started.
 The other two are the backlog, and the deeper backlog's tasks that are tied to open work.
@@ -932,7 +932,7 @@ For a list left out beside a named one, it shows the default that applies.
 ## Services
 
 A **service** is a command the project runs while a task is worked on: its web app, a worker, a renderer.
-`services` declares them, and `f10 service` and f10 web's Servers page start, stop and list them ([cli.md](cli.md#services)).
+`services` declares them, and `f10 service` and f10 web's Apps page start, stop and list them ([cli.md](cli.md#services)).
 
 ```yaml
 services:

@@ -270,7 +270,7 @@ const moving = (kind: keyof typeof s.cards) => () => (
     calls={{ preview: async () => s.preview(), confirm: said("Finished."), start: said("Started."), resume: said("Resumed."), send: said("Sent to the agent.") }}
     here
     asking={false}
-    inbox="/inbox"
+    inbox="/notifications"
     waits={[]}
     changed={none}
   />

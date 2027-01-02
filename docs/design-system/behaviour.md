@@ -37,7 +37,7 @@ A project can have working days. Only then does the page name a day.
 
 ## What was finished
 
-- A page by date, two weeks at a time, the newest first. It is under Now's tab.
+- A page by date, two weeks at a time, the newest first. It is under Tasks.
 - A date opens what landed on it, then the Day saved for it, which takes no change.
 - With no working days, only here is a day named.
 
@@ -98,23 +98,31 @@ While a panel is open, only Cmd+K and the keys of what it shows work.
 - **A source failed:** Notice on top, the rows as last read.
 - **An action was refused:** Notice under its button.
 - **Read-only:** no buttons and no edit, and nothing in their place.
-- **A past date:** no edit, and a link back to Now.
+- **A past date:** no edit, and a link back to Home.
 - **No known move:** a last group, "No move known".
 
-## Addresses and the lit tab
+## The bars
+
+- TopBar has what is global and Sidebar the project's pages. Both stay in place on scroll, and so does what sticks in the page, under TopBar.
+- Notifications is behind the bell and has no row. Changes has no row either, and its address works.
+- Shortcuts have no bar of their own. `?` lists them, each as a button, and so does the person's menu.
+- From 1232px Sidebar has names, below that icons alone, and from 600px down TabBar stands in for it. The width a page needs for its wide layout is its own, without Sidebar.
+
+## Addresses and the lit row
 
 - The path says what is shown, the project first: `/widgets/tasks/ABC-12`. The query has only how it is shown.
-- The lit tab is the section the address is in. A record lights Records, and what was finished lights Now.
-- A task's page, its files, its demo and a pick light no tab, on a phone too. One address looks the same whichever way the person came.
-- A task's page has the way back in its place: a link to the page the person came from, named after it. With none known, it leads to Now.
+- The lit row is the section the address is in. A record lights Artifacts, and what was finished lights Tasks. On Notifications the bell is lit.
+- A task's page, its files, its demo and a pick light no row, on a phone too. One address looks the same whichever way the person came.
+- A task's page has the way back in its place: a link to the page the person came from, named after it. With none known, it leads to Home.
 - **A name several projects have:** EmptyState "Which widgets?", with a link per project to the same page there.
 - **A name no project has:** EmptyState "No project is called widgets". The switcher at the top has the others, or a Field takes one.
 - **A project that could not be asked for:** a Notice with "Try again".
 
 ## Phone
 
-- TabBar in place of PageTabs, no KeyBar, neither timeline.
-- New task is at the top. Find a task and Start are under More.
+- TabBar in place of Sidebar, neither timeline.
+- The project, Find a task, New task and the bell are at the top. Start tasks and the person's menu are under More.
+- The bars keep clear of the edges an installed app may not draw on.
 - Panels take the whole screen, one that is read too. Back closes them.
 - Settings opens on its list of sections, and a section has a link back. Controls go under their labels.
 
@@ -122,7 +130,7 @@ While a panel is open, only Cmd+K and the keys of what it shows work.
 
 - **Sign-in on the same machine:** the sign-in panel with a command to run, and no field.
 - **A file or a demo:** a TaskLink back, then the document, 68 characters a line. A file, an explain and an audit look the same in the panel, where the title is the panel's and there is no link back to a list.
-- **Records:** a Segmented between Explains and Audits, a SearchField, then striped rows. One tab for both. On Explains, a row per explain that runs or failed comes first. An explain is one row at its newest version. Its date stands alone at the end, and the row says more only when the files it names changed since. An empty list points to a task's page. Over the audits, a started one has a row of its own: its state in a word, its window, what it does now, then Close once it is over.
+- **Artifacts:** a Segmented between Explains and Audits, a SearchField, then striped rows. One row of Sidebar for both. On Explains, a row per explain that runs or failed comes first. An explain is one row at its newest version. Its date stands alone at the end, and the row says more only when the files it names changed since. An empty list points to a task's page. Over the audits, a started one has a row of its own: its state in a word, its window, what it does now, then Close once it is over.
 - **New task:** a panel. Where the project gives new tasks to someone, Facts above the keys has one row, Assignee. It holds the name, or "nobody" and why. It has no control, and the form never waits for it.
 - **Run an audit:** a panel. An OptionGroup for the window, then what the window holds, then the key. The key stays off while the window is empty or cannot be read, and while no agent can be opened.
 - **An explain:** a link back, its Facts, then a Segmented with "Whole" and "By beats". The choice is remembered. By beats, Next adds a beat under the last, and stays at the foot of a phone. A question and its answer stand under their beat. Earlier versions are in a Fold under the Facts, and an earlier one has a Notice that links the newest.

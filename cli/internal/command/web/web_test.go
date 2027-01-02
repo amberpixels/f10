@@ -22,14 +22,14 @@ func TestLink(t *testing.T) {
 		now, older bool
 		want       string
 	}{
-		{"a checkout", "/code/widgets", false, false, at + "/widgets/candidates#code=abc"},
-		{"Now", "/code/widgets", true, false, at + "/widgets/now#code=abc"},
-		{"a name outside ASCII", "/code/größe", true, false, at + "/gr%C3%B6%C3%9Fe/now#code=abc"},
+		{"a checkout", "/code/widgets", false, false, at + "/widgets/tasks#code=abc"},
+		{"Home", "/code/widgets", true, false, at + "/widgets/home#code=abc"},
+		{"a name outside ASCII", "/code/größe", true, false, at + "/gr%C3%B6%C3%9Fe/home#code=abc"},
 		{"no project", "", false, false, at + "/#code=abc"},
-		{"Now, no project", "", true, false, at + "/#code=abc"},
+		{"Home, no project", "", true, false, at + "/#code=abc"},
 		{"a folder that is no project", "/tmp", false, false, at + "/#code=abc"},
 		{"an older daemon", "/my code/widgets", false, true, at + "/candidates?p=%2Fmy+code%2Fwidgets#code=abc"},
-		{"Now on an older daemon", "/code/widgets", true, true, at + "/now?p=%2Fcode%2Fwidgets#code=abc"},
+		{"Home on an older daemon", "/code/widgets", true, true, at + "/now?p=%2Fcode%2Fwidgets#code=abc"},
 	} {
 		d := daemon.Dashboard{Addr: "127.0.0.1:7411", Code: "abc", NamesProjects: !c.older}
 		if got, err := link(t.Context(), "", d, c.main, c.now); err != nil || got != c.want {

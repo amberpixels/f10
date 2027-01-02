@@ -137,8 +137,8 @@ async function open(to: string) {
 const TASK = "/widgets/tasks/FT-1";
 const PLAN = `${TASK}/files/plan/FT-1.md`;
 const SEVEN = "/widgets/tasks/FT-7";
-const AUDIT = "/widgets/records/audits/autumn";
-const GRACE = "/widgets/records/explains/grace";
+const AUDIT = "/widgets/artifacts/audits/autumn";
+const GRACE = "/widgets/artifacts/explains/grace";
 
 describe("a document", () => {
   it("opens over its task's page, which stays, and each way to close gives the focus back to its link", async () => {
@@ -193,7 +193,7 @@ describe("a document", () => {
     await open(to);
     const whole = body(q(".f-main"));
     unmountAll();
-    await open(`/widgets/inbox?over=${to.slice("/widgets/".length)}`);
+    await open(`/widgets/notifications?over=${to.slice("/widgets/".length)}`);
     expect(body(shown()!)).toBe(whole);
     expect(whole.length).toBeGreaterThan(20);
   });
@@ -207,16 +207,16 @@ describe("a document", () => {
   });
 
   it("that no panel shows is dropped from the address", async () => {
-    await open("/widgets/inbox?over=settings");
+    await open("/widgets/notifications?over=settings");
     expect(drawer()).toBeNull();
-    expect(at()).toBe("/widgets/inbox");
+    expect(at()).toBe("/widgets/notifications");
   });
 
   it("of a project nobody knows says so, and another project's opens by its own name", async () => {
-    await open("/widgets/inbox?over=/pier/tasks/FT-1");
+    await open("/widgets/notifications?over=/pier/tasks/FT-1");
     expect(shown()!.textContent).toContain("No project is called pier");
     unmountAll();
-    await open("/widgets/inbox?over=/gadgets/tasks/FT-1");
+    await open("/widgets/notifications?over=/gadgets/tasks/FT-1");
     expect(api.artifacts.getTaskCard).toHaveBeenLastCalledWith({ project: "/code/gadgets", task: "FT-1" });
     expect(link("/gadgets/tasks/FT-1/files/plan/FT-1.md", drawer())).toBeDefined();
   });
@@ -239,7 +239,7 @@ describe("a task that is only mentioned", () => {
   });
 
   it("is told from a row of a list", async () => {
-    await open("/widgets/candidates");
+    await open("/widgets/tasks");
     await click(link(SEVEN));
     expect(title()).toBe("Title of FT-7");
     await press("Escape");
@@ -281,7 +281,7 @@ describe("a task that is only mentioned", () => {
 
   it("leaves a form under it as it was, with the way back", async () => {
     vi.spyOn(api.records, "getAuditWindow").mockResolvedValue({ window: { tasks: [{ id: "FT-7", title: "Title of FT-7" }], commits: 3 } } as never);
-    await open("/widgets/records/audits");
+    await open("/widgets/artifacts/audits");
     button("Run an audit").focus();
     await click(button("Run an audit"));
     const pick = q<HTMLInputElement>(".f-drawer input[type=radio]:not(:checked)");
@@ -306,7 +306,7 @@ describe("a task that is only mentioned", () => {
     });
     vi.mocked(api.asks.listAsks).mockResolvedValue({ open: [], answered: [ask] } as never);
     vi.mocked(api.artifacts.getTaskCard).mockImplementation((async (r: { task: string }) => ({ card: card(r.task, { questions: [ask] }) })) as never);
-    for (const page of ["/widgets/inbox", TASK]) {
+    for (const page of ["/widgets/notifications", TASK]) {
       await open(page);
       const row = q<HTMLButtonElement>(".f-answeredrows button");
       await click(row);
@@ -361,7 +361,7 @@ describe("the finder", () => {
 
 describe("going on inside the panel", () => {
   it("finds an audit as it was left, and closes from two deep to the link on the page", async () => {
-    await open("/widgets/records/audits");
+    await open("/widgets/artifacts/audits");
     await click(link(AUDIT));
     const finding = shown()!.querySelector("details")!;
     finding.open = true;
@@ -389,14 +389,14 @@ describe("going on inside the panel", () => {
       await click(link(SEVEN, shown()!));
       await close();
       expect(drawer()).toBeNull();
-      expect(at()).toBe("/widgets/records/audits");
+      expect(at()).toBe("/widgets/artifacts/audits");
       expect(document.activeElement).toBe(link(AUDIT));
     }
   });
 
   it("keeps an explain's beat and its typed question, asks only when they would go, and has its own keys", async () => {
     readingWay.set("beats");
-    await open("/widgets/records/explains");
+    await open("/widgets/artifacts/explains");
     await click(link(GRACE));
     expect(shown()!.querySelectorAll(".f-beat").length).toBe(1);
     await press("Enter");
@@ -425,12 +425,12 @@ describe("going on inside the panel", () => {
     expect(title()).toBe("The grace period");
     await click(button("Close anyway"));
     expect(drawer()).toBeNull();
-    expect(at()).toBe("/widgets/records/explains");
+    expect(at()).toBe("/widgets/artifacts/explains");
   });
 
   it("closes the list of an @ in a question first, and keeps the question", async () => {
     vi.spyOn(api.tasks, "findTasks").mockResolvedValue({ tasks: [{ id: "FT-20", title: "Title of FT-20" }], notes: [] } as never);
-    await open("/widgets/records/explains");
+    await open("/widgets/artifacts/explains");
     await click(link(GRACE));
     const box = shown()!.querySelector<HTMLInputElement>(".f-ask input, .f-ask textarea")!;
     await type(box, "Like @FT-2");
@@ -455,7 +455,7 @@ describe("going on inside the panel", () => {
 
 describe("an explain that is started", () => {
   const run = (o: object = {}) => create(ExplainRunSchema, { id: "r1", subject: "Task FT-1", task: "FT-7", state: ExplainState.RUNNING, ...o });
-  const RUN = "/widgets/records/explains/run/r1";
+  const RUN = "/widgets/artifacts/explains/run/r1";
 
   it("opens over the page and becomes its record there, with the focus back on its key at the end", async () => {
     runs = [run()];
@@ -476,7 +476,7 @@ describe("an explain that is started", () => {
 
   it("that ends out of sight takes the place of nothing", async () => {
     runs = [run()];
-    await open(`/widgets/inbox?over=records/explains/run/r1`);
+    await open(`/widgets/notifications?over=artifacts/explains/run/r1`);
     await click(link(SEVEN, shown()!));
     runs = [run({ state: ExplainState.DONE, record: "grace" })];
     explainsChanged.value++;
@@ -501,7 +501,7 @@ describe("an explain that is started", () => {
 
 describe("the page under it", () => {
   it("keeps its search, its ticks and its rows", async () => {
-    await open("/widgets/candidates");
+    await open("/widgets/tasks");
     const search = q<HTMLInputElement>(".f-main input[type=search], .f-main .f-search input");
     await type(search, "FT-2");
     const tick = q<HTMLInputElement>(".f-candidate input[type=checkbox]");
@@ -518,7 +518,7 @@ describe("the page under it", () => {
   it("asks before a form goes for what it mentions, and gives the focus back to what opened the form", async () => {
     vi.spyOn(api.tasks, "getNewTaskDefaults").mockResolvedValue({ assignee: "", problem: "" } as never);
     vi.spyOn(api.tasks, "createTask").mockResolvedValue({ task: { id: "FT-9", title: "Made" }, printed: { stdout: "", stderr: "" } } as never);
-    await open("/widgets/inbox");
+    await open("/widgets/notifications");
     await click(button("New task"));
     const field = drawer().querySelector<HTMLInputElement>("input")!;
     await type(field, "Made");

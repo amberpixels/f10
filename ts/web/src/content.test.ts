@@ -95,8 +95,8 @@ describe("a link in the page", () => {
   };
 
   it("is left to the browser within the page that is up, and opened by the app elsewhere", () => {
-    navigate("/a/now");
-    expect(click("/a/now#day-task-FT-2")).toBe(false);
+    navigate("/a/home");
+    expect(click("/a/home#day-task-FT-2")).toBe(false);
     // the browser says it moved, and no typed text is lost by that
     const asked = vi.fn(() => false);
     guardMoves(asked);
@@ -108,11 +108,11 @@ describe("a link in the page", () => {
     onBack(over);
     dispatchEvent(new PopStateEvent("popstate"));
     expect(over).toHaveBeenCalledTimes(1);
-    expect(location.pathname + location.search).toBe("/a/now");
+    expect(location.pathname + location.search).toBe("/a/home");
     onBack(() => false);
     expect(click("/a/tasks/FT-2")).toBe(true);
     expect(route.value.path).toBe("/a/tasks/FT-2");
-    expect(click("/a/now#day-task-FT-2")).toBe(true);
-    expect(route.value.path).toBe("/a/now");
+    expect(click("/a/home#day-task-FT-2")).toBe(true);
+    expect(route.value.path).toBe("/a/home");
   });
 });

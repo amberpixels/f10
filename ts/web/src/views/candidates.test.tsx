@@ -135,7 +135,7 @@ describe("the candidates", () => {
   });
 });
 
-describe("the Candidates page", () => {
+describe("the Tasks page", () => {
   /** open mounts the page on a server that drops a task from the pool once it is added or hidden. */
   const open = async (o: MessageInitShape<typeof GetCandidatesResponseSchema> = {}) => {
     caller.value = create(CallerSchema, { local: true });
@@ -161,7 +161,7 @@ describe("the Candidates page", () => {
   it("keeps an added task in its place as In Now, with the focus on it", async () => {
     const { root, get, editNow, gone } = await open();
     expect(get).toHaveBeenCalledWith({ project: P, query: "" });
-    expect(root.querySelector("h1")!.textContent).toBe("Candidates");
+    expect(root.querySelector("h1")!.textContent).toBe("Tasks");
 
     const add = labelled(root, "Add FT-40 to Now");
     add.focus();

@@ -28,7 +28,8 @@ func TestForms(t *testing.T) {
 		"a remote that is a path": {"/srv/git/x.git", "/code/widgets", []string{"widgets", "code-widgets"}},
 		"a relative remote":       {"../x.git", "/code/widgets", []string{"widgets", "code-widgets"}},
 		"right under the home":    {home + "/widgets", home + "/widgets", []string{"widgets"}},
-		"the home folder itself":  {home, home, []string{"home"}},
+		"the home folder itself":  {home, home, nil},
+		"a word taken later":      {"github.com/acme/apps", "/w", []string{"acme-apps"}},
 		"right under the root":    {"/widgets", "/widgets", []string{"widgets"}},
 		"a space":                 {"/code/my app", "/code/my app", []string{"my-app", "code-my-app"}},
 		"no letter at all":        {"/code/...x/..!", "/code/x/!!", []string{"unnamed", "x-unnamed"}},
@@ -105,6 +106,18 @@ func TestNames(t *testing.T) {
 
 	if got := Match([]Project{{"github.com/acme/design", "/d"}}, home, "design"); got != nil {
 		t.Errorf("a word of the app finds %v", got)
+	}
+
+	// a word the app took later is no name any more, and its saved links still work
+	apps, own := Project{"github.com/acme/apps", "/apps"}, Project{home, home}
+	if got := names(apps, own); got[0] != "acme-apps" || !strings.HasPrefix(got[1], "home-") {
+		t.Errorf("names = %v", got)
+	}
+
+	for word, want := range map[string]Project{"apps": apps, "home": own} {
+		if got := Match([]Project{apps, own}, home, word); !slices.Equal(got, []Project{want}) {
+			t.Errorf("%s finds %v, want %v", word, got, want)
+		}
 	}
 }
 

@@ -360,7 +360,7 @@ describe("the rest of the page", () => {
     expect(moved.querySelector("h2")!.textContent).toBe("Moved off this day");
     expect(moved.textContent).toContain("Split the store");
     expect(moved.textContent).toContain("To 30 Dec: deploy alone. Must land before 07:00, Berlin time");
-    expect(moved.querySelector("a[href*='/finished/']")!.getAttribute("href")).toBe("/widgets/now/finished/2026-12-30");
+    expect(moved.querySelector("a[href*='/finished/']")!.getAttribute("href")).toBe("/widgets/tasks/finished/2026-12-30");
 
     // one listed, one sent back by the person, five more
     expect(root.querySelector('[data-block="candidates"]')).toBeNull();
@@ -368,7 +368,7 @@ describe("the rest of the page", () => {
     expect(now.querySelector('[data-block="moved"]')).toBeNull();
     const pool = now.querySelector('[data-block="candidates"]')!;
     expect(pool.textContent).toBe("6 candidates could join Now.");
-    expect(pool.querySelector('a[href="/widgets/candidates"]')).not.toBeNull();
+    expect(pool.querySelector('a[href="/widgets/tasks"]')).not.toBeNull();
     expect(root.textContent).not.toContain("Left out");
   });
 

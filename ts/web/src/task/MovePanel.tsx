@@ -225,7 +225,7 @@ export function MovePanel(props: {
           ) : (
             !asking && (
               <div class="keys" ref={row}>
-                {question && link(inbox, "Answer it in the Inbox", true)}
+                {question && link(inbox, "Answer it in Notifications", true)}
                 {openPr && link(card.pr?.url ?? "", openPr, yours && !question, true)}
                 {buttons(yours && !question && !openPr)}
               </div>

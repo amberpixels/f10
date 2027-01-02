@@ -1,0 +1,100 @@
+.f-side {
+  position: sticky;
+  top: var(--bar-top);
+  /* over what sticks in the page, because its hints are drawn in it, and under the page's own menus, which come later */
+  z-index: 5;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-self: flex-start;
+  gap: 2px;
+  width: calc(208px + env(safe-area-inset-left));
+  height: calc(100vh - var(--bar-top));
+  height: calc(100dvh - var(--bar-top));
+  overflow-y: auto;
+  padding: var(--space-3) 0 max(var(--space-4), env(safe-area-inset-bottom)) calc(var(--space-3) + env(safe-area-inset-left));
+}
+
+.f-side a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-l) 0 0 var(--radius-l);
+  color: var(--frame-text);
+  font: var(--text-row-title);
+  text-decoration: none;
+}
+
+.f-side a:hover {
+  background: color-mix(in srgb, var(--frame-text) 12%, transparent);
+}
+
+/* the chosen row is a part of the page beside it */
+.f-side a[aria-current] {
+  background: var(--bg);
+  box-shadow: inset 3px 0 0 var(--text);
+  color: var(--text);
+}
+
+/* inside the row, or the edge of what scrolls would cut it */
+.f-side a:focus-visible {
+  outline-offset: -3px;
+}
+
+.f-side a[aria-current]:focus-visible {
+  outline-color: var(--focus);
+}
+
+.f-side .f-count {
+  margin-left: auto;
+  padding-right: 0;
+  text-align: right;
+}
+
+.f-side hr {
+  flex: none;
+  width: calc(100% - 24px);
+  margin: 10px 12px;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--frame-text) 35%, transparent);
+}
+
+.f-side .foot {
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+@media (max-width: 1231px) {
+  .f-side {
+    width: calc(60px + env(safe-area-inset-left));
+    padding-left: calc(var(--space-2) + env(safe-area-inset-left));
+  }
+
+  .f-side a {
+    position: relative;
+    justify-content: center;
+    padding: 0;
+  }
+
+  /* still there for a screen reader */
+  .f-side .name,
+  .f-side .f-count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .f-side {
+    display: none;
+  }
+}

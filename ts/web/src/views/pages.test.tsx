@@ -524,7 +524,7 @@ describe("the task card", () => {
     // with no form to draw, the way to the answer stays
     openAsks.value = [];
     await tick();
-    expect(root.querySelector(".f-move a.primary")!.getAttribute("href")).toBe(`/widgets/inbox`);
+    expect(root.querySelector(".f-move a.primary")!.getAttribute("href")).toBe(`/widgets/notifications`);
     expect(root.textContent).toContain("1. Which one?");
     expect(root.querySelector<HTMLTextAreaElement>(".f-send textarea")!.value).toBe("half a note");
   });
@@ -919,10 +919,10 @@ describe("a file's page", () => {
 
 describe("signing in from f10 web", () => {
   it("takes the code out of the address", () => {
-    history.replaceState(null, "", "/widgets/candidates?q=x#code=abc123");
+    history.replaceState(null, "", "/widgets/tasks?q=x#code=abc123");
     expect(takeCode()).toBe("abc123");
     expect(location.hash).toBe("");
-    expect(location.pathname + location.search).toBe("/widgets/candidates?q=x");
+    expect(location.pathname + location.search).toBe("/widgets/tasks?q=x");
     expect(takeCode()).toBe("");
   });
 
@@ -942,10 +942,10 @@ describe("pages that write a task themselves", () => {
 });
 
 describe("where an address leads", () => {
-  it("opens Now at the root, else the first page the token can use", () => {
+  it("opens Home at the root, else the first page the token can use", () => {
     caller.value = create(CallerSchema, { local: true });
-    expect(landing()).toEqual({ page: "now" });
+    expect(landing()).toEqual({ page: "home" });
     caller.value = create(CallerSchema, { procedures: [P_LIST_ASKS] });
-    expect(landing()).toEqual({ page: "inbox" });
+    expect(landing()).toEqual({ page: "notifications" });
   });
 });

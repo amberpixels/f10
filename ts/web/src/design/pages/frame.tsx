@@ -1,14 +1,15 @@
 import { useEffect } from "preact/hooks";
 
-import { AllKeys, KeyBar } from "../../shell/KeyBar";
+import { AllKeys } from "../../shell/AllKeys";
 import { useCounts } from "../../shell/counts";
 import { useShortcuts } from "../../shell/keys";
-import { PageTabs } from "../../shell/PageTabs";
 import { PanelHost } from "../../shell/PanelHost";
 import { ProjectSwitcher } from "../../shell/ProjectSwitcher";
+import { Sidebar } from "../../shell/Sidebar";
 import { TabBar } from "../../shell/TabBar";
 import { TaskFinder } from "../../shell/TaskFinder";
-import { projects, start } from "../../store";
+import { TopBar } from "../../shell/TopBar";
+import { live, projects, start } from "../../store";
 import { As } from "../pinned";
 import { type Section, writeAddress } from "../../places";
 import * as s from "../samples";
@@ -29,14 +30,14 @@ function Band({ children }: Children) {
   );
 }
 
-export function PageTabsUse() {
-  return <PageTabs />;
+export function TopBarUse() {
+  return <TopBar />;
+}
+export function SidebarUse() {
+  return <Sidebar />;
 }
 export function ProjectSwitcherUse() {
   return <ProjectSwitcher />;
-}
-export function KeyBarUse() {
-  return <KeyBar />;
 }
 export function TabBarUse() {
   return <TabBar />;
@@ -48,6 +49,32 @@ const inBand = (Part: preact.ComponentType) => () => (
   </Band>
 );
 const Space = () => <div class="d-grow" />;
+
+/** NotLive is the bar while the stream is down. */
+function NotLive() {
+  useEffect(() => {
+    // over what the sample daemon says, which comes first
+    const t = setTimeout(() => (live.value = "down"), 50);
+    return () => clearTimeout(t);
+  }, []);
+  return <TopBar />;
+}
+
+/** Opened is the bar with the person's menu open. */
+function Opened() {
+  useEffect(() => document.querySelector<HTMLElement>(".f-top .person")?.click(), []);
+  return <TopBar />;
+}
+
+/** beside is the sidebar with a page next to it. */
+const beside = (draw = () => <Sidebar />) => () => (
+  <Band>
+    <div class="f-cols">
+      {draw()}
+      <div class="f-sheet" />
+    </div>
+  </Band>
+);
 const at = (page: Section) => writeAddress("harbor", { page })!;
 
 /** Switcher is the project in its band, with as many projects to go to. */
@@ -59,7 +86,7 @@ const switcher = (list: typeof s.projects) => () => {
   }, []);
   return (
     <Band>
-      <header class="f-frame f-pages">
+      <header class="f-frame f-top">
         <ProjectSwitcher />
       </header>
     </Band>
@@ -75,19 +102,36 @@ const atFoot = (Part: preact.ComponentType) => () => (
 
 export const frame: Page[] = [
   {
-    slug: "page-tabs",
-    title: "PageTabs",
-    text: "PageTabs",
-    file: "shell/PageTabs.tsx",
-    use: { PageTabsUse },
-    sheets: ["shell/pagetabs.css", "shell/shell.css", "kit/button.css", "kit/count.css"],
+    slug: "top-bar",
+    title: "TopBar",
+    text: "TopBar",
+    file: "shell/TopBar.tsx",
+    use: { TopBarUse },
+    sheets: ["shell/topbar.css", "shell/personmenu.css", "shell/brand.css", "shell/shell.css", "kit/count.css"],
     frames: "all",
     samples: [
-      { name: "On Now", draw: inBand(PageTabs), at: at("now"), height: 260 },
-      { name: "Another tab hovered", draw: inBand(() => <As state="hover" of="nav > a:nth-child(2)"><PageTabs /></As>), at: at("now"), height: 120 },
-      { name: "On a task's page, which lights none", draw: inBand(PageTabs), at: writeAddress("harbor", { page: "task", task: "HB-221" }), height: 120 },
-      { name: "On a project with no servers and no counts", draw: inBand(PageTabs), at: at("inbox"), mood: "empty", height: 260 },
-      { name: "Read-only", draw: inBand(PageTabs), at: at("agents"), mood: "read-only", height: 260 },
+      { name: "A question waits", draw: inBand(TopBar), at: at("home"), height: 120 },
+      { name: "On Notifications", draw: inBand(TopBar), at: at("notifications"), height: 120 },
+      { name: "Not live", draw: inBand(NotLive), at: at("home"), height: 120 },
+      { name: "The person's menu", draw: inBand(Opened), at: at("home"), height: 340 },
+      { name: "Nothing waits", draw: inBand(TopBar), at: at("home"), mood: "empty", height: 120 },
+      { name: "Read-only", draw: inBand(TopBar), at: at("agents"), mood: "read-only", height: 120 },
+    ],
+  },
+  {
+    slug: "sidebar",
+    title: "Sidebar",
+    text: "Sidebar",
+    file: "shell/Sidebar.tsx",
+    use: { SidebarUse },
+    sheets: ["shell/sidebar.css", "shell/shell.css", "kit/count.css"],
+    frames: "all",
+    samples: [
+      { name: "On Home", draw: beside(), at: at("home"), width: 1280, height: 420 },
+      { name: "Another row hovered", draw: beside(() => <As state="hover" of="a:nth-of-type(2)"><Sidebar /></As>), at: at("home"), width: 1280, height: 420 },
+      { name: "On a task's page, which lights none", draw: beside(), at: writeAddress("harbor", { page: "task", task: "HB-221" }), width: 1280, height: 420 },
+      { name: "On a project with no apps and no counts", draw: beside(), at: at("tasks"), mood: "empty", width: 1280, height: 420 },
+      { name: "In a narrow window", draw: beside(), at: at("agents"), height: 420 },
     ],
   },
   {
@@ -103,24 +147,9 @@ export const frame: Page[] = [
     sheets: ["shell/projectswitcher.css", "task/mover.css", "shell/shell.css"],
     frames: "all",
     samples: [
-      { name: "A few projects", draw: switcher(s.projects), at: at("now"), height: 340 },
-      { name: "Past seven, with a search", draw: switcher(s.manyProjects), at: at("now"), height: 460 },
-      { name: "Only this one", draw: switcher(s.projects.slice(0, 1)), at: at("now"), height: 120 },
-    ],
-  },
-  {
-    slug: "key-bar",
-    title: "KeyBar",
-    text: "KeyBar",
-    file: "shell/KeyBar.tsx",
-    use: { KeyBarUse },
-    keys: [["?", "List every key"]],
-    sheets: ["shell/keybar.css", "shell/shell.css"],
-    frames: "all",
-    samples: [
-      { name: "Every key", draw: atFoot(KeyBar), at: at("now"), height: 420 },
-      { name: "A source that failed", draw: atFoot(KeyBar), at: at("now"), mood: "failed", height: 120 },
-      { name: "Read-only", draw: atFoot(KeyBar), at: at("now"), mood: "read-only", height: 120 },
+      { name: "A few projects", draw: switcher(s.projects), at: at("home"), height: 340 },
+      { name: "Past seven, with a search", draw: switcher(s.manyProjects), at: at("home"), height: 460 },
+      { name: "Only this one", draw: switcher(s.projects.slice(0, 1)), at: at("home"), height: 120 },
     ],
   },
   {
@@ -133,9 +162,9 @@ export const frame: Page[] = [
     frames: "all",
     phoneOnly: true,
     samples: [
-      { name: "On Now", draw: atFoot(TabBar), at: at("now"), height: 520 },
+      { name: "On Home", draw: atFoot(TabBar), at: at("home"), height: 520 },
       { name: "On a task's page, which lights none", draw: atFoot(TabBar), at: writeAddress("harbor", { page: "task", task: "HB-221" }), height: 520 },
-      { name: "On a page under More", draw: atFoot(TabBar), at: at("candidates"), height: 520 },
+      { name: "On a page under More", draw: atFoot(TabBar), at: at("agents"), height: 520 },
     ],
   },
 ];

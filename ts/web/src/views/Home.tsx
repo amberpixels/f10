@@ -263,7 +263,7 @@ export function HomeList(props: { board: BoardMsg; project: string; query: strin
   );
 }
 
-/** Home is the whole board, in the fold at the end of the Candidates page: the user's rows, everyone else's and the finished ones. */
+/** Home is the whole board, in the fold at the end of the Tasks page: the user's rows, everyone else's and the finished ones. */
 export function Home({ project }: { project: string }) {
   const [board, setBoard] = useState<BoardMsg | null>(null);
   const [error, setError] = useState("");

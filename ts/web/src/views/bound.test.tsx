@@ -53,56 +53,56 @@ afterEach(() => {
 
 describe("the project a tab holds", () => {
   it("is moved by an address that names another, in the tab's own storage", async () => {
-    navigate("/gadgets/inbox");
+    navigate("/gadgets/notifications");
     expect(project.value).toBe(gadgets.checkout);
     expect(JSON.parse(sessionStorage.getItem("f10.tab.project")!)).toMatchObject({ slug: "gadgets", checkout: gadgets.checkout });
     // a mistyped one would open every later tab
     expect(localStorage.getItem("f10.project")).toBeNull();
 
     // an old address has a path, a worktree's too, or an id
-    navigate(`/now?root=${encodeURIComponent("/code/widgets.FT-2-slug")}`);
+    navigate(`/home?root=${encodeURIComponent("/code/widgets.FT-2-slug")}`);
     expect(project.value).toBe(HERE);
-    navigate(`/now?p=${encodeURIComponent(gadgets.id)}`);
+    navigate(`/home?p=${encodeURIComponent(gadgets.id)}`);
     expect(opening.value.is).toBe("loading");
     await settled();
     expect(project.value).toBe(gadgets.checkout);
-    navigate("/now");
+    navigate("/home");
     expect(project.value).toBe(gadgets.checkout);
   });
 
   it("is asked for where the list does not have it", async () => {
     all = [...all, known("fresh")];
-    navigate("/fresh/now");
+    navigate("/fresh/home");
     // the page before stays the tab's until then, and none is drawn
     expect([opening.value.is, project.value]).toEqual(["loading", HERE]);
     await settled();
     expect([opening.value.is, project.value]).toEqual(["open", "/code/fresh"]);
-    expect(hrefTo("/code/fresh", { page: "now" })).toBe("/fresh/now");
+    expect(hrefTo("/code/fresh", { page: "home" })).toBe("/fresh/home");
   });
 
   it("is a choice between several, and none for a name nobody has", async () => {
     all = [known("pier", "north"), known("pier", "south")];
-    navigate("/pier/now");
+    navigate("/pier/home");
     await settled();
     expect(opening.value).toMatchObject({ is: "which", name: "pier", choices: all });
-    navigate("/quay/now");
+    navigate("/quay/home");
     await settled();
     expect(opening.value).toEqual({ is: "unknown", name: "quay" });
 
     resolve.mockRejectedValue(new ConnectError("the daemon is restarting", Code.Unavailable));
-    navigate("/quay/inbox");
+    navigate("/quay/notifications");
     await settled();
     expect(opening.value.is).toBe("failed");
     // Back to the one that was open
-    navigate("/widgets/inbox");
+    navigate("/widgets/notifications");
     expect([opening.value.is, project.value]).toEqual(["open", HERE]);
   });
 
   it("drops the answer to an address that was left", async () => {
     let answer = (_: unknown) => {};
     resolve.mockImplementation((() => new Promise((r) => (answer = r))) as never);
-    navigate("/fresh/now");
-    navigate("/gadgets/now");
+    navigate("/fresh/home");
+    navigate("/gadgets/home");
     answer({ project: known("fresh") });
     await settled();
     expect(project.value).toBe(gadgets.checkout);
@@ -123,10 +123,10 @@ describe("the project a tab holds", () => {
     sessionStorage.setItem("f10.tab.project", written(gadgets));
     expect(await first()).toEqual([gadgets.checkout, "open"]);
     // a reload opens at once on what the tab had
-    history.replaceState(null, "", "/gadgets/now");
+    history.replaceState(null, "", "/gadgets/home");
     expect(await first()).toEqual([gadgets.checkout, "open"]);
     // another one is asked for before any page draws
-    history.replaceState(null, "", "/fresh/now");
+    history.replaceState(null, "", "/fresh/home");
     expect((await first())[1]).toBe("loading");
     // and so is an id kept from before projects had names
     history.replaceState(null, "", "/");
@@ -135,14 +135,14 @@ describe("the project a tab holds", () => {
   });
 
   it("asks about the open one too when the page starts, because its name may be shared by now", async () => {
-    navigate("/widgets/now");
+    navigate("/widgets/home");
     all = [known("widgets", "north"), known("widgets", "south")];
     await settle(true);
     expect(opening.value.is).toBe("which");
   });
 
   it("is remembered once by the tab that moved to it, not by a tab in the background", () => {
-    navigate("/gadgets/now");
+    navigate("/gadgets/home");
     keepProject(gadgets.checkout);
     expect(localStorage.getItem("f10.project")).toContain('"slug":"gadgets"');
     // another tab opens another project, and this one reads on
@@ -155,10 +155,10 @@ describe("the project a tab holds", () => {
     caller.value = create(CallerSchema, { token: "phone", procedures: [P.listAsks] });
     projects.value = [];
     setProject("");
-    navigate(`/inbox?p=${encodeURIComponent("/old/widgets")}`);
+    navigate(`/notifications?p=${encodeURIComponent("/old/widgets")}`);
     expect(project.value).toBe("/old/widgets");
     expect(resolve).not.toHaveBeenCalled();
-    expect(hrefTo(project.value, { page: "inbox" })).toBe("/inbox");
+    expect(hrefTo(project.value, { page: "notifications" })).toBe("/notifications");
     expect(hrefTo(project.value, { page: "task", task: "FT-1" })).toBeUndefined();
   });
 });
@@ -170,7 +170,7 @@ describe("which project a checkout is of", () => {
       rememberTitles(tree, [{ id: `T${tree.length}-1`, title: "Read early" }]);
       expect(sameProject(tree, HERE)).toBe(false);
       await settled();
-      expect([keyOf(tree), inWorktree(tree), ours(tree), hrefTo(tree, { page: "now" })]).toEqual([HERE, true, true, "/widgets/now"]);
+      expect([keyOf(tree), inWorktree(tree), ours(tree), hrefTo(tree, { page: "home" })]).toEqual([HERE, true, true, "/widgets/home"]);
       expect(taskTitle(HERE, `T${tree.length}-1`)).toBe("Read early");
     }
     expect(resolve).toHaveBeenCalledTimes(2);
@@ -186,11 +186,11 @@ describe("which project a checkout is of", () => {
     rememberTitles(north.checkout, [{ id: "FT-1", title: "North's" }]);
     expect(taskTitle(HERE, "FT-1")).toBe("");
     expect(ours(north.checkout)).toBe(false);
-    expect(hrefTo(north.checkout, { page: "now" })).toBe("/north-widgets/now");
+    expect(hrefTo(north.checkout, { page: "home" })).toBe("/north-widgets/home");
     const clone = { ...widgets, checkout: "/old/widgets", slug: "acme-widgets-1a2b3c" };
     knowing(widgets, clone);
     expect(ours("/old/widgets")).toBe(false);
-    expect(hrefTo("/old/widgets", { page: "now" })).toBe("/acme-widgets-1a2b3c/now");
+    expect(hrefTo("/old/widgets", { page: "home" })).toBe("/acme-widgets-1a2b3c/home");
   });
 
   it("is told apart on a page by its short name, only where the plain one is shared", () => {
@@ -200,24 +200,24 @@ describe("which project a checkout is of", () => {
 
   it("is asked again with the next list when the call failed, and no link leads there meanwhile", async () => {
     resolve.mockRejectedValueOnce(new ConnectError("restarting", Code.Unavailable));
-    expect(hrefTo("/code/gadgets.pr", { page: "now" })).toBeUndefined();
+    expect(hrefTo("/code/gadgets.pr", { page: "home" })).toBeUndefined();
     await settled();
-    expect(hrefTo("/code/gadgets.pr", { page: "now" })).toBeUndefined();
+    expect(hrefTo("/code/gadgets.pr", { page: "home" })).toBeUndefined();
     await refreshProjects();
-    hrefTo("/code/gadgets.pr", { page: "now" });
+    hrefTo("/code/gadgets.pr", { page: "home" });
     await settled();
-    expect(hrefTo("/code/gadgets.pr", { page: "now" })).toBe("/gadgets/now");
+    expect(hrefTo("/code/gadgets.pr", { page: "home" })).toBe("/gadgets/home");
   });
 
   it("follows a name that changes while the tab is open, a project the list does not have included", async () => {
     all = [...all, known("fresh")];
-    navigate("/fresh/now");
+    navigate("/fresh/home");
     await settled();
     vi.mocked(api.projects.listProjects).mockImplementation((async () => ({ projects: [{ ...widgets, slug: "acme-widgets" }] })) as never);
     all = all.map((p) => ({ ...p, slug: `acme-${p.name}` }));
     await refreshProjects();
-    expect(hrefTo("/code/fresh", { page: "now" })).toBe("/acme-fresh/now");
-    expect(hrefTo(HERE, { page: "now" })).toBe("/acme-widgets/now");
+    expect(hrefTo("/code/fresh", { page: "home" })).toBe("/acme-fresh/home");
+    expect(hrefTo(HERE, { page: "home" })).toBe("/acme-widgets/home");
   });
 });
 
@@ -240,18 +240,18 @@ describe("the asks of a tab", () => {
     const told = () => vi.mocked(notifyAsk).mock.calls.map((c) => [c[0].id, c[1]]);
 
     await raise("a", "/code/gadgets");
-    expect(told()).toEqual([["a", "/gadgets/inbox"]]);
+    expect(told()).toEqual([["a", "/gadgets/notifications"]]);
 
     bind();
     await raise("b", "/code/gadgets");
     // the name is read again first, or a tab that has the new one would not be found
     all = [{ ...widgets, slug: "acme-widgets" }, gadgets];
     await raise("c", HERE);
-    expect(told().slice(1)).toEqual([["c", "/acme-widgets/inbox"]]);
+    expect(told().slice(1)).toEqual([["c", "/acme-widgets/notifications"]]);
   });
 
   it("open in the inbox that lists them", () => {
-    expect(inboxOf("/code/renamed")).toBe("/widgets/inbox");
-    expect(inboxOf("/code/gadgets.FT-9-x")).toBe("/gadgets/inbox");
+    expect(inboxOf("/code/renamed")).toBe("/widgets/notifications");
+    expect(inboxOf("/code/gadgets.FT-9-x")).toBe("/gadgets/notifications");
   });
 });
