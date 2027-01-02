@@ -55,12 +55,13 @@ const (
 	DayTaskMoved  = "day_task_moved"  // a task put off to the next working day
 	DayTaskLanded = "day_task_landed" // the host says its request merged or closed
 
-	// NowProposed and the three below are Now, the tasks on a project's
+	// NowProposed and the four below are Now, the tasks on a project's
 	// table, folded from them with no date
 	NowProposed = "now_proposed"
 	NowEdited   = "now_edited"  // one change a person made
 	NowPutOff   = "now_put_off" // a task a person put off
 	NowLanded   = "now_landed"  // the host says its request merged or closed
+	NowStarted  = "now_started" // a start put the task there
 
 	// RequestChanged and TaskStatusChanged are what a read of the host or the
 	// tracker found moved, written once per change and never once per read

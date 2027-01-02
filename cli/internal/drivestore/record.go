@@ -28,10 +28,13 @@ import (
 type Record struct {
 	Number  int       `yaml:"number"`
 	Created time.Time `yaml:"created"`
-	Args    []string  `yaml:"args"` // the command line, --answer, --every, --parallel and --foreground dropped
-	Tasks   []Task    `yaml:"tasks"`
-	Flow    string    `yaml:"flow,omitempty"`
-	Agent   string    `yaml:"agent,omitempty"` // the run-wide --agent (or --model) as typed
+	// Launched is when a person last typed this batch's start again, zero for
+	// one typed once. A resume, a restart and a relayed answer leave it
+	Launched time.Time `yaml:"launched,omitempty"`
+	Args     []string  `yaml:"args"` // the command line, --answer, --every, --parallel and --foreground dropped
+	Tasks    []Task    `yaml:"tasks"`
+	Flow     string    `yaml:"flow,omitempty"`
+	Agent    string    `yaml:"agent,omitempty"` // the run-wide --agent (or --model) as typed
 	// Edition is the edition whose skill prefix the batch types into its
 	// agents. A record written before editions has "", which is f10's
 	Edition string `yaml:"edition,omitempty"`
@@ -104,6 +107,9 @@ type Task struct {
 	// Resume asks the running batch to take this halted task back. A resume
 	// writes it and the batch clears it as it takes it
 	Resume bool `yaml:"resume,omitempty"`
+	// InNow is the start, as StartedAt gives it, that the ledger already says
+	// put the task in Now, so a batch taken up again does not say it twice
+	InNow time.Time `yaml:"in_now,omitempty"`
 }
 
 // A Guard is where ship's catchup guard stopped: the pipeline entry and its
@@ -182,6 +188,15 @@ func NewestOn(root, task, branch string) (*Record, *Task) {
 	}
 
 	return nil, nil
+}
+
+// StartedAt is when a person last typed the start of this batch.
+func (r *Record) StartedAt() time.Time {
+	if r.Launched.After(r.Created) {
+		return r.Launched
+	}
+
+	return r.Created
 }
 
 // On is the record's row for task's work on branch, nil for none: the row of

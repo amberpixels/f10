@@ -932,6 +932,42 @@
       "required": [],
       "type": "object"
     },
+    "now_started": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/now_started.v1"
+        }
+      ]
+    },
+    "now_started.v1": {
+      "additionalProperties": false,
+      "properties": {
+        "batch": {
+          "type": "integer"
+        },
+        "members": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "started_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "parent_delivered": {
       "oneOf": [
         {

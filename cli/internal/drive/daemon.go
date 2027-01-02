@@ -253,9 +253,10 @@ func ThroughDaemon(
 	return followDrive(ctx, w, dir, ver, t.Layout.StorageRoot.Path(), req, nil)
 }
 
-// TuneAttach writes a given --parallel into the record, because a running
-// batch the daemon attaches to never reads the line, only its record. It
-// returns the record to attach by, none when answers need a process of their own.
+// TuneAttach writes what a line says of a batch it picks up into the record,
+// because a running batch the daemon attaches to never reads the line: a
+// given --parallel, and that somebody typed the start again. It returns the
+// record to attach by, none when answers need a process of their own.
 func TuneAttach(w io.Writer, root string, argv []string, a drivectl.DriveArgs) int {
 	if a.Parallel > 0 {
 		setDriveParallel(w, root, argv, a)
@@ -265,7 +266,26 @@ func TuneAttach(w io.Writer, root string, argv []string, a drivectl.DriveArgs) i
 		return 0
 	}
 
+	if a.Resume == 0 {
+		setDriveLaunched(w, root, argv)
+	}
+
 	return a.Resume
+}
+
+// setDriveLaunched notes in the record this command line picks up that it was
+// typed again; with none, the new drive's own start says it.
+func setDriveLaunched(w io.Writer, root string, argv []string) {
+	rec, err := drivestore.Find(root, recordArgs(argv))
+	if err != nil || rec == nil {
+		return
+	}
+
+	now := time.Now()
+
+	if _, err := drivestore.Update(root, rec.Number, func(r *drivestore.Record) { r.Launched = now }); err != nil {
+		fmt.Fprintf(w, "  recording batch %d's start: %v\n", rec.Number, err)
+	}
 }
 
 // setDriveParallel writes a given --parallel into the record --resume names

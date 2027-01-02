@@ -73,7 +73,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
    A `backlog` or `related` candidate is proposed only when the steering asks for it, by name or by what it is about, and then in `to start`.
    A task the person put off or sent back is left out of the proposal too.
    Now is meant to be a few tasks. With `many` set, propose no new one unless the steering asks.
-   A task whose `yours` names `added` is in Now by the person's choice, such as a tick in the morning's pick. Always name it, with or without a request, so it gets its label and its place.
+   A task whose `yours` names `added` is in Now by the person's choice, such as a tick in the morning's pick or a start of the task. Always name it, with or without a request, so it gets its label and its place.
    A teammate's task gets in only by the person's word. When the steering names one, add it for them with `f10 now add <task>` before the proposal, which then places it.
    Never run that command for a task the steering did not name: a refused proposal means leave the task out.
    Write no list of what was left out and no reason for it: the page lists the other candidates by itself.

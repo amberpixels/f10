@@ -1396,7 +1396,11 @@ func TestDriveHaltsOnAJudgeStop(t *testing.T) {
 	fx.onTick[2] = func() { fx.writeRun(t, "blocked", "judge", "stop: duplicate of GH-9", "") }
 
 	// the run's own stop is in the ledger as its claims already
-	fx.in.Record = func(_ context.Context, _ string, e ledger.Event) { t.Errorf("recorded %+v", e) }
+	fx.in.Record = func(_ context.Context, _ string, e ledger.Event) {
+		if e.Kind != ledger.NowStarted {
+			t.Errorf("recorded %+v", e)
+		}
+	}
 
 	err := fx.drive(t)
 	if testkit.ExitCode(err) != ui.ExitHalted {

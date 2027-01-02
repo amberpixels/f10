@@ -891,6 +891,19 @@ func edit(src daySources, in *f10v1.NowEdited) error {
 		}
 	}
 
+	if _, ok := e.GetChange().(*f10v1.NowEdited_Removed); ok {
+		for _, id := range together(n.entries, rows, e.GetTask()) {
+			one, _ := proto.Clone(e).(*f10v1.NowEdited)
+			one.Task = id
+
+			if err := src.write(ledger.NowEdited, ledger.Observed, id, one); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	}
+
 	return src.write(ledger.NowEdited, ledger.Observed, e.GetTask(), e)
 }
 
@@ -997,6 +1010,21 @@ func (src daySources) backOn(n onTable, m *f10v1.PutOffRequest) (string, bool, *
 	return to, named, w, nil
 }
 
+// together is the entries of Now that are one task on the page: the one given
+// and every other member of its bundle. Taking one off takes them all, or the
+// ones left would keep the bundle on the table.
+func together(entries []day.Task, rows map[string]lookaround.Row, entry string) []string {
+	var ids []string
+
+	for _, t := range entries {
+		if strings.EqualFold(leadOf(rows, t.ID), leadOf(rows, entry)) {
+			ids = append(ids, t.ID)
+		}
+	}
+
+	return ids
+}
+
 // takeOff takes a task off the table, with how far it was. It returns the
 // date the task is back, and whether the person named it.
 func takeOff(src daySources, m *f10v1.PutOffRequest) (string, bool, error) {
@@ -1030,10 +1058,16 @@ func takeOff(src daySources, m *f10v1.PutOffRequest) (string, bool, error) {
 		stage, next = stepText(p), cmp.Or(p.GetMove(), next)
 	}
 
-	return backOn, named, src.write(ledger.NowPutOff, ledger.Observed, id, &f10v1.NowPutOff{
-		Task: id, Reason: strings.TrimSpace(m.GetReason()), Stage: stage, Next: next,
-		BackOn: backOn, DayNamed: named, Window: w,
-	})
+	for _, id := range together(n.entries, rows, id) {
+		if err := src.write(ledger.NowPutOff, ledger.Observed, id, &f10v1.NowPutOff{
+			Task: id, Reason: strings.TrimSpace(m.GetReason()), Stage: stage, Next: next,
+			BackOn: backOn, DayNamed: named, Window: w,
+		}); err != nil {
+			return "", false, err
+		}
+	}
+
+	return backOn, named, nil
 }
 
 // A pendingTask is a task whose request the host may still merge: one in Now

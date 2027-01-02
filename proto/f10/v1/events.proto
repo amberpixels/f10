@@ -141,6 +141,7 @@ message Event {
     SettingsChanged settings_changed = 52;
     BatchStep batch_step = 53;
     TaskSizeSet task_size_set = 54;
+    NowStarted now_started = 55;
   }
 }
 
@@ -677,6 +678,20 @@ message NowLanded {
   // held_by is what a merged request still waited in when this was written:
   // its base was closed without a merge. Empty for one that was delivered.
   string held_by = 6;
+}
+
+// NowStarted is ledger kind now_started: a task somebody started, which puts
+// it in Now as an addition by hand does. It changes nothing for a task that
+// left Now after started_at, so a run taken up again never brings one back.
+message NowStarted {
+  // task is a bundle's lead, and members are all its tasks, the lead first.
+  // A task shipped alone has none.
+  string task = 1;
+  repeated string members = 2;
+  // started_at is when a person typed the start that runs the task.
+  google.protobuf.Timestamp started_at = 3;
+  // batch is the batch's number, 0 for a request picked up.
+  int32 batch = 4;
 }
 
 // RequestChanged is ledger kind request_changed: a read of the host found a
