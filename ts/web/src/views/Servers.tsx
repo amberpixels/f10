@@ -115,7 +115,7 @@ export function ServersView({ project }: { project: string }) {
   const none = !!res && res.declared.length + res.runs.length + res.shared.length + res.outside.length === 0;
   return (
     <div ref={page} class={open ? "f-serverpage one" : "f-serverpage"}>
-      <PageHead title="Servers" line={res ? countLine(res) : !got?.error && <Skeleton of="line" quiet />} />
+      <PageHead title="Apps" line={res ? countLine(res) : !got?.error && <Skeleton of="line" quiet />} />
       {got?.error && <Notice tone="bad">The servers were not read: {got.error}</Notice>}
       {res?.notes.map((n) => (
         <Notice key={n} tone="warn">
@@ -136,7 +136,7 @@ export function ServersView({ project }: { project: string }) {
   );
 }
 
-/** CardServices is a task's servers on its own page: the same rows, with each log a link to the Servers page. */
+/** CardServices is a task's servers on its own page: the same rows, with each log a link to the Apps page. */
 export function CardServices(props: { runs: ServiceRun[]; outside: OutsideServer[]; project: string; changed: () => void }) {
   const { runs, outside, project, changed } = props;
   if (runs.length === 0 && outside.length === 0) return null;

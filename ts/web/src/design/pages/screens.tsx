@@ -38,13 +38,13 @@ const opened = (which: Panel) => () => {
 const signIn = (name: string, props: Parameters<typeof SignIn>[0]): Sample => ({ name, at: "/", height: 560, draw: () => <SignIn {...props} /> });
 
 export const screens: Page[] = [
-  { slug: "now", title: "Now", frames: "one", samples: [...moods(at({ page: "now" })), { name: "With working days", mood: "workday", at: at({ page: "now" }), height: HEIGHT, draw: Screen }] },
+  { slug: "home", title: "Home", frames: "one", samples: [...moods(at({ page: "home" })), { name: "With working days", mood: "workday", at: at({ page: "home" }), height: HEIGHT, draw: Screen }] },
   { slug: "finished", title: "What was finished", frames: "one", samples: [...moods(at({ page: "finished" })), { name: "One date, with its saved Day", at: at({ page: "finished", date: s.pastDay.date }), height: HEIGHT, draw: Screen }] },
-  { slug: "candidates", title: "Candidates", frames: "one", samples: moods(at({ page: "candidates" })) },
+  { slug: "tasks", title: "Tasks", frames: "one", samples: moods(at({ page: "tasks" })) },
   { slug: "changes", title: "Changes", frames: "one", samples: moods(at({ page: "changes" }), ["Full", "Loading", "Empty", "Failed"]) },
   { slug: "agents", title: "Agents", frames: "one", samples: moods(at({ page: "agents" })) },
-  { slug: "inbox", title: "Inbox", frames: "one", samples: moods(at({ page: "inbox" })) },
-  { slug: "servers", title: "Servers", frames: "one", samples: [...moods(at({ page: "servers" })), { name: "A log open", at: at({ page: "servers" }, { t: "HB-221", s: "web" }), height: HEIGHT, draw: Screen }] },
+  { slug: "notifications", title: "Notifications", frames: "one", samples: moods(at({ page: "notifications" })) },
+  { slug: "apps", title: "Apps", frames: "one", samples: [...moods(at({ page: "apps" })), { name: "A log open", at: at({ page: "apps" }, { t: "HB-221", s: "web" }), height: HEIGHT, draw: Screen }] },
   { slug: "settings", title: "Settings", frames: "one", samples: [...moods(at({ page: "settings" }), ["Full", "Loading", "Failed", "Read-only"]), ...["tasks", "flow", "speed", "agents", "away", "days", "servers", "advanced", "devices"].map((section) => ({ name: `Section: ${section}`, at: at({ page: "settings", section }), height: HEIGHT, draw: Screen })), { name: "Find", at: at({ page: "settings" }, { q: "merge" }), height: HEIGHT, draw: Screen }] },
   { slug: "task", title: "A task", frames: "one", samples: moods(at({ page: "task", task: "HB-221" })) },
   { slug: "file", title: "A file", frames: "one", samples: moods(at({ page: "file", task: "HB-221", kind: "plan", name: "HB-221.md" }), ["Full", "Loading", "Failed"]) },
@@ -54,9 +54,9 @@ export const screens: Page[] = [
     frames: "one",
     samples: [
       { name: "A plan over its task", at: `${at({ page: "task", task: "HB-221" })}?over=tasks/HB-221/files/plan/HB-221.md`, height: HEIGHT, draw: Screen },
-      { name: "A mentioned task", at: `${at({ page: "candidates" })}?over=tasks/HB-221`, height: HEIGHT, draw: Screen },
-      { name: "An explain", at: `${at({ page: "explains" })}?over=records/explains/HB-221`, height: HEIGHT, draw: Screen },
-      { name: "An audit", at: `${at({ page: "audits" })}?over=records/audits/autumn`, height: HEIGHT, draw: Screen },
+      { name: "A mentioned task", at: `${at({ page: "tasks" })}?over=tasks/HB-221`, height: HEIGHT, draw: Screen },
+      { name: "An explain", at: `${at({ page: "explains" })}?over=artifacts/explains/HB-221`, height: HEIGHT, draw: Screen },
+      { name: "An audit", at: `${at({ page: "audits" })}?over=artifacts/audits/autumn`, height: HEIGHT, draw: Screen },
     ],
   },
   { slug: "explains", title: "Explains", frames: "one", samples: moods(at({ page: "explains" })) },
@@ -69,12 +69,12 @@ export const screens: Page[] = [
     title: "Opening a project",
     frames: "one",
     samples: [
-      { name: "A name that several have", at: "/pier/now", height: 420, draw: Screen },
-      { name: "A name nobody has", at: "/quay/now", height: 420, draw: Screen },
+      { name: "A name that several have", at: "/pier/home", height: 420, draw: Screen },
+      { name: "A name nobody has", at: "/quay/home", height: 420, draw: Screen },
     ],
   },
-  { slug: "new-task", title: "New task", frames: "one", samples: [{ name: "Open", at: at({ page: "now" }), height: HEIGHT, draw: opened("new") }] },
-  { slug: "start-tasks", title: "Start tasks", frames: "one", samples: [{ name: "Open", at: at({ page: "now" }), height: HEIGHT, draw: opened("start") }] },
+  { slug: "new-task", title: "New task", frames: "one", samples: [{ name: "Open", at: at({ page: "home" }), height: HEIGHT, draw: opened("new") }] },
+  { slug: "start-tasks", title: "Start tasks", frames: "one", samples: [{ name: "Open", at: at({ page: "home" }), height: HEIGHT, draw: opened("start") }] },
   {
     slug: "sign-in",
     title: "Sign-in",

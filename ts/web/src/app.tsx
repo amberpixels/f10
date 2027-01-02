@@ -10,19 +10,20 @@ import { Skeleton } from "./kit/Skeleton";
 import { readAddress, writeAddress } from "./places";
 import { fragment, onLink, rename, route } from "./router";
 import { caller, keepToken, takeCode, token } from "./session";
+import { AllKeys } from "./shell/AllKeys";
 import { useCounts } from "./shell/counts";
 import { full } from "./shell/full";
-import { AllKeys, KeyBar } from "./shell/KeyBar";
 import { useShortcuts } from "./shell/keys";
 import { Leaving } from "./shell/Leaving";
 import { landing, pageHref, placeNow } from "./shell/pages";
-import { PageTabs } from "./shell/PageTabs";
 import { PanelHost } from "./shell/PanelHost";
 import { usePanelAddress } from "./shell/panels";
 import "./shell/shell.css";
+import { Sidebar } from "./shell/Sidebar";
 import { SignIn } from "./shell/SignIn";
 import { TabBar } from "./shell/TabBar";
 import { TaskFinder } from "./shell/TaskFinder";
+import { TopBar } from "./shell/TopBar";
 import { TypedProject } from "./shell/TypedProject";
 import { address, api, bind, checking, hasServers, hrefTo, opening, project, projectAt, projects, projectsRead, serversOf, settle, start } from "./store";
 import { Agents } from "./views/Agents";
@@ -50,19 +51,19 @@ function Page() {
   if (now.page === "pick") return <PickView id={now.id} />;
   if ((name || ref || !proj) && opening.value.is !== "open") return <Opening />;
   // the asks and agents of no listed project show in every tab
-  if (!proj && now.page !== "inbox" && now.page !== "agents") return <NoProject />;
+  if (!proj && now.page !== "notifications" && now.page !== "agents") return <NoProject />;
   // an address that names no page is on its way to the landing page's own
   if (place.page === "panel") return <NowView project={proj} />;
   switch (now.page) {
-    case "candidates":
+    case "tasks":
       return <CandidatesView project={proj} />;
-    case "now":
+    case "home":
       return <NowView project={proj} builtin={get("builtin") === "1"} />;
     case "finished":
       return <FinishedView key={`${now.date} ${get("until")}`} project={proj} date={now.date ?? ""} until={get("until")} builtin={get("builtin") === "1"} />;
     case "agents":
       return <Agents />;
-    case "servers":
+    case "apps":
       return <ServersView project={proj} />;
     case "settings":
       return <SettingsView project={proj} section={now.section} />;
@@ -157,26 +158,26 @@ function useAddress() {
 }
 
 /**
- * useServersLeft moves a switch on from Servers to Now, once the new
- * project turns out to have none. A Servers page opened by hand stays, and
+ * useAppsLeft moves a switch on from Apps to the landing page, once the new
+ * project turns out to have none. An Apps page opened by hand stays, and
  * says which key the project lacks.
  */
-function useServersLeft() {
+function useAppsLeft() {
   const proj = project.value;
   const place = placeNow().page;
   const before = useRef(proj);
   const [switched, setSwitched] = useState("");
   useEffect(() => {
-    if (before.current && before.current !== proj) setSwitched(place === "servers" ? proj : "");
+    if (before.current && before.current !== proj) setSwitched(place === "apps" ? proj : "");
     before.current = proj;
   }, [proj]);
-  const none = switched === proj && place === "servers" && !!serversOf() && !hasServers();
+  const none = switched === proj && place === "apps" && !!serversOf() && !hasServers();
   useEffect(() => {
     if (none) rename(pageHref(landing().page));
   }, [none]);
   // the page opened again by hand is no switch
   useEffect(() => {
-    if (place !== "servers") setSwitched("");
+    if (place !== "apps") setSwitched("");
   }, [place]);
 }
 
@@ -184,19 +185,23 @@ export function Shell() {
   useEffect(() => start(), []);
   useAddress();
   usePanelAddress();
-  useServersLeft();
+  useAppsLeft();
   useCounts();
   useShortcuts();
   return (
     <div class={full.value ? "f-shell full" : "f-shell"} onClick={onLink}>
       <Theme />
-      <PageTabs />
-      <Leaving />
-      <main class="f-main">
-        {/* keyed, so a switch drops the old project's rows, searches and late answers at once */}
-        <Page key={project.value} />
-      </main>
-      <KeyBar />
+      <TopBar />
+      <div class="f-cols">
+        <Sidebar />
+        <div class="f-sheet">
+          <Leaving />
+          <main class="f-main">
+            {/* keyed, so a switch drops the old project's rows, searches and late answers at once */}
+            <Page key={project.value} />
+          </main>
+        </div>
+      </div>
       <TabBar />
       <AllKeys />
       <PanelHost />

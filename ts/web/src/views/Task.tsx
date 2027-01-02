@@ -503,7 +503,7 @@ function TaskPage({ root, task }: { root: string; task: string }) {
           run={run}
           here={here}
           asking={asking}
-          inbox={hrefTo(root, { page: "inbox" })}
+          inbox={hrefTo(root, { page: "notifications" })}
           waits={waits}
           handoff={card?.handoff && file(card.handoff)}
           changed={changed}

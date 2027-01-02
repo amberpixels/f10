@@ -1,6 +1,6 @@
 # ProjectSwitcher
 
-The project the whole page is about, before the page tabs.
+The project the whole page is about, at the start of TopBar.
 
 - No entry for all projects.
 - Each entry is a link, so it can open in a new tab.

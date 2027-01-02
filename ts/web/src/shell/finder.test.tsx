@@ -95,7 +95,7 @@ async function chord(o: KeyboardEventInit = { metaKey: true }, on: Element = doc
   await settled();
   return e.defaultPrevented;
 }
-async function open(page = "/widgets/inbox") {
+async function open(page = "/widgets/notifications") {
   navigate(page);
   mount(<Shell />);
   await settled(120);
@@ -111,7 +111,7 @@ const byText = (text: string) => [...document.querySelectorAll<HTMLElement>("but
 describe("opening the finder", () => {
   it("works on every page by the keyboard alone, and the second press closes it", async () => {
     await open();
-    for (const page of ["now", "inbox", "agents", "candidates", "changes", "settings", "records/explains", "records/audits", "tasks/FT-1", "tasks/FT-1/demo", "now/finished"]) {
+    for (const page of ["home", "notifications", "agents", "tasks", "changes", "settings", "artifacts/explains", "artifacts/audits", "tasks/FT-1", "tasks/FT-1/demo", "tasks/finished"]) {
       navigate(`/widgets/${page}`);
       await settled();
       expect(await chord(), page).toBe(true);
@@ -147,7 +147,7 @@ describe("opening the finder", () => {
     await press("Enter");
     expect(box()).toBeNull();
     expect(q(".f-drawer [role=alertdialog]").textContent).toContain("not sent");
-    expect(at()).toBe("/widgets/inbox");
+    expect(at()).toBe("/widgets/notifications");
     await chord();
     expect(finderOpen.value).toBe(false);
     byText("Leave anyway").click();
@@ -173,16 +173,16 @@ describe("opening the finder", () => {
     expect(finderOpen.value).toBe(true);
   });
 
-  it("is under More on a phone, and Back closes it before a panel", async () => {
+  it("is at the top on a phone too, and Back closes it before a panel", async () => {
     await open();
-    byText("More").click();
-    await settled();
-    byText("Find a task").click();
+    const key = q<HTMLButtonElement>(".f-top .find");
+    key.focus();
+    key.click();
     await settled();
     expect(document.activeElement).toBe(field());
     q<HTMLButtonElement>(".f-finder [aria-label=Close]").click();
     await settled();
-    expect(document.activeElement).toBe(byText("More"));
+    expect(document.activeElement).toBe(key);
     await press("n");
     await chord();
     dispatchEvent(new PopStateEvent("popstate"));
@@ -269,11 +269,11 @@ describe("what the finder asks", () => {
     await press("Enter");
     await drawn(["Reading FT-99 from GitHub…", "FT-990Longer"]);
     await press("Enter");
-    expect(at()).toBe("/widgets/inbox");
+    expect(at()).toBe("/widgets/notifications");
     answer({ tasks: [ref("FT-990", "Longer")] });
     await drawn(["No task FT-99 in GitHub", "FT-990Longer"]);
     await press("Enter");
-    expect(at()).toBe("/widgets/inbox");
+    expect(at()).toBe("/widgets/notifications");
   });
 
   it("keeps what matches here when the tracker fails, and tries again when told", async () => {

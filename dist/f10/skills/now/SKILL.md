@@ -1,6 +1,6 @@
 ---
 name: now
-description: "f10 now skill - Now: the few tasks on the project's table, proposed from the board, the PRs and the handoffs, saved as data and opened as f10 web's Now page with a timeline, the tasks ordered by what is closest to done, what must land first and the candidates to add; run again it refreshes the list, takes nothing off and keeps what you changed. Use when the user says \"/f10:now\", asks what to work on now or next, what to merge and in what order, for a plan of today's merges, or to update the list."
+description: "f10 now skill - Now: the few tasks on the project's table, proposed from the board, the PRs and the handoffs, saved as data and opened as f10 web's Home page with a timeline, the tasks ordered by what is closest to done, what must land first and the candidates to add; run again it refreshes the list, takes nothing off and keeps what you changed. Use when the user says \"/f10:now\", asks what to work on now or next, what to merge and in what order, for a plan of today's merges, or to update the list."
 allowed-tools: Bash, Read
 argument-hint: "[<steering>]"
 ---
@@ -211,7 +211,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
      `held` entries are the tasks the person put off (`put_off`) or sent back, each with the reason and when.
      With working days, `calendar` holds the date and whether it is a working day (`working`).
      A task then says since when it is left over (`left_over_since`), and one that was put off and is back carries the reason and how ready it was (`carried`).
-   - `candidates`: the pool the person sees on the Candidates page, closest to done first, each with `why` it is there.
+   - `candidates`: the pool the person sees on the Tasks page, closest to done first, each with `why` it is there.
      The tasks the person put off lead it (`put_off`), and are theirs to bring back.
      Beside the rows that could land, it holds the tracker's backlog (`rule: backlog`).
      It also holds the deeper tasks tied to open work, each with `rule: related` and the `related` task.

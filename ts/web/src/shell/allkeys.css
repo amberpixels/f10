@@ -1,0 +1,41 @@
+.f-allkeys {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.f-allkeys li {
+  display: flex;
+  min-height: var(--control);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.f-allkeys button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control);
+  border-radius: var(--radius-m);
+  text-align: left;
+}
+
+.f-allkeys button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* the frame's colours the other way round, or it would vanish in light */
+.f-allkeys kbd {
+  min-width: 36px;
+  padding: 0 5px;
+  border-radius: var(--radius-s);
+  background: var(--frame);
+  color: var(--frame-text);
+  font: var(--text-caption);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-align: center;
+}

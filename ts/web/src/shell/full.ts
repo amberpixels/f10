@@ -1,5 +1,5 @@
 import { signal } from "@preact/signals";
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 
 /** full hides the frame's bars on a phone, for a panel that takes the whole screen there. */
 export const full = signal(false);
@@ -12,6 +12,20 @@ export function useFull(on: boolean) {
       full.value = false;
     };
   }, [on]);
+}
+
+/** useMedia says whether a media query holds, and draws again when that changes. */
+export function useMedia(query: string): boolean {
+  const list = () => (typeof matchMedia === "function" ? matchMedia(query) : null);
+  const [on, setOn] = useState(() => !!list()?.matches);
+  useEffect(() => {
+    const l = list();
+    const changed = () => setOn(!!l?.matches);
+    changed();
+    l?.addEventListener?.("change", changed);
+    return () => l?.removeEventListener?.("change", changed);
+  }, [query]);
+  return on;
 }
 
 /** onPhone says the page is as narrow as the stylesheets call a phone. */

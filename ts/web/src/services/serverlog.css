@@ -29,7 +29,7 @@
 
 .f-serverlog {
   position: sticky;
-  top: var(--space-3);
+  top: calc(var(--bar-top, 0px) + var(--space-3));
   display: grid;
   flex: 1 1 380px;
   grid-template-columns: minmax(0, 1fr);
@@ -54,9 +54,9 @@
   font: var(--text-small);
 }
 
-/* the window's height without the frame, the page's title and the log's own lines */
+/* the window's height without the top bar, the page's title and the log's own lines */
 .f-serverlog > .f-log {
-  max-height: max(260px, calc(100dvh - 290px));
+  max-height: max(260px, calc(100dvh - 300px));
 }
 
 .f-serverlog > .back {
@@ -64,7 +64,7 @@
 }
 
 /* no room beside the list: the log goes over it, where it is seen as it opens */
-@media (max-width: 1000px) {
+@media (max-width: 1060px) {
   /* or the browser keeps the rows in place as the text arrives, and pushes the log off the screen */
   .f-serverpage > .cols {
     overflow-anchor: none;

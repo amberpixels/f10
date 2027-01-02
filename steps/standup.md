@@ -101,7 +101,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    - the tasks to start, per project, minus the carry-over
    - free text, through Other
 
-   A project's tasks to start come from its pool of candidates, which is the list the person sees on f10 web's Candidates page: `candidates` in `f10 -C <its first checkout> now inputs --json`.
+   A project's tasks to start come from its pool of candidates, which is the list the person sees on f10 web's Tasks page: `candidates` in `f10 -C <its first checkout> now inputs --json`.
    Take the ones whose `rule` is `backlog` or `related`, in the pool's order, and use each one's `why` as the reason it is offered.
    A task the person marked as not a candidate is not in the pool, so it is never offered.
    A row with `not_candidate` is left out of the carry-over's offer the same way.

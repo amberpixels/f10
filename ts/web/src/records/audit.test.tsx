@@ -197,15 +197,15 @@ describe("the page", () => {
     expect(button("Close")).toBeUndefined();
   });
 
-  it("links an asking run to the Inbox", async () => {
+  it("links an asking run to Notifications", async () => {
     await open(run(SkillRunState.ASKING, { ask: "k" }));
-    expect(row().querySelector("a")!.getAttribute("href")).toBe("/widgets/inbox");
+    expect(row().querySelector("a")!.getAttribute("href")).toBe("/widgets/notifications");
   });
 
   it("says at which part a run stopped and why, and keeps the way to its report", async () => {
     await open(run(SkillRunState.STOPPED, { step: "capture", why: "it reached a usage limit", report: "a" }));
     expect(row().textContent).toContain("It reached a usage limit. It was at: making the tasks");
-    expect(row().querySelector("a")!.getAttribute("href")).toBe("/widgets/records/audits/a");
+    expect(row().querySelector("a")!.getAttribute("href")).toBe("/widgets/artifacts/audits/a");
   });
 
   it("reads the list again once a report is saved", async () => {
@@ -263,7 +263,7 @@ describe("its agent and its asks", () => {
     const ask = create(AskSchema, { id: "k", agent: "audit-1", labels: { run: "audit", main: P }, questions: [create(QuestionSchema, { n: 1, text: "Go?", options: ["go", "stop"] })] });
     mount(<AskCard ask={ask} />);
     expect(q(".f-task a").textContent).toBe("Audit");
-    expect(q(".f-task a").getAttribute("href")).toBe("/widgets/records/audits");
+    expect(q(".f-task a").getAttribute("href")).toBe("/widgets/artifacts/audits");
     expect(askTitle(undefined, "", "audit")).toBe("The audit asks");
     expect(askTitle(undefined, "")).toBe("An agent asks");
   });

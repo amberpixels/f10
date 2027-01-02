@@ -72,7 +72,7 @@ export function AuditRuns({ project, onReport }: { project: string; onReport: ()
                 <b>{skillTitle(r)}</b>
                 <p class="f-muted">{skillLine(r)}</p>
                 <p>
-                  {r.state === SkillRunState.ASKING && <a href={hrefTo(project, { page: "inbox" })}>Answer it in the Inbox</a>}
+                  {r.state === SkillRunState.ASKING && <a href={hrefTo(project, { page: "notifications" })}>Answer it in Notifications</a>}
                   {r.report && <a href={hrefTo(project, { page: "audit", name: r.report })}>Read its report</a>}{" "}
                   {pane && r.state !== SkillRunState.ASKING && <a href={hrefTo(project, { page: "agents" }, { a: pane })}>See its agent</a>}
                 </p>

@@ -13,7 +13,7 @@ import { caller } from "../session";
 import { idOf } from "../settings/saving";
 import { onDevice, SampleFiles } from "../settings/sample";
 import { originWords } from "../settings/model";
-import { tabOf, tabs } from "../shell/pages";
+import { rowOf, rows } from "../shell/pages";
 import { known, knowing } from "../testing";
 import { atStake, leave } from "../unsent";
 import { SettingsView } from "./Settings";
@@ -123,7 +123,7 @@ describe("a section", () => {
     await open("review");
     expect(q(".f-secnav [aria-current]").textContent).toBe("Review and merge");
     expect(q(".f-secnav [aria-current]").getAttribute("href")).toBe("/widgets/settings/review");
-    expect(tabOf(address.value.place)).toBe("settings");
+    expect(rowOf(address.value.place)).toBe("settings");
     expect([...document.querySelectorAll(".f-secnav h2")].map((h) => h.textContent)).toEqual(["widgets", "You, in every project"]);
     unmountAll();
     await open("no-such-section");
@@ -278,7 +278,7 @@ describe("a typed value", () => {
     expect(route.value.q.get("q")).toBe("candidates");
     expect(limit().value).toBe("many");
     expect(atStake()).toBe("text");
-    leave("/widgets/now");
+    leave("/widgets/home");
     await settled();
     expect(route.value.path).toBe("/widgets/settings/tasks");
     leave("/other/settings/tasks");
@@ -396,10 +396,10 @@ describe("the page", () => {
     expect((await open()).textContent).toContain("The settings were not read: no such project");
   });
 
-  it("is a tab only for a session that may read them", () => {
-    expect(tabs().at(-1)!.page).toBe("settings");
+  it("is a row only for a session that may read them", () => {
+    expect(rows().foot.map((r) => r.page)).toEqual(["settings"]);
     caller.value = create(CallerSchema, { token: "phone", procedures: [P.now] });
-    expect(tabs().map((t) => t.page)).toEqual(["now"]);
+    expect(Object.values(rows()).flat().map((r) => r.page)).toEqual(["home"]);
   });
 });
 

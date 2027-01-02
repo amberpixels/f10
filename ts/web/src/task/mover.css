@@ -13,7 +13,7 @@
 }
 
 /* in a row a move is one line: the titles of the tasks it names give way first, then its words, and never an id */
-@media (min-width: 1024px) {
+@media (min-width: 1084px) {
   .f-task > .m .f-moveline,
   .f-task > .m .f-stepmove {
     display: flex;

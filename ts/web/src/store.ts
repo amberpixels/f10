@@ -368,8 +368,8 @@ export function ourAsks(asks: Ask[] | null): Ask[] | null {
 }
 
 /**
- * The services of the project last read: the Servers page's list, the
- * Day's chips, and whether the Servers tab is shown at all.
+ * The services of the project last read: the Apps page's list, the
+ * Day's chips, and whether the Apps row is shown at all.
  */
 export const servers = signal<{ project: string; res: ListServicesResponse | null; error: string } | null>(null);
 
@@ -710,10 +710,10 @@ const later = debounced(1000, (key) => {
   else void refreshRuns();
 });
 
-/** inboxOf is the inbox that lists an ask of root. */
+/** inboxOf is the page of notifications that lists an ask of root. */
 export function inboxOf(root: string): string {
   const own = ours(root) ? undefined : listedAs(root);
-  return (own ? hrefTo(own.checkout, { page: "inbox" }) : hrefTo(project.value, { page: "inbox" })) ?? "/inbox";
+  return (own ? hrefTo(own.checkout, { page: "notifications" }) : hrefTo(project.value, { page: "notifications" })) ?? "/notifications";
 }
 
 /** tell notifies of an ask, once the names are read again: the tab it is for may have a newer one than this tab knows. */
@@ -794,7 +794,7 @@ export function start(): () => void {
     sources.value = [];
     if (proj) void follow();
   });
-  // the Servers tab and the Day's chips read the project's services once it is known
+  // the Apps row and the Day's chips read the project's services once it is known
   const unserve = project.subscribe(() => void refreshServers());
   const beat = setInterval(() => {
     void follow();

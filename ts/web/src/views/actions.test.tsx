@@ -77,7 +77,7 @@ const calls = (o: Partial<MoveCalls> = {}): MoveCalls => ({
 });
 
 const panel = (c: TaskCard, o: Partial<Parameters<typeof MovePanel>[0]> = {}) => (
-  <MovePanel card={c} project={P} may={ALL} calls={calls()} here asking={false} inbox="/inbox" waits={[]} changed={() => {}} {...o} />
+  <MovePanel card={c} project={P} may={ALL} calls={calls()} here asking={false} inbox="/notifications" waits={[]} changed={() => {}} {...o} />
 );
 
 const merge = (o: { state?: string; choices?: string[]; does?: string } = {}) =>
@@ -208,7 +208,7 @@ describe("whose move it is", () => {
     const c = card({ move: "review it", viewer: true, who: "ana", actions: [CardActionKind.SETTLE, CardActionKind.RESUME] });
     expect(keysOf(c, ALL, { asking: true, here: true })).toMatchObject({ keys: [{ kind: "resume" }], review: undefined });
     const q = card({ move: "answer the question", who: "ana", next: "/f10:resolve FT-2", actions: [CardActionKind.SETTLE] });
-    expect(keys(mount(panel(q)))).toEqual(["Answer it in the Inbox"]);
+    expect(keys(mount(panel(q)))).toEqual(["Answer it in Notifications"]);
   });
 
   it("offers only what the token may call", () => {

@@ -182,7 +182,7 @@ const Links = () => (
       { link: <TrackerLink task={s.items[0].task!} />, opens: "The task in its tracker, in a new tab" },
       { link: <PrLink pr={s.items[0].pr!} />, opens: "The request, in a new tab" },
       { link: <ExternalLink href="http://localhost:3221" icon="server" name="localhost:3221" />, opens: "A running app, in a new tab" },
-      { link: <a href="/now">Now</a>, opens: "Another page or file of f10, in this tab" },
+      { link: <a href="/home">Home</a>, opens: "Another page or file of f10, in this tab" },
     ]}
   />
 );

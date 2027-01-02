@@ -12,8 +12,8 @@ import { canOpen, openPanel } from "./panels";
 import { canSwitch, switcherOpen } from "./ProjectSwitcher";
 
 /**
- * A Key is a shortcut and its button in the key bar. shown is what the button
- * prints for a key whose name is no letter, and unlisted is a second key for
+ * A Key is a shortcut and its button in the list of all keys. shown is what the
+ * list prints for a key whose name is no letter, and unlisted is a second key for
  * what another one lists. last puts it after the page's other keys, whichever
  * came up first. chord is a key held with Cmd or Ctrl, which its letter alone never runs.
  */
@@ -23,7 +23,7 @@ const own = signal<Key[]>([]);
 /** The keys of what is read in the panel. The page's own wait while it is open. */
 const inPanel = signal<Key[]>([]);
 
-/** useKeys adds a page's keys while the page is up. They come first in the bar. What is read in the panel has its own while it is shown. */
+/** useKeys adds a page's keys while the page is up. They come first in the list. What is read in the panel has its own while it is shown. */
 export function useKeys(keys: Key[]) {
   const now = useRef(keys);
   now.current = keys;
@@ -64,9 +64,9 @@ export function useFind(field: Field | undefined) {
 function find() {
   const field = finder.value?.();
   if (field) return field.focus();
-  if (!can(caller.value, P.candidates) || placeNow().page === "candidates") return;
+  if (!can(caller.value, P.candidates) || placeNow().page === "tasks") return;
   wanted = true;
-  leave(pageHref("candidates"));
+  leave(pageHref("tasks"));
 }
 
 /** allKeysOpen is the panel that lists every key. */

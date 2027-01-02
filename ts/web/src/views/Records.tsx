@@ -122,7 +122,7 @@ function RecordList({ project, kind, query }: { project: string; kind: Kind; que
 
   return (
     <PageFrame
-      title="Records"
+      title="Artifacts"
       lead={page.lead}
       end={
         <>

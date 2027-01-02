@@ -168,7 +168,7 @@ f10 status [id] [--all] [--json | --plain] | --batches [--all] [--json] | --foll
 f10 standup [--since <time> | --week] [-C <checkout>]... [--group <name>]... [--all] [--json]   # your commits and PRs since your last standup, grouped by project and task
 f10 standup mark --since <time> [--at <time>]      # record a standup as reported: the next one starts where it ended
 f10 board [<window> | --since <window>] [--state] [--remote] [-C <checkout>]... [--group <name>]... [--all] [--detail] [--by person] [--json | --html] [--out <path>]   # what changed today (else the last working day); --state: where every task stands; one project or several
-f10 web [-C <checkout>] [--link] [--now]   # open f10 web in the browser at the project's Candidates page, signed in: its tasks, each opening a page with its plan, verdicts, findings, demo and PR; --now opens at Now, the tasks on the project's table, instead; --link prints the link and opens nothing
+f10 web [-C <checkout>] [--link] [--now]   # open f10 web in the browser at the project's Tasks page, signed in: its tasks, each opening a page with its plan, verdicts, findings, demo and PR; --now opens at Home, with the tasks on the project's table, instead; --link prints the link and opens nothing
 f10 now [--json] | inputs --json | propose <file | -> | add <task> | put-off <task> [--reason <text>] | remove <task> [--reason <text>] | finished [<date> | <from>..<to>] [--day <date>] [--zone <name>] [--json] | candidates [<query>] [--hidden] [--json] | hide <task> | unhide <task> | pick <open|wait|answer|cancel>   # Now: the few tasks on the project's table, one standing list with no date; `finished --day` prints a Day saved before it
 f10 bundle [--of <task>]   # the tasks one request delivers, a line each: its id, how far it is by itself, who has to accept it and its title; --of names the bundle by its lead or any member, else it is the bundle of the branch checked out here
 f10 bundle add <task> [--of <task>]   # record a task as shipping with the bundle: run by the agent that brings its work into the branch, or by a person
@@ -2635,7 +2635,7 @@ Checkouts of one repository are read once, from the first given; a repository na
 
   **Your tracker name** is learned where the map does not give it, so your own work is known with no map. It is the assignee of the open tasks whose requests your host login authored. The saved board keeps it once those requests merge, until something on the board contradicts it.
   A name another login authored a request under too is left out, and so is one the map gives to somebody else. With two names left none is taken, because a wrong one would make a teammate's whole backlog yours.
-  Where nothing gives the name, the Candidates page and `f10 now candidates` say so, with the entry to write.
+  Where nothing gives the name, the Tasks page and `f10 now candidates` say so, with the entry to write.
   When your only request is on a teammate's task and they have none of their own, their name can be taken for yours. It stays so until they author a request under it. An entry that gives the name to them (`{name: ben, tracker: Ben Kay}`) corrects it.
 
   ```yaml
@@ -2672,9 +2672,9 @@ Inside a session, `/f10:board` runs the command with the same flags and prints i
 
 ## Web
 
-`f10 web` opens the UI in the browser at the project's Candidates page, signed in as this machine's user.
-`--now` opens Now instead. `--link` prints the link and opens nothing.
-The link names the project by its short name, such as `/widgets/candidates` ([Addresses](web.md#addresses)). While an older daemon is still running, it has the checkout's path in `p` instead, which that daemon's page reads.
+`f10 web` opens the UI in the browser at the project's Tasks page, signed in as this machine's user.
+`--now` opens Home instead. `--link` prints the link and opens nothing.
+The link names the project by its short name, such as `/widgets/tasks` ([Addresses](web.md#addresses)). While an older daemon is still running, it has the checkout's path in `p` instead, which that daemon's page reads.
 It needs no Tailscale and no device token.
 [f10 web](web.md) describes the listener, the link, the session and the pages.
 
@@ -2882,7 +2882,7 @@ The answer fills the report's Next section, and each ticked task goes into Now o
   `/pick` with no id opens the newest open pick and stays on it. Once that one is closed, a newer pick is offered as a link.
   When no standup has read an open pick for twenty seconds, the page says nobody is waiting. An answer given then is kept for the next `/f10:standup`.
   Once a standup has read the answer, the page says the standup has it, however long ago that was.
-  The Now page links an open pick.
+  Home links an open pick.
 - **Scopes.** Reading a pick needs `read`. Opening, answering and cancelling one need `day`.
 
 ## Bundle

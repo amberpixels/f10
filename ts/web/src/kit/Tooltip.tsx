@@ -16,6 +16,8 @@ export function Tooltip(props: {
   off?: boolean;
   /** The control's name already says the text, so a screen reader is not told twice. */
   repeatsLabel?: boolean;
+  /** Where it stands, under the control where nothing is said. */
+  placement?: "bottom" | "right";
   children: (trigger: Record<string, unknown>) => ComponentChildren;
 }) {
   const id = useId();
@@ -23,7 +25,7 @@ export function Tooltip(props: {
     id,
     ids: props.triggerId ? { trigger: props.triggerId } : undefined,
     disabled: props.off,
-    positioning: { strategy: "fixed", placement: "bottom", gutter: 6 },
+    positioning: { strategy: "fixed", placement: props.placement ?? "bottom", gutter: 6 },
   });
   const api = tooltip.connect(service, normalizeProps);
   const trigger = api.getTriggerProps() as Record<string, unknown>;

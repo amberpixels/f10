@@ -695,7 +695,7 @@ describe("the built-in page around a template", () => {
         read={o.read ?? example()}
         perform={perform}
         builtin={<p id="builtin">the built-in Day</p>}
-        builtinHref="/now?builtin=1"
+        builtinHref="/home?builtin=1"
         link={frame.link}
       />
     );
@@ -829,7 +829,7 @@ describe("the built-in page around a template", () => {
     frame.say({ kind: "error", message: "el is not defined" });
     await settle();
     expect(root.querySelector('[role="alert"]')?.textContent).toContain("el is not defined");
-    expect(root.querySelector("a")?.getAttribute("href")).toBe("/now?builtin=1");
+    expect(root.querySelector("a")?.getAttribute("href")).toBe("/home?builtin=1");
     expect(root.querySelector("iframe")).toBeNull();
     expect(frame.closed).toBe(true);
   });
@@ -838,7 +838,7 @@ describe("the built-in page around a template", () => {
     const missing = host({ read: example({ "now.js": null }) });
     await settle();
     expect(missing.root.querySelector('[role="alert"]')?.textContent).toContain('no file named "now.js"');
-    expect(missing.root.querySelector("a")?.getAttribute("href")).toBe("/now?builtin=1");
+    expect(missing.root.querySelector("a")?.getAttribute("href")).toBe("/home?builtin=1");
 
     const gone = host();
     await settle();
@@ -869,7 +869,7 @@ describe("a template of version 1", () => {
   const host = (d: Day, now: number) => {
     const frame = fakeLink();
     const view = (at: number) => (
-      <NowTemplate project={P} template="old.html" listing={L(d)} now={at} theme={undefined} read={v1()} perform={d.editable ? async () => {} : undefined} builtin={<p id="builtin" />} builtinHref="/now?builtin=1" link={frame.link} />
+      <NowTemplate project={P} template="old.html" listing={L(d)} now={at} theme={undefined} read={v1()} perform={d.editable ? async () => {} : undefined} builtin={<p id="builtin" />} builtinHref="/home?builtin=1" link={frame.link} />
     );
     const root = mount(view(now));
     return { root, frame, at: (t: number) => render(view(t), root) };
@@ -945,7 +945,7 @@ describe("the Now page with a template", () => {
     expect(root.querySelector(".f-viewkey")).toBeNull();
     expect(keysNow().some((k) => k.key === "V")).toBe(false);
     const links = [...root.querySelectorAll(".f-now-head nav a")].map((a) => [a.textContent, a.getAttribute("href")]);
-    expect(links).toContainEqual(["Built-in page", `/widgets/now?builtin=1`]);
+    expect(links).toContainEqual(["Built-in page", `/widgets/home?builtin=1`]);
 
     frame.say({ kind: "ready" });
     frame.say({ kind: "act", id: 1, name: "putOff", args: { task: "FT-3", reason: "users are on" } });
@@ -1056,7 +1056,7 @@ describe("a project's layout", () => {
     expect(blocksOf("github.com/acme/gadgets", "now", builtin, known)).toEqual(builtin);
   });
 
-  it("lists the problems of the project's look on the Candidates page for a local caller only", async () => {
+  it("lists the problems of the project's look on the Tasks page for a local caller only", async () => {
     dashboard.value = { project: P, value: dash({ problems: ["web.theme.logo: gone.svg: file does not exist"] }) };
     vi.spyOn(api.day, "getCandidates").mockRejectedValue(new Error("offline"));
     caller.value = create(CallerSchema, { local: true });
@@ -1159,7 +1159,7 @@ describe("a project's theme", () => {
       return { name: req.name, contentType: f.type, content: f.bytes };
     }) as never);
 
-    navigate(`/widgets/now`);
+    navigate(`/widgets/home`);
     mount(<Theme />);
     await settle();
     expect(get).toHaveBeenCalledWith({ project: P });
@@ -1167,12 +1167,12 @@ describe("a project's theme", () => {
     expect(logo.value).toMatch(/^blob:/);
     expect(read.asked).toEqual(["logo.svg"]);
 
-    navigate(`/widgets/inbox`);
+    navigate(`/widgets/notifications`);
     await settle();
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#0b5cad");
 
     get.mockResolvedValue({ dashboard: dash() } as never);
-    navigate("/inbox?p=github.com/acme/gadgets");
+    navigate("/notifications?p=github.com/acme/gadgets");
     await settle();
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("");
     expect(logo.value).toBe("");
@@ -1186,7 +1186,7 @@ describe("a project's theme", () => {
       .spyOn(api.projects, "getDashboard")
       .mockResolvedValue({ dashboard: dash({ theme: { colors: { accent: "#0b5cad" } }, day: ["cards"] }) } as never);
     vi.spyOn(api.now, "getNow").mockResolvedValue({ now: nowOf(day()) } as never);
-    navigate("/now");
+    navigate("/home");
     const root = mount(
       <>
         <Theme />
@@ -1204,12 +1204,12 @@ describe("a project's theme", () => {
   it("keeps the built-in look for a caller who may not read it, and when the read fails", async () => {
     caller.value = create(CallerSchema, { token: "phone", procedures: [] });
     const get = vi.spyOn(api.projects, "getDashboard").mockRejectedValue(new Error("offline"));
-    navigate(`/widgets/now`);
+    navigate(`/widgets/home`);
     mount(<Theme />);
     await settle();
     expect(get).not.toHaveBeenCalled();
     caller.value = create(CallerSchema, { token: "phone", procedures: [procs.dashboard] });
-    navigate(`/widgets/candidates`);
+    navigate(`/widgets/tasks`);
     await settle();
     expect(get).toHaveBeenCalled();
     expect(dashboard.value).toBeNull();

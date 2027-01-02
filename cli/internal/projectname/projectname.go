@@ -1,5 +1,5 @@
 // Package projectname gives each project the short name f10 web's addresses
-// use, such as widgets in /widgets/now, and finds the project a name means.
+// use, such as widgets in /widgets/home, and finds the project a name means.
 package projectname
 
 import (
@@ -33,6 +33,13 @@ var reserved = map[string]bool{
 	"task": true, "tasks": true,
 }
 
+// kept are words the app took once projects could have them as names. None is
+// given to a project any more, and Match still finds one by them, so a saved
+// /apps/now goes on working.
+var kept = map[string]bool{
+	"apps": true, "artifacts": true, "home": true, "notifications": true,
+}
+
 // hashLen is how much of its path's hash tells two clones apart.
 const hashLen = 6
 
@@ -41,6 +48,11 @@ const hashLen = 6
 // its path too. home is the user's home folder, whose name is the person's
 // and is never used.
 func Forms(p Project, home string) []string {
+	return slices.DeleteFunc(known(p, home), func(f string) bool { return kept[f] })
+}
+
+// known is Forms with the words p could once go by.
+func known(p Project, home string) []string {
 	name, owner := filepath.Base(p.Dir), ""
 
 	if parts := strings.Split(p.ID, "/"); hosted(p.ID) && len(parts) > 1 {
@@ -114,14 +126,15 @@ func Names(ps []Project, home string) map[string]string {
 }
 
 // Match is every project that has name among its forms, so a longer form
-// goes on working once the clash that called for it is gone.
+// goes on working once the clash that called for it is gone. So does a name from
+// before the app took its word.
 func Match(ps []Project, home, name string) []Project {
 	name = strings.ToLower(name)
 
 	var out []Project
 
 	for _, p := range ps {
-		if slices.Contains(Forms(p, home), name) {
+		if slices.Contains(known(p, home), name) {
 			out = append(out, p)
 		}
 	}

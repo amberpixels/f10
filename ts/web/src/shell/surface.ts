@@ -32,3 +32,6 @@ export function useTyped(on: boolean) {
   if (over) usePanelHeld(on ? "text" : "", inside);
   else useUnsent(on);
 }
+
+/** afterClosed runs once what was open has closed, or a touch screen would close what run opens too. */
+export const afterClosed = (run: () => void) => void requestAnimationFrame(() => requestAnimationFrame(run));

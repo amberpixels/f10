@@ -63,8 +63,9 @@ self.addEventListener("notificationclick", (e) => {
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
       const on = wins.filter((w) => "focus" in w && project && placeOf(w.url).project === project);
-      const inbox = on.find((w) => placeOf(w.url).page === "inbox");
-      if (inbox) return inbox.focus();
+      // inbox is what an address from before an update says
+      const open = on.find((w) => ["notifications", "inbox"].includes(placeOf(w.url).page));
+      if (open) return open.focus();
       if (on.length === 0) return self.clients.openWindow(target);
       on[0].postMessage({ open: target });
       return on[0].focus();

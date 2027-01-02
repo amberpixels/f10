@@ -1,6 +1,6 @@
 /* f10 design system — generated from tokens.json */
 :root, [data-theme="light"] {
-  --frame: #2b6869; /* The band of tabs and the key bar. */
+  --frame: #2b6869; /* The top bar and the sidebar. */
   --frame-text: #ffffff; /* Text and focus ring on frame. */
   --bg: #f5f7f3; /* The page. */
   --surface: #ffffff; /* Panels, keys, inputs, menus. */
@@ -53,7 +53,7 @@
   --space-7: 48px; /* The foot of a page. */
   --radius-s: 2px; /* Progress blocks, move marks, checkboxes. */
   --radius-m: 4px; /* Keys, inputs, menus. */
-  --radius-l: 6px; /* Page tabs, panels and the sheet, on their outer corners. */
+  --radius-l: 6px; /* The sheet, the chosen row of the sidebar and panels, on their outer corners. */
   --font-body: "Atkinson Hyperlegible Next", Verdana, system-ui, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
   --text-title-page: 700 28px/32px var(--font-body); /* The one h1 of a page. */
@@ -62,7 +62,7 @@
   --text-row-title: 600 15px/20px var(--font-body); /* A task title in a list. */
   --text-body: 400 15px/24px var(--font-body); /* Sentences and paragraphs. */
   --text-small: 400 14px/20px var(--font-body); /* The second line of a row, times, hints, links. */
-  --text-caption: 400 13px/16px var(--font-body); /* Column heads, tabs of panels, the key bar. The smallest size there is. */
+  --text-caption: 400 13px/16px var(--font-body); /* Column heads, tabs of panels, the bar at the foot of a phone. The smallest size there is. */
   --text-id: 400 14px/20px var(--font-mono); /* Task ids. Always the same width, so ids and titles line up. */
   --text-log: 400 13px/20px var(--font-mono); /* Logs, commands and file paths. */
 }

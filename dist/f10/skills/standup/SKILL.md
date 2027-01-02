@@ -260,7 +260,7 @@ Any other failure follows `conventions/core.md`, whose one retry still applies t
    - the tasks to start, per project, minus the carry-over
    - free text, through Other
 
-   A project's tasks to start come from its pool of candidates, which is the list the person sees on f10 web's Candidates page: `candidates` in `f10 -C <its first checkout> now inputs --json`.
+   A project's tasks to start come from its pool of candidates, which is the list the person sees on f10 web's Tasks page: `candidates` in `f10 -C <its first checkout> now inputs --json`.
    Take the ones whose `rule` is `backlog` or `related`, in the pool's order, and use each one's `why` as the reason it is offered.
    A task the person marked as not a candidate is not in the pool, so it is never offered.
    A row with `not_candidate` is left out of the carry-over's offer the same way.
@@ -439,7 +439,7 @@ Propose around it: a task the person moved first stays first in your reasoning, 
      `held` entries are the tasks the person put off (`put_off`) or sent back, each with the reason and when.
      With working days, `calendar` holds the date and whether it is a working day (`working`).
      A task then says since when it is left over (`left_over_since`), and one that was put off and is back carries the reason and how ready it was (`carried`).
-   - `candidates`: the pool the person sees on the Candidates page, closest to done first, each with `why` it is there.
+   - `candidates`: the pool the person sees on the Tasks page, closest to done first, each with `why` it is there.
      The tasks the person put off lead it (`put_off`), and are theirs to bring back.
      Beside the rows that could land, it holds the tracker's backlog (`rule: backlog`).
      It also holds the deeper tasks tied to open work, each with `rule: related` and the `related` task.

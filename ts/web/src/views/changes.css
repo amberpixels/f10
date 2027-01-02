@@ -14,13 +14,13 @@
   text-align: right;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1084px) {
   .f-change > .keys {
     width: 84px;
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1083px) {
   .f-change > .kind {
     width: auto;
     margin-left: 76px;

@@ -18,7 +18,7 @@ import { Notice } from "../kit/Notice";
 import { Skeleton } from "../kit/Skeleton";
 import { caller, can } from "../session";
 import { useFind, useKeys } from "../shell/keys";
-import { api, askProject, boardChanged, dayChanged, failing, hrefTo, openAsks, rememberRequests, rememberTitles, runs, sameProject, sourceOf } from "../store";
+import { api, askProject, boardChanged, dayChanged, failing, hrefTo, keepProject, openAsks, rememberRequests, rememberTitles, runs, sameProject, sourceOf } from "../store";
 import { Bundle, type BundleActions } from "../task/Bundle";
 import { TaskLink } from "../task/links";
 import { asksYou } from "../task/move";
@@ -670,7 +670,7 @@ function Pool({ listing, project }: { listing: Listing; project: string }) {
   if (n === 0) return null;
   return (
     <p class="line" data-block="candidates">
-      <a href={hrefTo(project, { page: "candidates" })}>{n === 1 ? "1 candidate" : `${n} candidates`}</a> could join Now
+      <a href={hrefTo(project, { page: "tasks" })}>{n === 1 ? "1 candidate" : `${n} candidates`}</a> could join Now
       {listing.candidates.some((c) => c.putOff) && (n === 1 ? ", which you put off" : ", what you put off first")}.
     </p>
   );
@@ -736,6 +736,7 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
           continue;
         }
         keep(read);
+        keepProject(project);
         setError("");
       } catch (e) {
         if (!gone.current) setError(message(e));
@@ -886,12 +887,12 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
       </a>
     ),
     template && (
-      <a key="page" href={hrefTo(project, { page: "now" }, { builtin: "1" })}>
+      <a key="page" href={hrefTo(project, { page: "home" }, { builtin: "1" })}>
         Built-in page
       </a>
     ),
     props.builtin && templateOf(project, "now") && (
-      <a key="page" href={hrefTo(project, { page: "now" })}>
+      <a key="page" href={hrefTo(project, { page: "home" })}>
         Project's page
       </a>
     ),
@@ -901,7 +902,7 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
     <div class="f-now">
       <header class="f-now-head">
         <div class="words">
-          <h1>Now</h1>
+          <h1>Home</h1>
           {listing?.calendar && (
             <p data-date>
               {longDate(listing.calendar.date)}
@@ -909,7 +910,7 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
             </p>
           )}
           {listing ? <p>{countLine(listing.tasks)}</p> : !error && <Skeleton of="line" quiet />}
-          {nav.length > 0 && <nav aria-label="More of Now">{nav}</nav>}
+          {nav.length > 0 && <nav aria-label="More of Home">{nav}</nav>}
         </div>
         {!template && tools}
       </header>
@@ -943,7 +944,7 @@ export function NowView(props: { project: string; builtin?: boolean; link?: Link
               {builtin}
             </div>
           }
-          builtinHref={hrefTo(project, { page: "now" }, { builtin: "1" })}
+          builtinHref={hrefTo(project, { page: "home" }, { builtin: "1" })}
           link={props.link}
         />
       ) : (

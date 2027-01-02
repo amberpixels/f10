@@ -11,7 +11,7 @@
 }
 
 /* what a sign-off says and its keys, in a column of their own beside the links. */
-@media (min-width: 1024px) {
+@media (min-width: 1084px) {
   .f-bundle .f-row {
     --sign: 320px;
   }
@@ -40,7 +40,7 @@
   }
 }
 
-@media (min-width: 1180px) {
+@media (min-width: 1388px) {
   .f-bundle .f-row {
     --sign: 360px;
   }

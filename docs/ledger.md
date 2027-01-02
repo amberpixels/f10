@@ -166,7 +166,7 @@ A row is written once per change, never once per read, so a request that stands 
 - `task_signoff` is one change to who has to accept a task's work, or to whether they did.
   `needs` names the person, and an empty one says nobody has to. `given` records the acceptance, and false withdraws it.
   The last row of each sort wins, and naming another person leaves the sign-off owed again.
-  `f10 bundle signoff`, the Now page and the task's page write it.
+  `f10 bundle signoff`, Home and the task's page write it.
   `status` is the status now and `was` the one before, empty for a task first seen.
   Where the tracker cannot say what changed, a task that left its list of open tasks is recorded as `closed` only when the tracker states that it is closed. Leaving the list is no proof, because the list is its first page.
 - `candidate_marked` is a person's word that a task is not a candidate for Now, or is one again, with the source `observed`.
@@ -198,11 +198,11 @@ A row is written once per change, never once per read, so a request that stands 
 - `f10 standup` reads the project's sessions active in the period ([cli.md](cli.md#standup)).
   It reads the `state_*` claims, which are asks, stops and the step a run is on.
   It also reads `task_halted`, `plan_saved`, `plan_superseded`, `spike_saved`, `review_round_opened`, `finding_verdict`, `judge_verdict`, `regression_found` and the step windows.
-- `f10 now`, the API's `NowService` and f10 web's Now page read the `now_*` and `day_*` kinds, `task_finished` and `task_status_changed`, whatever their age.
+- `f10 now`, the API's `NowService` and f10 web's Home read the `now_*` and `day_*` kinds, `task_finished` and `task_status_changed`, whatever their age.
   `f10 standup` reads the same rows for the tasks put off in its period.
 - `f10 now` reads the newest row of any kind that names a task, `watch_reported` apart, for how long nothing happened to it.
 - The pool of candidates reads `candidate_marked`, the newest row for each task, whatever its age.
-- f10 web's Servers page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
+- f10 web's Apps page reads `service_changed` from the event stream as the sign to list the services again. Where a service stands is read from its own record, never folded from these rows.
 - A batch reads the `ok` rows of `batch_step` to tell when a step takes longer than it usually does ([cli.md](cli.md#steps-the-daemon-takes)).
   f10 web reads the kind as the sign to read a task again.
 - f10 web's Explains pages read `explain_changed` as the sign to list the runs again, which is how an explain started on one device shows on another.
@@ -210,7 +210,7 @@ A row is written once per change, never once per read, so a request that stands 
 - The saved board reads `request_changed`, `task_status_changed` and `task_size_set`.
 - The board and `f10 finish` read `task_signoff`, whatever its age: a sign-off stands until someone changes it.
   The rows recorded after the board's file was read are laid over that file.
-  So `f10 now`, a task card and f10 web's Candidates page show a recorded change with no call to the host.
+  So `f10 now`, a task card and f10 web's Tasks page show a recorded change with no call to the host.
 - The API's `WatchEvents` streams every row in insertion order.
   Ask rows (`ask_raised`, `ask_answered`) have no project column, so the stream matches them to a project by their `main` label.
   `watch_reported` rows carry the project the watcher ran in.

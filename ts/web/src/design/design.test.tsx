@@ -125,7 +125,7 @@ describe("the stylebook", () => {
   };
 
   it("keeps the theme and the width from page to page, and drops the sample", () => {
-    navigate(addressOf(view({ page: "screens/now", theme: "both", phone: true, sample: "Empty" })));
+    navigate(addressOf(view({ page: "screens/home", theme: "both", phone: true, sample: "Empty" })));
     expect(link("/design/controls/button")).toBe(true);
     expect(viewOf(route.value)).toEqual(view({ page: "controls/button", theme: "both", phone: true }));
     expect(link("/design/foundations/colour?at=accent")).toBe(true);
@@ -188,9 +188,9 @@ describe("the stylebook", () => {
 
   it("draws the one sample that fills a frame", async () => {
     samples("read-only");
-    mount(<Bare view={view({ page: "frame/key-bar", theme: "dark", sample: "Read-only", bare: true })} />);
+    mount(<Bare view={view({ page: "frame/top-bar", theme: "dark", sample: "Read-only", bare: true })} />);
     await settled(20);
-    expect(document.querySelector(".f-keys")!.textContent).not.toContain("New task");
+    expect(document.querySelector(".f-top .new")).toBeNull();
     expect(document.querySelector(".d-content")).toBeNull();
   });
 });

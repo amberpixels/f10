@@ -565,7 +565,7 @@
 }
 
 /* the control goes under its words before it gets too narrow */
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .f-settings {
     grid-template-columns: 180px minmax(0, 1fr);
     gap: var(--space-5);

@@ -127,7 +127,7 @@ export function PickView(props: { id: string }) {
   );
 }
 
-/** PickLine is the Now page's way back to an open pick, drawn only while one is open. */
+/** PickLine is Home's way back to an open pick, drawn only while one is open. */
 export function PickLine() {
   const [id, setId] = useState("");
   useEffect(() => {

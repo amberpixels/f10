@@ -1,8 +1,41 @@
 .f-shell {
+  /* how much of the window the bars take, for what sticks beside them */
+  --bar-top: calc(56px + env(safe-area-inset-top));
+  --bar-foot: 0px;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
+}
+
+/* or a place a link leads to would land behind the top bar */
+html:has(.f-shell) {
+  scroll-padding-top: calc(56px + var(--space-3) + env(safe-area-inset-top));
+}
+
+/*
+ * The sidebar takes 204px from the page, 56px under 1232px, and nothing on a
+ * phone. The widths the pages change at leave room for it: what needs 1024px
+ * of its own says 1084px.
+ */
+.f-cols {
+  display: flex;
+  flex: 1 0 auto;
+  background: var(--frame);
+}
+
+.f-sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding-right: env(safe-area-inset-right);
+  border-radius: var(--radius-l) 0 0 0;
+  background: var(--bg);
+}
+
+.f-sheet > .f-leaving {
+  top: var(--bar-top);
 }
 
 .f-frame {
@@ -14,7 +47,7 @@
   outline-color: var(--frame-text);
 }
 
-/* a panel that opens over the band is a surface of its own */
+/* a panel that opens over the frame is a surface of its own */
 .f-frame .f-popover :focus-visible {
   outline-color: var(--focus);
 }
@@ -32,13 +65,24 @@
 }
 
 @media (max-width: 600px) {
+  .f-shell {
+    --bar-foot: calc(56px + env(safe-area-inset-bottom));
+  }
+
+  .f-sheet {
+    border-radius: 0;
+  }
+
   .f-main {
     padding: 18px 16px 24px;
   }
-}
 
-/* a panel has the whole screen: the bars go, and a question about unsent text stays */
-@media (max-width: 600px) {
+  /* a panel has the whole screen: the bars go, and a question about unsent text stays */
+  .f-shell.full {
+    --bar-top: 0px;
+    --bar-foot: 0px;
+  }
+
   .f-shell.full > .f-frame {
     display: none;
   }

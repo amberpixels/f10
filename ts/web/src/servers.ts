@@ -59,7 +59,7 @@ export function whoWhen(r: ServiceRun, now = Date.now()): string {
   return cap([start, ended && `ended ${ended}`].filter(Boolean).join(", "));
 }
 
-/** countLine is the page's line: what is up, what failed, and what f10 did not start. Its first number is the tab's. */
+/** countLine is the page's line: what is up, what failed, and what f10 did not start. Its first number is the row's in the sidebar. */
 export function countLine(res: ListServicesResponse): string {
   const runs = [...res.runs, ...res.shared];
   const n = runs.filter(up).length;
@@ -87,9 +87,9 @@ export function pickedIn(q: URLSearchParams): Picked | null {
   return service ? { service, task: q.get("t") ?? "" } : null;
 }
 
-/** logHref is the Servers page with a server's log open, or with none. */
+/** logHref is the Apps page with a server's log open, or with none. */
 export function logHref(project: string, p: Picked | null): string {
-  return hrefTo(project, { page: "servers" }, { s: p?.service, t: p?.task }) ?? "/";
+  return hrefTo(project, { page: "apps" }, { s: p?.service, t: p?.task }) ?? "/";
 }
 
 const at = (r: ServiceRun) => (r.stateAt ? timestampMs(r.stateAt) : 0);
