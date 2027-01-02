@@ -54,9 +54,8 @@ func eventually(t *testing.T, what string, ok func() bool) {
 	}
 }
 
-// A daemon upgraded under a followed log goes in seconds, and the log goes
-// on in the next one with every line once, a log still empty at the upgrade
-// included.
+// A daemon upgraded under a followed log goes in seconds. The log goes on in
+// the next one with every line once, also when it was empty at the upgrade.
 func TestAFollowedLogGoesOnOverAnUpgrade(t *testing.T) {
 	for name, before := range map[string]int{"a log with lines": 3, "an empty log": 0} {
 		t.Run(name, func(t *testing.T) { followOverAnUpgrade(t, before) })

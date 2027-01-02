@@ -111,7 +111,7 @@ func inFlight(s *Server) int {
 }
 
 // A stream that is cut starts the newer daemon, because its client only asks
-// again. Nothing open starts none, and a hello in flight is nothing open.
+// again. With nothing open, the next command starts it.
 func TestAHandoverCutsAStreamAndStartsTheNextDaemon(t *testing.T) {
 	t.Parallel()
 
@@ -192,8 +192,8 @@ func TestWhichStreamsStartTheNextDaemon(t *testing.T) {
 	}
 }
 
-// A call that ends by itself gets its time: the daemon stays until it
-// replied, says meanwhile what it waits for, and a client that waits says so
+// A call that ends by itself gets its time. The daemon stays until it
+// replied, and says meanwhile what it waits for. A client that waits says so
 // once and then goes on.
 func TestADrainWaitsForACallAndSaysSo(t *testing.T) {
 	t.Parallel()

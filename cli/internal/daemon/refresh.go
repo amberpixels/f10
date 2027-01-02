@@ -65,9 +65,9 @@ func (s *Server) writeRefresh() {
 
 // handOver ends a refresh. It starts the newer release's daemon when it has
 // work to hand over, because no client may come to start it. The work is a
-// watched project, a drained or queued drive, the tailnet listener, or a
-// stream it just cut, whose client only asks again. Otherwise the next client
-// starts it.
+// watched project, a drained or queued drive, or the tailnet listener. A
+// stream it just cut is work too, because its client only asks again.
+// Otherwise the next client starts it.
 func (s *Server) handOver(ctx context.Context, own *flock.Lease, streaming bool) {
 	s.mu.Lock()
 	r := *s.refresh
