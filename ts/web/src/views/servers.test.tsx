@@ -207,7 +207,7 @@ describe("the servers' rules", () => {
   });
 });
 
-describe("the Servers page", () => {
+describe("the Apps page", () => {
   it("draws each task's services, the shared ones and the servers started outside", () => {
     caller.value = local();
     const root = mount(<ServersBody res={listed()} project={P} changed={() => {}} picked={null} pick={() => {}} />);
@@ -275,7 +275,7 @@ describe("the Servers page", () => {
 
     button(root, "Start").click();
     await tick();
-    expect(root.querySelector('[data-service="api"] [role=alert]')?.textContent).toContain("port 4009 is taken by node (pid 7)");
+    expect(root.querySelector('[data-service="api"] [role=alert]')?.textContent).toBe("api: port 4009 is taken by node (pid 7)");
   });
 
   it("hides what a token cannot call", () => {
@@ -331,7 +331,7 @@ describe("the Servers page", () => {
       asked.push(req as never);
       const first = asked.length === 1;
       return (async function* () {
-        if (refuse.now) throw new ConnectError("service web was never started here", Code.NotFound);
+        if (refuse.now) throw new ConnectError("worker was never started here", Code.NotFound);
         if (first) {
           yield create(WatchServiceLogsResponseSchema, { text: "before\n", run: "r1", offset: 7n });
           // the daemon goes away mid-stream
@@ -361,7 +361,7 @@ describe("the Servers page", () => {
     button(root, "Log", 2).click();
     await vi.advanceTimersByTimeAsync(LOG_RETRY_MS * 3);
     expect(asked).toHaveLength(3);
-    expect(root.querySelector(".f-serverlog [role=alert]")?.textContent).toContain("never started here");
+    expect(root.querySelector(".f-serverlog [role=alert]")?.textContent).toBe("worker was never started here");
   });
 
   it("reads again when a service changes, and keeps the list when a read fails", async () => {
@@ -375,7 +375,7 @@ describe("the Servers page", () => {
     list.mockRejectedValue(new Error("the daemon is restarting"));
     await refreshServers(P);
     await tick();
-    expect(root.querySelector("[role=alert]")?.textContent).toContain("The servers were not read: the daemon is restarting");
+    expect(root.querySelector("[role=alert]")?.textContent).toContain("The apps were not read: the daemon is restarting");
     expect(root.querySelectorAll("[data-service]").length).toBe(4);
   });
 
@@ -384,7 +384,7 @@ describe("the Servers page", () => {
     vi.spyOn(api.services, "listServices").mockResolvedValue(create(ListServicesResponseSchema, {}));
     const root = mount(<ServersView project={P} />);
     await tick();
-    expect(root.textContent).toContain("This project declares no server");
+    expect(root.textContent).toContain("This project declares no app");
     expect(root.querySelector("[data-group]")).toBeNull();
   });
 });
@@ -482,7 +482,7 @@ describe("a row after its key is pressed", () => {
     expect(words(root(ServiceState.READY))).toEqual(["Stop", "Log"]);
     const off = root(ServiceState.STOPPED);
     expect(words(off)).toEqual(["Log"]);
-    expect(off.textContent).toContain("no longer declares this server");
+    expect(off.textContent).toContain("no longer declares this app");
   });
 });
 
@@ -527,7 +527,7 @@ describe("the log's address", () => {
     expect(full.value).toBe(true);
     expect(document.activeElement?.textContent).toBe("Log of web, FT-9");
 
-    button(root, "All servers").click();
+    button(root, "All apps").click();
     await new Promise((r) => setTimeout(r, 60));
     expect(shown(root)).toBeUndefined();
     expect(full.value).toBe(false);
@@ -542,7 +542,7 @@ describe("the log's address", () => {
     expect(shown(root)).toBe("web");
     expect(root.querySelector("[aria-pressed=true]")?.getAttribute("aria-label")).toBe("Log of web, FT-9");
     const n = history.length;
-    button(root, "All servers").click();
+    button(root, "All apps").click();
     await tick();
     expect(shown(root)).toBeUndefined();
     expect(history.length).toBe(n);
@@ -576,12 +576,12 @@ describe("the log's address", () => {
     caller.value = local();
     const watch = vi.spyOn(api.services, "watchServiceLogs").mockImplementation((() =>
       (async function* () {
-        throw new ConnectError("service api was never started here", Code.NotFound);
+        throw new ConnectError("api was never started here, so it has no log", Code.NotFound);
       })()) as never);
     rename(logHref(P, { task: "FT-9", service: "api" }));
     const root = mount(<ServersView project={P} />);
     await tick(6);
-    expect(root.querySelector(".f-serverlog [role=alert]")?.textContent).toContain("never started here");
+    expect(root.querySelector(".f-serverlog [role=alert]")?.textContent).toBe("api was never started here, so it has no log");
     const before = watch.mock.calls.length;
     await refreshServers(P);
     await tick();
@@ -628,6 +628,48 @@ describe("the Apps row", () => {
   });
 });
 
+describe("the word for what a project runs", () => {
+  /** What a person reads or hears of a part. */
+  const words = (root: Element) =>
+    [root.textContent, ...[...root.querySelectorAll("*")].flatMap((e) => ["aria-label", "title", "placeholder"].map((a) => e.getAttribute(a) ?? ""))].join("\n");
+
+  it("is app on the page, in the log, on a task's page and in Home's links", async () => {
+    caller.value = local();
+    setProject(P);
+    logs();
+    const list = vi.spyOn(api.services, "listServices").mockResolvedValue(
+      listed({ runs: [run("web", "FT-9", ServiceState.READY, { run: "r1", url: "http://localhost:3009" }), run("old", "FT-9", ServiceState.STOPPED, { run: "r2", declared: false })] }),
+    );
+    rename(logHref(P, { task: "FT-9", service: "web" }));
+    const page = mount(<ServersView project={P} />);
+    await tick(6);
+    expect(words(page)).toContain("All apps");
+    expect(words(page)).toContain("no longer declares this app");
+
+    const res = listed();
+    const card = mount(<CardServices runs={res.runs} outside={res.outside} project={P} changed={() => {}} />);
+    const home = mount(<>{serversUp("FT-9")}</>);
+    expect(words(home)).toContain("web, an app of FT-9");
+
+    list.mockRejectedValue(new Error("offline"));
+    await refreshServers(P);
+    await tick();
+    expect(words(page)).toContain("The apps were not read");
+    for (const part of [page, card, home]) expect(words(part)).not.toMatch(/server/i);
+
+    list.mockResolvedValue(listed({ runs: [] }));
+    await refreshServers(P);
+    await tick();
+    expect(words(page)).toContain("No task has started an app");
+    list.mockResolvedValue(create(ListServicesResponseSchema, {}));
+    await refreshServers(P);
+    await tick();
+    expect(words(page)).toContain("This project declares no app");
+    expect([...page.querySelectorAll(".f-empty code")].map((c) => c.textContent)).toEqual(["services", "project.md"]);
+    expect(words(page)).not.toMatch(/server/i);
+  });
+});
+
 describe("a task's servers on its cards", () => {
   it("draws the card's services with their actions, and nothing for a task with none", () => {
     caller.value = local();
@@ -635,10 +677,10 @@ describe("a task's servers on its cards", () => {
     const root = mount(
       <CardServices runs={res.runs.slice(0, 2)} outside={res.outside} project={P} changed={() => {}} />,
     );
-    expect(root.querySelector("h2")?.textContent).toBe("Servers");
+    expect(root.querySelector("h2")?.textContent).toBe("Apps");
     expect([...root.querySelectorAll("[data-service]")].map((r) => r.getAttribute("data-service"))).toEqual(["web", "api"]);
     expect(root.querySelector("[data-outside]")).not.toBeNull();
-    // each log is on the Servers page, and one that never ran has none
+    // each log is on the Apps page, and one that never ran has none
     expect([...root.querySelectorAll("[data-key=log]")].map((a) => a.getAttribute("href"))).toEqual([
       logHref(P, { task: "FT-9", service: "web" }),
     ]);

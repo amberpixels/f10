@@ -108,7 +108,7 @@ const (
 	groupAgents   = "Agents"
 	groupAway     = "While you are away"
 	groupDays     = "Working days"
-	groupServers  = "Servers"
+	groupApps     = "Apps"
 	groupAdvanced = "Advanced"
 	groupNotify   = "Notifications"
 	groupDefaults = "Your defaults"
@@ -680,7 +680,7 @@ func projectSettings() []Setting {
 
 		// a device under `read` already gets these commands from ListServices
 		{
-			Key: "services", Group: groupServers, Shared: true, Label: "Servers",
+			Key: "services", Group: groupApps, Shared: true, Label: "Apps",
 			What:        "A command the project runs while a task is worked on",
 			Kind:        mapOf(serviceKind(), checkServiceName),
 			DefaultNote: "none",

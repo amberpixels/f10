@@ -33,7 +33,7 @@ export function serversUp(task: string): ComponentChildren[] {
       // before it is ready its address answers nothing
       if (r.state !== ServiceState.READY) return `${r.service} is starting`;
       if (!r.url) return r.service;
-      return <ExternalLink key={r.service} href={addressOf(r.url)} icon="server" name={r.service} label={`${r.service}, a server of ${task}`} />;
+      return <ExternalLink key={r.service} href={addressOf(r.url)} icon="server" name={r.service} label={`${r.service}, an app of ${task}`} />;
     }),
     ...outside.map((o) => (
       <span key={o.url}>

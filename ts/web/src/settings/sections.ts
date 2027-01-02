@@ -16,7 +16,7 @@ const KNOWN: Section[] = [
   { slug: "agents", group: "Agents", person: false, lead: "How agents work here." },
   { slug: "away", group: "While you are away", person: false, lead: "What f10 does on its own with tasks nobody is running." },
   { slug: "days", group: "Working days", person: false, lead: "For a project with working hours. Now then has a date, and putting a task off means the next working day." },
-  { slug: "servers", group: "Servers", person: false, lead: "What the project runs while a task is worked on." },
+  { slug: "apps", group: "Apps", person: false, lead: "What the project runs while a task is worked on." },
   { slug: ADVANCED, group: "Advanced", person: false, lead: "You can leave these as they are." },
   { slug: "notifications", group: "Notifications", person: true, lead: "How f10 reaches you, in every project." },
   { slug: "defaults", group: "Your defaults", person: true, lead: "What each of your projects starts from. A project can change any of them." },

@@ -488,7 +488,7 @@ describe("the project switcher", () => {
     expect(q("form.f-ask")).not.toBe(before);
   });
 
-  it("moves on from Servers only when the new project has none", async () => {
+  it("moves on from Apps only when the new project has none", async () => {
     answers.services = { [A]: [ServiceState.READY] };
     await open(to("/apps", A));
     rows()[1].click();
@@ -496,11 +496,11 @@ describe("the project switcher", () => {
 
     // opened by hand, the page says what the project lacks
     navigate(to("/apps", B));
-    await vi.waitFor(() => expect(document.body.textContent).toContain("declares no server"), WAIT);
+    await vi.waitFor(() => expect(document.body.textContent).toContain("declares no app"), WAIT);
     expect(at()).toBe(to("/apps", B));
   });
 
-  it("stays on Servers when the new project has some, or could not be read", async () => {
+  it("stays on Apps when the new project has some, or could not be read", async () => {
     answers.services = { [A]: [ServiceState.READY], [B]: new Error("offline") };
     await open(to("/apps", A));
     rows()[1].click();

@@ -228,7 +228,7 @@ func TestServiceStartRefusals(t *testing.T) {
 	}
 
 	if _, err := runApp(t, "service", "start", "nope").outErr(); err == nil ||
-		!strings.Contains(err.Error(), `declares no service "nope" (it declares broken, web)`) {
+		!strings.Contains(err.Error(), `project.md declares no "nope" under services (it declares broken, web)`) {
 		t.Errorf("an unknown name = %v", err)
 	}
 }

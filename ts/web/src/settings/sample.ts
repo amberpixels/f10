@@ -71,7 +71,7 @@ export class SampleFiles {
         ...(x.step === "finish" && i < steps.length - 1 ? [at("finish comes last, since the daemon runs it once ship is done", i + 1)] : []),
       ]);
     }
-    if (c.name.startsWith("services.")) return [...(v.command ? [] : [at("command: is missing", 0, "command")]), ...(v.port === "task" && v.scope === "shared" ? [at("port: task needs a task, and a shared service has none: use free or a number", 0, "port")] : [])];
+    if (c.name.startsWith("services.")) return [...(v.command ? [] : [at("command: is missing", 0, "command")]), ...(v.port === "task" && v.scope === "shared" ? [at("port: task needs a task, and a shared one has none: use free or a number", 0, "port")] : [])];
     return [];
   }
 

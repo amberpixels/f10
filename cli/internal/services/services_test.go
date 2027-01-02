@@ -257,7 +257,7 @@ func TestAPortGivenToARunThatDoesNotListenYetIsTaken(t *testing.T) {
 
 	_, _, err = sup.Start(t.Context(), StartRequest{Service: next, Task: "FT-1", Checkout: checkout})
 
-	want := fmt.Sprintf("api: port %d is taken by the service web of FT-1, which has not opened it yet", port)
+	want := fmt.Sprintf("api: port %d is taken by web of FT-1, which has not opened it yet", port)
 	if err == nil || err.Error() != want {
 		t.Errorf("err = %v; want %q", err, want)
 	}

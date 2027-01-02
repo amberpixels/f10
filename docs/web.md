@@ -149,7 +149,7 @@ The daemon keeps the main checkouts it named in `projects.json` beside its socke
 **Old addresses** lead to the new ones in place, so Back does not return to them. What their query says is kept. There are two kinds:
 
 - The ones with no project's name in the path, such as `/task?p=<path>&t=ABC-12`, `/board` and `/day`. Their `p` says which project, by its id or by a path, a worktree's too.
-- The names the pages had before the sidebar. They are `/widgets/now`, `/widgets/candidates`, `/widgets/inbox`, `/widgets/servers` and `/widgets/records`.
+- The names the pages had before the sidebar. They are `/widgets/now`, `/widgets/candidates`, `/widgets/inbox`, `/widgets/servers` and `/widgets/records`. The section `/widgets/settings/servers` is now `/widgets/settings/apps`.
 
 A token without the `read` scope gets no names. Its addresses name no project, as `/notifications`, and the tab remembers which one was typed.
 
@@ -164,7 +164,7 @@ The addresses below leave out the project's name.
   "Everything on the board" at its end is your own tasks, then everyone else's folded past the first dozen, then the finished ones. The first two lists are grouped by whose move it is. It reads the board only once opened.
 - **A task** (`/tasks/<id>`): whose move it is first, then everything else that hangs on the task.
   The link at the top leads back to the page the person came from, such as "Back to Tasks", with its search kept. A reload keeps it too. A task opened directly leads back to Home, or to the first page the token can use.
-  The top has its id, its title, and links to its tracker, its request and its servers that are up. Below them is how far it is, with a date only under a step the tracker dates.
+  The top has its id, its title, and links to its tracker, its request and its apps that are up. Below them is how far it is, with a date only under a step the tracker dates.
   The panel under it says what the move is and why. When the move is yours it has a yellow tab and one yellow key. A move of an agent or a teammate has neither, and what you may still do stays as plain keys. An open question of the task's agent is answered there, as in Notifications (`AnswerAsk`). While one is open, the page sends the agent nothing else, because it would take that as the answer. The page asks for an answer only while the inbox holds the question. From the answer until the agent goes on, the move is the agent's, "takes your answer".
   The keys come from the card's actions (`TaskCard.actions`) and the board's next command, and the page hides the ones the token's scopes do not reach.
   - **Merge and finish**, on a task that is ready. It is **Clean up** once the PR merged, and **Finish** with no PR. The page first asks the daemon what the finish would do now (`Finish` with `preview`), which changes nothing. It shows that outcome, the PR's head and its checks as just read, the tasks that must land first and a link to the handoff. **Confirm and merge** then sends the finish with the head that was shown (`confirm_head`). A head pushed since is refused, with nothing changed. Failed and running checks are named, and there is no confirmation until **Look again** finds them passed. A finish that would ask something, such as which riders to close, is shown with its question and is finished from a terminal.
@@ -211,7 +211,7 @@ The addresses below leave out the project's name.
     **Run an audit** opens a panel, for a token with the `start` scope. You pick the window: since the last audit, a ref, a date or everything. The panel shows what it holds before anything starts: its commits, its tasks, where most changed and what was costly to change (`GetAuditWindow`). With no agent host running, it says so and what to do.
     The audit runs in an agent of its own ([Started skills](cli.md#started-skills)). Until it is closed, it has a row over the list, which says what it does now, or where it stopped and why. **Close** ends one that is over. The row is read every five seconds until its report is saved, and the list again then.
   - **An audit** (`/artifacts/audits/<name>`) opens with its verdict, then its bugs and its clusters' findings. A finding is one row that opens in place to all the report says of it, and links the task it became ([`f10 audit link`](cli.md#audit)). A cluster's finding that is one of the bugs is named there and shown once. The other parts are folded. What is in no known shape is shown as text where it stands, so nothing of a report is left out.
-- **Settings** (`/settings`, a section at `/settings/<section>`): what this project and you are set to. Every setting that one control can hold has one, and flows, models and servers have a form each. The page reads `GetSettings` and saves through `ChangeSetting`, which writes the same files as [`f10 config set`](cli.md#change-a-setting).
+- **Settings** (`/settings`, a section at `/settings/<section>`): what this project and you are set to. Every setting that one control can hold has one, and flows, models and apps have a form each. The page reads `GetSettings` and saves through `ChangeSetting`, which writes the same files as [`f10 config set`](cli.md#change-a-setting).
   Sections go by what you want to change. This project's come first, then "You, in every project". On a phone the page opens on the list of sections.
   - **The control follows the setting's kind**: a switch, a choice, several of a few, a number, a time or a text. A new setting shows up by itself.
   - **A control saves at once**, and moves once it is saved. It then says "Saved" and offers **Undo**. **Reset** takes a setting out of its file, and names what comes back: the edition's value, yours or the default. "Your default" marks a value the project takes from you.
@@ -219,7 +219,7 @@ The addresses below leave out the project's name.
   - **Flows** are under Flow, each with its steps in order and when a task takes it. Picking a step opens its options, with Earlier, Later and Remove. The keyboard alone can do all of it. A step that cannot stand where it is says so there. "Add a flow" starts from a copy of the usual one.
     A task that is being built keeps the steps it began with. [What happens to a flow in use](cli.md#a-flow-in-use) when it is renamed or removed is the same as for the command.
   - **Models** are a table of the model and the effort of each step that has its own, under Agents for the project and under Your defaults for you. The first row is for every step, and "Same" follows it. "Your default" marks a row the project takes from you. The project's row replaces yours whole, so changing one half copies the other.
-  - **Servers** has each service with its command, port, folder, who has it and when it is ready. Its extra variables are named and kept as they are. A server keeps its name, because its runs are kept under it.
+  - **Apps** has each app with its command, port, folder, who has it and when it is ready. Its extra variables are named and kept as they are. An app keeps its name, because its runs are kept under it.
   - **A form waits for Save**, because half a flow must not run. Each change is tried meanwhile, so what is wrong shows at its step, row or field, in the daemon's words. Several forms can be open at once. Leaving the page asks about them.
   - **A setting that waits for another** is disabled and says for which, such as "Fix failed checks" while nothing looks after tasks.
   - **A wrong value** stays in its field with the reason under it, in the words of `f10 config set`. Typed text is kept from section to section, and leaving the page asks about it.
@@ -244,19 +244,20 @@ Every page draws a task as its id, then its title, and a request as its number w
 
 ## The Apps page
 
-A project that declares services gets an **Apps** row ([project-setup.md](project-setup.md#services)).
-The page lists each task's servers, then the ones every task shares, then the ones started outside f10.
+An app is a service of `project.md` ([project-setup.md](project-setup.md#services)), so a worker or a database is one too.
+A project that declares services gets an **Apps** row.
+The page lists each task's apps, then the ones every task shares, then the ones started outside f10.
 Each row has its state, who started it and when, and its address while it is up. "By you" is a start typed in a terminal on this machine.
 Each has Start or Restart, and Stop. A press shows its result on the row at once.
-**Log** opens a server's log beside the list, or over the whole screen on a phone. It follows the newest line until you scroll up.
+**Log** opens an app's log beside the list, or over the whole screen on a phone. It follows the newest line until you scroll up.
 The open log is in the page's address, so Back closes it on a phone and a link to it can be kept.
-A server started outside has its address, its pid and its folder, and no log and no action.
-A coding agent listens on a port too, and is left out. It is told by the program it runs, and a server that an agent started is listed.
-A server and its workers on one port are one line.
-A task's own page shows its servers with the same actions, and each Log there opens this page. A task's row on Home links to each server that is ready, names one that is still starting, and marks one started outside f10.
+An app started outside f10 has its address, its pid and its folder, and no log and no action.
+A coding agent listens on a port too, and is left out. It is told by the program it runs, and an app that an agent started is listed.
+An app and its workers on one port are one line.
+A task's own page shows its apps with the same actions, and each Log there opens this page. A task's row on Home links to each app that is ready, names one that is still starting, and marks one started outside f10.
 
-The page reads the list when a service changes state, and every five seconds while it is visible, which is how a server started outside appears.
-An address uses the host the page was loaded from, so on another device it names this machine. A server that listens on loopback alone does not answer there.
+The page reads the list when a service changes state, and every five seconds while it is visible, which is how an app started outside appears.
+An address uses the host the page was loaded from, so on another device it names this machine. An app that listens on loopback alone does not answer there.
 The page is not shaped by a layout or a template.
 
 Listing is `ServiceService.ListServices` under the `read` scope. The actions and the log are under `servers`, and the page hides the ones a token cannot call ([the CLI reference](cli.md#remote)).

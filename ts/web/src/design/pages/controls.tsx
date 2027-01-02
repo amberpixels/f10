@@ -412,7 +412,7 @@ export const controls: Page[] = [
     samples: [
       { name: "Every kind in every state", draw: ButtonStates },
       { name: "Large", draw: () => <Button kind="primary" size="large">Start</Button> },
-      { name: "With an icon", draw: () => <Button icon="left">All servers</Button> },
+      { name: "With an icon", draw: () => <Button icon="left">All apps</Button> },
       { name: "Long text", draw: () => <div class="d-wide"><Button>{LONG}</Button></div> },
       {
         name: "A link that looks like a key (KeyLink)",

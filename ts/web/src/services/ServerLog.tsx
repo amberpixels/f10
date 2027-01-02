@@ -5,9 +5,8 @@ import { message } from "../api";
 import { Button } from "../kit/Button";
 import { Log } from "../kit/Log";
 import { Notice } from "../kit/Notice";
-import { appendLog, type Picked } from "../servers";
+import { appendLog, type Picked, said } from "../servers";
 import { api } from "../store";
-import { cap } from "../task/progress";
 import "./serverlog.css";
 
 /** LOG_RETRY_MS is how long a followed log waits before it asks again. */
@@ -79,11 +78,11 @@ export function ServerLog({ project, picked, run, back }: { project: string; pic
     <section class="f-serverlog" data-log={service}>
       <span class="back">
         <Button icon="left" onClick={back}>
-          All servers
+          All apps
         </Button>
       </span>
       <h2 tabIndex={-1}>{title}</h2>
-      {error && <Notice tone="bad">{cap(error)}</Notice>}
+      {error && <Notice tone="bad">{said(error, service)}</Notice>}
       <Log label={title} text={text} empty={error ? "" : undefined} />
       <p>Follows the end while you are at the end.</p>
     </section>

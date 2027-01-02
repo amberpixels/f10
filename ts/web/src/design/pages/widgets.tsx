@@ -516,7 +516,7 @@ export const widgets: Page[] = [
       { name: "A wrong row", draw: () => <ModelTable label="A wrong row" parts={s.modelParts} rows={[{ ...MODELS[1], own: { model: "gpt" }, wrong: ["no flow has a review entry"] }]} onChange={none} /> },
       { name: "A full model name", draw: () => <ModelTable label="A full model name" parts={s.modelParts} rows={[{ ...MODELS[1], own: { model: "claude-opus-5", effort: "max" } }]} onChange={none} /> },
       { name: "One that cannot be changed here", draw: () => <ModelTable label="Not changed here" parts={s.modelParts} rows={MODELS} disabled onChange={none} /> },
-      { name: "A server's parts (PartsForm)", draw: () => <PartsForm parts={s.serverParts} value={{ command: "bin/dev -p $PORT", port: "task", env: { A: "b" } }} onChange={none} /> },
+      { name: "An app's parts (PartsForm)", draw: () => <PartsForm parts={s.serverParts} value={{ command: "bin/dev -p $PORT", port: "task", env: { A: "b" } }} onChange={none} /> },
       { name: "A wrong part", draw: () => <PartsForm parts={s.serverParts} value={{ command: "bin/dev", port: "80a" }} wrong={new Map([["port", ['port: "80a" is not task, free or a port number']]])} onChange={none} /> },
     ],
   },

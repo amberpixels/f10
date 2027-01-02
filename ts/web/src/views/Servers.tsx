@@ -36,7 +36,7 @@ export function ServersBody(props: {
   return (
     <div class="f-groups">
       {groups.length === 0 && res.declared.some((d) => !d.shared) && (
-        <p class="none">No task has started a server. A task's page starts its own.</p>
+        <p class="none">No task has started an app. A task's page starts its own.</p>
       )}
       {groups.map((g) => (
         <section key={g.task?.id} class="f-group" data-group={g.task?.id}>
@@ -116,7 +116,7 @@ export function ServersView({ project }: { project: string }) {
   return (
     <div ref={page} class={open ? "f-serverpage one" : "f-serverpage"}>
       <PageHead title="Apps" line={res ? countLine(res) : !got?.error && <Skeleton of="line" quiet />} />
-      {got?.error && <Notice tone="bad">The servers were not read: {got.error}</Notice>}
+      {got?.error && <Notice tone="bad">The apps were not read: {got.error}</Notice>}
       {res?.notes.map((n) => (
         <Notice key={n} tone="warn">
           {cap(n)}
@@ -125,7 +125,11 @@ export function ServersView({ project }: { project: string }) {
       <div class="cols">
         <div class="servers">
           {!res && !got?.error && project.trim() && <Skeleton of="rows" ends={[198]} />}
-          {none && <EmptyState title="This project declares no server">Its project.md takes a `services` key.</EmptyState>}
+          {none && (
+            <EmptyState title="This project declares no app">
+              An app is declared under the <code>services</code> key of <code>project.md</code>.
+            </EmptyState>
+          )}
           {res && !none && (
             <ServersBody res={res} project={project} changed={() => void refreshServers(project)} picked={picked} pick={pick} />
           )}
@@ -143,7 +147,7 @@ export function CardServices(props: { runs: ServiceRun[]; outside: OutsideServer
   const lists = can(caller.value, P.listServices);
   return (
     <section class="part">
-      <h2>Servers</h2>
+      <h2>Apps</h2>
       <ul class="f-servers">
         {runs.map((r) => {
           const p = pickedOf(r);

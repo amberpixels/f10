@@ -25,7 +25,7 @@
 | Agent, gate | its task, and the steps of the flow | AgentList, AgentPanel |
 | Ask | the agent's question | AskCard, AnsweredAsk |
 | Batch | tasks started together | StartForm, Table |
-| Service | a server | ServerList, Log |
+| Service | an app | ServerList, Log |
 | Source | GitHub, the tracker | TopBar, Notice |
 | Standup | What comes next | StandupPick |
 | Change | what happened | ChangeList |
@@ -34,4 +34,6 @@
 | Pace | Speed | OptionGroup |
 | Ceiling | Limits | SettingRow |
 
-Never on screen: viewer, mover, lead, ledger, settle, gate.
+An app is a service of `project.md`, a worker or a database included. The screen says "service" only for the key `services` and the command `f10 service`.
+
+Never on screen: viewer, mover, lead, ledger, settle, gate, server.

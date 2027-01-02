@@ -307,12 +307,24 @@ describe("the models", () => {
   });
 });
 
-describe("a server", () => {
+describe("an app", () => {
+  it("is called that in its section, with the form for a new one open", async () => {
+    await open("apps");
+    await click(q('[data-add="services"]'));
+    const section = q('[data-section="apps"]');
+    const labels = [...section.querySelectorAll("*")].flatMap((e) => ["aria-label", "title", "placeholder"].map((a) => e.getAttribute(a) ?? ""));
+    const words = [section.textContent, ...labels].join("\n");
+    expect(q("h2", section).textContent).toBe("Apps");
+    expect(words).toContain("A new app");
+    expect(words).toContain("the app listens on no port");
+    expect(words).not.toMatch(/server/i);
+  });
+
   const WEB = "project services.web";
   const part = (id: string, name: string) => q(`[data-form="${id}"] [data-part="${name}"]`);
 
   it("has a control for each part, and keeps what has none", async () => {
-    await open("servers");
+    await open("apps");
     expect(form(WEB).textContent).toContain("Kept as it is in the file: extra variables.");
     expect(part(WEB, "port_base")).not.toBeNull();
     expect(part("project services.worker", "port_base")).toBeNull();
@@ -323,17 +335,17 @@ describe("a server", () => {
   });
 
   it("says at the part what is wrong", async () => {
-    await open("servers");
+    await open("apps");
     await click([...part(WEB, "scope").querySelectorAll("button")].at(-1)!);
     await tried();
-    expect(part(WEB, "port").textContent).toContain("a shared service has none");
+    expect(part(WEB, "port").textContent).toContain("a shared one has none");
     await click(key(WEB, "Save"));
     expect(files.sent).toHaveLength(0);
     expect(part(WEB, "port").contains(here())).toBe(true);
   });
 
   it("is added, and its command is asked for", async () => {
-    await open("servers");
+    await open("apps");
     await click(q('[data-add="services"]'));
     const id = "project services.+";
     await type(q("[data-name] input", form(id)), "api");

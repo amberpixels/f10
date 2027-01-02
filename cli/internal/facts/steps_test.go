@@ -59,8 +59,8 @@ func TestMistakesSayWhere(t *testing.T) {
 		{"flows.x", "judge implement plan", []Mistake{{Step: 0, Text: "lead with plan"}, {Step: 2, Text: "plan comes first"}}},
 		{"flows.x", "implement pr[pr]", []Mistake{{Step: 1, Field: "label", Text: "is a step's name"}}},
 		{"flows.x", `[{"step":"deploy","arg":"my env"}]`, []Mistake{{Step: 0, Text: "no space in it"}}},
-		{"services.x", `{"command":"a","port":"task","scope":"shared"}`, []Mistake{{Step: -1, Field: "port", Text: "a shared service has none"}}},
-		{"services.x", `{"command":"a","port_base":"1"}`, []Mistake{{Step: -1, Field: "port_base", Text: "only a `port: task`"}}},
+		{"services.x", `{"command":"a","port":"task","scope":"shared"}`, []Mistake{{Step: -1, Field: "port", Text: "a shared one has none"}}},
+		{"services.x", `{"command":"a","port_base":"1"}`, []Mistake{{Step: -1, Field: "port_base", Text: "only `port: task`"}}},
 		{"services.x", `{"port":"3"}`, []Mistake{{Step: -1, Field: "command", Text: "is missing"}}},
 		{"agents", `{"review":{"effort":"warp"},"plan.x":"opus","judge":"opus"}`, []Mistake{
 			{Setting: "review", Step: -1, Field: "effort", Text: "not an effort"}, {Setting: "plan.x", Step: -1, Text: "not a task kind"},

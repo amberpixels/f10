@@ -178,7 +178,7 @@ func (d ServiceDecl) settlePort(s *Service) error {
 	port := strings.TrimSpace(d.Port)
 
 	if d.PortBase != nil && port != PortTask {
-		return errors.New("port_base: only a `port: task` service has a base")
+		return errors.New("port_base: only `port: task` has a base")
 	}
 
 	switch port {
@@ -190,7 +190,7 @@ func (d ServiceDecl) settlePort(s *Service) error {
 		return nil
 	case PortTask:
 		if s.Shared {
-			return errors.New("port: task needs a task, and a shared service has none: use free or a number")
+			return errors.New("port: task needs a task, and a shared one has none: use free or a number")
 		}
 
 		s.PortKind, s.Port = PortTask, DefaultPortBase
@@ -251,7 +251,7 @@ func (d ServiceDecl) settleReady(s *Service) error {
 	}
 
 	if s.PortKind == PortNone {
-		return fmt.Errorf("ready: %s needs a port, and the service declares none", kind)
+		return fmt.Errorf("ready: %s needs a port, and none is declared", kind)
 	}
 
 	s.ReadyKind, s.ReadyArg = kind, arg
