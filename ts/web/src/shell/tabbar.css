@@ -6,7 +6,8 @@
   .f-tabs {
     position: sticky;
     bottom: 0;
-    z-index: 3;
+    /* over the top bar, which the menu of More reaches in a short window */
+    z-index: 8;
     display: flex;
     padding-bottom: env(safe-area-inset-bottom);
   }

@@ -24,7 +24,9 @@
 
 .f-top > .find {
   display: flex;
-  flex: 0 1 480px;
+  /* it takes what is left, so the project's name is cut only once this is at its least */
+  flex: 1 1 44px;
+  max-width: 480px;
   align-items: center;
   gap: 10px;
   min-width: 44px;
@@ -104,11 +106,14 @@
   color: var(--text);
 }
 
-/* the field gives way, not the project's name. A phone has no field to shrink */
-@media (min-width: 601px) {
-  .f-top > .f-project,
-  .f-top > .f-switch {
-    flex: none;
+.f-top > .f-switch {
+  min-width: 72px;
+}
+
+/* the word goes before a long name or a wide logo makes the bar wider than the window */
+@media (max-width: 760px) {
+  .f-top .new > span {
+    display: none;
   }
 }
 
@@ -138,13 +143,24 @@
   }
 
   .f-top > .find > :not(svg),
-  .f-top .new > span,
   .f-top .person {
     display: none;
   }
 
   .f-top > .end {
     gap: 0;
+  }
+
+  .f-top > .f-switch {
+    min-width: 52px;
+  }
+
+  /* on two lines, or a small phone has no room left for the project */
+  .f-top .notlive {
+    width: min-content;
+    font: var(--text-caption);
+    font-weight: 600;
+    white-space: normal;
   }
 
   .f-top .tool {
