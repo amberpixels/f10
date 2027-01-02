@@ -153,11 +153,26 @@ func (h Host) runOnce(ctx context.Context, args ...string) (string, error) {
 	}
 
 	res, err := shell.Capture(ctx, h.Dir, h.Name, h.named(args)...)
-	if err != nil {
-		return "", fmt.Errorf("running %s: %w", h.Name, err)
-	}
 
-	if res.Code != 0 {
+	return h.answer(ctx, res, err)
+}
+
+// killedCode is the exit code Go gives a process that a signal ended.
+const killedCode = -1
+
+// answer is a finished command's stdout, or why it has none. A kill is
+// worded by what ended ctx, since a killed command has no message of its own.
+func (h Host) answer(ctx context.Context, res shell.Result, err error) (string, error) {
+	killed := err == nil && res.Code == killedCode
+	// a command that never started because ctx had ended fails with ctx's error
+	refused := err != nil && ctx.Err() != nil && errors.Is(err, ctx.Err())
+
+	switch {
+	case killed || refused:
+		return "", &NoAnswerError{Host: h.Name, cause: ctx.Err()}
+	case err != nil:
+		return "", fmt.Errorf("running %s: %w", h.Name, err)
+	case res.Code != 0:
 		msg := cmp.Or(res.Stderr, res.Stdout, fmt.Sprintf("exit %d", res.Code))
 
 		return "", &Error{Host: h.Name, Code: res.Code, Stderr: msg, kind: classify(msg)}
@@ -168,23 +183,19 @@ func (h Host) runOnce(ctx context.Context, args ...string) (string, error) {
 
 // runInput is runOnce with input on stdin. It is never retried, since a
 // write may have landed before it failed.
-func (h Host) runInput(ctx context.Context, input string, args ...string) (string, error) {
+func (h Host) runInput(ctx context.Context, input string, args ...string) error {
 	if h.Local {
-		return "", &Error{Host: "local", Code: 1, Stderr: "no origin remote", kind: ErrNotFound}
+		return &Error{Host: "local", Code: 1, Stderr: "no origin remote", kind: ErrNotFound}
 	}
 
 	res, err := shell.CaptureInput(ctx, h.Dir, input, h.Name, h.named(args)...)
-	if err != nil {
-		return "", fmt.Errorf("running %s: %w", h.Name, err)
+
+	_, err = h.answer(ctx, res, err)
+	if _, ok := errors.AsType[*NoAnswerError](err); ok && res.Code == killedCode {
+		return fmt.Errorf("%w; the write may still have reached the host", err)
 	}
 
-	if res.Code != 0 {
-		msg := cmp.Or(res.Stderr, res.Stdout, fmt.Sprintf("exit %d", res.Code))
-
-		return "", &Error{Host: h.Name, Code: res.Code, Stderr: msg, kind: classify(msg)}
-	}
-
-	return res.Stdout, nil
+	return err
 }
 
 // decode runs one host CLI command and reads its JSON stdout into v.

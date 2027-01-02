@@ -2651,7 +2651,9 @@ Checkouts of one repository are read once, from the first given; a repository na
   It is also asked for the commits of the requests nothing else names a task for, and for the declared remote reviewer's reviews on the open ones.
   The commits and the reviews take a query per batch of requests and never a call per request, but for a GitLab check reviewer's jobs (`docs/board.md`, **Sources**).
   The host, the tracker and the checkout are read at the same time.
-- With `--state` and no window, a source that fails shows the rows it last read, and its line says how long ago that was: `host  failed  <error>  showing what it read 12m earlier`.
+- With `--state` and no window, a source that fails shows the rows it last read.
+  Its line says how long ago that was, as in `host  failed  <error>  showing what it read 12m earlier`.
+  The line of the host or the tracker then says that a later `f10 board` reads it again.
 - `--remote` reads the host and the tracker only: what a viewer without the checkout sees.
 - `--json` prints the Board JSON, the contract every renderer reads; `docs/board.md` is its spec, the stages and their rules included, and `docs/board.schema.json` its schema.
 - `--html` prints one static page: the Board JSON embedded, drawn by a renderer inlined in the page, so it opens from disk with no server and no network and can be attached or hosted as is.

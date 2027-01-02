@@ -237,7 +237,5 @@ func (h Host) SetIssueFields(ctx context.Context, number string, writes []IssueF
 		return err
 	}
 
-	_, err = h.runInput(ctx, body, "api", "graphql", "--input", "-")
-
-	return err
+	return h.runInput(ctx, body, "api", "graphql", "--input", "-")
 }
